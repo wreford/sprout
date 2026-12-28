@@ -1,0 +1,19 @@
+// Atlas's own fictional field notes, not quotations from the source books.
+// The encounter remains playable without opening a single note.
+export const FIELD_NOTES=Object.freeze({
+ eloi:{title:'The price of a perfect garden',note:'The people above have forgotten the machines below. I wonder how long a civilization can enjoy the fruit of invention without understanding the tools that sustain it. I will leave my builders a manual, not just a machine.'},
+ hollow:{title:'A second horizon',note:'Verne imagined explorers walking beneath the world. Here I found a sea that has never seen the sun. If the gate can reach this place, “distance” may be a description of the road, not a law of the universe.'},
+ plateau:{title:'The stubborn survival of yesterday',note:'Doyle wrote of a plateau where the past survived isolation. The footprints prove nothing about my own Earth, but they remind me that the world is bigger than any map I make. I have begun to distrust words like extinct.'},
+ wonderland:{title:'A map that cannot be folded',note:'Carroll’s impossible sizes are almost familiar now. Perhaps the door is not shrinking me at all; perhaps it is changing the scale on which the room is defined. I marked the threshold with chalk. The chalk came back on the other side.'},
+ barsoom:{title:'Water before empires',note:'The red canals are the work of generations, not a miraculous relic. Burroughs gave his imagined Mars a desperate geography. Its engineers teach me that a thousand ordinary decisions can matter more than one heroic one.'},
+ atlantis:{title:'The city and the tide',note:'Plato told the tale of a formidable island power. I do not know whether this city is his Atlantis or whether the gate merely found something that resembles it. Either way, the harbour walls will need more than pride to hold back the sea.'},
+ laputa:{title:'The scholar and the carpenter',note:'Swift’s floating island is a wonderfully cruel joke about the clever. The scholars can calculate its orbit; the carpenter underneath knows why the roof is leaking. I want my councils to contain both.'},
+ selenite:{title:'A light from the Moon',note:'Wells imagined a society beneath the lunar surface. The buildings here seem grown rather than cut. I keep wondering what the night sky would look like to someone who had lived their entire life below it.'},
+ roc:{title:'A sailor’s impossible chart',note:'Sindbad’s voyages speak of a bird large enough to carry extraordinary burdens. On my map I can only mark the valley, its shadows and the way home. The next traveler will have to decide what the story means.'},
+ emerald:{title:'The engineer behind the curtain',note:'Baum’s road leads past marvels that look more magical than they are. I should remember that the people of my new home may think the same of me. Tricks are useful; earned trust lasts longer.'},
+ erewhon:{title:'The machines we leave behind',note:'Butler imagined people who feared what machines might become. The silent workshops look less like ruins of a disaster than a deliberate decision. I brought home one tool, not the whole factory.'},
+ circe:{title:'A name in the olive grove',note:'The Odyssey is a story of finding the way home when every shore offers a reason to stop. Perhaps that is why this island bothers me. I no longer know whether the home I am looking for still exists.'}
+})
+export const JOURNAL_OPENING='I thought the gate was broken. Then I found a second world, and recognized a story that should never have been real. Maybe the books were not predictions. Maybe someone had already made this journey.'
+export function fieldNote(id){return FIELD_NOTES[id]??null}
+export function visitedNotes(worlds,expeditions=[]){const seen=new Set();return expeditions.flatMap(e=>{const world=worlds.find(w=>w.id===e.world);if(!world||seen.has(e.world)||!fieldNote(e.world))return [];seen.add(e.world);return [{world,entry:fieldNote(e.world),turn:e.turn,artifact:e.artifact}]})}

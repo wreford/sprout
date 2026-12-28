@@ -1,25 +1,25 @@
-import {relation,rivalsAtWar,rivalTies,moveRelations} from './relations.js?v=73-relations-20261228';
-export {relation,rivalsAtWar,rivalTies} from './relations.js?v=73-relations-20261228';
-import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=73-relations-20261228';
+import {relation,rivalsAtWar,rivalTies,moveRelations} from './relations.js?v=74-journey-20261228';
+export {relation,rivalsAtWar,rivalTies} from './relations.js?v=74-journey-20261228';
+import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=74-journey-20261228';
 export {PACES,paceKey,gamePace,expeditionCooldown,gateCooldown};
-import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=73-relations-20261228';
-import {planWorld,buildWorld} from './world-maps.js?v=73-relations-20261228';
-import {factionVisual} from './faction-visuals.js?v=73-relations-20261228';
-import {cityHeritage} from './map-options.js?v=73-relations-20261228';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=73-relations-20261228';
+import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=74-journey-20261228';
+import {planWorld,buildWorld} from './world-maps.js?v=74-journey-20261228';
+import {factionVisual} from './faction-visuals.js?v=74-journey-20261228';
+import {cityHeritage} from './map-options.js?v=74-journey-20261228';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=74-journey-20261228';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=73-relations-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=74-journey-20261228';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=73-relations-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=73-relations-20261228';
+import {recordChapter} from './atlas-scenes.js?v=74-journey-20261228';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=74-journey-20261228';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=73-relations-20261228';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=74-journey-20261228';
 export {LEADERS,leader,unitVariant};
-import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=73-relations-20261228';
+import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=74-journey-20261228';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
-import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=73-relations-20261228';
+import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=74-journey-20261228';
 export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=73-relations-20261228';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=74-journey-20261228';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 // Everything below asks the campaign for its geometry. These exports describe
 // Compact only, for older tools and saves; never use them for another world.
@@ -859,6 +859,14 @@ function campaignFlags(engine,f){
  const flags=engine.runPolicy('campaign-goals',[f.cities,f.rivalsLeft,f.celestial,f.wonders,f.techs,f.prestige,f.treaties+Math.max(0,3-f.totalRivals),f.gold,f.navigation,f.worlds,f.gateTarget]);
  return f.gatewayScenario?flags.map((v,i)=>i===3?!!engine.runPolicy('gateway-campaign-goal',[f.cities,f.techs,f.worlds,f.gateTarget]):v):flags;
 }
+// Full Marathon is not a short victory sprint. Focused scenarios and Standard
+// retain their original targets; military conquest remains possible at any turn.
+export function campaignVictoryEarliest(s){
+ return s.campaign?.version===2&&paceKey(s)==='marathon'&&(!s.campaign.victory||s.campaign.victory==='all')?Math.ceil((s.campaign.turnLimit||480)/4):0
+}
+export function canContinueCampaign(s){
+ return !!s?.cities?.length&&!!s.victory&&!s.victory.startsWith('Defeat')&&(s.victory.includes('victory')||s.victory==='A rival claims the era')
+}
 export function campaignProgress(engine,s,map){
  const f=campaignFacts(s,map),goal=(label,value,target)=>({label,value,target,done:value>=target});
  if(s.campaign?.version!==2)return [
@@ -873,15 +881,15 @@ export function campaignProgress(engine,s,map){
   {name:'Gateway',description:'Atlas returns with discoveries from the worlds beyond.',goals:[goal('Cities',f.cities,f.gatewayScenario?2:3),goal('Technologies',f.techs,5),goal('Other worlds explored',f.worlds,Math.max(1,f.gateTarget))],unavailable:!f.gateTarget},
   {name:'Heritage',description:'Build a civilization of lasting wonders.',goals:[goal('Cities',f.cities,3),goal('Unique megaprojects',f.wonders,4),goal('Technologies',f.techs,5),goal('Prestige',f.prestige,180)]}
  ];
- const flags=campaignFlags(engine,f);return paths.map((p,i)=>({...p,unavailable:p.unavailable||(s.campaign.victory&&s.campaign.victory!=='all'&&s.campaign.victory!==victoryKeys[i]),complete:flags[i]&&(!s.campaign.victory||s.campaign.victory==='all'||s.campaign.victory===victoryKeys[i])}))
+ const flags=campaignFlags(engine,f),earliest=campaignVictoryEarliest(s);return paths.map((p,i)=>({...p,goals:i&&earliest?[...p.goals,goal('Marathon milestone · turn',s.turn,earliest)]:p.goals,unavailable:p.unavailable||(s.campaign.victory&&s.campaign.victory!=='all'&&s.campaign.victory!==victoryKeys[i]),complete:flags[i]&&(!i||s.turn>=earliest)&&(!s.campaign.victory||s.campaign.victory==='all'||s.campaign.victory===victoryKeys[i])}))
 }
 export function campaignOutcome(engine,s,map){
  if(s.campaign?.freeplay)return '';
  const f=campaignFacts(s,map);
  if(s.campaign?.version===2){
-  const flags=campaignFlags(engine,f),winner=flags.findIndex((v,i)=>v&&(!s.campaign.victory||s.campaign.victory==='all'||s.campaign.victory===victoryKeys[i]));
+  const earliest=campaignVictoryEarliest(s),flags=campaignFlags(engine,f),winner=flags.findIndex((v,i)=>v&&(!i||s.turn>=earliest)&&(!s.campaign.victory||s.campaign.victory==='all'||s.campaign.victory===victoryKeys[i]));
   if(winner>=0)return victoryNames[winner];
-  if(s.turn>=(s.campaign.rivalGrace||0)&&s.rivals.some(r=>r.victory))return 'A rival claims the era';
+  if(s.turn>=Math.max(earliest,s.campaign.rivalGrace||0)&&s.rivals.some(r=>r.victory))return 'A rival claims the era';
   if(s.turn>=s.campaign.turnLimit)return s.score>Math.max(...s.rivals.filter(r=>!r.defeated).map(r=>r.score||0),0)?'Prestige victory · Era completed':'A rival claims the era';
  }else{
   if(f.rivalsLeft===0)return 'Conquest victory';
@@ -1117,8 +1125,13 @@ case 'extend-campaign':{
  s.campaign={version:2,turnLimit:Math.max(120,s.turn+30)};log(s,'Extended campaign: all five victory paths are open.');break;
 }
 case 'continue-campaign':{
- if(!s.victory||!s.victory.includes('victory')||s.victory.startsWith('Defeat'))return bad('Win a journey before free play');
- s.campaign={...(s.campaign||{version:1,turnLimit:100}),freeplay:true,achieved:s.victory};s.victory='';log(s,'Beyond the victory: the civilization endures.');break;
+ if(!canContinueCampaign(s))return bad('A surviving civilization can continue; rewind after military defeat');
+ const result=s.victory;
+ s.campaign={...(s.campaign||{version:1,turnLimit:100}),freeplay:true,achieved:result,resultTurn:s.turn};s.victory='';
+ log(s,result+' · Atlas continues her journey.');
+ // Do not run the normal action postlude: continuing may not change resources,
+ // science, unit orders, progress or score. Only the recorded result changes.
+ return {state:freeze(s),error:''};
 }
 case 'pin-work-tile':{if(!c)return bad('Select a city');const q=workTilePreview(engine,s,map,c,action.tile);if(!q)return bad('Choose an owned adjacent tile or release a pinned worker');const pins=pinnedTiles(s,map,c);c.pinnedTiles=q.pinned?[...pins,action.tile]:pins.filter(k=>k!==action.tile);break;}
 case 'clear-work-pins':{if(!c)return bad('Select a city');delete c.pinnedTiles;break;}
