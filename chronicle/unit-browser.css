@@ -21,3 +21,7 @@ dialog.codex-workspace #dialog-content{display:flex;flex-direction:column;min-he
 .codex-hero .codex-portrait{object-fit:cover;object-position:center 22%}
 .codex-hero .codex-figure{height:min(38dvh,360px);width:min(100%,360px);aspect-ratio:1;background-size:var(--size)}
 .codex-tile .codex-figure{height:auto;aspect-ratio:1}
+/* Keep the faces visible at both portrait and desktop card proportions. */
+.codex-tile .codex-portrait{height:100%;object-position:center top}
+.codex-hero .codex-portrait{object-fit:contain;object-position:center top}
+@media(min-width:600px){.codex-hero{display:grid;grid-template-columns:1fr 1fr;align-items:center}.codex-title{position:static;align-self:end;padding:22px;background:none}.codex-hero .codex-portrait{max-width:100%;min-width:0}.codex-hero .codex-figure{width:100%;height:auto;aspect-ratio:1}}
