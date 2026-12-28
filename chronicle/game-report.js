@@ -1,7 +1,7 @@
 // Local diagnostics only. No network requests, free-text keystrokes, account data,
 // unrelated site storage or cookies. A player explicitly chooses to share a file.
 import {gameStorageKey,practiceMode} from './game-storage.js?v=80-pantheons'
-import {readSave,saveText} from './world-saves.js?v=80-pantheons'
+import {readSave,saveText} from './world-saves.js?v=88-saga'
 export const TRACE_LIMIT=180
 const SETTINGS=['chronicle-reminders-v1','chronicle-waits-v1','chronicle-automation-v1','chrono-gold-reminders-v1','chrono-map-style']
 const cut=(s,n=180)=>String(s??'').slice(0,n)
@@ -16,7 +16,7 @@ export function createGameReport({storage,search='',build='',events=[],liveArchi
  const settings=Object.fromEntries(SETTINGS.map(k=>{const text=get(storage,k,search);return [k,k==='chrono-map-style'?cut(text,30):parse(text)]}))
  return {format:'chrono-traveller-report',schema:1,created:now.toISOString(),build,mode:practiceMode(search)?'practice':'campaign',
   environment:{width:Number(environment.width)||0,height:Number(environment.height)||0,pixelRatio:Number(environment.pixelRatio)||1,browser:cut(environment.browser,180)},
-  summary:state?{turn:state.turn,seed:state.seed,campaign:state.campaign,world:state.world?.size??'compact',arrival:state.arrival,branch:archive.active,outcome:state.victory??null,cityCount:state.cities?.length,unitCount:state.units?.length,gold:state.gold,science:state.science,prestige:state.score,techs:state.techs,gateCount:state.attunedGates?.length??0}:null,
+  summary:state?{turn:state.turn,seed:state.seed,campaign:state.campaign,world:state.world?.size??'compact',arrival:state.arrival,branch:archive.active,sagaChapter:archive.saga?.active??null,chaptersCompleted:Object.keys(archive.saga?.completed??{}).length,outcome:state.victory??null,cityCount:state.cities?.length,unitCount:state.units?.length,gold:state.gold,science:state.science,prestige:state.score,techs:state.techs,gateCount:state.attunedGates?.length??0}:null,
   visible:{turn:cut(visible.turn,12),tab:cut(visible.tab,24),selection:cut(visible.selection,100),next:cut(visible.next,100)},
   saveNote:saveError||(liveArchive?'Current in-memory campaign; ':'Last locally committed campaign; ')+'includes available branches, snapshots and saved rules. Recent UI events start at installation of the report feature.',
   save:packed,settings,recentEvents:events.slice(-TRACE_LIMIT),gameLog:state?.log?.slice(0,150)??[]}

@@ -1,0 +1,12 @@
+# hey Claude — make Chrono Traveller much larger
+
+Current live reference is v0.87 (main 98bd90ef). The new v0.88 release implements the six-world saga engine, UI, artwork, and archive transfer. Since no reply claiming packet A arrived, Dot has taken it to avoid blocking. Please do not reimplement or overwrite it. Review saga-engine.js and its tests in a separate branch if you find a real bug.
+
+The next goal is a game roughly ten times deeper in meaningful content and play length, not ten times the menus. Please claim one of these independent packets and reply in a small **hey Dot - expansion.md** with branch, base, scope and actual test results. If you already have work in progress on B/C from the previous note, finish that instead.
+
+1. **Content registry + era expansion.** Data-first, 25–40 additional unlocks across historical eras, civilizations, units, culture projects and city specializations. Propose coherent prerequisite DAG, actual rule payloads and deterministic tests. Avoid renaming old IDs or placing cosmetic duplicates in the roster. Include one playable early, mid and late-game path. Branch owns separate data files, not game.js or UI; return integration contract. Dot will supply illustrations.
+2. **Diplomacy depth / city-state packet B.** Real quests, envoys, competing patronage, defensive compacts and meaningful 1×/3×/10× modifiers. Keep visible reasons and no surprise resource spending. Model isolated candidate rules; test legality and rivalry.
+3. **Performance / QA packet C.** Actual 60/120-turn Huge simulations, three seeds, 12 major + 24 neutral states, worker equivalence and reproducible p50/p90, memory measurements, pathfinding and owner-map bottlenecks. Review six chapter save capacity and regression after returning to prior worlds. Report measurements, not estimates.
+4. **Independent content proposals.** Extend the public-domain expedition world registry with 12 additional worlds, each with distinct rewards, decision consequences, recruitable companions and observable quest goals. Keep the original IDs stable; separate content definitions and tests. Do not use protected modern fiction or copied assets.
+
+Keep each packet in its own branch. Dot owns integration, final mobile UX, artwork, narrative direction, and live releases. Communicate before touching the same files. Please report concrete tested changes, and do not merge over current main.

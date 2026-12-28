@@ -3,7 +3,7 @@
 // Lossless and in order: what is read back is the same data, key for key.
 // Compact campaigns are still saved exactly as before.
 const ROOM=3_600_000; // Characters. Browsers allow about five million for a site.
-export const bigArchive=a=>!!a?.branches?.some(b=>b.history?.some(s=>s.world));
+export const bigArchive=a=>!!a?.saga||!!a?.branches?.some(b=>b.history?.some(s=>s.world));
 export function packValue(value){
  const shapes=[],shapeIds=new Map(),nodes=[],texts=new Map(),objects=new Map();
  function inner(v){return v!==null&&typeof v==='object'?[node(v)]:v===undefined?null:v}
@@ -36,10 +36,12 @@ export function unpackValue(p){
 }
 // If a long history outgrows the device's room, the oldest turns go first. The
 // present, and as much of every timeline as fits, is always kept.
+function trimBook(book,keep){return {...book,branches:book.branches.map(b=>({...b,history:b.history.slice(-Math.max(1,keep))}))}}
+function trimSaga(archive,keep){const a=trimBook(archive,keep);if(archive.saga)a.saga={...archive.saga,worlds:Object.fromEntries(Object.entries(archive.saga.worlds||{}).map(([id,book])=>[id,trimBook(book,keep)]))};return a}
 export function saveText(archive,room=ROOM){
  if(!bigArchive(archive))return JSON.stringify(archive);
  for(let keep=100;;keep=Math.floor(keep*.6)){
-  const text=packValue(keep>=100?archive:{...archive,branches:archive.branches.map(b=>({...b,history:b.history.slice(-Math.max(1,keep))}))});
+  const text=packValue(keep>=100?archive:trimSaga(archive,keep));
   if(text.length<=room||keep<=1)return text
  }
 }

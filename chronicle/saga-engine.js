@@ -1,0 +1,93 @@
+import {relicFamily} from './dimensions.js?v=80-pantheons'
+// A saga contains several independent playable timelines. The active chapter
+// uses the original archive shape; inactive chapters retain their own forks.
+// Never copy the entire archive into itself, or reuse a previous world's IDs.
+import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories} from './atlas-saga.js?v=88-saga'
+const activeBook=a=>({active:a.active,branches:a.branches})
+export const activeChapter=a=>a.saga?.active??null
+export const enteredChapter=(a,id)=>a.saga?.active===id||!!a.saga?.worlds?.[id]
+export const sagaFinished=a=>!!a.saga?.completed?.home
+export const sagaProgress=(G,a,map=G.campaignMap(G.current(a)))=>chapterProgress(G.current(a),activeChapter(a)||'stranded',{siteCount:map.filter(t=>t.site).length})
+const reject=(archive,error)=>({archive,error})
+export function keepSagaOpen(G,archive){
+ if(!archive.saga)return archive;const s=G.current(archive);
+ if(s.campaign?.freeplay&&s.sagaChapter===archive.saga.active)return archive;
+ if(s.victory&&!G.canContinueCampaign(s))return archive;
+ return G.commit(archive,G.freeze({...s,campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:"sandbox",...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:"",sagaChapter:archive.saga.active}));
+}
+export function beginSaga(G,archive){
+ if(archive.saga)return reject(archive,'A saga already exists.')
+ const s=G.current(archive)
+ if(!s.units.some(u=>u.type==='traveler'))return reject(archive,'Atlas must be alive. Rewind to a surviving timeline first.')
+ if(s.victory&&!G.canContinueCampaign(s))return reject(archive,'Rewind to a surviving civilization first.')
+ // Leave all earlier snapshots and alternate forks intact.
+ const next=G.freeze({...s,campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:'sandbox',...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:'',sagaChapter:'stranded'})
+ return {archive:{...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{}}},error:''}
+}
+export function sagaSeed(root,chapter){
+ let n=(root>>>0)^0x65b9a911
+ for(const c of chapter)n=Math.imul(n^c.charCodeAt(0),0x45d9f3b)>>>0
+ return n%2147483647
+}
+// Each artifact gives an immediate modest benefit, not an old world's yield or
+// an invented expedition. The portable identities can travel again if selected.
+export function artifactBenefit(G,a){
+ const family=relicFamily(a.id,a.choice)
+ return family==='scholar'?{science:10,gold:0,description:'+10 science'}:
+ family==='artificer'?{science:0,gold:12,description:'+12 gold'}:
+ family==='guardian'?{science:3,gold:8,description:'+3 science, +8 gold'}:
+ {science:5,gold:5,description:'+5 science, +5 gold'}
+}
+export function carryoverPreview(G,s,choice={}){
+ const c=selectCarryover(s,choice)
+ return { ...c,artifacts:c.artifacts.map(a=>({...a,...artifactBenefit(G,a)})) }
+}
+export function openSagaChapter(G,archive,id){
+ if(!archive.saga||!SAGA_CHAPTERS.some(c=>c.id===id))return reject(archive,'Unknown chapter.')
+ if(id===archive.saga.active)return {archive,error:''}
+ const target=archive.saga.worlds[id]
+ if(!target)return reject(archive,'Complete the earlier chapter to unlock this world.')
+ const worlds={...archive.saga.worlds,[archive.saga.active]:activeBook(archive)}
+ delete worlds[id]
+ return {archive:keepSagaOpen(G,{...archive,...target,saga:{...archive.saga,active:id,worlds}}),error:''}
+}
+export function advanceSaga(G,engine,archive,choice={}){
+ if(!archive.saga)return reject(archive,'Begin the saga first.')
+ const s=G.current(archive),p=sagaProgress(G,archive)
+ if(!p.complete||s.victory?.startsWith('Defeat'))return reject(archive,'Finish this chapter’s goals with Atlas alive.')
+ const key=p.chapter.id
+ if(archive.saga.completed[key]){
+  return p.next?openSagaChapter(G,archive,p.next.id):{archive,error:''}
+ }
+ const carried=carryoverPreview(G,s,choice)
+ const entry={memory:journeyMemories(s),carried,turn:s.turn}
+ const completed={...archive.saga.completed,[key]:entry}
+ if(!p.next)return {archive:{...archive,saga:{...archive.saga,completed}},error:''}
+ const next=p.next.id,seed=sagaSeed(archive.saga.rootSeed,next)
+ // Use the chapter's own specific region, era, world size and rivals. Preserve
+ // the player's bonus choices, difficulty, and editable Sprout rule version.
+ const settings=chapterSettings(next,{difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1})
+ const newBook=G.newArchive(seed,true,settings),n=G.clone(G.current(newBook))
+ n.sagaChapter=next;n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
+ n.ruleKey=s.ruleKey
+ for(const a of carried.artifacts){n.science+=a.science;n.gold+=a.gold}
+ const at=G.originTile(n),comp=carried.companions[0],meta=G.COMPANIONS[comp?.id]
+ if(meta){
+  const u={id:n.nextId++,type:meta.unit,tile:at,companion:comp.id,xp:Math.min(12,Math.max(0,comp.xp||0)),mp:G.movement({type:meta.unit})}
+  if(G.isMilitary(u))u.hp=100
+  if(comp.mastered){u.mastered=true;u.journeyProgress=G.companionJourney(u,engine).goal}else u.journeyProgress=Math.max(0,Math.min(G.companionJourney(u,engine).goal-1,comp.progress||0))
+  n.units.push(u)
+ }
+ const tech=G.TECHS.find(t=>t.id===carried.knowledge[0])
+ if(tech){
+  if(n.techs.includes(tech.id))n.science+=8
+  else{
+   const base=engine.run('research-cost',tech.tier),saving=Math.max(1,Math.min(base-1,Math.floor(engine.runPolicy('research-insight-saving',base))))
+   n.researchInsights={...n.researchInsights,[tech.id]:{turn:n.turn,tile:at,saving,source:'saga'}}
+  }
+ }
+ n.log=[{turn:n.turn,text:'Atlas crosses into '+p.next.name.split(' · ').at(-1)+'. '+(meta?meta.name+' has travelled with her. ':'')+(carried.artifacts.length?'Portable relics recovered.':'')},...n.log].slice(0,80)
+ const book=G.commit(newBook,G.freeze(n))
+ const worlds={...archive.saga.worlds,[key]:activeBook(archive)}
+ return {archive:{...archive,...activeBook(book),saga:{...archive.saga,active:next,worlds,completed}},error:''}
+}

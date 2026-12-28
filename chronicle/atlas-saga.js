@@ -2,27 +2,27 @@
 // These definitions describe successor campaigns; the engine owns transition,
 // save migration, remapping unit ids and actual carryover effects.
 const chapters=[
- {id:'stranded',name:'I · Stranded',art:'atlas-foundation-v29.webp',scenario:'random',era:'random',region:'random',size:'compact',rivals:3,
+ {id:'stranded',name:'I · Stranded',art:'saga-stranded-v88.webp',scenario:'random',era:'random',region:'random',size:'compact',rivals:3,
   intro:'The gate falls silent. Atlas must convince people who have never seen her world that tomorrow is worth building.',
   clue:'A familiar symbol appears on a stone that was old before she arrived.',
   goals:[['cities',2],['discoveries',4],['worlds',1]]},
- {id:'first-gate',name:'II · The First Gate',art:'atlas-gate-v29.webp',scenario:'gateway',era:'classical',region:'random',size:'large',rivals:6,
+ {id:'first-gate',name:'II · The First Gate',art:'saga-first-gate-v88.webp',scenario:'gateway',era:'classical',region:'random',size:'large',rivals:6,
   intro:'What looked like a broken machine is part of a network. The stories of other worlds may be records of journeys already taken.',
   clue:'A traveller’s mark recurs beneath the doorway. The handwriting is almost hers.',
   goals:[['cities',3],['discoveries',7],['worlds',3]]},
- {id:'roads',name:'III · Roads of the Twelve',art:'atlas-resource-accord-v54.webp',scenario:'navigation',era:'classical',region:'aegean',size:'grand',rivals:12,
+ {id:'roads',name:'III · Roads of the Twelve',art:'saga-roads-v88.webp',scenario:'navigation',era:'classical',region:'aegean',size:'grand',rivals:12,
   intro:'The gate has scattered knowledge and people among rival kingdoms. Atlas needs a civilization that can make peace as effectively as it wages war.',
   clue:'Three independent maps describe the same impossible island. None of the mapmakers has met the others.',
   goals:[['cities',4],['discoveries',10],['pacts',3],['domestic',1]]},
- {id:'archive',name:'IV · The Broken Archive',art:'atlas-archive-v41.webp',scenario:'random',era:'renaissance',region:'random',size:'large',rivals:8,
+ {id:'archive',name:'IV · The Broken Archive',art:'saga-archive-v88.webp',scenario:'gateway',era:'renaissance',region:'random',size:'large',rivals:8,
   intro:'A chronicle contains fragments of her own journal, long before she wrote them. If history can remember someone who has not yet arrived, perhaps it can also forget.',
   clue:'Someone has erased every reference to the final doorway except an illustration of the sky.',
   goals:[['cities',3],['discoveries',15],['archive',1],['worlds',2]]},
- {id:'far-shore',name:'V · The Far Shore',art:'atlas-maritime-v61.webp',scenario:'maritime',era:'industrial',region:'aegean',size:'grand',rivals:12,
+ {id:'far-shore',name:'V · The Far Shore',art:'saga-far-shore-v88.webp',scenario:'maritime',era:'industrial',region:'aegean',size:'grand',rivals:12,
   intro:'The route home follows the sea roads. The ruined map links lost continents, improbable islands and the stories she once read as a child.',
   clue:'The chart is not a map of the sea. It is a map of choices.',
   goals:[['cities',4],['discoveries',18],['maritime',1],['worlds',2]]},
- {id:'home',name:'VI · Home',art:'atlas-breakthrough-v72.webp',scenario:'gateway',era:'modern',region:'random',size:'grand',rivals:12,
+ {id:'home',name:'VI · Home',art:'saga-home-v88.webp',scenario:'gateway',era:'modern',region:'random',size:'huge',rivals:12,
   intro:'The last gate offers a way back, but no proof that the world beyond it is the world Atlas left. She can go home, or stay to see what this world becomes.',
   clue:'The last page is blank. For the first time, the book does not know what happens next.',
   goals:[['cities',4],['worlds',6],['celestial',1],['discoveries',22]]}
@@ -57,8 +57,8 @@ export function chapterProgress(s,id=s.sagaChapter??'stranded',{siteCount=Infini
 // All memories are kept, even if the player takes only a limited set of tools.
 // Never pass these as new-world expeditions: those affect world-specific gates.
 export function journeyMemories(s){
- const artifacts=[...new Map((s.expeditions??[]).map(e=>[e.world,{id:e.world,artifact:e.artifact,choice:e.choice,turn:e.turn}])).values()]
- const companions=[...new Map((s.units??[]).filter(u=>u.companion).map(u=>[u.companion,{id:u.companion,type:u.type,xp:u.xp??0,mastery:u.mastery??null}])).values()]
+ const artifacts=[...new Map([...(s.sagaCarryover?.artifacts??[]).map(e=>[e.id,e]),...(s.expeditions??[]).map(e=>[e.world,{id:e.world,artifact:e.artifact,choice:e.choice,turn:e.turn}])]).values()]
+ const companions=[...new Map((s.units??[]).filter(u=>u.companion).map(u=>[u.companion,{id:u.companion,type:u.type,xp:u.xp??0,mastery:u.mastery??null,mastered:!!u.mastered,progress:u.journeyProgress??0}])).values()]
  return {seed:s.seed,turn:s.turn,arrival:s.arrival??null,outcome:s.victory||s.campaign?.achieved||null,artifacts,companions,knowledge:[...new Set(s.techs??[])],cityNames:(s.cities??[]).map(c=>c.name)}
 }
 export function carryoverOffer(s){
