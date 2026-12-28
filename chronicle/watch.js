@@ -1,7 +1,7 @@
 import {portraitAtlas} from './leaders.js?v=74-journey-20261228';
 import {HOME_SCENES} from './home-art.js?v=74-journey-20261228';
 import * as G from './game-model.js?v=74-journey-20261228';
-import {mountMap} from './map-view.js?v=74-journey-20261228';
+import {mountMap} from './map-view.js?v=75-landscape';
 import {ATLAS_SCENES} from './atlas-scenes.js?v=74-journey-20261228';
 import {sceneRecipe} from './watch-model.js?v=74-journey-20261228';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
