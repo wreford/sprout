@@ -1,13 +1,13 @@
-import {portraitAtlas} from './leaders.js?v=68-marathon-20261228';
-import {HOME_SCENES} from './home-art.js?v=68-marathon-20261228';
-import * as G from './game-model.js?v=68-marathon-20261228';
-import {mountMap} from './map-view.js?v=68-marathon-20261228';
-import {ATLAS_SCENES} from './atlas-scenes.js?v=68-marathon-20261228';
-import {sceneRecipe} from './watch-model.js?v=68-marathon-20261228';
+import {portraitAtlas} from './leaders.js?v=69-worlds-20261228';
+import {HOME_SCENES} from './home-art.js?v=69-worlds-20261228';
+import * as G from './game-model.js?v=69-worlds-20261228';
+import {mountMap} from './map-view.js?v=69-worlds-20261228';
+import {ATLAS_SCENES} from './atlas-scenes.js?v=69-worlds-20261228';
+import {sceneRecipe} from './watch-model.js?v=69-worlds-20261228';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
-let scenario=G.scenarioSettings({id:params.get('scenario')||'random',pace:params.get('pace')==='standard'?'standard':'marathon',...Object.fromEntries(['region','era','difficulty','rivals','victory','turnLimit'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))},G.REGIONS.map(r=>r.key));
+let scenario=G.scenarioSettings({id:params.get('scenario')||'random',pace:params.get('pace')==='standard'?'standard':'marathon',...Object.fromEntries(['size','region','era','difficulty','rivals','victory','turnLimit'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))},G.REGIONS.map(r=>r.key));
 const seedValue=x=>{const n=Number(x);return x!==null&&String(x).trim()!==''&&Number.isInteger(n)&&n>=0&&n<2147483647?n:null};
 let worker=null,state=null,map=null,playing=true,busy=false,timer=null,sceneTimer=null,animationTimer=null,sequence=0,queue=[],latest=null,seed=0,introIndex=-1;
 const speed=()=>Number($('watch-speed').value)||1,randomSeed=()=>Math.floor(Math.random()*2147483647);
@@ -71,7 +71,7 @@ function displayFrame(frame){
 }
 function start(nextSeed){
  clearTimers();clearTimeout(animationTimer);animationTimer=null;queue=[];latest=null;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
- const token=++sequence;worker=new Worker('watch-worker.js?v=68-marathon-20261228',{type:'module'});
+ const token=++sequence;worker=new Worker('watch-worker.js?v=69-worlds-20261228',{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
  scenario={...scenario,pace:$('watch-pace').value};worker.postMessage({type:'start',seed,story:$('watch-story').checked,scenario})

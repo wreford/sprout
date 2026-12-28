@@ -1,9 +1,9 @@
 // Deterministic autoplay of the actual game model, not a surrogate formula.
 // Optional SIMD/GPU accelerates only the map's pure settlement site ranking.
-import {createEngine} from './engine.js?v=68-marathon-20261228'
-import * as G from './game-model.js?v=68-marathon-20261228'
+import {createEngine} from './engine.js?v=69-worlds-20261228'
+import * as G from './game-model.js?v=69-worlds-20261228'
 import {scoreSIMD,scoreGPU,scoreJS} from './kernels.js'
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=68-marathon-20261228'
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=69-worlds-20261228'
 const now=()=>performance.now()
 const defaultRule='settlement-value : [food prod gold dist | food * 4 + (prod * 3) + (gold * 2) - dist]'
 export const POLICIES=['balanced','expansion','science','industry']

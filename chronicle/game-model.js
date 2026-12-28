@@ -1,22 +1,29 @@
-import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=68-marathon-20261228';
+import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=69-worlds-20261228';
 export {PACES,paceKey,gamePace,expeditionCooldown,gateCooldown};
-import {cityHeritage} from './map-options.js?v=68-marathon-20261228';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=68-marathon-20261228';
+import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=69-worlds-20261228';
+import {planWorld,buildWorld} from './world-maps.js?v=69-worlds-20261228';
+import {factionVisual} from './faction-visuals.js?v=69-worlds-20261228';
+import {cityHeritage} from './map-options.js?v=69-worlds-20261228';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=69-worlds-20261228';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=68-marathon-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=69-worlds-20261228';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=68-marathon-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=68-marathon-20261228';
+import {recordChapter} from './atlas-scenes.js?v=69-worlds-20261228';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=69-worlds-20261228';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=68-marathon-20261228';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=69-worlds-20261228';
 export {LEADERS,leader,unitVariant};
-import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=68-marathon-20261228';
+import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=69-worlds-20261228';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
-import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=68-marathon-20261228';
+import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=69-worlds-20261228';
 export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=68-marathon-20261228';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=69-worlds-20261228';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
-export const W=15,H=19, N=W*H;
+// Everything below asks the campaign for its geometry. These exports describe
+// Compact only, for older tools and saves; never use them for another world.
+export const W=COMPACT.w,H=COMPACT.h,N=COMPACT.n,xy=COMPACT.xy,id=COMPACT.id;
+const {distance:compactDistance,adjacent:compactAdjacent,around:compactAround}=COMPACT;
+export {compactDistance as distance,compactAdjacent as adjacent,compactAround as around,geometryOf,sizeOf,WORLD_SIZES,worldSize};
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
 export const TECHS=[
 {id:'irrigation',era:'foundations',name:'Irrigation',desc:'Farms yield +1 extra food; unlock hill terraces and desert farms',tier:1,icon:'🌾'},
@@ -89,15 +96,17 @@ export const PROJECTS={
  celestial:{name:'Celestial Atlas',cost:80,type:'megaproject',icon:'☼',req:'astronomy',desc:'Complete to win with 3 cities'}
 };
 export const RIVALS=[{name:'Aster',color:'#d6a66a',symbol:'A',leader:'Empress Lyra',trait:'Merchant · favours trade'}, {name:'Vale',color:'#c99ccd',symbol:'V',leader:'Sage Iona',trait:'Scholar · researches rapidly'}, {name:'Marrow',color:'#ec826b',symbol:'M',leader:'King Rowan',trait:'Expansionist · builds fast'}];
+// Twelve rival colours. The first three are the ones every old campaign already uses.
+export const rivalLook=j=>({leader:RIVALS[j]?.leader||'Ruler',trait:RIVALS[j]?.trait||'',color:factionVisual(j+1)?.color||'#a7aeb9'});
 const CITY_NAMES=['Northstar','Meridian','Solstice','Haven','Alder','Cairn','Raven','Ember','Aurora','Lumen','Harbour','Verge'];
-const deepFreeze=v=>{if(v&&typeof v==='object'&&!Object.isFrozen(v)){for(const x of Object.values(v))deepFreeze(x);Object.freeze(v)}return v};
+const deepFreeze=v=>{if(v&&typeof v==='object'&&!Object.isFrozen(v)){if(Array.isArray(v)){for(let i=0;i<v.length;i++){const x=v[i];if(x!==null&&typeof x==='object')deepFreeze(x)}}else for(const k in v){const x=v[k];if(x!==null&&typeof x==='object'&&Object.hasOwn(v,k))deepFreeze(x)}Object.freeze(v)}return v};
 export const freeze=deepFreeze;
 // Game state is JSON data. Avoid materializing and parsing a temporary string
 // for each transition; preserve the original JSON semantics at the boundary.
 function copyJSON(v){
  if(v===null||typeof v==='string'||typeof v==='boolean')return v;
  if(typeof v==='number')return Number.isFinite(v)?v||0:null;
- if(Array.isArray(v)){if(Object.hasOwn(v,'toJSON')||Object.getPrototypeOf(v)!==Array.prototype)return JSON.parse(JSON.stringify(v));return Array.from(v,x=>x===undefined||typeof x==='function'||typeof x==='symbol'?null:copyJSON(x))}
+ if(Array.isArray(v)){if(Object.hasOwn(v,'toJSON')||Object.getPrototypeOf(v)!==Array.prototype)return JSON.parse(JSON.stringify(v));const out=new Array(v.length);for(let i=0;i<v.length;i++){const x=v[i];out[i]=typeof x==='number'?Number.isFinite(x)?x||0:null:x===undefined||typeof x==='function'||typeof x==='symbol'?null:copyJSON(x)}return out}
  if(typeof v!=='object'||Object.getPrototypeOf(v)!==Object.prototype||Object.hasOwn(v,'toJSON'))return JSON.parse(JSON.stringify(v));
  const result={};
  for(const k of Object.keys(v)){const x=v[k];if(x===undefined||typeof x==='function'||typeof x==='symbol')continue;
@@ -106,16 +115,31 @@ function copyJSON(v){
  return result
 }
 export const clone=copyJSON;
+// A new turn shares what no order ever edits in place: the explored list, the
+// world record, and (from one ruler's view) the other rulers' affairs. Sharing
+// is safe only for frozen parts, so a stray edit fails loudly instead of leaking.
+const shared=v=>v!==null&&typeof v==='object'&&Object.isFrozen(v);
+function cloneState(s){
+ const out={};
+ for(const k of Object.keys(s)){const x=s[k];if(x===undefined)continue;
+  if((k==='explored'||k==='world'||k==='gateSites'||k==='log')&&shared(x))out[k]=x;
+  else if(k==='rivals'&&Array.isArray(x))out[k]=x.map(cloneRival);
+  else out[k]=copyJSON(x)
+ }
+ return out
+}
+function cloneRival(r){
+ const out={};
+ for(const k of Object.keys(r)){const x=r[k];if(x===undefined)continue;out[k]=(k==='explored'||r.unavailable&&(k==='cities'||k==='units'))&&shared(x)?x:copyJSON(x)}
+ return out
+}
+// Facts read many times from one finished snapshot, forgotten along with it.
+const seenSets=new WeakMap(),ownerMaps=new WeakMap();
+export function knownTiles(s){
+ const list=s.explored;if(!Object.isFrozen(list))return new Set(list);
+ let set=seenSets.get(list);if(!set)seenSets.set(list,set=new Set(list));return set
+}
 export function rnd(n){n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296}
-export const xy=i=>[i%W,Math.floor(i/W)];
-export const id=(x,y)=>x<0||x>=W||y<0||y>=H?-1:y*W+x;
-// Fixed hex topology: immutable neighbour plans are shared by every seed and timeline.
-const AXIAL=Array.from({length:N},(_,i)=>{let [x,y]=xy(i);return [x-(y-(y&1))/2,y]})
-export function distance(a,b){const q=AXIAL[a][0]-AXIAL[b][0],r=AXIAL[a][1]-AXIAL[b][1];return (Math.abs(q)+Math.abs(r)+Math.abs(q+r))/2}
-const NEIGHBORS=Array.from({length:N},(_,i)=>{let [x,y]=xy(i),d=y&1;return Object.freeze([[x-1,y],[x+1,y],[x+d-1,y-1],[x+d,y-1],[x+d-1,y+1],[x+d,y+1]].map(([a,b])=>id(a,b)).filter(x=>x>=0))})
-export function adjacent(i){return NEIGHBORS[i]}
-const ranges=new Map()
-export function around(i,r){const key=r*N+i;let tiles=ranges.get(key);if(!tiles){tiles=Object.freeze(Array.from({length:N},(_,k)=>k).filter(k=>distance(i,k)<=r));ranges.set(key,tiles)}return tiles}
 export const REGIONS=Object.freeze([
  {key:'nile',name:'Nile floodplain',w:[.42,.1,.16,.28,0,.04],coast:.2},
  {key:'indus',name:'Indus valley',w:[.45,.18,.16,.16,.01,.04],coast:.4},
@@ -158,11 +182,13 @@ export function campaignYear(s){
  return year>=0&&origin.year<0?year+1:year||1
 }
 function regionalTerrain(a,region){const names=['grass','forest','hill','desert','tundra','mountain'];let total=0;for(let i=0;i<names.length;i++){total+=region.w[i];if(a<total)return names[i]}return 'grass'}
-export function makeMap(seed=824199,regionKey=null){const region=REGIONS.find(v=>v.key===regionKey);const start=id(7,9),rivals=[id(3,3),id(11,5),id(11,15)];return Array.from({length:N},(_,i)=>{let [x,y]=xy(i);const a=rnd(seed+i*41),b=rnd(seed+i*131+300),c=rnd(seed+i*67+421);let coast=(x===0||x===W-1||y===0||y===H-1)||(x<3&&y>6&&y<14&&a>(region?1-region.coast:.35))||(x>11&&y<4&&a>(region?1-region.coast:.4));let terrain=coast?'water':region?regionalTerrain(a,region):a<.35?'grass':a<.57?'forest':a<.75?'hill':a<.86?'desert':a<.94?'tundra':'mountain';if([start,...rivals].some(k=>distance(i,k)<=1)){terrain=b<.7?'grass':'forest'}let resource=terrain==='water'&&b>.74?'fish':terrain==='grass'&&b>.66?'grain':terrain==='hill'&&b>.59?'ore':terrain==='desert'&&b>.80?'gems':'';if(i===start)resource='grain';return freeze({i,terrain,resource,site:!coast&&terrain!=='mountain'&&c>.96&&distance(i,start)>2})})}
+const COMPACT_STARTS=Object.freeze([id(7,9),id(3,3),id(11,5),id(11,15)]);
+export function makeMap(seed=824199,regionKey=null){const {distance}=COMPACT;const region=REGIONS.find(v=>v.key===regionKey);const [start,...rivals]=COMPACT_STARTS;return Array.from({length:N},(_,i)=>{let [x,y]=xy(i);const a=rnd(seed+i*41),b=rnd(seed+i*131+300),c=rnd(seed+i*67+421);let coast=(x===0||x===W-1||y===0||y===H-1)||(x<3&&y>6&&y<14&&a>(region?1-region.coast:.35))||(x>11&&y<4&&a>(region?1-region.coast:.4));let terrain=coast?'water':region?regionalTerrain(a,region):a<.35?'grass':a<.57?'forest':a<.75?'hill':a<.86?'desert':a<.94?'tundra':'mountain';if([start,...rivals].some(k=>distance(i,k)<=1)){terrain=b<.7?'grass':'forest'}let resource=terrain==='water'&&b>.74?'fish':terrain==='grass'&&b>.66?'grain':terrain==='hill'&&b>.59?'ore':terrain==='desert'&&b>.80?'gems':'';if(i===start)resource='grain';return freeze({i,terrain,resource,site:!coast&&terrain!=='mountain'&&c>.96&&distance(i,start)>2})})}
 // Persist the special scenario's sites, not a changed global map generator.
-export function gatewaySiteLayout(seed,map){
- const start=id(7,9),seen=new Set([start]),queue=[start],excluded=new Set([start,id(3,3),id(11,5),id(11,15)]);
- for(let i=0;i<queue.length;i++)for(const k of adjacent(queue[i]))if(!seen.has(k)&&!['water','mountain'].includes(map[k].terrain)){seen.add(k);queue.push(k)}
+export function gatewaySiteLayout(seed,map,world=null){
+ // A bigger world keeps the twelve doorways within a journey of home.
+ const {distance,adjacent}=geometryOf({world}),reach=world?14:Infinity,[start,...rivals]=world?.starts||COMPACT_STARTS,seen=new Set([start]),queue=[start],excluded=new Set([start,...rivals]);
+ for(let i=0;i<queue.length;i++)for(const k of adjacent(queue[i]))if(!seen.has(k)&&!['water','mountain'].includes(map[k].terrain)&&distance(k,start)<=reach){seen.add(k);queue.push(k)}
  const candidates=queue.filter(k=>!excluded.has(k)&&distance(k,start)>=2),sites=[];
  const order=(a,b)=>rnd(seed+a*331)-rnd(seed+b*331)||a-b;
  const near=candidates.filter(k=>distance(k,start)<=3).sort((a,b)=>distance(a,start)-distance(b,start)||order(a,b));
@@ -176,7 +202,7 @@ export function gatewaySiteLayout(seed,map){
 }
 // New campaigns persist nearby reachable ruins; existing maps are never regenerated.
 export function openingSiteLayout(s,map){
- const start=originTile(s),seen=new Set([start]),queue=[start],dry=k=>!['water','mountain'].includes(map[k].terrain);
+ const {distance,adjacent}=geometryOf(s),start=originTile(s),seen=new Set([start]),queue=[start],dry=k=>!['water','mountain'].includes(map[k].terrain);
  for(let i=0;i<queue.length;i++)for(const k of adjacent(queue[i]))if(!seen.has(k)&&dry(k)&&distance(start,k)<=4){seen.add(k);queue.push(k)}
  const sites=map.filter(t=>t.site).map(t=>t.i),near=queue.filter(k=>distance(start,k)>=2&&distance(start,k)<=3&&s.rivals.every(r=>r.cities.every(c=>distance(k,c.tile)>1)));
  const local=near.filter(k=>sites.includes(k));const candidates=near.filter(k=>!sites.includes(k)).sort((a,b)=>distance(start,a)-distance(start,b)||rnd(s.seed+a*37)-rnd(s.seed+b*37)||a-b);
@@ -184,7 +210,7 @@ export function openingSiteLayout(s,map){
  return sites.sort((a,b)=>a-b)
 }
 export function campaignMap(s){
- const map=makeMap(s.seed,s.arrival?.region);if(!Array.isArray(s.gateSites))return map;
+ const map=s.world?buildWorld(s.seed,s.world):makeMap(s.seed,s.arrival?.region);if(!Array.isArray(s.gateSites))return map;
  const sites=new Set(s.gateSites);return map.map(t=>sites.has(t.i)===t.site?t:freeze({...t,site:sites.has(t.i)}))
 }
 export const MILITARY=Object.freeze({traveler:{attack:20,defense:22,range:1,mp:3},warrior:{attack:34,defense:30,range:1,mp:2},archer:{attack:36,defense:16,range:2,mp:2},cavalry:{attack:39,defense:25,range:1,mp:3},...ARMS})
@@ -206,7 +232,7 @@ export function loreNotes(s){
  return notes
 }
 export const GADGETS=Object.freeze({survey:{name:'Wayfinder stone',cost:1,desc:'Reveal unexplored land within three hexes of your traveler.'},archive:{name:'Memory tablet',cost:2,desc:'Extract 12 science from an ancient memory tablet.'},medkit:{name:'Healing relic',cost:1,desc:'Restore up to 40 HP to a friendly damaged military unit within two hexes.'},echo:{name:'Temporal echo',cost:2,desc:'Recover a discovery from a different timeline if you have its prerequisites.'}})
-export const expeditionOptions=(s,map)=>expeditionCooldown(s)?[]:enabledExpeditions(s,map,distance);
+export const expeditionOptions=(s,map)=>expeditionCooldown(s)?[]:enabledExpeditions(s,map,geometryOf(s).distance);
 export function relicResonance(engine,s){return engine.runPolicy('relic-resonance',relicCollections(s).map(f=>f.count))}
 export function relicGadgetEffects(engine,s){
  const [survey,archive,heal,gateCharge]=engine.runPolicy('relic-gadget-yield',relicResonance(engine,s).slice(0,3));
@@ -219,7 +245,7 @@ export function expeditionChoice(engine,s,world,index,tile=null){
  const next=counts.slice();next[fi]++;const unlocks=!flags[fi]&&!!engine.runPolicy('relic-resonance',next)[fi];
  const hero=s.units?.find(u=>u.type==='traveler'),capital=s.cities[0],charge=pick.charge||1;
  const [food,craft,heal,radius]=pick.boon?engine.runPolicy('expedition-boon',[pick.boon,pick.amount,hero?health(hero):100,hp,!!capital]):[0,0,0,0];
- const revealed=radius&&tile!==null?around(tile,radius).filter(k=>!s.explored.includes(k)).length:0,recruit=capital&&pick.recruit?pick.recruit:null,companion=recruit&&COMPANIONS[world.id]?world.id:null;
+ const revealed=radius&&tile!==null?geometryOf(s).around(tile,radius).filter(k=>!s.explored.includes(k)).length:0,recruit=capital&&pick.recruit?pick.recruit:null,companion=recruit&&COMPANIONS[world.id]?world.id:null;
  return {...pick,companion,perk:companion?companionPerk({companion},engine):null,science,gold,hp,production:capital?production+craft:0,food,heal,radius,revealed,recruit,charge,affordable:(s.traveler?.charge??0)>=charge,requiresCity:!!(pick.recruit||['food','production'].includes(pick.boon))&&!capital,family:families[fi],unlocks}
 }
 
@@ -227,13 +253,14 @@ export function expeditionBoonText(p,past=false,engine=null){
  if(!p)return '';
  return [p.food?('+'+p.food+' capital food'):'',p.production?('+'+p.production+' capital production'):'',p.heal?('+'+p.heal+' Atlas HP'):'',p.revealed?((past?'Revealed ':'Reveal ')+p.revealed+' new hexes'):'',p.recruit?((past?'Recruited ':'Recruit ')+(COMPANIONS[p.companion]?.name||PROJECTS[p.recruit].name)+' at capital'+(p.companion?' · '+(p.perk||companionPerk({companion:p.companion},engine)):'')):''].filter(Boolean).join(' · ')
 }
-export function nearbyGates(s,map){const hero=s.units.find(u=>u.type==='traveler');if(!hero||gateCooldown(s))return [];return map.filter(t=>t.site&&s.explored.includes(t.i)&&distance(hero.tile,t.i)<=1&&!(s.attunedGates||[]).includes(t.i)).map(t=>t.i)}
+export function nearbyGates(s,map){const {distance}=geometryOf(s);const hero=s.units.find(u=>u.type==='traveler');if(!hero||gateCooldown(s))return [];return map.filter(t=>t.site&&s.explored.includes(t.i)&&distance(hero.tile,t.i)<=1&&!(s.attunedGates||[]).includes(t.i)).map(t=>t.i)}
 export function gateScience(s,engine=null){
  const total=(s.attunedGates||[]).length,count=paceKey(s)==='marathon'?Math.min(gamePace(s).gateScienceCap,total):total;if(!s.cities.length||!count)return 0;
  const observatory=Number(s.cities.some(c=>c.buildings?.includes('observatory')));
  return engine?engine.runPolicy('gate-science',[count,observatory]):Math.min(4,count)*(1+observatory)
 }
 export function heroJourneyOrder(engine,s,map){
+ const {distance,around}=geometryOf(s);
  const hero=s.units.find(u=>u.type==='traveler');if(!hero||!hero.mp||s.victory)return null;
  const nearby=nearbyGates(s,map);if(nearby.length)return {type:'attune-gate',tile:nearby[0],unit:hero.id};
  const claimed=new Set((s.expeditions||[]).map(e=>e.world)),hasCharge=travelerStatus(s).charge>0;
@@ -321,12 +348,13 @@ export function upgradeOffer(engine,s,u){
 export const atWar=(s,j)=>!!s.rivals[j]?.war;
 export const standingFortified=u=>!!(u?.standingFortify&&u.fortified&&isMilitary(u));
 export function fortifiedThreat(s,u){
+ const {distance}=geometryOf(s);
  if(!standingFortified(u))return false;
  const seen=new Set(s.explored);
  return s.rivals.some(r=>r.war&&!r.defeated&&(r.units||[]).some(v=>isMilitary(v)&&seen.has(v.tile)&&distance(u.tile,v.tile)<=2))
 }
 function unit(s,type,tile,home=s.cities?.[0]?.id){let variant=signature(s,type),u={id:s.nextId++,type,tile,...(home!=null?{home}:{}),...(variant?{variant}:{}),mp:movement({type,variant})};if(isMilitary(u))u.hp=100;return u}
-export function combatTargets(s,u){if(!isMilitary(u)||!u.mp)return [];const seen=new Set(s.explored);return s.rivals.flatMap((r,j)=>!r.war?[]:[...(r.units||[]).map(t=>({...t,kind:'unit'})),...r.cities.map(t=>({...t,kind:'city'}))].filter(t=>seen.has(t.tile)&&distance(u.tile,t.tile)<=MILITARY[u.type].range).filter(t=>t.kind!=='city'||(!(r.units||[]).some(v=>v.tile===t.tile&&isMilitary(v))&&(MILITARY[u.type].range===1||(t.hp??100)>1))).map(t=>({...t,rival:j})))}
+export function combatTargets(s,u){if(!isMilitary(u)||!u.mp||!s.rivals.some(r=>r.war))return [];const {distance}=geometryOf(s);const seen=knownTiles(s);return s.rivals.flatMap((r,j)=>!r.war?[]:[...(r.units||[]).map(t=>({...t,kind:'unit'})),...r.cities.map(t=>({...t,kind:'city'}))].filter(t=>seen.has(t.tile)&&distance(u.tile,t.tile)<=MILITARY[u.type].range).filter(t=>t.kind!=='city'||(!(r.units||[]).some(v=>v.tile===t.tile&&isMilitary(v))&&(MILITARY[u.type].range===1||(t.hp??100)>1))).map(t=>({...t,rival:j})))}
 // One enduring comrade per unit: proximity helps now, fighting together
 // deepens a bond. No support menus, chores or unbounded relationship tables.
 const mounted=u=>u?.type==='cavalry'||u?.type==='knight'
@@ -334,9 +362,9 @@ export function terrainCover(terrain,u,engine=null){
  const base={forest:11,hill:8,mountain:16,tundra:3}[terrain]||0;
  return engine?engine.runPolicy('terrain-cover',[terrain,mounted(u),!!u.fortified]):(mounted(u)?Math.floor(base/2):base)+(u.fortified?9:0)
 }
-const nearbyComrades=(units,u)=>units.filter(v=>v.id!==u.id&&isMilitary(v)&&health(v)>0&&distance(v.tile,u.tile)<=1)
-export function formation(units,u,engine=null){
- const nearby=nearbyComrades(units,u),bond=nearby.find(v=>v.id===u.bond?.id&&v.bond?.id===u.id);
+const nearbyComrades=(units,u,geo)=>units.filter(v=>v.id!==u.id&&isMilitary(v)&&health(v)>0&&geo.distance(v.tile,u.tile)<=1)
+export function formation(units,u,engine=null,geo=COMPACT){
+ const nearby=nearbyComrades(units,u,geo),bond=nearby.find(v=>v.id===u.bond?.id&&v.bond?.id===u.id);
  const level=bond?Math.min(3,Math.max(0,Math.min(u.bond.level||0,bond.bond.level||0))):0;
  const strength=engine?engine.runPolicy('formation-strength',[nearby.length,level]):Math.min(nearby.length,2)*3+level*2;
  return {strength,level,partner:bond?.id??null,nearby:nearby.length}
@@ -346,7 +374,7 @@ function strengthenBond(s,units,u){
  // until lost rather than resetting whenever another troop passes nearby.
  if(!isMilitary(u)||health(u)<=0)return;
  const available=v=>!v.bond||!units.some(q=>q.id===v.bond.id&&health(q)>0);
- const nearby=nearbyComrades(units,u);
+ const nearby=nearbyComrades(units,u,geometryOf(s));
  const partner=nearby.find(v=>v.id===u.bond?.id&&v.bond?.id===u.id)||
   (available(u)?nearby.filter(available).sort((a,b)=>a.id-b.id)[0]:null);
  if(!partner||u.bond?.turn===s.turn||partner.bond?.turn===s.turn)return;
@@ -357,6 +385,7 @@ function strengthenBond(s,units,u){
 // Optional Atlas commands share a single use per turn. Ward stays through the
 // following rival response; it is removed before the next player order.
 export function heroCommandOffers(engine,s,u=s.units.find(q=>q.type==='traveler')){
+ const {distance}=geometryOf(s);
  if(!u||u.type!=='traveler'||s.victory)return [];
  const guardian=!!relicResonance(engine,s)[2],near=s.units.filter(q=>q.id!==u.id&&isMilitary(q)&&health(q)>0&&distance(q.tile,u.tile)<=2);
  return ['rally',...(guardian?['ward']:[])].map(mode=>{
@@ -365,6 +394,7 @@ export function heroCommandOffers(engine,s,u=s.units.find(q=>q.type==='traveler'
  })
 }
 export function heroCommandOrder(engine,s,map,focus='balanced'){
+ const {distance}=geometryOf(s);
  const hero=s.units.find(u=>u.type==='traveler');if(!hero?.mp||hero.rallied||!s.rivals.some(r=>r.war&&!r.defeated))return null;
  const seen=new Set(s.explored),enemy=s.rivals.filter(r=>r.war&&!r.defeated).flatMap(r=>(r.units||[]).filter(v=>isMilitary(v)&&health(v)>0&&seen.has(v.tile)));
  const choices=heroCommandOffers(engine,s,hero).filter(q=>q.ready).map(q=>{
@@ -380,8 +410,8 @@ const rallyStrength=u=>u.type!=='traveler'&&u.rallied?(u.rallyStrength??5):0;
 const wardStrength=u=>Math.max(0,Number(u?.warded)||0);
 export function attackPreview(s,map,u,target,engine=null){
  const a=combatStats(u,engine);if(!a||!target)return null;
- const d=combatStats(target,engine),dist=distance(u.tile,target.tile),terrain=map[target.tile].terrain;
- const terrainDefense=terrainCover(terrain,target,engine),allyFormation=formation(s.units,u,engine),enemyFormation=formation(s.rivals[target.rival]?.units||[],target,engine);
+ const d=combatStats(target,engine),geo=geometryOf(s),dist=geo.distance(u.tile,target.tile),terrain=map[target.tile].terrain;
+ const terrainDefense=terrainCover(terrain,target,engine),allyFormation=formation(s.units,u,engine,geo),enemyFormation=formation(s.rivals[target.rival]?.units||[],target,engine,geo);
  const ward=wardStrength(u),enemyWard=wardStrength(target),rally=rallyStrength(u),cover=terrainDefense+enemyFormation.strength+enemyWard;
  const cityTarget=target.kind==='city',hp=cityTarget?(target.hp??100):health(target);
  const defense=cityTarget?18:d?d.defense*.35:0;
@@ -393,20 +423,34 @@ export function attackPreview(s,map,u,target,engine=null){
  return {damage,counter,hp,rally,ward,enemyWard,attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
 function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn,...(s.leaderId||s.arrival?.region?{heritage:cityHeritage(s.leaderId,s.arrival?.region)}:{})}}
-function reveal(s,tile,r){const seen=new Set(s.explored);for(const x of around(tile,r))seen.add(x);s.explored=[...seen].sort((a,b)=>a-b)}
+function reveal(s,tile,r,geo=geometryOf(s)){
+ // The list stays in tile order, so new land is merged in rather than sorted again.
+ const list=s.explored,ring=geo.around(tile,r),out=[];let i=0,j=0,last=-1,fresh=false;
+ for(let k=0;k<list.length;k++)if(list[k]<=last){s.explored=[...new Set([...list,...ring])].sort((a,b)=>a-b);return}else last=list[k];
+ while(i<list.length||j<ring.length){
+  if(j>=ring.length||i<list.length&&list[i]<ring[j])out.push(list[i++]);
+  else{if(i<list.length&&list[i]===ring[j])i++;else fresh=true;out.push(ring[j++])}
+ }
+ if(fresh)s.explored=out
+}
 function log(s,text){s.log=[{turn:s.turn,text},...s.log].slice(0,40)}
-export function newWorld(seed=824199){let s={seed,turn:1,nextId:1,cities:[],units:[],improvements:{},explored:[],sites:[],techs:[],research:'irrigation',science:0,gold:20,rivals:RIVALS.map((r,i)=>({name:r.name,cities:[{tile:[id(3,3),id(11,5),id(11,15)][i],pop:2}],tier:0,gold:10,treaty:false})),log:[],victory:'',score:14};let start=id(7,9);s.cities.push(city(s,start,'Northstar'));s.units.push(unit(s,'scout',start),unit(s,'builder',start),unit(s,'settler',id(8,9)));s.traveler={anchor:s.units[0].id,charge:6,max:6,used:0};reveal(s,start,3);log(s,'The traveler is stranded in the ancient world. Northstar becomes home.');for(let j=0;j<s.rivals.length;j++)migrateRival(s,j);return freeze(s)}
+// A larger world arrives with its own size and starting places already worked out.
+export function newWorld(seed=824199,world=null){const [start,...homes]=world?.starts||COMPACT_STARTS,names=world?homes.map((_,i)=>({name:'Rival '+(i+1)})):RIVALS;let s={seed,turn:1,nextId:1,cities:[],units:[],improvements:{},explored:[],sites:[],techs:[],research:'irrigation',science:0,gold:20,...(world?{world}:{}),rivals:names.map((r,i)=>({name:r.name,cities:[{tile:homes[i],pop:2}],tier:0,gold:10,treaty:false})),log:[],victory:'',score:14};s.cities.push(city(s,start,'Northstar'));s.units.push(unit(s,'scout',start),unit(s,'builder',start),unit(s,'settler',world?start:id(8,9)));s.traveler={anchor:s.units[0].id,charge:6,max:6,used:0};reveal(s,start,3);log(s,'The traveler is stranded in the ancient world. Northstar becomes home.');for(let j=0;j<s.rivals.length;j++)migrateRival(s,j);return freeze(s)}
 // New games begin before the first settlement; old timelines retain their original history.
-export const originTile=s=>s.cities[0]?.tile??s.units.find(u=>u.type==='settler')?.tile??s.units[0]?.tile??id(7,9)
+export const originTile=s=>s.cities[0]?.tile??s.units.find(u=>u.type==='settler')?.tile??s.units[0]?.tile??s.world?.starts[0]??id(7,9)
+// With twelve rivals every ruler is already on the map, so any may also advise you.
+export const patronAvailable=(s,key)=>Object.hasOwn(LEADERS,key)&&(!s.rivals.some(r=>r.leaderId===key)||s.rivals.filter(r=>r.leaderId).length>=Object.keys(LEADERS).length);
 export function newLanding(seed=824199,options=null){
- const s=clone(newWorld(seed)),start=id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrivalForSeed(seed);s.campaign={version:2,turnLimit:120};s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
- const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
- s.units.push(settler,hero);
  // Historical rulers pulled into the same age by the fictional gateway.
  const roster=Object.keys(LEADERS).sort((a,b)=>rnd(seed+Object.keys(LEADERS).indexOf(a)*1019)-rnd(seed+Object.keys(LEADERS).indexOf(b)*1019));
+ const config=options?scenarioSettings(options,REGIONS.map(r=>r.key)):null,arrival=arrivalForSeed(seed);
+ const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
+ s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
  if(options){
-  const config=scenarioSettings(options,REGIONS.map(r=>r.key)),era=START_ERAS[config.era],level=DIFFICULTIES[config.difficulty];
+  const era=START_ERAS[config.era],level=DIFFICULTIES[config.difficulty];
   s.scenario=config;s.pace=config.pace;s.rivals=s.rivals.slice(0,config.rivals);
   if(config.region!=='random'){const region=REGIONS.find(r=>r.key===config.region);s.arrival={...s.arrival,region:region.key,name:region.name}}
   if(era.year!==null)s.arrival.year=era.year;
@@ -415,24 +459,24 @@ export function newLanding(seed=824199,options=null){
   s.gold=level.gold;s.campaign={version:2,turnLimit:config.turnLimit*gamePace(s).turnScale,rivalGrace:level.grace*gamePace(s).turnScale,victory:config.victory};
   if(config.victory==='sandbox')s.campaign.freeplay=true;
   if(config.id==='frontier'){
-   const world=makeMap(seed,s.arrival.region),r=s.rivals[0],dry=k=>!['water','mountain'].includes(world[k].terrain),
+   const world=campaignMap(s),r=s.rivals[0],dry=k=>!['water','mountain'].includes(world[k].terrain),
     near=adjacent(start).filter(k=>dry(k)&&s.rivals.every(q=>q.cities.every(c=>distance(c.tile,k)>1)));
    s.units.push(unit(s,'warrior',near[0]??start),unit(s,'archer',near[1]??start));
    r.war=true;r.warSince=s.turn;r.focus='military';
    const enemy=around(start,3).filter(k=>distance(start,k)>=2&&dry(k)&&s.rivals.every(q=>q.cities.every(c=>distance(c.tile,k)>1))).sort((a,b)=>distance(a,r.cities[0].tile)-distance(b,r.cities[0].tile)||distance(a,start)-distance(b,start)||a-b)[0];
-   if(enemy!==undefined){r.units.push(unit(s,'warrior',enemy,r.cities[0].id));reveal(r,enemy,2)}
+   if(enemy!==undefined){r.units.push(unit(s,'warrior',enemy,r.cities[0].id));reveal(r,enemy,2,geometryOf(s))}
    else r.units.push(unit(s,'warrior',r.cities[0].tile,r.cities[0].id));
   }
-  if(config.id==='gateway')s.gateSites=gatewaySiteLayout(seed,makeMap(seed,s.arrival.region));
+  if(config.id==='gateway')s.gateSites=gatewaySiteLayout(seed,campaignMap(s),s.world);
   if(config.id==='maritime'){
-   const world=makeMap(seed,s.arrival.region),ports=world.filter(t=>!['water','mountain'].includes(t.terrain)&&s.rivals.every(r=>r.cities.every(c=>distance(c.tile,t.i)>=4))&&adjacent(t.i).some(k=>world[k].terrain==='water'));
+   const world=campaignMap(s),ports=world.filter(t=>!['water','mountain'].includes(t.terrain)&&s.rivals.every(r=>r.cities.every(c=>distance(c.tile,t.i)>=4))&&adjacent(t.i).some(k=>world[k].terrain==='water'));
    const value=t=>(t.terrain==='grass'?5:0)+adjacent(t.i).filter(k=>world[k].resource==='fish').length*4+adjacent(t.i).filter(k=>world[k].terrain==='grass').length-distance(start,t.i)*.3;
    const landing=ports.sort((a,b)=>value(b)-value(a)||a.i-b.i)[0];if(landing){settler.tile=hero.tile=landing.i;s.explored=[];reveal(s,landing.i,3)}
   }
 
   for(const r of s.rivals){r.techs=[...s.techs];r.tier=r.techs.length;r.research=null;r.gold=level.rivalGold}
  }
- if(!s.gateSites)s.gateSites=openingSiteLayout(s,makeMap(seed,s.arrival.region));
+ if(!s.gateSites)s.gateSites=openingSiteLayout(s,campaignMap(s));
  s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');return freeze(s)
 }
 export function ensureHero(old){
@@ -476,7 +520,7 @@ export function observedWonderContenders(s,key){
 }
 export const observedWonderRivals=(s,key)=>[...new Set(observedWonderContenders(s,key).map(q=>q.name))];
 export function coastalCity(s,c,map=null){
- const world=map||campaignMap(s);return !!c&&adjacent(c.tile).some(k=>world[k].terrain==='water');
+ const world=map||campaignMap(s);return !!c&&geometryOf(s).adjacent(c.tile).some(k=>world[k].terrain==='water');
 }
 export function availableProject(s,c,p,map=null){
  const project=PROJECTS[p];
@@ -507,8 +551,44 @@ function reconcileWorldWonders(s,map=null){
 }
 export function projectCost(engine,s,key){return pacedCost(engine,s,PROJECTS[key].cost,'production')}
 export function queueForecast(engine,c,rate,max=120,s=null){const result=[];let stock=c.production,turn=0;for(const p of [c.project,...queuedProjects(c)].filter(Boolean)){if(!PROJECTS[p])continue;let complete=false;for(;turn<max;){turn++;const [done,next]=engine.run('production',[stock,rate,projectCost(engine,s,p)]);if(done){stock=next;complete=true;break}if(next<=stock||!Number.isFinite(next)){turn=max;break}stock=next}result.push({project:p,turns:complete?turn:null})}return result}
-export function owners(s){let a=Array(N).fill(-1),best=Array(N).fill(-Infinity);const groups=[s.cities,...s.rivals.map(r=>r.cities)],order=s.factionOrder||groups.map((_,i)=>i);groups.forEach((cs,g)=>cs.forEach(c=>{for(const k of around(c.tile,2)){let val=c.pop*3+(c.buildings?.includes('monument')?4:0)-distance(c.tile,k)*3;if(val>best[k]||val===best[k]&&order[g]<order[a[k]]){best[k]=val;a[k]=g}}}));return a}
-function tileOutput(engine,s,t,kind){const v=engine.run('tile-yield',[t.terrain,t.resource,kind||'',s.techs.includes('irrigation')?1:0]);return kind==='timber'?engine.runPolicy('timber-yield',v):v}
+export function owners(s){
+ // One finished snapshot has one set of borders. A changing draft is always read afresh.
+ if(!Object.isFrozen(s))return readOwners(s);
+ let own=ownerMaps.get(s);if(!own)ownerMaps.set(s,own=readOwners(s));return own
+}
+// Most orders move a unit and leave every border alone. The last few border maps
+// are kept and matched on what draws them: each city's tile, pull and ruler.
+const recentOwners=[];
+function readOwners(s){
+ const {n,around,distance}=geometryOf(s),groups=[s.cities,...s.rivals.map(r=>r.cities)],order=s.factionOrder,facts=[n];
+ for(let g=0;g<groups.length;g++){facts.push(-1-(order?order[g]:g));for(const c of groups[g])facts.push(c.tile,c.pop*3+(c.buildings?.includes('monument')?4:0))}
+ for(let i=recentOwners.length-1;i>=0;i--){const q=recentOwners[i].facts;if(q.length!==facts.length)continue;let k=0;while(k<q.length&&q[k]===facts[k])k++;if(k===q.length)return recentOwners[i].own}
+ const own=new Array(n).fill(-1),best=new Float64Array(n).fill(-Infinity),rank=g=>order?order[g]:g;
+ for(let g=0;g<groups.length;g++)for(const c of groups[g]){
+  const pull=c.pop*3+(c.buildings?.includes('monument')?4:0);
+  for(const k of around(c.tile,2)){const val=pull-distance(c.tile,k)*3;if(val>best[k]||val===best[k]&&rank(g)<rank(own[k])){best[k]=val;own[k]=g}}
+ }
+ // Growth often changes the pull but not one border. Hand back the same map then,
+ // so whatever was worked out from it still counts.
+ let kept=null;for(const q of recentOwners)if(q.own.length===n&&q.own!==kept){let k=0;while(k<n&&q.own[k]===own[k])k++;if(k===n){kept=q.own;break}}
+ kept??=Object.freeze(own);recentOwners.push({facts,own:kept});if(recentOwners.length>24)recentOwners.shift();return kept
+}
+// Known land that still looks out on unknown land, for a given sight radius.
+const frontiers=new WeakMap();
+export function frontier(s,sight){
+ const list=s.explored,kept=Object.isFrozen(list)?frontiers.get(list):null;if(kept?.[sight])return kept[sight];
+ const {n,around}=geometryOf(s),seen=knownTiles(s),edge=new Uint8Array(n);
+ for(let k=0;k<n;k++)if(!seen.has(k))for(const q of around(k,sight))edge[q]=1;
+ if(Object.isFrozen(list)){if(kept)kept[sight]=edge;else frontiers.set(list,{[sight]:edge})}return edge
+}
+// Land yields are pure, so one small table per rule source answers them at once.
+const landTables=new WeakMap();
+function tileOutput(engine,s,t,kind){
+ let table=landTables.get(engine);const source=engine.source;if(!table||table.source!==source)landTables.set(engine,table={source,values:new Map()});
+ const irrigation=s.techs.includes('irrigation')?1:0,key=t.terrain+'|'+t.resource+'|'+(kind||'')+'|'+irrigation;let v=table.values.get(key);
+ if(!v){v=engine.run('tile-yield',[t.terrain,t.resource,kind||'',irrigation]);if(kind==='timber')v=engine.runPolicy('timber-yield',v);table.values.set(key,v)}
+ return v
+}
 export function yields(engine,s,map,tile){return tileOutput(engine,s,map[tile],s.improvements[tile])}
 export const WORLDVIEWS={plural:'Pluralism',spiritual:'Spiritual tradition',secular:'Secular humanism',atheist:'Atheism',agnostic:'Agnosticism'}
 export const VALUES={inquiry:['Inquiry','+1 science per city',3],stewardship:['Stewardship','+1 food per city',0],craft:['Craft','+1 production per city',1],exchange:['Exchange','+1 gold per city',2],solidarity:['Solidarity','+2 cohesion per turn',-1]}
@@ -562,7 +642,7 @@ export const connectsResource=(resource,kind)=>!!resourceImprovement[resource]&&
 export function resourceConnected(s,map,tile,own=owners(s)){
  const t=map[tile],faction=own[tile];if(!t?.resource||faction<0)return false;
  const cities=faction===0?s.cities:s.rivals[faction-1]?.cities||[];
- return t.resource==='fish'?cities.some(c=>distance(c.tile,tile)<=1):s.improvements[tile]===resourceImprovement[t.resource]
+ return t.resource==='fish'?cities.some(c=>geometryOf(s).distance(c.tile,tile)<=1):s.improvements[tile]===resourceImprovement[t.resource]
 }
 export function resourceStocks(s,map,own=owners(s)){
  const groups=[s.cities,...s.rivals.map(r=>r.cities)],stocks=groups.map(()=>[0,0,0,0]);
@@ -590,8 +670,9 @@ export function supplyNetwork(engine,s,map,own=owners(s)){
 export function domesticNetwork(s,map,own=owners(s)){
  const cities=[...s.cities].sort((a,b)=>a.id-b.id),railway=cities.some(c=>c.buildings.includes('railway')),market=c=>c.buildings.includes('market'),port=c=>c.buildings.includes('harbor'),counts={},seaCounts={};
  const routes=[];
+ const {n:N,distance,adjacent}=geometryOf(s);
  if(cities.length<2||(!railway&&!cities.some(market)&&cities.filter(port).length<2))return {routes,counts,railway};
- const known=new Set(s.explored),legal=k=>own[k]===0&&known.has(k)&&!['water','mountain'].includes(map[k]?.terrain);
+ const known=knownTiles(s),legal=k=>own[k]===0&&known.has(k)&&!['water','mountain'].includes(map[k]?.terrain);
  const limit=railway?9:6,candidates=[];
  for(let i=0;i<cities.length-1;i++){
   const a=cities[i];if(!legal(a.tile)||!cities.slice(i+1).some(b=>(railway||market(a)||market(b))&&distance(a.tile,b.tile)<=limit&&legal(b.tile)))continue;
@@ -721,7 +802,7 @@ function awardGoldenAge(engine,s,before){
 // A settlement always works its centre. Player pins reserve citizen slots;
  // remaining workers follow the existing city priority, including under governors.
 export const workerSlots=c=>Math.min(c.pop,5);
-export function workableTiles(s,map,c,own=owners(s)){return adjacent(c.tile).filter(k=>own[k]===0&&map[k]?.terrain!=='mountain')}
+export function workableTiles(s,map,c,own=owners(s)){return geometryOf(s).adjacent(c.tile).filter(k=>own[k]===0&&map[k]?.terrain!=='mountain')}
 export function pinnedTiles(s,map,c,own=owners(s)){const legal=new Set(workableTiles(s,map,c,own));return [...new Set(Array.isArray(c.pinnedTiles)?c.pinnedTiles:[])].filter(k=>legal.has(k)).slice(0,workerSlots(c))}
 export function workTilePreview(engine,s,map,c,tile){const own=owners(s),pins=pinnedTiles(s,map,c,own);if(!workableTiles(s,map,c,own).includes(tile))return null;const removing=pins.includes(tile);if(!removing&&pins.length>=workerSlots(c))return null;const next={...c,pinnedTiles:removing?pins.filter(k=>k!==tile):[...pins,tile]},before=economy(engine,s,map,c,own),after=economy(engine,s,map,next,own);return {pinned:!removing,tiles:after.worked,delta:['food','prod','gold','science'].map(k=>after[k]-before[k])}}
 export function projectBenefit(engine,s,map,c,key,view=null){
@@ -743,7 +824,7 @@ function developmentYield(engine,s,map,c,worked,base,has,mega){
   has('foundry'),mint,has('market'),mint?s.rivals.filter(r=>r.treaty&&!r.war&&!r.defeated).length:0,broadcast
  ]);
 }
-export function economy(engine,s,map,c,own=owners(s),atTurn=s.turn+1,supply=supplyNetwork(engine,s,map,own),network=domesticNetwork(s,map,own)){const weights=(WORK_POLICIES[c.workPolicy]||WORK_POLICIES.balanced).w,value=v=>v.reduce((n,x,i)=>n+x*weights[i],0);let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let pins=pinnedTiles(s,map,c,own);let ranked=tiles.filter(k=>k!==c.tile&&!pins.includes(k)).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>value(b[1])-value(a[1])||a[0]-b[0]);let worked=[c.tile,...pins,...ranked.slice(0,workerSlots(c)-pins.length).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=treatyIncome(engine,s,c,supply);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade[2]]);nums=[nums[0]+trade[0],nums[1]+trade[1],nums[2],nums[3]+trade[3]];let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>['mine','timber'].includes(s.improvements[k])).length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);if(has('foundry')||has('press')||has('waterworks')||mega('archive'))adjusted=engine.runPolicy('era-yield',[...adjusted,has('foundry'),worked.filter(k=>map[k].resource==='ore'&&s.improvements[k]==='mine').length,has('press'),has('library'),has('waterworks'),c.pop,mega('archive')]);adjusted=developmentYield(engine,s,map,c,worked,adjusted,has,mega);if(mega('observatory'))adjusted=[...adjusted.slice(0,3),engine.runPolicy('observatory-yield',[adjusted[3],has('academy')])];const gardens=mega('gardens'),pyramid=mega('pyramid');if(gardens||pyramid)adjusted=engine.runPolicy('world-wonder-yield',[...adjusted,gardens,pyramid,gardens?worked.filter(k=>s.improvements[k]==='farm').length:0,has('monument')]);if(cityDistrict(c)){const bonus=districtBonus(engine,s,c,worked);adjusted=adjusted.map((n,i)=>n+bonus[i])}if(has('harbor')){const fish=vicinity.filter(k=>own[k]===0&&map[k].terrain==='water'&&map[k].resource==='fish').length,port=engine.runPolicy('harbor-yield',[fish,has('lighthouse')]);adjusted=adjusted.map((n,i)=>n+port[i])}if(network.counts[c.id]){const bonus=domesticBonus(engine,network,c);adjusted=adjusted.map((n,i)=>n+bonus[i])}adjusted=societyYields(s,adjusted);if(goldenAgeActive(s,atTurn))adjusted=engine.runPolicy('golden-age-yield',adjusted);if(c.id===s.cities[0]?.id&&(s.expeditions||[]).length)adjusted=engine.runPolicy('artifact-yield',[...adjusted,...expeditionLegacy(s)]);const bonuses=leaderYields(engine,s,map,c,adjacent);adjusted=adjusted.map((n,i)=>n+bonuses[i]);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
+export function economy(engine,s,map,c,own=owners(s),atTurn=s.turn+1,supply=supplyNetwork(engine,s,map,own),network=domesticNetwork(s,map,own)){const {adjacent,around}=geometryOf(s);const weights=(WORK_POLICIES[c.workPolicy]||WORK_POLICIES.balanced).w,value=v=>v.reduce((n,x,i)=>n+x*weights[i],0);let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let pins=pinnedTiles(s,map,c,own);let ranked=tiles.filter(k=>k!==c.tile&&!pins.includes(k)).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>value(b[1])-value(a[1])||a[0]-b[0]);let worked=[c.tile,...pins,...ranked.slice(0,workerSlots(c)-pins.length).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=treatyIncome(engine,s,c,supply);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade[2]]);nums=[nums[0]+trade[0],nums[1]+trade[1],nums[2],nums[3]+trade[3]];let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>['mine','timber'].includes(s.improvements[k])).length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);if(has('foundry')||has('press')||has('waterworks')||mega('archive'))adjusted=engine.runPolicy('era-yield',[...adjusted,has('foundry'),worked.filter(k=>map[k].resource==='ore'&&s.improvements[k]==='mine').length,has('press'),has('library'),has('waterworks'),c.pop,mega('archive')]);adjusted=developmentYield(engine,s,map,c,worked,adjusted,has,mega);if(mega('observatory'))adjusted=[...adjusted.slice(0,3),engine.runPolicy('observatory-yield',[adjusted[3],has('academy')])];const gardens=mega('gardens'),pyramid=mega('pyramid');if(gardens||pyramid)adjusted=engine.runPolicy('world-wonder-yield',[...adjusted,gardens,pyramid,gardens?worked.filter(k=>s.improvements[k]==='farm').length:0,has('monument')]);if(cityDistrict(c)){const bonus=districtBonus(engine,s,c,worked);adjusted=adjusted.map((n,i)=>n+bonus[i])}if(has('harbor')){const fish=vicinity.filter(k=>own[k]===0&&map[k].terrain==='water'&&map[k].resource==='fish').length,port=engine.runPolicy('harbor-yield',[fish,has('lighthouse')]);adjusted=adjusted.map((n,i)=>n+port[i])}if(network.counts[c.id]){const bonus=domesticBonus(engine,network,c);adjusted=adjusted.map((n,i)=>n+bonus[i])}adjusted=societyYields(s,adjusted);if(goldenAgeActive(s,atTurn))adjusted=engine.runPolicy('golden-age-yield',adjusted);if(c.id===s.cities[0]?.id&&(s.expeditions||[]).length)adjusted=engine.runPolicy('artifact-yield',[...adjusted,...expeditionLegacy(s)]);const bonuses=leaderYields(engine,s,map,c,adjacent);adjusted=adjusted.map((n,i)=>n+bonuses[i]);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
 // The UI reads the same immutable snapshot from HUD, city list, research
 // and construction previews. Retain only that snapshot's derived rows;
 // speculative mutable forecasts continue to use the exact uncached reducer.
@@ -784,7 +865,7 @@ export function campaignProgress(engine,s,map){
  const paths=[
   {name:'Conquest',description:'Unite the map under one civilization.',goals:[goal('Rivals defeated',f.totalRivals-f.rivalsLeft,f.totalRivals)]},
   {name:'Celestial',description:'Finish the Celestial Atlas and chart the heavens.',goals:[goal('Cities',f.cities,3),goal('Celestial Atlas',Number(f.celestial),1)]},
-  {name:'Federation',description:'Prosper through peaceful commerce and diplomacy.',goals:[goal('Cities',f.cities,3),goal('Active treaties',f.treaties,f.totalRivals),goal('Gold reserves',f.gold,180),goal('Navigation',Number(f.navigation),1)]},
+  {name:'Federation',description:'Prosper through peaceful commerce and diplomacy.',goals:[goal('Cities',f.cities,3),goal('Active treaties',f.treaties,Math.min(3,f.totalRivals)),goal('Gold reserves',f.gold,180),goal('Navigation',Number(f.navigation),1)]},
   {name:'Gateway',description:'Atlas returns with discoveries from the worlds beyond.',goals:[goal('Cities',f.cities,f.gatewayScenario?2:3),goal('Technologies',f.techs,5),goal('Other worlds explored',f.worlds,Math.max(1,f.gateTarget))],unavailable:!f.gateTarget},
   {name:'Heritage',description:'Build a civilization of lasting wonders.',goals:[goal('Cities',f.cities,3),goal('Unique megaprojects',f.wonders,4),goal('Technologies',f.techs,5),goal('Prestige',f.prestige,180)]}
  ];
@@ -809,14 +890,33 @@ export function campaignOutcome(engine,s,map){
 export function score(engine,s){return engine.run('civic-score',[s.cities.length,s.cities.reduce((a,c)=>a+c.pop,0),s.techs.length,s.cities.flatMap(c=>c.buildings).filter(p=>PROJECTS[p]?.type==='megaproject').length,s.rivals.filter(r=>r.treaty).length])}
 // One path-search implementation serves manual travel, previews and automation.
 // Use a stable heap instead of sorting the complete frontier on every visit.
+// It searches only as far as it is asked to: a nearby answer on a wide world
+// never has to walk the whole continent.
 export function travelPlan(engine,s,map,from,{to=null,maxCost=Infinity,knownOnly=false}={}){
- const dist=new Map([[from,0]]),prev=new Map(),heap=[[0,from]],seen=knownOnly?new Set(s.explored):null,blocked=new Set(s.rivals.flatMap(r=>[...r.cities.map(c=>c.tile),...(r.war?(r.units||[]).map(u=>u.tile):[])])),rail=s.cities.some(c=>c.buildings.includes('railway')),sailing=s.techs.includes('sailing'),costs=new Map();
- const less=(a,b)=>a[0]<b[0]||a[0]===b[0]&&a[1]<b[1];
- const push=v=>{heap.push(v);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(!less(v,heap[p]))break;heap[i]=heap[p];i=p}heap[i]=v}
- const pop=()=>{const first=heap[0],last=heap.pop();if(heap.length){let i=0;while(2*i+1<heap.length){let j=2*i+1;if(j+1<heap.length&&less(heap[j+1],heap[j]))j++;if(!less(heap[j],last))break;heap[i]=heap[j];i=j}heap[i]=last}return first}
- function cost(n){const terrain=map[n].terrain,road=s.improvements[n]==='trade'||rail&&terrain!=='water'&&terrain!=='mountain',key=terrain+':'+road;if(!costs.has(key))costs.set(key,engine.run('travel',[terrain,road,sailing]));return costs.get(key)}
- while(heap.length){const [d,k]=pop();if(d!==dist.get(k))continue;if(k===to)break;for(const n of adjacent(k)){if(blocked.has(n)||(seen&&!seen.has(n)))continue;const c=cost(n),nd=d+c;if(c>=99||nd>maxCost)continue;if(nd<(dist.get(n)??Infinity)){dist.set(n,nd);prev.set(n,k);push([nd,n])}}}
- return {dist,route(tile){if(tile===from)return [];if(!dist.has(tile))return null;const p=[];for(let k=tile;k!==from;k=prev.get(k)){if(k===undefined||p.length>N)return null;p.unshift(k)}return p}}
+ const {n:N,adjacent}=geometryOf(s),best=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),done=new Uint8Array(N),blocked=new Uint8Array(N),found=[from],heap=[0,from],seen=knownOnly?knownTiles(s):null,sailing=s.techs.includes('sailing'),costs=[{},{}];
+ const rail=s.cities.some(c=>c.buildings.includes('railway'));
+ for(const r of s.rivals){for(const c of r.cities)blocked[c.tile]=1;if(r.war&&r.units)for(const u of r.units)blocked[u.tile]=1}
+ best[from]=0;
+ const less=(d,k,i)=>d<heap[i]||d===heap[i]&&k<heap[i+1];
+ function push(d,k){let i=heap.length;heap.push(d,k);while(i>0){const p=((i>>1)-1>>1)*2;if(!less(d,k,p))break;heap[i]=heap[p];heap[i+1]=heap[p+1];i=p}heap[i]=d;heap[i+1]=k}
+ function pop(){const k=heap.pop(),d=heap.pop(),n=heap.length;if(!n)return;let i=0;while(2*i+2<n){let j=2*i+2;if(j+2<n&&less(heap[j+2],heap[j+3],j))j+=2;if(!(heap[j]<d||heap[j]===d&&heap[j+1]<k))break;heap[i]=heap[j];heap[i+1]=heap[j+1];i=j}heap[i]=d;heap[i+1]=k}
+ function cost(n){const terrain=map[n].terrain,road=s.improvements[n]==='trade'||rail&&terrain!=='water'&&terrain!=='mountain',known=costs[road?1:0];return known[terrain]??=engine.run('travel',[terrain,road,sailing])}
+ function search(target){
+  while(heap.length){
+   const d=heap[0],k=heap[1];if(done[k]){pop();continue}
+   if(k===target)return;
+   pop();done[k]=1;
+   for(const n of adjacent(k)){if(done[n]||blocked[n]||seen&&!seen.has(n))continue;const c=cost(n),nd=d+c;if(c>=99||nd>maxCost)continue;if(nd<best[n]){if(best[n]===Infinity)found.push(n);best[n]=nd;prev[n]=k;push(nd,n)}}
+  }
+ }
+ let all=null;
+ return {
+  get dist(){if(!all){search(to??-1);all=new Map(found.map(k=>[k,best[k]]))}return all},
+  route(tile){
+   if(tile===from)return [];if(!done[tile])search(tile);if(best[tile]===Infinity)return null;
+   const p=[];for(let k=tile;k!==from;k=prev[k]){if(k<0||p.length>N)return null;p.push(k)}return p.reverse()
+  }
+ }
 }
 export function path(engine,s,map,from,to){return travelPlan(engine,s,map,from,{to}).route(to)}
 // Record actual completed actions only. Projection runs the same economic
@@ -853,7 +953,7 @@ function actionInsights(engine,old,s,map,action){
  }
  if(['move','gadget','attune-gate','expedition','settle'].includes(action.type)&&!s.techs.includes('sailing')&&!earnedInsight(s,'sailing')&&s.explored.length>old.explored.length){const known=new Set(old.explored),sea=s.explored.find(k=>map[k].terrain==='water'&&!known.has(k));if(sea!==undefined)insight(engine,s,'sailing',sea)}
  if(action.type==='settle'){
-  const c=s.cities.at(-1);if(adjacent(c.tile).some(k=>map[k].terrain==='water'))insight(engine,s,'sailing',c.tile);
+  const c=s.cities.at(-1);if(geometryOf(s).adjacent(c.tile).some(k=>map[k].terrain==='water'))insight(engine,s,'sailing',c.tile);
   if(old.cities.length===1&&s.cities.length===2)insight(engine,s,'currency',c.tile)
  }
  if(action.type==='trade'||action.type==='turn'&&s.rivals.some((r,j)=>r.treaty&&!old.rivals[j]?.treaty))insight(engine,s,'banking',tile);
@@ -863,9 +963,9 @@ function actionInsights(engine,old,s,map,action){
 // All factions use the same city economy, technology prerequisites, production and
 // unit transition. Only the perspective and strategy are different.
 function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
- const beforeGolden=goldenFacts(s);reconcileWorldWonders(s,map);if(!s.society&&s.leaderId==='ashoka')s.society={...society(s)};advanceSociety(s);const own=owners(s),supply=supplyNetwork(engine,s,map,own),network=domesticNetwork(s,map,own);let science=0;
- for(let q of s.cities){if(queuedProjects(q).length&&(!q.project||!availableProject(s,q,q.project,map)))startQueued(s,q,map);let e=forecastCache?forecastYield(engine,s,map,q,own,forecastCache,supply,network):economy(engine,s,map,q,own,s.turn,supply,network);s.gold+=e.gold;science+=e.science;let [pop,food]=nextGrowth(engine,q,e.food,s);if(pop>q.pop)log(s,q.name+' grew to '+pop+' population.');q.pop=pop;q.food=food;
- if(q.project&&availableProject(s,q,q.project,map)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,projectCost(engine,s,q.project)]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {q.buildings.push(q.project);if(!forecastCache)recordChapter(s,q,q.project)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(queuedProjects(q).length)startQueued(s,q,map);}}
+ const beforeGolden=goldenFacts(s);reconcileWorldWonders(s,map);if(!s.society&&s.leaderId==='ashoka')s.society={...society(s)};advanceSociety(s);const {own,supply,network}=forecastCache?forecastLinks(engine,s,map,forecastCache):currentLinks(engine,s,map);let science=0,common=forecastCache?forecastFacts(s,forecastCache,supply,network):null;
+ for(let q of s.cities){if(queuedProjects(q).length&&(!q.project||!availableProject(s,q,q.project,map)))startQueued(s,q,map);let e=forecastCache?forecastYield(engine,s,map,q,own,forecastCache,supply,network,common):economy(engine,s,map,q,own,s.turn,supply,network);s.gold+=e.gold;science+=e.science;let [pop,food]=nextGrowth(engine,q,e.food,s);if(pop>q.pop)log(s,q.name+' grew to '+pop+' population.');q.pop=pop;q.food=food;
+ if(q.project&&availableProject(s,q,q.project,map)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,projectCost(engine,s,q.project)]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {q.buildings.push(q.project);if(forecastCache)common=forecastFacts(s,forecastCache,supply,network);else recordChapter(s,q,q.project)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(queuedProjects(q).length)startQueued(s,q,map);}}
  else q.production+=e.prod;
  }
  economicInsights(engine,s);s.science+=science+gateScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=TECHS.find(t=>t.id===s.research),cost=researchQuote(engine,s,t).cost;if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
@@ -879,10 +979,25 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
 export function growthEstimate(engine,c,food,max=32,s=null){if(c.pop>=12)return {turns:null,capped:true,nextPop:c.pop};let stock=c.food;for(let t=1;t<=max;t++){const [nextPop,nextStock]=nextGrowth(engine,{...c,food:stock},food,s);if(nextPop>c.pop)return {turns:t,capped:false,nextPop};if(nextStock===stock)return {turns:null,capped:false,nextPop,stalled:true};stock=nextStock}return {turns:null,capped:false,nextPop:c.pop,beyond:max}}
 export function projectEstimate(engine,stock,rate,cost,max=120){const left=Math.max(0,cost-stock);for(let turns=1;turns<=max;turns++){const [done,next]=engine.run('production',[stock,rate,cost]);if(done)return {turns,left,stalled:false};if(next<=stock||!Number.isFinite(next))return {turns:null,left,stalled:true};stock=next}return {turns:null,left,beyond:max,stalled:false}}
 export function researchEstimate(stock,rate,cost){const left=Math.max(0,cost-stock);return {left,turns:left===0?1:rate>0?Math.max(1,Math.ceil(left/rate)):null,stalled:left>0&&rate<=0}}
-function forecastYield(engine,s,map,c,own,cache,supply,network){
- const key=JSON.stringify([c.id,c.pop,c.workPolicy,c.pinnedTiles,c.buildings,s.techs,around(c.tile,1).map(k=>own[k]),s.cities.map(q=>q.buildings),s.society,s.relics,s.expeditions,s.leaderId,goldenAgeActive(s,s.turn),s.rivals.map(r=>[activeTreaty(r),treatyKind(r)]),supply,network.counts[c.id]||0,network.railway,network.seaCounts?.[c.id]||0]);
+function forecastYield(engine,s,map,c,own,cache,supply,network,common){
+ const key=common+JSON.stringify([c.id,c.pop,c.workPolicy,c.pinnedTiles,geometryOf(s).around(c.tile,1).map(k=>own[k]),network.counts[c.id]||0,network.seaCounts?.[c.id]||0]);
  let e=cache.get(key);if(!e){e=economy(engine,s,map,c,own,s.turn,supply,network);cache.set(key,e)}return e
 }
+// What every city's yield shares, named once per forecast turn.
+function forecastFacts(s,cache,supply,network){
+ const key='facts'+JSON.stringify([s.techs,s.cities.map(q=>[q.id,q.buildings]),s.society,s.relics,s.expeditions,s.leaderId,goldenAgeActive(s,s.turn),s.rivals.map(r=>[activeTreaty(r),treatyKind(r)]),supply,network.railway]);
+ let name=cache.get(key);if(!name)cache.set(key,name='y'+cache.size+':');return name
+}
+const currentLinks=(engine,s,map)=>{const own=owners(s);return {own,supply:supplyNetwork(engine,s,map,own),network:domesticNetwork(s,map,own)}};
+// In a forecast only our own cities change, so borders, imports and roads are
+// worked out again only when a city's pull or its buildings do.
+export function forecastLinks(engine,s,map,cache){
+ const number=x=>{let n=cache.get(x);if(n===undefined)cache.set(x,n=cache.size);return n},own=owners(s),at=number(own)+':'+number(s.improvements)+':';
+ const trade=at+'t'+s.techs.includes('navigation');let supply=cache.get(trade);if(supply===undefined)cache.set(trade,supply=supplyNetwork(engine,s,map,own));
+ const links=at+'n'+JSON.stringify(s.cities.map(c=>[c.id,LINK_BUILDINGS.map(k=>+c.buildings.includes(k))]));let network=cache.get(links);if(!network)cache.set(links,network=domesticNetwork(s,map,own));
+ return {own,supply,network}
+}
+const LINK_BUILDINGS=['market','harbor','lighthouse','railway'];
 export function forecastDevelopment(engine,initial,map,orders=[],horizon=8,forecastCache=new Map()){
  // Projection never mutates rival states, improvements, fog, sites or global
  // geometry. Clone only the owned mutable economy rather than the full snapshot.
@@ -907,13 +1022,13 @@ function migrateRival(s,j){
  r.units=[];r.explored=[];r.techs=[];r.science=0;r.research='irrigation';
  const tree=['irrigation','masonry','sailing','writing','currency','architecture','navigation','steam','astronomy','electricity'];
  r.techs=tree.slice(0,Math.min(r.tier||0,tree.length));if(r.techs.includes(r.research))r.research=null;
- for(const c of r.cities)reveal(r,c.tile,3);
+ for(const c of r.cities)reveal(r,c.tile,3,geometryOf(s));
  const capital=r.cities[0];if(!capital)return;r.units.push(unit(s,'scout',capital.tile,capital.id),unit(s,'builder',capital.tile,capital.id),unit(s,'settler',capital.tile,capital.id));
  r.focus=RIVAL_FOCUS[j]||'balanced';
 }
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
- return {...r,seed:s.seed,arrival:s.arrival,turn:s.turn,pace:paceKey(s),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
+ return {...r,seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
  factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true}))]};
 }
 function advanceRival(engine,s,map,j,motions,battles){
@@ -921,10 +1036,10 @@ function advanceRival(engine,s,map,j,motions,battles){
  const existingCityIds=new Set([s.cities,...s.rivals.map(q=>q.cities)].flatMap(cs=>cs.map(c=>c.id)));
  if(r.war&&r.warSince===undefined)r.warSince=s.turn-8; // migrate ongoing wars once
  if((r.leaderId?['military','expansion'].includes(r.focus):j===2)&&s.turn>=18*gamePace(s).chapterScale&&!r.war&&!r.treaty&&s.turn>=(r.peaceUntil||0)&&r.units.some(isMilitary)&&s.cities.some(c=>r.explored.includes(c.tile))&&r.units.filter(isMilitary).length>=s.units.filter(isMilitary).length+1){r.war=true;r.warSince=s.turn;log(s,r.name+' declares war.')}
- let p=clone(rivalPerspective(s,j));if(p.leaderId)for(const c of p.cities)if(!c.workPolicy){c.workPolicy=({growth:'growth',industry:'industry',commerce:'commerce',science:'science',military:'industry',wonders:'industry',expansion:'growth'})[p.focus]||'balanced';c.workPolicyAuto=true}if(!p.society?.worldview&&p.cities.some(c=>c.pop>=3)){p.society={...society(p),worldview:['plural','secular','spiritual'][j],values:[['exchange','stewardship'],['inquiry','craft'],['craft','solidarity']][j],claim:{key:['shade','soil','stars'][j],adopted:p.turn,tested:false}}}advanceEconomy(engine,p,map);if(p.society?.claim?.tested&&!CLAIMS[p.society.claim.key][1])p.society.claim=null;
+ let p=cloneState(rivalPerspective(s,j));if(p.leaderId)for(const c of p.cities)if(!c.workPolicy){c.workPolicy=({growth:'growth',industry:'industry',commerce:'commerce',science:'science',military:'industry',wonders:'industry',expansion:'growth'})[p.focus]||'balanced';c.workPolicyAuto=true}if(!p.society?.worldview&&p.cities.some(c=>c.pop>=3)){p.society={...society(p),worldview:['plural','secular','spiritual'][j%3],values:[['exchange','stewardship'],['inquiry','craft'],['craft','solidarity']][j%3],claim:{key:['shade','soil','stars'][j%3],adopted:p.turn,tested:false}}}advanceEconomy(engine,p,map);if(p.society?.claim?.tested&&!CLAIMS[p.society.claim.key][1])p.society.claim=null;
  const settings={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:r.war?'military':r.focus};
  const plan=planAutomation(engine,freeze(p),map,settings,new Set(),{},64);
- p=clone(plan.state);motions.push(...plan.motions);battles.push(...plan.battles);
+ p=cloneState(plan.state);motions.push(...plan.motions);battles.push(...plan.battles);
  const treaty=p.rivals[0].treaty;
  s.units=p.rivals[0].units;s.cities=p.rivals[0].cities;if(p.rivals[0].resourceAccord&&!s.resourceAccord)s.resourceAccord=p.rivals[0].resourceAccord;
  if(p.rivals[0].defeated){s.victory='Defeat · '+r.name+' captures the capital';log(s,s.victory)}
@@ -962,7 +1077,7 @@ export function improvementProspectReader(engine,s,map){
  }
 }
 export function improvementPreview(engine,s,map,tile,kind=null){const choices=improvementPreviews(engine,s,map,tile);return kind===null?choices[0]||null:choices.find(v=>v.kind===kind)||null}
-export function transition(engine,old,map,action){let s=clone(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:old,error:msg});if(s.victory&&!['noop','continue-campaign'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
+export function transition(engine,old,map,action){const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:old,error:msg});if(s.victory&&!['noop','continue-campaign'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
 switch(action.type){
 case 'set-pace':{
  if(s.factionName||!Object.hasOwn(PACES,action.pace)||paceKey(s)===action.pace)return bad('Choose a different campaign pace');
@@ -983,7 +1098,7 @@ case 'continue-campaign':{
 case 'pin-work-tile':{if(!c)return bad('Select a city');const q=workTilePreview(engine,s,map,c,action.tile);if(!q)return bad('Choose an owned adjacent tile or release a pinned worker');const pins=pinnedTiles(s,map,c);c.pinnedTiles=q.pinned?[...pins,action.tile]:pins.filter(k=>k!==action.tile);break;}
 case 'clear-work-pins':{if(!c)return bad('Select a city');delete c.pinnedTiles;break;}
 case 'work-policy':{if(!c||(!Object.hasOwn(WORK_POLICIES,action.key)&&action.key!=='auto'))return bad('Select a city and valid land-work priority');if(action.key==='auto'){if(action.automatic)return bad('Only you can delegate a manual priority');c.workPolicyAuto=true;break}if(action.automatic&&c.workPolicy&&!c.workPolicyAuto)return bad('Manual city priority takes precedence');c.workPolicy=action.key;c.workPolicyAuto=!!action.automatic;break;}
-case 'choose-patron':{if(!s.cities.length||s.leaderId||!Object.hasOwn(LEADERS,action.key)||s.rivals.some(r=>r.leaderId===action.key))return bad('Choose one available historical patron after founding a city');s.leaderId=action.key;s.society={...society(s)};for(const q of s.units)if(signature(s,q.type)){q.variant=s.leaderId;q.mp=Math.min(q.mp,movement(q))}log(s,LEADERS[action.key].name+' joins the council. '+LEADERS[action.key].ability+'.');break;}
+case 'choose-patron':{if(!s.cities.length||s.leaderId||!Object.hasOwn(LEADERS,action.key)||!patronAvailable(s,action.key))return bad('Choose one available historical patron after founding a city');s.leaderId=action.key;s.society={...society(s)};for(const q of s.units)if(signature(s,q.type)){q.variant=s.leaderId;q.mp=Math.min(q.mp,movement(q))}log(s,LEADERS[action.key].name+' joins the council. '+LEADERS[action.key].ability+'.');break;}
 case 'worldview':{if(!s.cities.length||!Object.hasOwn(WORLDVIEWS,action.key))return bad('Found a city and select a worldview');s.society={...society(s),worldview:action.key};break;}
 case 'value':{if(!s.cities.length||!Object.hasOwn(VALUES,action.key))return bad('Unknown value');const b=society(s);s.society={...b,values:b.values.includes(action.key)?b.values.filter(k=>k!==action.key):[...b.values.slice(-1),action.key]};break;}
 case 'claim':{if(!s.cities.length||!Object.hasOwn(CLAIMS,action.key))return bad('Unknown claim');const b=society(s);if(b.claim?.key===action.key)return bad('Already adopted');s.society={...b,claim:{key:action.key,adopted:s.turn,tested:false}};break;}

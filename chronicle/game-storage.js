@@ -9,6 +9,6 @@ export function practiceInitial(search=pageSearch()){
  if(!practiceMode(search))return null;
  const q=new URLSearchParams(search),seed=Number(q.get('seed')),valid=q.has('seed')&&Number.isInteger(seed)&&seed>=0&&seed<2147483647;
  const settings={id:q.get('scenario')||'random'};
- for(const name of ['region','era','difficulty','pace','rivals','victory','turnLimit'])if(q.has(name))settings[name]=q.get(name);
+ for(const name of ['size','region','era','difficulty','pace','rivals','victory','turnLimit'])if(q.has(name))settings[name]=q.get(name);
  return {seed:valid?seed:null,settings}
 }

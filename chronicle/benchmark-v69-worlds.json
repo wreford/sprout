@@ -1,0 +1,516 @@
+{
+ "machine": "cloud container, 4 cores, Node 22, three runs at a time",
+ "results": [
+  {
+   "size": "large",
+   "seed": 824201,
+   "focus": "balanced",
+   "turn": 60,
+   "victory": "",
+   "startMs": 53,
+   "turnsPerSecond": 11.75,
+   "medianMs": 78,
+   "slowestMs": 199,
+   "checkpoints": [
+    {
+     "turn": 20,
+     "msPerTurn": 56,
+     "cities": 17,
+     "units": 38
+    },
+    {
+     "turn": 40,
+     "msPerTurn": 79,
+     "cities": 24,
+     "units": 57
+    },
+    {
+     "turn": 60,
+     "msPerTurn": 119,
+     "cities": 29,
+     "units": 79
+    }
+   ],
+   "snapshotChars": 61591,
+   "historyTurns": 60,
+   "plainSaveChars": 2248027,
+   "savedChars": 478018,
+   "heapMB": 76,
+   "rivals": [
+    {
+     "name": "Joseon",
+     "cities": 6,
+     "units": 7,
+     "techs": 15,
+     "explored": 1006,
+     "defeated": false
+    },
+    {
+     "name": "Iceni",
+     "cities": 2,
+     "units": 8,
+     "techs": 9,
+     "explored": 688,
+     "defeated": false
+    },
+    {
+     "name": "Maurya",
+     "cities": 5,
+     "units": 8,
+     "techs": 15,
+     "explored": 1099,
+     "defeated": false
+    },
+    {
+     "name": "Hawaiʻi",
+     "cities": 6,
+     "units": 17,
+     "techs": 15,
+     "explored": 1280,
+     "defeated": false
+    },
+    {
+     "name": "Egypt",
+     "cities": 2,
+     "units": 8,
+     "techs": 11,
+     "explored": 907,
+     "defeated": false
+    },
+    {
+     "name": "Qin",
+     "cities": 6,
+     "units": 19,
+     "techs": 18,
+     "explored": 1159,
+     "defeated": false
+    }
+   ],
+   "hash": "fbf924b4e742ebe993fbeafa74bad16e285b2b9ff76fee22b46966a17a445bb0",
+   "secondTurnsPerSecond": 12.98,
+   "identical": true
+  },
+  {
+   "size": "large",
+   "seed": 23151,
+   "focus": "commerce",
+   "turn": 60,
+   "victory": "",
+   "startMs": 66,
+   "turnsPerSecond": 7.88,
+   "medianMs": 117,
+   "slowestMs": 279,
+   "checkpoints": [
+    {
+     "turn": 20,
+     "msPerTurn": 64,
+     "cities": 20,
+     "units": 35
+    },
+    {
+     "turn": 40,
+     "msPerTurn": 120,
+     "cities": 33,
+     "units": 66
+    },
+    {
+     "turn": 60,
+     "msPerTurn": 194,
+     "cities": 40,
+     "units": 101
+    }
+   ],
+   "snapshotChars": 69885,
+   "historyTurns": 60,
+   "plainSaveChars": 2365867,
+   "savedChars": 579224,
+   "heapMB": 87,
+   "rivals": [
+    {
+     "name": "Mali",
+     "cities": 6,
+     "units": 8,
+     "techs": 12,
+     "explored": 1231,
+     "defeated": false
+    },
+    {
+     "name": "Iceni",
+     "cities": 6,
+     "units": 30,
+     "techs": 11,
+     "explored": 1115,
+     "defeated": false
+    },
+    {
+     "name": "Joseon",
+     "cities": 6,
+     "units": 8,
+     "techs": 19,
+     "explored": 677,
+     "defeated": false
+    },
+    {
+     "name": "Hawaiʻi",
+     "cities": 6,
+     "units": 10,
+     "techs": 15,
+     "explored": 1276,
+     "defeated": false
+    },
+    {
+     "name": "Inca",
+     "cities": 6,
+     "units": 18,
+     "techs": 17,
+     "explored": 997,
+     "defeated": false
+    },
+    {
+     "name": "Qin",
+     "cities": 6,
+     "units": 19,
+     "techs": 18,
+     "explored": 1230,
+     "defeated": false
+    }
+   ],
+   "hash": "07073b4f9386054af848777add8319f1f5238fb0cf2cf26569056178d051c452",
+   "secondTurnsPerSecond": 10.58,
+   "identical": true
+  },
+  {
+   "size": "compact",
+   "seed": 824201,
+   "focus": "balanced",
+   "turn": 47,
+   "victory": "Defeat · Iceni captures the capital",
+   "startMs": 7,
+   "turnsPerSecond": 31.1,
+   "medianMs": 27,
+   "slowestMs": 104,
+   "checkpoints": [
+    {
+     "turn": 20,
+     "msPerTurn": 24,
+     "cities": 11,
+     "units": 21
+    },
+    {
+     "turn": 40,
+     "msPerTurn": 30,
+     "cities": 18,
+     "units": 39
+    }
+   ],
+   "snapshotChars": 25364,
+   "historyTurns": 47,
+   "plainSaveChars": 730692,
+   "savedChars": 730692,
+   "heapMB": 43,
+   "rivals": [
+    {
+     "name": "Joseon",
+     "cities": 3,
+     "units": 7,
+     "techs": 9,
+     "explored": 285,
+     "defeated": false
+    },
+    {
+     "name": "Iceni",
+     "cities": 9,
+     "units": 34,
+     "techs": 8,
+     "explored": 281,
+     "defeated": false
+    },
+    {
+     "name": "Maurya",
+     "cities": 5,
+     "units": 7,
+     "techs": 9,
+     "explored": 284,
+     "defeated": false
+    }
+   ],
+   "hash": "9bd809a3e50941f5f33620aae4de4b72498f539f647c20cf70df67ad931049c8",
+   "secondTurnsPerSecond": 38.88,
+   "identical": true
+  },
+  {
+   "size": "grand",
+   "seed": 824201,
+   "focus": "balanced",
+   "turn": 60,
+   "victory": "",
+   "startMs": 95,
+   "turnsPerSecond": 4.49,
+   "medianMs": 199,
+   "slowestMs": 669,
+   "checkpoints": [
+    {
+     "turn": 20,
+     "msPerTurn": 94,
+     "cities": 34,
+     "units": 64
+    },
+    {
+     "turn": 40,
+     "msPerTurn": 182,
+     "cities": 54,
+     "units": 111
+    },
+    {
+     "turn": 60,
+     "msPerTurn": 386,
+     "cities": 71,
+     "units": 152
+    }
+   ],
+   "snapshotChars": 145256,
+   "historyTurns": 60,
+   "plainSaveChars": 4503412,
+   "savedChars": 1063877,
+   "heapMB": 112,
+   "rivals": [
+    {
+     "name": "Joseon",
+     "cities": 6,
+     "units": 10,
+     "techs": 20,
+     "explored": 1500,
+     "defeated": false
+    },
+    {
+     "name": "Iceni",
+     "cities": 6,
+     "units": 20,
+     "techs": 14,
+     "explored": 1369,
+     "defeated": false
+    },
+    {
+     "name": "Maurya",
+     "cities": 7,
+     "units": 10,
+     "techs": 16,
+     "explored": 1804,
+     "defeated": false
+    },
+    {
+     "name": "Hawaiʻi",
+     "cities": 6,
+     "units": 11,
+     "techs": 15,
+     "explored": 2559,
+     "defeated": false
+    },
+    {
+     "name": "Egypt",
+     "cities": 8,
+     "units": 20,
+     "techs": 22,
+     "explored": 2196,
+     "defeated": false
+    },
+    {
+     "name": "Qin",
+     "cities": 8,
+     "units": 23,
+     "techs": 18,
+     "explored": 1223,
+     "defeated": false
+    },
+    {
+     "name": "Inca",
+     "cities": 3,
+     "units": 6,
+     "techs": 12,
+     "explored": 1085,
+     "defeated": false
+    },
+    {
+     "name": "Ottomans",
+     "cities": 2,
+     "units": 8,
+     "techs": 7,
+     "explored": 930,
+     "defeated": false
+    },
+    {
+     "name": "Persia",
+     "cities": 7,
+     "units": 10,
+     "techs": 13,
+     "explored": 1209,
+     "defeated": false
+    },
+    {
+     "name": "Zhou",
+     "cities": 6,
+     "units": 8,
+     "techs": 15,
+     "explored": 859,
+     "defeated": false
+    },
+    {
+     "name": "Mali",
+     "cities": 6,
+     "units": 8,
+     "techs": 12,
+     "explored": 1533,
+     "defeated": false
+    },
+    {
+     "name": "Matamba",
+     "cities": 2,
+     "units": 8,
+     "techs": 9,
+     "explored": 903,
+     "defeated": false
+    }
+   ],
+   "hash": "d3806a09ffcbb514fd283899211dc109143abfdcc89053c3bb0cb583c873e810",
+   "secondTurnsPerSecond": 5,
+   "identical": true
+  },
+  {
+   "size": "grand",
+   "seed": 19681,
+   "focus": "growth",
+   "turn": 60,
+   "victory": "",
+   "startMs": 80,
+   "turnsPerSecond": 3.54,
+   "medianMs": 236,
+   "slowestMs": 910,
+   "checkpoints": [
+    {
+     "turn": 20,
+     "msPerTurn": 105,
+     "cities": 34,
+     "units": 67
+    },
+    {
+     "turn": 40,
+     "msPerTurn": 215,
+     "cities": 58,
+     "units": 122
+    },
+    {
+     "turn": 60,
+     "msPerTurn": 518,
+     "cities": 77,
+     "units": 200
+    }
+   ],
+   "snapshotChars": 161469,
+   "historyTurns": 60,
+   "plainSaveChars": 4947201,
+   "savedChars": 1180020,
+   "heapMB": 109,
+   "rivals": [
+    {
+     "name": "Qin",
+     "cities": 8,
+     "units": 19,
+     "techs": 17,
+     "explored": 2129,
+     "defeated": false
+    },
+    {
+     "name": "Matamba",
+     "cities": 7,
+     "units": 10,
+     "techs": 17,
+     "explored": 1160,
+     "defeated": false
+    },
+    {
+     "name": "Joseon",
+     "cities": 6,
+     "units": 9,
+     "techs": 20,
+     "explored": 1171,
+     "defeated": false
+    },
+    {
+     "name": "Mali",
+     "cities": 6,
+     "units": 8,
+     "techs": 14,
+     "explored": 1535,
+     "defeated": false
+    },
+    {
+     "name": "Ottomans",
+     "cities": 8,
+     "units": 25,
+     "techs": 20,
+     "explored": 2190,
+     "defeated": false
+    },
+    {
+     "name": "Inca",
+     "cities": 5,
+     "units": 21,
+     "techs": 15,
+     "explored": 1310,
+     "defeated": false
+    },
+    {
+     "name": "Zhou",
+     "cities": 2,
+     "units": 5,
+     "techs": 11,
+     "explored": 851,
+     "defeated": false
+    },
+    {
+     "name": "Egypt",
+     "cities": 8,
+     "units": 15,
+     "techs": 24,
+     "explored": 1794,
+     "defeated": false
+    },
+    {
+     "name": "Iceni",
+     "cities": 8,
+     "units": 41,
+     "techs": 11,
+     "explored": 1918,
+     "defeated": false
+    },
+    {
+     "name": "Persia",
+     "cities": 8,
+     "units": 9,
+     "techs": 13,
+     "explored": 1386,
+     "defeated": false
+    },
+    {
+     "name": "Maurya",
+     "cities": 2,
+     "units": 5,
+     "techs": 12,
+     "explored": 1276,
+     "defeated": false
+    },
+    {
+     "name": "Hawaiʻi",
+     "cities": 2,
+     "units": 8,
+     "techs": 9,
+     "explored": 1700,
+     "defeated": false
+    }
+   ],
+   "hash": "8e2579f70dbeaa730f7d30ba6d2ae52d53047dc5809df62f2c398e1d2938e7d0",
+   "secondTurnsPerSecond": 4.46,
+   "identical": true
+  }
+ ]
+}

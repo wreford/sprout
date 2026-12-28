@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=68-marathon-20261228'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=68-marathon-20261228'
+import * as G from './game-model.js?v=69-worlds-20261228'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=69-worlds-20261228'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -12,8 +12,11 @@ export function knownReachable(engine,s,map,u){
 export function exactVisibleRoute(engine,s,map,u,tile){
  const route=G.travelPlan(engine,s,map,u.tile,{to:tile,knownOnly:true}).route(tile);return route?.length?route:null
 }
-function legalSettle(s,map,tile,own=G.owners(s)){return dry(map[tile].terrain)&&own[tile]<=0&&[...s.cities,...s.rivals.flatMap(r=>r.cities)].every(c=>G.distance(c.tile,tile)>=3)}
-export function homeCity(s,u){return s.cities.find(c=>c.id===u.home)||s.cities.slice().sort((a,b)=>G.distance(a.tile,u.tile)-G.distance(b.tile,u.tile)||a.id-b.id)[0]}
+function legalSettle(s,map,tile,own=G.owners(s)){
+ if(!dry(map[tile].terrain)||own[tile]>0)return false;
+ const {distance}=G.geometryOf(s),far=c=>distance(c.tile,tile)>=3;return s.cities.every(far)&&s.rivals.every(r=>r.cities.every(far))
+}
+export function homeCity(s,u){const geo=G.geometryOf(s);return s.cities.find(c=>c.id===u.home)||s.cities.slice().sort((a,b)=>geo.distance(a.tile,u.tile)-geo.distance(b.tile,u.tile)||a.id-b.id)[0]}
 export function citySettings(settings,city){
  const entry=settings.cityGovernors?.[city?.id];
  if(!entry||entry.mode==='inherit')return settings;
@@ -26,6 +29,15 @@ export function automationEnabled(settings,u,overrides={},s=null){
  const local=s?citySettings(settings,homeCity(s,u)):settings;
  return !!(key&&(Object.hasOwn(overrides,u.id)?overrides[u.id]:local[key]))
 }
+// Known land from the nearest outward, one ring at a time. Nothing beyond the
+// first useful destination is looked at.
+function* nearestFirst(geo,from,tiles,wanted,compare=null){
+ const rings=[];for(const k of tiles){const d=geo.distance(from,k);(rings[d]??=[]).push(k)}
+ for(const ring of rings){if(!ring)continue;
+  if(compare)yield* ring.filter(wanted).sort((a,b)=>compare(a,b)||a-b);
+  else for(const k of ring.sort((a,b)=>a-b))if(wanted(k))yield k
+ }
+}
 function towardKnown(engine,s,map,u,reachable,targets,plan){
  const all=plan();
  for(const k of targets){
@@ -36,13 +48,13 @@ function towardKnown(engine,s,map,u,reachable,targets,plan){
 }
 // A prospective city values known resource access, including unconnected
 // deposits in its likely border. This is a prospect, not a claim of ownership.
-export function settlementSupplyPlanner(engine,s,map,seen=new Set(s.explored),own=G.owners(s),stock=G.resourceStocks(s,map,own)[0]){
+export function settlementSupplyPlanner(engine,s,map,seen=G.knownTiles(s),own=G.owners(s),stock=G.resourceStocks(s,map,own)[0]){const geo=G.geometryOf(s);
  // Reverse the neighbourhood query: each visible unclaimed resource marks
  // nearby allowable city centres once. Four supply types fit in four bits.
- const masks=new Uint8Array(G.N),cache=[{resources:[],value:0}];
+ const masks=new Uint8Array(geo.n),cache=[{resources:[],value:0}];
  for(const t of map){
   const i=G.SUPPLY_TYPES.indexOf(t.resource);if(i<0||stock[i]||!seen.has(t.i)||own[t.i]>(t.resource==='fish'?0:-1))continue;
-  for(const k of G.around(t.i,t.resource==='fish'?1:2))masks[k]|=1<<i;
+  for(const k of geo.around(t.i,t.resource==='fish'?1:2))masks[k]|=1<<i;
  }
  return k=>{
   const mask=masks[k];
@@ -50,30 +62,30 @@ export function settlementSupplyPlanner(engine,s,map,seen=new Set(s.explored),ow
   return cache[mask]
  }
 }
-export function settlementSupplyProspect(engine,s,map,k,seen=new Set(s.explored),own=G.owners(s),stock=G.resourceStocks(s,map,own)[0]){
+export function settlementSupplyProspect(engine,s,map,k,seen=G.knownTiles(s),own=G.owners(s),stock=G.resourceStocks(s,map,own)[0]){
  return settlementSupplyPlanner(engine,s,map,seen,own,stock)(k)
 }
-function rankedSite(engine,s,map,k,seen,rank,supply,focus='balanced'){
- const area=G.around(k,1),allKnown=area.every(n=>seen.has(n)),extra=supply.value+(s.techs.includes('sailing')?engine.runPolicy('coastal-site-value',[area.filter(n=>seen.has(n)&&map[n].terrain==='water').length,area.filter(n=>seen.has(n)&&map[n].resource==='fish').length,focus]):0);
+function rankedSite(engine,s,map,k,seen,rank,supply,focus='balanced'){const geo=G.geometryOf(s);
+ const area=geo.around(k,1),allKnown=area.every(n=>seen.has(n)),extra=supply.value+(s.techs.includes('sailing')?engine.runPolicy('coastal-site-value',[area.filter(n=>seen.has(n)&&map[n].terrain==='water').length,area.filter(n=>seen.has(n)&&map[n].resource==='fish').length,focus]):0);
  if(rank&&allKnown)return rank[k]+extra;
  const total=[0,0,0];for(const n of area)if(seen.has(n)){const t=map[n],y=engine.run('tile-yield',[t.terrain,t.resource,'',0]);for(let j=0;j<3;j++)total[j]+=y[j]}
  return engine.run('settlement-value',[...total,0])+extra
 }
-export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
- if(!u.mp||G.standingFortified(u))return null;const reachable=knownReachable(engine,s,map,u),own=G.owners(s),seen=new Set(s.explored);let full=null;const plan=()=>full??=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
+export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){const geo=G.geometryOf(s);
+ if(!u.mp||G.standingFortified(u))return null;const reachable=knownReachable(engine,s,map,u),own=G.owners(s),seen=G.knownTiles(s);let full=null;const plan=()=>full??=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
  if(G.isMilitary(u)){
   if(settings.trainMilitary&&G.canSpecialize(u)){const key=Object.keys(G.SPECIALTIES)[engine.runPolicy('specialty-choice',[focus,G.MILITARY[u.type].range>1,G.health(u)<65])-1];if(key)return {type:'specialize',unit:u.id,key}}
-  if(settings.heal&&G.health(u)<65){if(own[u.tile]===0)return {type:'fortify',unit:u.id,standing:false};const retreat=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b);const order=towardKnown(engine,s,map,u,reachable,retreat,plan);if(order)return order}
+  if(settings.heal&&G.health(u)<65){if(own[u.tile]===0)return {type:'fortify',unit:u.id,standing:false};const retreat=nearestFirst(geo,u.tile,seen,k=>own[k]===0&&dry(map[k].terrain));const order=towardKnown(engine,s,map,u,reachable,retreat,plan);if(order)return order}
   if(settings.attack){
    const targets=G.combatTargets(s,u).map(t=>({t,v:G.attackPreview(s,map,u,t,engine)})).filter(({v})=>v.remainingHP>0&&v.damage>=v.counter*.8).map(q=>({...q,priority:engine.runPolicy('attack-priority',[q.v.damage,q.v.counter,q.v.targetHP===0])})).sort((a,b)=>b.priority-a.priority||a.t.id-b.t.id);
    if(targets.length){const t=targets[0].t;return {type:'attack',unit:u.id,rival:t.rival,target:t.id,kind:t.kind}}
-   const cityThreatBonus=t=>s.cities.some(c=>G.distance(t.tile,c.tile)<=2)?30:0;
-   const enemies=s.rivals.flatMap(r=>r.war?[...(r.units||[]),...r.cities].filter(t=>seen.has(t.tile)):[]).sort((a,b)=>(G.distance(u.tile,a.tile)*5-cityThreatBonus(a))-(G.distance(u.tile,b.tile)*5-cityThreatBonus(b))||a.id-b.id)
-   for(const target of enemies){const positions=G.around(target.tile,G.MILITARY[u.type].range).filter(k=>k!==target.tile&&seen.has(k)&&dry(map[k].terrain)&&!s.rivals.some(r=>r.war&&(r.units||[]).some(v=>v.tile===k))).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b);const order=towardKnown(engine,s,map,u,reachable,positions,plan);if(order)return order}
+   const cityThreatBonus=t=>s.cities.some(c=>geo.distance(t.tile,c.tile)<=2)?30:0;
+   const enemies=s.rivals.flatMap(r=>r.war?[...(r.units||[]),...r.cities].filter(t=>seen.has(t.tile)):[]).sort((a,b)=>(geo.distance(u.tile,a.tile)*5-cityThreatBonus(a))-(geo.distance(u.tile,b.tile)*5-cityThreatBonus(b))||a.id-b.id)
+   for(const target of enemies){const positions=geo.around(target.tile,G.MILITARY[u.type].range).filter(k=>k!==target.tile&&seen.has(k)&&dry(map[k].terrain)&&!s.rivals.some(r=>r.war&&(r.units||[]).some(v=>v.tile===k))).sort((a,b)=>geo.distance(u.tile,a)-geo.distance(u.tile,b)||a-b);const order=towardKnown(engine,s,map,u,reachable,positions,plan);if(order)return order}
   }
   const upgrade=G.upgradeOffer(engine,s,u);if(settings.trainMilitary&&upgrade?.ready&&!u.variant&&s.gold>=upgrade.cost+20)return {type:'upgrade-unit',unit:u.id};
   if(settings.patrol){
-   const home=homeCity(s,u);if(home){const guard=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)&&G.distance(k,home.tile)<=2&&!s.units.some(v=>v.id!==u.id&&G.isMilitary(v)&&v.tile===k)).sort((a,b)=>Number(b===home.tile)-Number(a===home.tile)||G.distance(a,home.tile)-G.distance(b,home.tile)||a-b);if(!guard.includes(u.tile)){const order=towardKnown(engine,s,map,u,reachable,guard,plan);if(order)return order}}
+   const home=homeCity(s,u);if(home){const guard=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)&&geo.distance(k,home.tile)<=2&&!s.units.some(v=>v.id!==u.id&&G.isMilitary(v)&&v.tile===k)).sort((a,b)=>Number(b===home.tile)-Number(a===home.tile)||geo.distance(a,home.tile)-geo.distance(b,home.tile)||a-b);if(!guard.includes(u.tile)){const order=towardKnown(engine,s,map,u,reachable,guard,plan);if(order)return order}}
    return {type:'fortify',unit:u.id,standing:false}
   }
   return null
@@ -81,7 +93,7 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
  if(u.type==='builder'){
   const nearest=new Map(),cityFor=k=>{
    if(nearest.has(k))return nearest.get(k);
-   let city=null,d=Infinity;for(const c of s.cities){const q=G.distance(c.tile,k);if(q<d||q===d&&c.id<city.id){d=q;city=c}}
+   let city=null,d=Infinity;for(const c of s.cities){const q=geo.distance(c.tile,k);if(q<d||q===d&&c.id<city.id){d=q;city=c}}
    const v={city,within:d<=1};nearest.set(k,v);return v
   };
   // Remote non-resource plots cannot be worked. Avoid a lifetime of busywork;
@@ -103,14 +115,14 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
    })
   });
   const local=rankOrders(engine,choices,focus)[0]?.order;if(local)return local;
-  const distant=[...seen].filter(eligible).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||Number(!!map[b].resource)-Number(!!map[a].resource)||a-b);
+  const distant=nearestFirst(geo,u.tile,seen,eligible,(a,b)=>Number(!!map[b].resource)-Number(!!map[a].resource));
   return towardKnown(engine,s,map,u,reachable,distant,plan)
  }
  if(u.type==='scout'){
   const sight=G.sightRadius(u,engine);
-  const choices=[...reachable].map(([k,cost])=>{const fresh=G.around(k,sight).filter(n=>!seen.has(n)).length;return {key:String(k).padStart(3,'0'),category:'expansion',priority:engine.runPolicy('scout-priority',[fresh,cost,!!map[k].site&&!s.sites.includes(k)]),fresh,order:{type:'move',unit:u.id,tile:k,knownOnly:true}}}).filter(q=>q.fresh>0)
+  const choices=[...reachable].map(([k,cost])=>{const fresh=geo.around(k,sight).filter(n=>!seen.has(n)).length;return {key:String(k).padStart(3,'0'),category:'expansion',priority:engine.runPolicy('scout-priority',[fresh,cost,!!map[k].site&&!s.sites.includes(k)]),fresh,order:{type:'move',unit:u.id,tile:k,knownOnly:true}}}).filter(q=>q.fresh>0)
   const local=rankOrders(engine,choices,focus)[0]?.order;if(local)return local;
-  const distant=[...seen].filter(k=>dry(map[k].terrain)&&G.around(k,sight).some(n=>!seen.has(n))).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b)
+  const edge=G.frontier(s,sight),distant=nearestFirst(geo,u.tile,[...seen].filter(k=>edge[k]&&dry(map[k].terrain)),()=>true)
   return towardKnown(engine,s,map,u,reachable,distant,plan)
  }
  if(u.type==='settler'){
@@ -118,19 +130,19 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
   const here=legalSettle(s,map,u.tile,own)?site(u.tile):null;
   const choices=[...reachable].filter(([k])=>legalSettle(s,map,k,own)).map(([k,cost])=>({key:String(k).padStart(3,'0'),category:'expansion',priority:site(k)-cost,order:{type:'move',unit:u.id,tile:k,knownOnly:true}}))
   const local=rankOrders(engine,choices,focus).find(c=>(here===null||c.priority>here+5))?.order;if(local)return local;if(here!==null)return {type:'settle',unit:u.id};
-  const distant=[...seen].filter(k=>legalSettle(s,map,k,own)).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||site(b)-site(a)||a-b)
+  const distant=nearestFirst(geo,u.tile,seen,k=>legalSettle(s,map,k,own),(a,b)=>site(b)-site(a))
   return towardKnown(engine,s,map,u,reachable,distant,plan)
 
  }
  if(u.type==='envoy'){
-   const targets=s.rivals.flatMap((r,j)=>r.treaty||r.unavailable||r.war||r.defeated?[]:r.cities.filter(c=>seen.has(c.tile)).map(c=>({rival:j,tile:c.tile}))).sort((a,b)=>G.distance(u.tile,a.tile)-G.distance(u.tile,b.tile)||a.rival-b.rival||a.tile-b.tile)
+   const targets=s.rivals.flatMap((r,j)=>r.treaty||r.unavailable||r.war||r.defeated?[]:r.cities.filter(c=>seen.has(c.tile)).map(c=>({rival:j,tile:c.tile}))).sort((a,b)=>geo.distance(u.tile,a.tile)-geo.distance(u.tile,b.tile)||a.rival-b.rival||a.tile-b.tile)
    if(settings.allowTrade&&s.gold>=12){
-    const offers=[...new Set(targets.filter(t=>G.distance(u.tile,t.tile)<=2).map(t=>t.rival))].map(rival=>({rival,...G.bestTreaty(engine,s,map,rival,focus,own)})).filter(q=>q.kind).sort((a,b)=>b.score-a.score||a.rival-b.rival);
+    const offers=[...new Set(targets.filter(t=>geo.distance(u.tile,t.tile)<=2).map(t=>t.rival))].map(rival=>({rival,...G.bestTreaty(engine,s,map,rival,focus,own)})).filter(q=>q.kind).sort((a,b)=>b.score-a.score||a.rival-b.rival);
     if(offers.length)return {type:'trade',unit:u.id,rival:offers[0].rival,kind:offers[0].kind}
    }
    for(const target of targets){
-     if(G.distance(u.tile,target.tile)<=2)continue;
-     const candidates=G.around(target.tile,2).filter(k=>seen.has(k)&&dry(map[k].terrain)).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b);
+     if(geo.distance(u.tile,target.tile)<=2)continue;
+     const candidates=geo.around(target.tile,2).filter(k=>seen.has(k)&&dry(map[k].terrain)).sort((a,b)=>geo.distance(u.tile,a)-geo.distance(u.tile,b)||a-b);
      const step=towardKnown(engine,s,map,u,reachable,candidates,plan);if(step)return step
    }
  }
@@ -142,8 +154,8 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
 // This is deliberately not a prediction of enemy moves or future map discoveries.
 export const HORIZONS=[0,4,8,12]
 const horizonOf=settings=>HORIZONS.includes(settings.horizon)?settings.horizon:8
-function valueDevelopment(engine,s,map,focus,weights,unitValues){
- const own=G.owners(s),supply=G.supplyNetwork(engine,s,map,own),network=G.domesticNetwork(s,map,own);let food=0,prod=0,science=G.gateScience(s,engine),gold=0;
+function valueDevelopment(engine,s,map,focus,weights,unitValues,cache){
+ const {own,supply,network}=G.forecastLinks(engine,s,map,cache);let food=0,prod=0,science=G.gateScience(s,engine),gold=0;
  for(const c of s.cities){const e=G.economy(engine,s,map,c,own,s.turn+1,supply,network);food+=e.food;prod+=e.prod;science+=e.science;gold+=e.gold}
  const pop=s.cities.reduce((n,c)=>n+c.pop,0),stock=s.cities.reduce((n,c)=>n+c.production,0);
  const wonders=s.cities.flatMap(c=>c.buildings).filter(p=>G.PROJECTS[p]?.type==='megaproject').length;
@@ -157,14 +169,14 @@ function researchProspect(engine,s,tech,weights){
 // The forecast keeps territory static; a settler must nevertheless have
 // somewhere legal to go. Rank only discovered, reachable sites and never
 // assume that a city has already been founded or that territory is safe.
-export function settlementOpportunity(engine,s,map,city,focus='balanced'){
+export function settlementOpportunity(engine,s,map,city,focus='balanced'){const geo=G.geometryOf(s);
  if(!city)return null;
- const known=new Set(s.explored),own=G.owners(s),war=s.rivals.some(r=>r.war),supply=settlementSupplyPlanner(engine,s,map,known,own);
+ const known=G.knownTiles(s),own=G.owners(s),war=s.rivals.some(r=>r.war),supply=settlementSupplyPlanner(engine,s,map,known,own);
  const route=G.travelPlan(engine,s,map,city.tile,{knownOnly:true,maxCost:12});
  const hostile=s.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>G.isMilitary(u)&&known.has(u.tile)):[]);
  let best=null;
  for(const [tile,cost] of route.dist){
-  if(!legalSettle(s,map,tile,own)||hostile.some(u=>G.distance(u.tile,tile)<=2))continue;
+  if(!legalSettle(s,map,tile,own)||hostile.some(u=>geo.distance(u.tile,tile)<=2))continue;
   const prospect=supply(tile),quality=rankedSite(engine,s,map,tile,known,null,prospect,focus),value=engine.runPolicy('expansion-opportunity',[s.cities.length,quality,cost,war]);
   if(!best||value>best.value||value===best.value&&tile<best.tile)best={tile,cost,quality,value,resources:prospect.resources};
  }
@@ -172,13 +184,13 @@ export function settlementOpportunity(engine,s,map,city,focus='balanced'){
 }
 // A diplomat needs a reachable, contacted partner. Forecasts keep territory
 // fixed, so value the real agreement it can negotiate after its journey.
-export function diplomaticOpportunity(engine,s,map,city,focus='balanced'){
+export function diplomaticOpportunity(engine,s,map,city,focus='balanced'){const geo=G.geometryOf(s);
  if(!city)return null;
- const seen=new Set(s.explored),known=s.rivals.flatMap((r,j)=>activeDiplomatTarget(r)?r.cities.filter(c=>seen.has(c.tile)).map(c=>({rival:j,tile:c.tile})):[]);
+ const seen=G.knownTiles(s),known=s.rivals.flatMap((r,j)=>activeDiplomatTarget(r)?r.cities.filter(c=>seen.has(c.tile)).map(c=>({rival:j,tile:c.tile})):[]);
  if(!known.length)return null;
  const own=G.owners(s),route=G.travelPlan(engine,s,map,city.tile,{knownOnly:true,maxCost:20}),offers=new Map();let best=null;
  for(const target of known){
-  const positions=G.around(target.tile,2).filter(k=>seen.has(k)&&dry(map[k].terrain)&&route.dist.has(k));
+  const positions=geo.around(target.tile,2).filter(k=>seen.has(k)&&dry(map[k].terrain)&&route.dist.has(k));
   if(!positions.length)continue;
   const cost=Math.min(...positions.map(k=>route.dist.get(k)));
   if(!offers.has(target.rival))offers.set(target.rival,G.bestTreaty(engine,s,map,target.rival,focus,own));
@@ -208,11 +220,11 @@ export function chooseDevelopment(engine,s,map,choices,settings){
  if(!horizon||ranked.length===0)return {choice:ranked[0]||null,alternatives:ranked.map(c=>({...c,estimate:null,turns:null})),horizon}
  // Only forecast top four heuristically plausible candidates. New research is
  // further evaluated against one unlocked successor, without committing either.
- const weights=engine.runPolicy('strategy-weights',focus),unitValues=new Map(),cache=new Map(),base=G.forecastDevelopment(engine,s,map,[],horizon,cache).state,baseValue=valueDevelopment(engine,base,map,focus,weights,unitValues);
+ const weights=engine.runPolicy('strategy-weights',focus),unitValues=new Map(),cache=new Map(),base=G.forecastDevelopment(engine,s,map,[],horizon,cache).state,baseValue=valueDevelopment(engine,base,map,focus,weights,unitValues,cache);
  const alternatives=ranked.slice(0,4).map(c=>{
   const a=c.order,deadlineKey=a.type==='project'?a.city+':'+a.project:a.tech;
   let model=G.forecastDevelopment(engine,s,map,[a],horizon,cache);
-  let delta=valueDevelopment(engine,model.state,map,focus,weights,unitValues)-baseValue;
+  let delta=valueDevelopment(engine,model.state,map,focus,weights,unitValues,cache)-baseValue;
   const turns=model.deadlines[deadlineKey]??null;
   if(a.type==='research'){
     const future=G.TECHS.filter(t=>t.req===a.tech&&!s.techs.includes(t.id));
@@ -220,7 +232,7 @@ export function chooseDevelopment(engine,s,map,choices,settings){
       delta+=researchProspect(engine,s,a.tech,weights);
       for(const t of future){
         let second=G.forecastDevelopment(engine,s,map,[a,{type:'research',tech:t.id}],horizon,cache);
-        if(second.deadlines[t.id]!==undefined)delta=Math.max(delta,valueDevelopment(engine,second.state,map,focus,weights,unitValues)-baseValue+researchProspect(engine,s,a.tech,weights)+researchProspect(engine,s,t.id,weights)*.6);
+        if(second.deadlines[t.id]!==undefined)delta=Math.max(delta,valueDevelopment(engine,second.state,map,focus,weights,unitValues,cache)-baseValue+researchProspect(engine,s,a.tech,weights)+researchProspect(engine,s,t.id,weights)*.6);
       }
     }
   }

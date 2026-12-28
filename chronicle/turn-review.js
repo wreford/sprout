@@ -1,7 +1,7 @@
-import {availableProject,availableTech,TECHS,distance,isMilitary,standingFortified,fortifiedThreat,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost} from './game-model.js?v=68-marathon-20261228'
+import {availableProject,availableTech,TECHS,geometryOf,isMilitary,standingFortified,fortifiedThreat,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost} from './game-model.js?v=69-worlds-20261228'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
- const seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
+ const {distance}=geometryOf(state),seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
  return state.cities.flatMap(c=>{const nearby=enemies.filter(u=>distance(c.tile,u.tile)<=2);return nearby.length?[{id:c.id,name:c.name,tile:c.tile,enemies:nearby}]:[]})
 }
 export function pendingOrders(state,settings=DEFAULT_REMINDERS,waiting=new Set(),map=null){

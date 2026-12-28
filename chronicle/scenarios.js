@@ -1,4 +1,5 @@
-import {PACES} from './pace.js?v=68-marathon-20261228';
+import {WORLD_SIZES,worldSize} from './world-geometry.js?v=69-worlds-20261228';
+import {PACES} from './pace.js?v=69-worlds-20261228';
 // Scenario presets are data, not alternative engines. All use the same game rules.
 export const START_ERAS=Object.freeze({
  random:{name:'Random age',year:null,step:25},
@@ -26,11 +27,13 @@ export const SCENARIOS=Object.freeze([
 ])
 export function scenarioSettings(input={},regions=[]){
  const preset=SCENARIOS.find(s=>s.id===input.id)||SCENARIOS[0];
- const x={...preset,...input};
+ const x={...preset,...input},size=Object.hasOwn(WORLD_SIZES,x.size)?x.size:'compact',room=worldSize(size),asked=Number(x.rivals);
+ // A bigger world that names no rivals is filled to its own usual number.
+ const rivals=size!=='compact'&&input.rivals===undefined?room.rivals:Number.isInteger(asked)&&asked>=1&&asked<=room.maxRivals?asked:size==='compact'?preset.rivals:room.rivals;
  return {id:preset.id,pace:Object.hasOwn(PACES,x.pace)?x.pace:'standard',region:regions.includes(x.region)?x.region:'random',
   era:Object.hasOwn(START_ERAS,x.era)?x.era:preset.era,
   difficulty:Object.hasOwn(DIFFICULTIES,x.difficulty)?x.difficulty:preset.difficulty,
-  rivals:[1,2,3].includes(Number(x.rivals))?Number(x.rivals):preset.rivals,
+  rivals,...(size==='compact'?{}:{size}),
   victory:Object.hasOwn(VICTORIES,x.victory)?x.victory:preset.victory,
   turnLimit:[80,100,120,150,200].includes(Number(x.turnLimit))?Number(x.turnLimit):preset.turnLimit}
 }

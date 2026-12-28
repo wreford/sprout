@@ -1,4 +1,4 @@
-import {ARM_MARKERS} from './military.js?v=68-marathon-20261228';
+import {ARM_MARKERS} from './military.js?v=69-worlds-20261228';
 // Shared names, short markers and exact base resource bonuses for the map key.
 export const RESOURCES=Object.freeze({
  grain:{name:'Grain',color:'#ffe6a8',benefit:'+2 food',description:'Food helps cities grow.',symbol:'<path d="M12 21V3M12 8 6 4M12 8l6-4M12 13l-6-4M12 13l6-4M12 18l-6-4M12 18l6-4"/>'},

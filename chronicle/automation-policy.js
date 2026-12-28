@@ -1,5 +1,6 @@
-import {pacedCost} from './pace.js?v=68-marathon-20261228';
-import {ARMS,ARM_KEYS,ARM_TECHS} from './military.js?v=68-marathon-20261228';
+import {pacedCost} from './pace.js?v=69-worlds-20261228';
+import {sizeOf} from './world-geometry.js?v=69-worlds-20261228';
+import {ARMS,ARM_KEYS,ARM_TECHS} from './military.js?v=69-worlds-20261228';
 // Host enumerates legal orders; Sprout owns all strategy priorities. This
 // single path is used for the player, advisors, governors and rivals.
 export const FOCUS_LABELS={balanced:'Balanced',growth:'Population',industry:'Industry',science:'Science',expansion:'Expansion',commerce:'Trade',wonders:'Megaprojects',military:'Defense & warfare'}
@@ -19,7 +20,8 @@ export function productionChoices(engine,s,city,projects,{train=false,trainMilit
  return projects.flatMap(([key,p])=>{
    if(p.type==='unit'&&!train)return [];
    if(militaryTypes.includes(key)&&(!trainMilitary||strength>=cityCount*(war?3:1)))return [];
-   if(key==='settler'&&(cityCount>=5||planned('settler')>0))return [];
+   // Bigger worlds have room for more cities before a ruler settles down.
+   if(key==='settler'&&(cityCount>=sizeOf(s).cityGoal||planned('settler')>0))return [];
    if(key==='builder'&&planned('builder')>=Math.max(2,cityCount))return [];
    if(key==='scout'&&planned('scout')>=2)return [];
    if(key==='envoy'&&(planned('envoy')>=1||s.rivals.every(r=>r.treaty||r.unavailable||r.war||r.defeated)))return [];

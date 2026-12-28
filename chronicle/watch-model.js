@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=68-marathon-20261228';
-import * as G from './game-model.js?v=68-marathon-20261228';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=68-marathon-20261228';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=69-worlds-20261228';
+import * as G from './game-model.js?v=69-worlds-20261228';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=69-worlds-20261228';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -26,7 +26,7 @@ function heroOrder(engine,s,map,focus){
  const seek=G.heroJourneyOrder(engine,s,map);if(seek)return seek;
  // Once known gateways are accounted for, explore the visible frontier.
  const shown=new Set(s.explored),reachable=knownReachable(engine,s,map,hero);
- const ranked=[...reachable].map(([tile,cost])=>({tile,score:engine.runPolicy('scout-priority',[G.around(tile,2).filter(k=>!shown.has(k)).length,cost,!!map[tile].site])})).filter(q=>q.score>0).sort((a,b)=>b.score-a.score||a.tile-b.tile);
+ const ranked=[...reachable].map(([tile,cost])=>({tile,score:engine.runPolicy('scout-priority',[G.geometryOf(s).around(tile,2).filter(k=>!shown.has(k)).length,cost,!!map[tile].site])})).filter(q=>q.score>0).sort((a,b)=>b.score-a.score||a.tile-b.tile);
  return ranked.length?{type:'move',unit:hero.id,tile:ranked[0].tile,knownOnly:true}:null
 }
 export function watchStep(engine,initial,map,focus='balanced'){
