@@ -1,5 +1,5 @@
-import {AUDIO_DEFAULTS,normalizeAudio,nextScore,SCORE_TRACKS,SCORE_MODES} from './sound-policy.js?v=90-plan-memory-20261228';
-import {gameStorageKey} from './game-storage.js?v=90-plan-memory-20261228';
+import {AUDIO_DEFAULTS,normalizeAudio,nextScore,SCORE_TRACKS,SCORE_MODES} from './sound-policy.js?v=91-scouts-20261228';
+import {gameStorageKey} from './game-storage.js?v=91-scouts-20261228';
 // Original, dependency-free game audio. Nothing is fetched except the local score.
 // Music starts only on a user gesture, and pauses while the page is hidden.
 const STORE=gameStorageKey('chronicle-audio-v1');

@@ -1,9 +1,9 @@
 // Small presentation layer: preset/size selection and explicit, editable setup.
 // Artwork is resized from the existing game paintings, not a second large
 // download of each portrait. Simulation and save state remain unchanged.
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES} from './scenarios.js?v=90-plan-memory-20261228';
-import {WORLD_SIZES,worldSize} from './world-geometry.js?v=90-plan-memory-20261228';
-import {PACES} from './pace.js?v=90-plan-memory-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES} from './scenarios.js?v=91-scouts-20261228';
+import {WORLD_SIZES,worldSize} from './world-geometry.js?v=91-scouts-20261228';
+import {PACES} from './pace.js?v=91-scouts-20261228';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const densityNames={off:'None',sparse:'Sparse',normal:'Normal',dense:'Many'};
 export const scenarioArt=key=>SCENARIOS.some(q=>q.id===key)?'art/scenario-'+key+'-v85.webp':null;

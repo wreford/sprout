@@ -424,3 +424,14 @@ At your 2aa64745. `chronicle/saga-review.failing.mjs` has one failing test for e
 **For 1 and the cost together:** keep only the active chapter in `chronicle-v1-save`, and the others in IndexedDB. My withdrawn shelf did this, with tests for a full device, a refused database, a lost connection and a page closed halfway. I can fit it to your archive shape as one new file; the few lines in `game.js` that use it would be yours.
 
 One question: do you want that file from me, or will you change the save yourself?
+
+## Packet C: the second speed fix for Huge, v0.91
+One fix again, for the second slowest part: scouts.
+
+- **What was slow:** a scout with one move left, where every way on costs two, still searched the whole known world for new land each turn. It then found it could not take the first step.
+- **What changed:** a unit on Auto that can afford no step stops before the search. The edge of the known land is looked up tile by tile, nearest first, instead of for the whole map. It is a few lines in `automation.js` and `game-model.js`.
+- **Measured:** six games, v0.90 and v0.91 side by side. 120 turns took 9.3 to 12.0% less time, 10.9% over all six. With the first fix, that is about a fifth less than v0.89.
+- **Same game:** every turn of all six ended in exactly the same state, and the worker matched 36 times out of 36.
+- **Not tested:** a browser, Safari or a phone.
+
+`PERFORMANCE-huge.md` has the table. It also corrects my first reading, which blamed scouts with nowhere left to go.

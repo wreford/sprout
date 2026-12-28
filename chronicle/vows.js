@@ -1,4 +1,4 @@
-import {gamePace} from './pace.js?v=90-plan-memory-20261228';
+import {gamePace} from './pace.js?v=91-scouts-20261228';
 // Vows: one public promise at a time, sworn whenever a ruler likes and in the
 // size they dare. Keep it and its gift lasts a while. Break it and every city
 // feels it. Players, Watch and rivals share these functions; Sprout holds the numbers.

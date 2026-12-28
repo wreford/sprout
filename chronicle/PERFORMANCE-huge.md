@@ -27,7 +27,7 @@ These rows are 1080ca3a plus the waiting v0.86 commits (vows, city-state quests,
 ## The two slowest parts
 
 1. **Rivals choosing what to build and research: 41 to 44% of the time.** `chooseDevelopment` plays each promising choice eight turns ahead. In 60 turns those looks ahead asked for a city's yield 215,216 times and worked 75,740 of them out afresh, because a new building in any city, or a point of cohesion, made every remembered yield look out of date.
-2. **Scouts: about 28% of the time up to turn 90.** Deciding takes 16 to 17% and carrying out their moves about another 11 to 12% (by their share of all moves). A scout with nowhere left to go still searches the whole known world each turn: 1,130 to 1,249 such searches at about 3.4 ms, 6 to 7% of the time.
+2. **Scouts: about 28% of the time up to turn 90.** Deciding takes 16 to 17% and carrying out their moves about another 11 to 12% (by their share of all moves). About a tenth of the time was scouts searching the whole known world to no use; see the second fix below.
 
 Copying the state for each order is 10% and is spread over both.
 
@@ -51,4 +51,24 @@ Fresh yields worked out in 60 turns fell from 75,740 to 29,926. Old and new were
 
 All six games ended in exactly the same state on every turn. In three other 60-turn games (balanced, military and wonders focus) all 667,157 remembered yields were worked out again on the spot, and each was right.
 
-Next in line, one at a time: scouts with nowhere left to go, then sharing the parts of the state no order changes (tried: 5 to 6% on 120 turns, same states).
+## The second fix, v0.91: no search for a step nobody can take
+
+This file first said that those scouts had nowhere left to go. That was wrong. In 120 turns (824201, 1x) there were 2,494 searches that ended in no order, and in 2,312 of them the scout had one move left and every way on cost two. It looked for the nearest unknown land, found a route, and could not take the first step.
+
+- A unit that can afford no step now stops before the search. This holds for every kind of unit on Auto.
+- Whether a known tile looks out on unknown land is now asked tile by tile, nearest first, instead of for the whole map each time any scout has seen something new.
+
+Two games at once, v0.90 beside v0.91:
+
+| Seed | Benefits | 60 turns | 120 turns | p90 over 120 turns |
+|---|---|---|---|---|
+| 824201 | 1x | 23.9 to 20.9 s | 89.1 to 78.4 s, 12.0% less | 1,273 to 1,125 ms |
+| 824201 | 10x | 30.9 to 27.8 s | 91.2 to 80.5 s, 11.7% less | 1,131 to 997 ms |
+| 23151 | 1x | 20.5 to 17.8 s | 83.8 to 74.8 s, 10.7% less | 1,171 to 1,070 ms |
+| 23151 | 10x | 29.3 to 27.0 s | 87.7 to 78.2 s, 10.9% less | 1,075 to 946 ms |
+| 19681 | 1x | 22.3 to 19.7 s | 88.1 to 78.8 s, 10.5% less | 1,165 to 1,040 ms |
+| 19681 | 10x | 26.2 to 23.6 s | 85.1 to 77.2 s, 9.3% less | 1,044 to 942 ms |
+
+Every turn of all six games ended in the same state as in v0.89 and v0.90, and the worker matched the page 36 times out of 36.
+
+Next in line: sharing the parts of the state no order changes (tried: 5 to 6% on 120 turns, same states).

@@ -1,6 +1,6 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.90',
+ version:'0.91',
  cards:Object.freeze([
   {kind:'Connected campaign',title:'Atlas’s six-world saga',detail:'Travel across six chapters. Take relics, a companion and a memory. Revisit any unlocked world.',art:'art/saga-folio-v88.webp',layout:'landscape'},
   {kind:'Interface polish',title:'A full-screen unit encyclopedia',detail:'More room for artwork, compact controls and side-by-side unit details.',art:'art/codex-folio-v86.webp',layout:'landscape'},

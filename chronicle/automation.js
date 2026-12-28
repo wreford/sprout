@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=90-plan-memory-20261228'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=90-plan-memory-20261228'
+import * as G from './game-model.js?v=91-scouts-20261228'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=91-scouts-20261228'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -38,7 +38,9 @@ function* nearestFirst(geo,from,tiles,wanted,compare=null){
   else for(const k of ring.sort((a,b)=>a-b))if(wanted(k))yield k
  }
 }
+// A unit too tired for any next step goes nowhere, however good the route.
 function towardKnown(engine,s,map,u,reachable,targets,plan){
+ if(!reachable.size)return null;
  const all=plan();
  for(const k of targets){
   const route=all.route(k);if(!route)continue;
@@ -122,7 +124,7 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
   const sight=G.sightRadius(u,engine);
   const choices=[...reachable].map(([k,cost])=>{const fresh=geo.around(k,sight).filter(n=>!seen.has(n)).length;return {key:String(k).padStart(3,'0'),category:'expansion',priority:engine.runPolicy('scout-priority',[fresh,cost,!!map[k].site&&!s.sites.includes(k)]),fresh,order:{type:'move',unit:u.id,tile:k,knownOnly:true}}}).filter(q=>q.fresh>0)
   const local=rankOrders(engine,choices,focus)[0]?.order;if(local)return local;
-  const edge=G.frontier(s,sight),distant=nearestFirst(geo,u.tile,[...seen].filter(k=>edge[k]&&dry(map[k].terrain)),()=>true)
+  const looksOut=G.frontier(s,sight),distant=nearestFirst(geo,u.tile,seen,k=>dry(map[k].terrain)&&looksOut(k));
   return towardKnown(engine,s,map,u,reachable,distant,plan)
  }
  if(u.type==='settler'){
