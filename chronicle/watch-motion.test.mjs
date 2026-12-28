@@ -121,3 +121,30 @@ test('phone renderer draws founding culture, retains it after conquest, and only
   c.buildings=['library'];view.setMode('tactical');draws.length=0;view.draw();assert.equal(draws.length,0);
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
+
+test('phone map draws only selected-city routes or the opt-in network, not fog or a unit selection',()=>{
+ const dashes=[],ctx=new Proxy({setLineDash:v=>dashes.push(v),measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
+ const globals={Image:class{},Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const s=G.clone(G.newWorld()),map=G.makeMap(s.seed).map(t=>({...t,terrain:'grass'})),view=mountMap(canvas,{},null),a=s.cities[0];
+  s.explored=map.map(t=>t.i);s.rivals=[];a.buildings=['market'];const b={...a,id:999,tile:G.id(10,9),buildings:[]};s.cities.push(b);
+  const routes=G.domesticNetwork(s,map);assert.equal(routes.routes.length,1);
+  const count=()=>dashes.filter(q=>q[0]===8&&q[1]===5).length;
+  view.update(s,map,-1,null,new Set(),new Set(),routes);dashes.length=0;view.draw();assert.equal(count(),0);
+  view.update(s,map,a.tile,null,new Set(),new Set(),routes);dashes.length=0;view.draw();assert.equal(count(),1);
+  view.update(s,map,a.tile,s.units[0].id,new Set(),new Set(),routes);dashes.length=0;view.draw();assert.equal(count(),0);
+  view.setRoutes(true);dashes.length=0;view.draw();assert.equal(count(),1);
+  view.update({...s,explored:s.explored.filter(k=>k!==routes.routes[0].tiles[1])},map,-1,null,new Set(),new Set(),routes);dashes.length=0;view.draw();assert.equal(count(),0);
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});
+
+import {unitStackOffset,unitMapSize} from './map-view.js'
+test('settled and traveling units share one stacking layout, city garrisons are smaller but selection remains full size',()=>{
+ assert.deepEqual(unitStackOffset(0,2,true),[-.335,.68]);assert.deepEqual(unitStackOffset(3,4,false),[-.67,.67]);
+ assert(unitMapSize(58,2,true,false)<unitMapSize(58,2,false,false));
+ assert.equal(unitMapSize(58,2,true,true),unitMapSize(58,2,false,true));
+ assert(unitMapSize(22,4,true,false)>=26);
+});

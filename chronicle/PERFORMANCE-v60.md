@@ -1,0 +1,6 @@
+# Domestic route network (v0.60)
+The game now derives a deterministic minimum spanning forest from reachable city pairs. The same complete owned-and-explored dry land topology is used for gameplay and the map. One bounded BFS per eligible origin produces all reachable destinations. A reference evaluates each pair independently with the identical pathfinding and forest tie-break, never changing the results.
+
+Three real Watch campaigns (Mekong, Andes, Nile), 18 checkpoints, 900 network queries per run and 12 alternating warmed pairs. Exact SHA-256 of all query results: 15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d. Median independent pairwise 128.768 ms, shared origin 30.022 ms (4.29× in the isolated route-planning workload, not whole-game or phone performance). Reproduce with `node benchmark-v60-domestic.mjs`.
+
+All three T44 seeded campaigns reached five cities, all 27 discoveries, and four actual connected routes apiece. The Mekong commerce campaign opened a road between Northstar and Meridian at T15 and upgraded its network to rail at T34. The Andes industry and Nile balanced campaigns first connected via rail at T18 and T35, respectively. Their actual economic results and routes are in the JSON artifact. Updated Sprout AOT: 443 emitted functions, 689513 bytes, 63 mod contracts.

@@ -335,3 +335,7 @@ district-choice-value : [food prod gold science pop current |
   food-value : ((food min upkeep) * 3 + ((food - upkeep max 0) * (if (pop >= 12) [0.25, 1.25])))
   food-value + prod + (gold * 0.75) + science + (if current [1.5, 0])
 ]
+
+-- Markets create roads; an actual national railway extends the routes.
+-- Host finds legal owned paths. The economy and AI share this editable yield.
+domestic-yield : [links railway | [0, (links min 2) * railway, links min 3, 0]]

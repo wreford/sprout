@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=59-founding-cultures-20261228'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=59-founding-cultures-20261228'
+import * as G from './game-model.js?v=60-roads-between-cities-20261228'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=60-roads-between-cities-20261228'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -142,8 +142,8 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
 export const HORIZONS=[0,4,8,12]
 const horizonOf=settings=>HORIZONS.includes(settings.horizon)?settings.horizon:8
 function valueDevelopment(engine,s,map,focus,weights,unitValues){
- const own=G.owners(s),supply=G.supplyNetwork(engine,s,map,own);let food=0,prod=0,science=G.gateScience(s,engine),gold=0;
- for(const c of s.cities){const e=G.economy(engine,s,map,c,own,s.turn+1,supply);food+=e.food;prod+=e.prod;science+=e.science;gold+=e.gold}
+ const own=G.owners(s),supply=G.supplyNetwork(engine,s,map,own),network=G.domesticNetwork(s,map,own);let food=0,prod=0,science=G.gateScience(s,engine),gold=0;
+ for(const c of s.cities){const e=G.economy(engine,s,map,c,own,s.turn+1,supply,network);food+=e.food;prod+=e.prod;science+=e.science;gold+=e.gold}
  const pop=s.cities.reduce((n,c)=>n+c.pop,0),stock=s.cities.reduce((n,c)=>n+c.production,0);
  const wonders=s.cities.flatMap(c=>c.buildings).filter(p=>G.PROJECTS[p]?.type==='megaproject').length;
  const units=s.units.reduce((v,u)=>{if(!unitValues.has(u.type))unitValues.set(u.type,G.ARMS[u.type]?engine.runPolicy('military-stock-value',[focus,G.ARMS[u.type].attack,G.ARMS[u.type].defense,G.ARMS[u.type].range]):engine.runPolicy('unit-strategic-value',[focus,u.type]));return v+unitValues.get(u.type)},0);
@@ -248,9 +248,9 @@ export function districtOrder(engine,s,map,c,settings){
  if(!key){
   const current=c.workPolicy||'balanced',eligible=Object.keys(G.WORK_POLICIES).filter(k=>k==='balanced'||ready(k));
   if(eligible.length===1)return null;
-  const own=G.owners(s),supply=G.supplyNetwork(engine,s,map,own);
+  const own=G.owners(s),supply=G.supplyNetwork(engine,s,map,own),network=G.domesticNetwork(s,map,own);
   const choices=eligible.map(k=>{
-   const e=G.economy(engine,s,map,{...c,workPolicy:k},own,s.turn+1,supply);
+   const e=G.economy(engine,s,map,{...c,workPolicy:k},own,s.turn+1,supply,network);
    return {key:k,value:engine.runPolicy('district-choice-value',[e.food,e.prod,e.gold,e.science,c.pop,k===current])}
   });
   key=choices.sort((a,b)=>b.value-a.value||a.key.localeCompare(b.key))[0].key;

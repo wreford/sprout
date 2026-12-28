@@ -1,9 +1,9 @@
-import {portraitAtlas} from './leaders.js?v=59-founding-cultures-20261228';
-import {HOME_SCENES} from './home-art.js?v=59-founding-cultures-20261228';
-import * as G from './game-model.js?v=59-founding-cultures-20261228';
-import {mountMap} from './map-view.js?v=59-founding-cultures-20261228';
-import {ATLAS_SCENES} from './atlas-scenes.js?v=59-founding-cultures-20261228';
-import {sceneRecipe} from './watch-model.js?v=59-founding-cultures-20261228';
+import {portraitAtlas} from './leaders.js?v=60-roads-between-cities-20261228';
+import {HOME_SCENES} from './home-art.js?v=60-roads-between-cities-20261228';
+import * as G from './game-model.js?v=60-roads-between-cities-20261228';
+import {mountMap} from './map-view.js?v=60-roads-between-cities-20261228';
+import {ATLAS_SCENES} from './atlas-scenes.js?v=60-roads-between-cities-20261228';
+import {sceneRecipe} from './watch-model.js?v=60-roads-between-cities-20261228';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
@@ -13,7 +13,7 @@ let worker=null,state=null,map=null,playing=true,busy=false,timer=null,sceneTime
 const speed=()=>Number($('watch-speed').value)||1,randomSeed=()=>Math.floor(Math.random()*2147483647);
 function clearTimers(){clearTimeout(timer);clearTimeout(sceneTimer);timer=sceneTimer=null}
 function viewState(){return $('watch-reveal').checked?{...state,explored:map.map(t=>t.i)}:state}
-function renderMap(){if(state)view.update(viewState(),map,-1,null)}
+function renderMap(){if(state)view.update(viewState(),map,-1,null,new Set(),new Set(),G.domesticNetwork(state,map))}
 function updateControls(){
  $('watch-play').disabled=!state;$('watch-play').textContent=playing?'Pause':'Play';
  $('watch-step').disabled=busy||!state||playing||!!state.victory;
@@ -71,7 +71,7 @@ function displayFrame(frame){
 }
 function start(nextSeed){
  clearTimers();clearTimeout(animationTimer);animationTimer=null;queue=[];latest=null;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
- const token=++sequence;worker=new Worker('watch-worker.js?v=59-founding-cultures-20261228',{type:'module'});
+ const token=++sequence;worker=new Worker('watch-worker.js?v=60-roads-between-cities-20261228',{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
  worker.postMessage({type:'start',seed,story:$('watch-story').checked,scenario})
@@ -84,10 +84,10 @@ $('skip-scene').onclick=()=>finishScene();
 $('watch-speed').onchange=()=>{if(playing){if($('watch-scene').hidden)schedule(turnDelay());else sceneClock()}};
 $('watch-settings').onclick=()=>{$('watch-dialog').showModal()};$('watch-dialog-close').onclick=()=>$('watch-dialog').close();
 $('watch-scenes').onchange=()=>{if(!$('watch-scenes').checked){queue=[];finishScene()}};
-$('watch-reveal').onchange=()=>renderMap();$('watch-tactical').onchange=()=>view.setMode($('watch-tactical').checked?'tactical':'landscape');
+$('watch-routes').onchange=()=>view.setRoutes($('watch-routes').checked);$('watch-reveal').onchange=()=>renderMap();$('watch-tactical').onchange=()=>view.setMode($('watch-tactical').checked?'tactical':'landscape');
 $('watch-center').onclick=()=>{if(state)view.center(G.originTile(state))};$('watch-zoom-in').onclick=()=>view.zoom(1.22);$('watch-zoom-out').onclick=()=>view.zoom(.82);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimers()}else if(playing&&!busy){if($('watch-scene').hidden)schedule(turnDelay());else sceneClock()}});
 window.addEventListener('pagehide',()=>{clearTimers();clearTimeout(animationTimer);worker?.terminate()});
 const initialFocus=params.get('focus');if([...$('watch-focus').options].some(o=>o.value===initialFocus))$('watch-focus').value=initialFocus;
-$('watch-story').checked=params.get('story')==='1';
+$('watch-story').checked=params.get('story')==='1';$('watch-routes').checked=params.get('routes')==='1';view.setRoutes($('watch-routes').checked);
 start(seedValue(params.get('seed'))??randomSeed());

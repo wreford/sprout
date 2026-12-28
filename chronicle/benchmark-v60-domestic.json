@@ -1,0 +1,380 @@
+{
+  "snapshots": 18,
+  "campaigns": [
+    {
+      "seed": 825190,
+      "region": "mekong",
+      "focus": "commerce",
+      "turn": 44,
+      "cities": 5,
+      "techs": 27,
+      "score": 575,
+      "gold": 3432,
+      "science": 1546,
+      "first": {
+        "turn": 15,
+        "route": {
+          "from": 19,
+          "to": 27,
+          "tiles": [
+            142,
+            143,
+            159,
+            174
+          ],
+          "length": 3,
+          "kind": "road"
+        }
+      },
+      "firstRail": {
+        "turn": 34,
+        "route": {
+          "from": 19,
+          "to": 27,
+          "tiles": [
+            142,
+            143,
+            159,
+            174
+          ],
+          "length": 3,
+          "kind": "rail"
+        }
+      },
+      "domesticTrade": {
+        "turn": 15,
+        "from": "Northstar",
+        "to": "Meridian",
+        "tile": 142,
+        "kind": "road"
+      },
+      "routes": [
+        {
+          "from": 19,
+          "to": 27,
+          "tiles": [
+            142,
+            143,
+            159,
+            174
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 19,
+          "to": 34,
+          "tiles": [
+            142,
+            157,
+            171,
+            186
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 19,
+          "to": 45,
+          "tiles": [
+            142,
+            141,
+            126,
+            110
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 27,
+          "to": 39,
+          "tiles": [
+            174,
+            175,
+            191,
+            206
+          ],
+          "length": 3,
+          "kind": "rail"
+        }
+      ]
+    },
+    {
+      "seed": 23151,
+      "region": "andes",
+      "focus": "industry",
+      "turn": 44,
+      "cities": 5,
+      "techs": 27,
+      "score": 557,
+      "gold": 2165,
+      "science": 2882,
+      "first": {
+        "turn": 18,
+        "route": {
+          "from": 19,
+          "to": 24,
+          "tiles": [
+            142,
+            143,
+            159,
+            174
+          ],
+          "length": 3,
+          "kind": "rail"
+        }
+      },
+      "firstRail": {
+        "turn": 18,
+        "route": {
+          "from": 19,
+          "to": 24,
+          "tiles": [
+            142,
+            143,
+            159,
+            174
+          ],
+          "length": 3,
+          "kind": "rail"
+        }
+      },
+      "domesticTrade": {
+        "turn": 18,
+        "from": "Northstar",
+        "to": "Meridian",
+        "tile": 142,
+        "kind": "rail"
+      },
+      "routes": [
+        {
+          "from": 19,
+          "to": 24,
+          "tiles": [
+            142,
+            143,
+            159,
+            174
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 24,
+          "to": 27,
+          "tiles": [
+            174,
+            160,
+            145,
+            131
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 19,
+          "to": 35,
+          "tiles": [
+            142,
+            141,
+            140,
+            139,
+            154
+          ],
+          "length": 4,
+          "kind": "rail"
+        },
+        {
+          "from": 24,
+          "to": 32,
+          "tiles": [
+            174,
+            189,
+            203,
+            218,
+            232
+          ],
+          "length": 4,
+          "kind": "rail"
+        }
+      ]
+    },
+    {
+      "seed": 43611,
+      "region": "nile",
+      "focus": "balanced",
+      "turn": 44,
+      "cities": 5,
+      "techs": 27,
+      "score": 519,
+      "gold": 1096,
+      "science": 2108,
+      "first": {
+        "turn": 35,
+        "route": {
+          "from": 19,
+          "to": 29,
+          "tiles": [
+            142,
+            141,
+            140,
+            155
+          ],
+          "length": 3,
+          "kind": "rail"
+        }
+      },
+      "firstRail": {
+        "turn": 35,
+        "route": {
+          "from": 19,
+          "to": 29,
+          "tiles": [
+            142,
+            141,
+            140,
+            155
+          ],
+          "length": 3,
+          "kind": "rail"
+        }
+      },
+      "domesticTrade": {
+        "turn": 35,
+        "from": "Northstar",
+        "to": "Meridian",
+        "tile": 142,
+        "kind": "rail"
+      },
+      "routes": [
+        {
+          "from": 19,
+          "to": 29,
+          "tiles": [
+            142,
+            141,
+            140,
+            155
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 29,
+          "to": 51,
+          "tiles": [
+            155,
+            154,
+            168,
+            183
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 35,
+          "to": 51,
+          "tiles": [
+            229,
+            214,
+            198,
+            183
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 29,
+          "to": 42,
+          "tiles": [
+            155,
+            154,
+            153,
+            137,
+            122
+          ],
+          "length": 4,
+          "kind": "rail"
+        }
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "pairwise": 128.68396100000064,
+      "shared": 29.912664000001314,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    },
+    {
+      "pairwise": 136.16864499999974,
+      "shared": 29.967845999999554,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    },
+    {
+      "pairwise": 139.434471999999,
+      "shared": 30.87089500000002,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    },
+    {
+      "pairwise": 137.72683300000062,
+      "shared": 29.82174699999996,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    },
+    {
+      "pairwise": 128.8514529999993,
+      "shared": 31.30139700000109,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    },
+    {
+      "pairwise": 124.15519000000131,
+      "shared": 39.07739399999991,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    },
+    {
+      "pairwise": 123.79218799999944,
+      "shared": 30.075919999999314,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    },
+    {
+      "pairwise": 117.1890859999985,
+      "shared": 26.59709600000133,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    },
+    {
+      "pairwise": 126.11653399999886,
+      "shared": 29.63607199999933,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    },
+    {
+      "pairwise": 159.61041999999907,
+      "shared": 190.92267299999912,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    },
+    {
+      "pairwise": 164.56792600000153,
+      "shared": 37.271342000000004,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    },
+    {
+      "pairwise": 115.28718599999956,
+      "shared": 26.991719999999987,
+      "hash": "15bf887bcda8ff494f2c40b64000a84f5e56104493eb1dcb8e017886977d527d",
+      "queries": 900
+    }
+  ],
+  "median": {
+    "pairwise": 128.76770699999997,
+    "shared": 30.021882999999434
+  }
+}
