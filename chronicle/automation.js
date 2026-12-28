@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=56-sky-and-steam-20261228'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=56-sky-and-steam-20261228'
+import * as G from './game-model.js?v=57-living-land-20261228'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=57-living-land-20261228'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -79,16 +79,28 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
   return null
  }
  if(u.type==='builder'){
-  const eligible=k=>own[k]===0&&dry(map[k].terrain)&&!s.improvements[k]&&!s.units.some(v=>v.id!==u.id&&v.type==='builder'&&v.tile===k);
+  const nearest=new Map(),cityFor=k=>{
+   if(nearest.has(k))return nearest.get(k);
+   let city=null,d=Infinity;for(const c of s.cities){const q=G.distance(c.tile,k);if(q<d||q===d&&c.id<city.id){d=q;city=c}}
+   const v={city,within:d<=1};nearest.set(k,v);return v
+  };
+  // Remote non-resource plots cannot be worked. Avoid a lifetime of busywork;
+  // the player can still deliberately improve one by direct command.
+  const eligible=k=>own[k]===0&&dry(map[k].terrain)&&!s.improvements[k]&&!s.units.some(v=>v.id!==u.id&&v.type==='builder'&&v.tile===k)&&(cityFor(k).within||G.SUPPLY_TYPES.includes(map[k].resource));
   const options=[...(eligible(u.tile)?[[u.tile,0]]:[]),...[...reachable].filter(([k])=>eligible(k))];
-  let stock=null;
-  const choices=options.map(([k,cost])=>{
-   const v=G.improvementPreview(engine,s,map,k),category=v.kind==='farm'?'growth':v.kind==='mine'?'industry':'commerce',resource=map[k].resource,i=G.SUPPLY_TYPES.indexOf(resource);
-   // Secure the first deposit before redundant improvements, but prefer a
-   // local improvement on equal value. Only actual reachable sites are ranked.
-   if(i>=0)stock??=G.resourceStocks(s,map,own)[0];
-   const access=i>=0?engine.runPolicy('builder-supply-value',[stock[i],s.rivals.some(r=>G.activeTreaty(r)&&G.treatyKind(r)==='resources')]):0;
-   return {key:String(k).padStart(3,'0'),category,priority:engine.runPolicy('builder-priority',[!!resource,v.delta.reduce((a,b)=>a+b,0),cost])+access,order:k===u.tile?{type:'improve',unit:u.id}:{type:'move',unit:u.id,tile:k,knownOnly:true}}
+  let stock=null,supply=null;const cityYields=new Map(),pact=s.rivals.some(r=>G.activeTreaty(r)&&G.treatyKind(r)==='resources'),preview=G.improvementProspectReader(engine,s,map);
+  const choices=options.flatMap(([k,cost])=>{
+   const {city,within}=cityFor(k);
+   if(city&&!cityYields.has(city.id)){supply??=G.supplyNetwork(engine,s,map,own);cityYields.set(city.id,G.economy(engine,s,map,city,own,s.turn+1,supply))}
+   const pop=city?.pop||1,surplus=(cityYields.get(city?.id)?.food||0)-pop*2;
+   const resource=map[k].resource,i=G.SUPPLY_TYPES.indexOf(resource);if(i>=0)stock??=G.resourceStocks(s,map,own)[0];
+   return preview(k).map((v,j)=>{
+    const category=v.kind==='farm'?'growth':v.kind==='mine'||v.kind==='timber'?'industry':'commerce';
+    // Only the appropriate improvement actually connects a deposit.
+    const access=i>=0&&v.connects?engine.runPolicy('builder-supply-value',[stock[i],pact]):0;
+    const value=engine.runPolicy('builder-land-value',[...v.delta,pop,surplus,within]);
+    return {key:String(k).padStart(3,'0')+':'+j,category,priority:engine.runPolicy('builder-priority',[v.connects,value,cost])+access,order:k===u.tile?{type:'improve',unit:u.id,...(v.kind===G.improvementFor(map[k].terrain)?{}:{kind:v.kind})}:{type:'move',unit:u.id,tile:k,knownOnly:true}}
+   })
   });
   const local=rankOrders(engine,choices,focus)[0]?.order;if(local)return local;
   const distant=[...seen].filter(eligible).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||Number(!!map[b].resource)-Number(!!map[a].resource)||a-b);

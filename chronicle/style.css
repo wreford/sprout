@@ -456,3 +456,8 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 #gold-budget.has-advice{background:#342b16;box-shadow:inset 0 -2px #d5b66b}
 #gold-budget.has-advice small{color:#f1d88f;font-weight:750;white-space:nowrap}
 .roster-status.fortified{color:#b8c5d1}
+
+.land-choice{min-height:30px;padding:3px 7px;vertical-align:middle;font-size:12px;line-height:1.2}
+.land-row{display:flex;align-items:center;gap:10px;min-width:0;flex:1}.land-row>span:last-child{min-width:0}
+.land-preview{width:54px;height:54px;flex:none;display:inline-block;background-repeat:no-repeat;border-radius:5px;background-color:#1e3428;border:1px solid #597362}
+@media(max-width:360px){.land-preview{width:43px;height:43px}.land-row{gap:7px}}

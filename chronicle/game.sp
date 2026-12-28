@@ -300,3 +300,19 @@ gold-reminder-level : [gold | if (gold < 50) [0, gold-reminder-step [gold, 50]]]
 -- a civilization-level bonus rather than one duplicated bonus per city.
 observatory-yield : [science academy | science + 1 + academy]
 gate-science : [count observatory | (count min 4) * (1 + observatory)]
+
+-- Optional land-use choices. The established terrain default is always
+-- legal; discoveries open alternatives without changing existing improvements.
+land-use-options : [terrain irrigation masonry currency |
+  dry : (terrain match ["water", 0, "mountain", 0, any, 1])
+  farm : (terrain match ["grass", 1, "forest", 1, "tundra", 1, "hill", irrigation, "desert", irrigation, any, 0])
+  mine : (if (terrain = "hill") [1, 0])
+  trade : (if (terrain = "desert") [1, currency * dry])
+  timber : (if (terrain = "forest") [masonry, 0])
+  [farm, mine, trade, timber]
+]
+timber-yield : [food prod gold | [food, prod + 2, gold]]
+builder-land-value : [food prod gold pop surplus within-work |
+  food-weight : (if (pop >= 12) [0.25, if (surplus <= 1) [1.6, 1]])
+  (food * food-weight + prod + gold) * (if within-work [1, 0.4])
+]

@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=56-sky-and-steam-20261228';
-import * as G from './game-model.js?v=56-sky-and-steam-20261228';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=56-sky-and-steam-20261228';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=57-living-land-20261228';
+import * as G from './game-model.js?v=57-living-land-20261228';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=57-living-land-20261228';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){

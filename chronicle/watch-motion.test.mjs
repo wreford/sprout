@@ -65,3 +65,22 @@ test('phone map lazily draws a completed astronomical landmark and railway with 
   view.setMode('tactical');draws.length=0;view.draw();assert.equal(draws.length,0);
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
+
+test('phone renderer draws terrain-specific farms and actual timber camp atlas without loading it for an unimproved map',()=>{
+ const requests=[],draws=[];
+ const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url?.includes('map-land-use-v57'))draws.push(coords)},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
+ class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=url.includes('map-land-use-v57');this.naturalWidth=this.complete?768:0;this.naturalHeight=this.complete?512:0}get src(){return this.url}}
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const s=G.clone(G.newWorld()),map=G.makeMap(s.seed).map(t=>({...t})),view=mountMap(canvas,{},null),city=s.cities[0].tile,[hill,forest,oasis]=G.adjacent(city);
+  view.update(s,map,city,null);assert(!requests.some(url=>url.includes('map-land-use-v57')));
+  map[hill].terrain='hill';map[forest].terrain='forest';map[oasis].terrain='desert';s.improvements[hill]='farm';s.improvements[forest]='timber';s.improvements[oasis]='farm';
+  view.update(s,map,city,null);draws.length=0;view.draw();
+  assert.equal(requests.filter(url=>url.includes('map-land-use-v57')).length,1);
+  for(const [x,y] of [[512,0],[0,256],[256,256]])assert(draws.some(d=>d[0]===x&&d[1]===y&&d[2]===256&&d[3]===256));
+  view.setMode('tactical');draws.length=0;view.draw();assert.equal(draws.length,0);
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});
