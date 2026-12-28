@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=80-pantheons';
-import * as G from './game-model.js?v=84-city-states';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=84-city-states';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=89-long-game-20261228';
+import * as G from './game-model.js?v=89-long-game-20261228';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=89-long-game-20261228';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -13,6 +13,7 @@ export function watchStart(engine,seed,{story=false,scenario=null}={}){
 function heroOrder(engine,s,map,focus){
  const hero=s.units.find(u=>u.type==='traveler');if(!hero?.mp)return null;
  const command=G.heroCommandOrder(engine,s,map,focus);if(command)return command;
+ const call=G.vowVisitOrder(engine,s,map);if(call)return call;
  const routes=G.expeditionOptions(s,map);
  if(routes.length){
   let best=null,score=-Infinity;
@@ -37,6 +38,10 @@ export function watchStep(engine,initial,map,focus='balanced'){
  const found=G.findOrder(engine,s,style,G.PROJECTS);if(found){const out=G.transition(engine,s,map,found);if(!out.error)s=out.state}
  const plan=planAutomation(engine,s,map,settings(style),new Set(),{},96);
  s=plan.state;if(!found){const next=G.findOrder(engine,s,style,G.PROJECTS);if(next){const out=G.transition(engine,s,map,next);if(!out.error)s=out.state}}motions.push(...plan.motions);battles.push(...plan.battles);
+ // Watch swears and keeps vows through the same transition as the player.
+ for(const pick of [()=>G.chooseVow(engine,s,map,style),()=>{const now=G.activeVow(s);if(now?.kind!=='hand')return null;const to=G.vowPartners(s).sort((a,b)=>(s.rivals[a].gold||0)-(s.rivals[b].gold||0)||a-b)[0];return to===undefined?null:{type:'vow-give',rival:to,gold:Math.min(s.gold,now.need-now.done)}}]){
+  const order=pick(),out=order&&G.transition(engine,s,map,order);if(out&&!out.error)s=out.state
+ }
  // The spectator also makes diplomatic choices instead of fighting forever.
  // This is independent of the player's manual campaign and settings.
  if(style!=='military')for(let j=0;j<s.rivals.length;j++){
@@ -74,9 +79,11 @@ export function collectWatchEvents(before,after,map,battles=[]){
  // Show the very first inspiration as a cinematic milestone. Later research
  // inspirations remain in the ordinary event flow, without dominating cutscenes.
  for(const [i,[id,q]] of earned.entries()){const t=G.TECHS.find(t=>t.id===id);if(t)add('research-insight',t.name+' inspired',G.INSIGHT_EVIDENCE[id]+' · '+q.saving+' science saved on this discovery.',q.tile,!i&&!Object.keys(before.researchInsights||{}).length?(G.paceKey(after)==='marathon'?90:97):72,{turn:q.turn,tech:id})}
+ const vowed=G.vowsOf(after).last;if(vowed&&vowed.turn!==G.vowsOf(before).last?.turn)add('vow',G.VOWS[vowed.kind].name+(vowed.kept?' · a vow kept':' · a vow broken'),vowed.text+'. '+(vowed.kept?G.vowGiftText(after,vowed.kind)+'.':'Every city hears of it.'),capital,vowed.kept?89:90,{turn:vowed.turn,vow:vowed.kind});
  for(const m of after.commandMoments||[])if(!(before.commandMoments||[]).some(q=>q.mode===m.mode))add('hero-command',m.title,m.detail+'.',m.tile,96,{turn:m.turn});
  for(const m of after.companionMoments||[])if(!(before.companionMoments||[]).some(q=>q.unit===m.unit))add('companion-mastery',m.title,m.detail+'.',m.tile,95,{companion:m.companion,turn:m.turn});
  if(after.victory&&!before.victory)add('legacy',after.victory,'The journey reaches a defining moment.',capital,100);
+ for(let i=before.campaign?.stages?.length||0;i<(after.campaign?.stages?.length||0);i++){const key=G.GATE_STAGES[i].key,art=ATLAS_SCENES[key];add('chapter',art.title,'Gateway stage '+(i+1)+' of 3 · '+art.caption,capital,97,{chapter:key})}
  const oldAge=G.goldenAgeStatus(before),nextAge=G.goldenAgeStatus(after);
  if(!oldAge.remaining&&nextAge.remaining){const milestone=nextAge.earned.filter(q=>q.turn!==null&&!oldAge.known.includes(q.id)).map(q=>G.GOLDEN_MILESTONES[q.id]).join(' · ');add('golden-age','A golden age begins',milestone+' · '+nextAge.remaining+' turns of enhanced production and science.',capital,92)}
  for(const c of after.cities)if(!oldCities.has(c.id)&&!captured.has(c.id))add('foundation',c.name+' founded',after.cities.length+' cities in the civilization.',c.tile,90);

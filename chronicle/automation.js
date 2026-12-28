@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=84-city-states'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=80-pantheons'
+import * as G from './game-model.js?v=89-long-game-20261228'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=89-long-game-20261228'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -85,7 +85,7 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
   }
   const upgrade=G.upgradeOffer(engine,s,u);if(settings.trainMilitary&&upgrade?.ready&&!u.variant&&s.gold>=upgrade.cost+20)return {type:'upgrade-unit',unit:u.id};
   if(settings.patrol){
-   const home=homeCity(s,u);if(home){const guard=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)&&geo.distance(k,home.tile)<=2&&!s.units.some(v=>v.id!==u.id&&G.isMilitary(v)&&v.tile===k)).sort((a,b)=>Number(b===home.tile)-Number(a===home.tile)||geo.distance(a,home.tile)-geo.distance(b,home.tile)||a-b);if(!guard.includes(u.tile)){const order=towardKnown(engine,s,map,u,reachable,guard,plan);if(order)return order}}
+   const home=homeCity(s,u);if(home){const guard=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)&&geo.distance(k,home.tile)<=(s.vows?.now?.kind==='watch'&&!s.units.some(v=>v.id!==u.id&&G.isMilitary(v)&&v.type!=='traveler'&&v.tile===home.tile)?0:2)&&!s.units.some(v=>v.id!==u.id&&G.isMilitary(v)&&!(v.type==='traveler'&&s.vows?.now?.kind==='watch')&&v.tile===k)).sort((a,b)=>Number(b===home.tile)-Number(a===home.tile)||geo.distance(a,home.tile)-geo.distance(b,home.tile)||a-b);if(!guard.includes(u.tile)){const order=towardKnown(engine,s,map,u,reachable,guard,plan);if(order)return order}}
    return {type:'fortify',unit:u.id,standing:false}
   }
   return null
@@ -276,6 +276,7 @@ export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=
  const attempt=order=>{if(!order||steps.length>=limit)return false;const out=G.transition(engine,state,map,order);if(out.error||out.state===state)return false;state=out.state;steps.push(order);if(out.motion)motions.push(out.motion);if(out.battle)battles.push(out.battle);counts[order.type]=(counts[order.type]||0)+1;return true}
  if(state.victory)return {state,steps,counts,idle,motions,battles}
  if(settings.allowTrade&&settings.envoys)attempt(G.cityStateOrder(state,settings.focus));
+ if(settings.allowTrade&&settings.envoys&&!state.factionName)attempt(G.cityStateFavourOrder(engine,state,map));
  if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(state,t))),settings).choice?.order)
  for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(c.project&&G.availableProject(state,c,c.project,map))continue;attempt(chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k,map)),local),local).choice?.order)}
  for(const original of [...state.units]){

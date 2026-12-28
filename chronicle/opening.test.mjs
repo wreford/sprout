@@ -30,7 +30,8 @@ test('fresh maps retain original ruins, seed nearby reachable gates, preserve ol
   assert(map.filter(t=>t.site&&reach.has(t.i)&&G.distance(t.i,origin)>=2&&G.distance(t.i,origin)<=3).length>=2,region+' '+seed);
   assert.deepEqual(G.campaignMap(JSON.parse(JSON.stringify(s))),map);
   const legacy=G.clone(s);delete legacy.gateSites;assert.deepEqual(G.campaignMap(legacy),old);
-  assert.equal(G.campaignProgress(E,s,map).find(q=>q.name==='Gateway').goals[2].target,3)
+  // A campaign from before the three stages keeps its shorter goal.
+  const before=G.clone(s);delete before.campaign.gate;assert.equal(G.campaignProgress(E,before,map).find(q=>q.name==='Gateway').goals[2].target,3)
  }
 })
 test('visiting a ruin produces a unique illustrated opportunity without removing the previous base rewards',()=>{

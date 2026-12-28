@@ -1,5 +1,6 @@
 // Each original illustration is independent; only the one needed is loaded.
 export const ATLAS_SCENES=Object.freeze({
+ vow:{title:'A promise in public',file:'atlas-vow-v72.webp',caption:'Everyone heard it said. Now everyone waits to see it done.'},
  'astronomy-breakthrough':{title:'The heavens open',file:'atlas-breakthrough-v72.webp',caption:'The stars belong to every age. Astronomy makes a celestial victory project possible.'},
  'research-insight':{title:'The wisdom of experience',file:'atlas-insight-v68.webp',caption:'The knowledge Atlas finds in this world changes what her civilization is able to discover. Each inspiration reduces the science needed for a real technology.'},
  'companion-mastery':{title:'The work of many hands',file:'atlas-companion-mastery-v66.webp',caption:'The people Atlas rescued have found their own place in this new history. Their skills grow through the work they choose to do.'},
@@ -24,6 +25,9 @@ export const ATLAS_SCENES=Object.freeze({
  pyramid:{title:'The Great Pyramid',file:'atlas-pyramid-v51.webp',caption:'An impossible-looking project becomes real. Its craft gives every city more production, especially with a Monument.'},
  library:{title:'The Great Library',file:'atlas-library-v49.webp',caption:'A place for every question. Knowledge flows to every city (+2 science per turn each).'},
  archive:{title:'What history remembers',file:'atlas-archive-v41.webp',caption:'A nation preserves its own story. Among the shelves, Atlas recognizes the old circle of the gate.'},
+ 'gate-discovery':{title:'The old circle',file:'atlas-gate-v29.webp',caption:'Gates near and far answer to the same touch. They were never separate doors.'},
+ 'gate-network':{title:'A civilization around the stone',file:'atlas-observatory-v56.webp',caption:'Roads, printed pages and an observatory. For the first time, people here can read the marks on the stone.'},
+ 'gate-restoration':{title:'The circle is whole',file:'atlas-breakthrough-v72.webp',caption:'The restored gates shine together. Home may be a direction after all.'},
  legacy:{title:'History is not yet written',file:'atlas-legacy-v29.webp',caption:'Atlas looks upon a civilization changed by her journey.'}
 });
 export const PROJECT_CHAPTERS=Object.freeze({foundry:'forge',press:'press',waterworks:'water',archive:'archive',greatlibrary:'library',gardens:'gardens',pyramid:'pyramid',railway:'railway',observatory:'observatory'});
@@ -45,6 +49,7 @@ export function atlasMoments(s){
  if(s.cities.length)moments.push('foundation');
  if(Object.keys(s.researchInsights||{}).length)moments.push('research-insight');
  if(s.companionMoments?.length)moments.push('companion-mastery');
+ if(s.vows?.recent?.length)moments.push('vow');
  if(s.commandMoments?.length)moments.push('hero-command');
  if(s.goldenAge?.earned?.some(x=>x.turn!==null))moments.push('golden-age');
  if((s.attunedGates||[]).length||(s.expeditions||[]).length)moments.push('gate');
@@ -57,6 +62,7 @@ export function atlasMoments(s){
  if(s.rivals.some(r=>r.peaceUntil))moments.push('peace');
  if(s.cities.some(c=>c.buildings.some(k=>['gardens','pyramid','canal','greatlibrary','aqueduct','railway','powergrid','observatory','archive','mint','broadcast','celestial'].includes(k))))moments.push('wonder');
  for(const q of projectChapters(s))moments.push(q.key);
- if(s.victory?.includes('victory')||s.campaign?.achieved)moments.push('legacy');
+ for(const [i,k] of ['gate-discovery','gate-network','gate-restoration'].entries())if(s.campaign?.stages?.[i])moments.push(k);
+ if(s.victory?.includes('victory')||s.campaign?.achieved?.includes('victory'))moments.push('legacy');
  return moments
 }

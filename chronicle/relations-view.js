@@ -1,6 +1,6 @@
 // The optional overview of how rivals stand with each other. It names only
 // what the player could know: at least one side has been met.
-import {relation} from './relations.js?v=80-pantheons';
+import {relation} from './relations.js?v=89-long-game-20261228';
 export function knownRelations(s,met){
  const wars=[],pacts=[];if(!s.relations)return {wars,pacts};
  for(let a=0;a<s.rivals.length;a++)for(let b=a+1;b<s.rivals.length;b++){

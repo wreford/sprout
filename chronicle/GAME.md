@@ -234,3 +234,17 @@ Large and Grand turns run in `turn-worker.js` through the same `endTurn` and the
 
 ### v0.73 — Rivals deal with each other
 Large and Grand worlds keep `state.relations`: one record per pair of rivals that have met, with a mood and any war, truce or pact. Sprout decides the mood and the stance; `relations.js` allows one change a turn and long gaps between wars. Wars are fought with the ordinary attack rules, and rivals never take each other's last city. This replaces the v0.69 note that rivals deal only with the player. Compact campaigns have no such record and play as before.
+
+After each turn one line is shown, chosen from what changed: the game ending, danger, a finished discovery, then the day's news. A Practice link for another world asks whether to resume the saved Practice game or start the linked one.
+
+### v0.75 — Vows
+A ruler can make one public promise at a time, in Society > Vows. There are twelve kinds, most of them peaceful: discoveries, charting, other worlds, buildings, land, people, new cities, trade, gifts of gold, Atlas's visits, soldiers and guards. Each comes in Small, Fair and Bold, with the last turn and the reward shown before anyone agrees. Only promises that can still be kept are offered, and up to three that fit the player's recent work come first. Nothing is ever promised for the player: governors and automatic orders can't, and the map mentions it quietly for two turns in each term at most. A kept vow gives prestige, cohesion and a gift that lasts a while. A broken one costs a little cohesion, in proportion to what was left undone, and all of it comes back within one term. Rivals and Watch follow the same rules in `game.sp`. State lives in one optional field, `vows`, so older saves need no change.
+
+### v0.76 — When a full Marathon can end in peace
+No Celestial, Federation, Gateway or Heritage win before a quarter of the campaign (turn 120 of 480), or without Electricity. After that the most prestigious civilization that meets a goal claims it, and wins once it has held the claim for a sixteenth of the campaign (30 turns). `victory-season` in `game.sp` sets both numbers; `victory-claims.js` keeps the claims in `campaign.claims`. The player and every rival follow the same rule. Conquest and defeat can come at any time. A campaign set to one chosen victory, Standard and Sandbox keep their own endings. Running Marathons are covered too, with nothing lost.
+
+### The Gateway win in three stages
+New campaigns reach a Gateway win by Discovery, Network and Restoration, in that order. What a stage asks for grows with the world (`gateway-plan` in `game.sp`) and never exceeds the ruins there are. In the last stage Atlas restores awakened gates she has explored, one at a time, for science (`gateway-restore-cost`). Finished stages are kept in `campaign.stages`. Campaigns that began before this, and The Twelve Doorways, keep their shorter goal. `gateway-stages.js` counts the goals.
+
+### v0.77 — Atlas's standing journey
+Sent to a known gate, Atlas travels there over ordinary turns (`travelToGate` in `turn-flow.js`). The gate is kept on her unit as `journey`. She stops when the next step is the player's, when no way is known, or when an enemy is near.

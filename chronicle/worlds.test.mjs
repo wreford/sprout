@@ -8,10 +8,12 @@ const landing=(seed,size,more={})=>G.newLanding(seed,{id:'random',size,pace:'mar
 const settled=(seed,size,more)=>{const s=landing(seed,size,more),map=G.campaignMap(s),out=G.transition(E,s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});assert.equal(out.error,'');return {s:out.state,map,g:G.geometryOf(s)}};
 
 test('Compact is unchanged: starts, maps and whole games match v0.68 byte for byte',()=>{
+ // Without its stage mark a new campaign is exactly an older one, and plays like it.
+ const classic=s=>{const q=G.clone(s);delete q.campaign.gate;return G.freeze(q)};
  const golden=JSON.parse(readFileSync(new URL('compact-golden.json',import.meta.url),'utf8'));
  assert.equal(hash(G.newWorld(824199)),golden.legacy);
- for(const [seed,id,state,map] of golden.starts){const s=G.newLanding(seed,{id,pace:'marathon'});assert.equal(s.world,undefined);assert.equal(s.scenario.size,undefined);assert.equal(hash(s),state,id);assert.equal(hash(G.campaignMap(s)),map,id)}
- for(const [seed,id,pace,focus,turns,ended,state] of golden.games){const w=watchStart(E,seed,{scenario:{id,pace}});let s=w.state;while(s.turn<turns&&!s.victory)s=watchStep(E,s,w.map,focus).state;assert.equal(s.turn,ended);assert.equal(hash(s),state,id)}
+ for(const [seed,id,state,map] of golden.starts){const s=G.newLanding(seed,{id,pace:'marathon'});assert.equal(s.world,undefined);assert.equal(s.scenario.size,undefined);assert.equal(hash(classic(s)),state,id);assert.equal(hash(G.campaignMap(s)),map,id)}
+ for(const [seed,id,pace,focus,turns,ended,state] of golden.games){const w=watchStart(E,seed,{scenario:{id,pace}});let s=classic(w.state);while(s.turn<turns&&!s.victory)s=watchStep(E,s,w.map,focus).state;assert.equal(s.turn,ended);assert.equal(hash(s),state,id)}
 });
 
 test('every size has exact hex geometry: neighbours, rings and distance agree with a plain search',()=>{

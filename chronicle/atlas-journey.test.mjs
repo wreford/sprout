@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {createEngine} from './engine.js';import * as G from './game-model.js';
-import {atlasJourneyStatus,atlasJourneyAction,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu} from './atlas-journey.js';
+import {atlasJourneyStatus,atlasJourneyAction,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,gatesLabel} from './atlas-journey.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
 function setup(){
  const s=G.clone(G.newLanding(824201,{id:'gateway',region:'aegean',victory:'sandbox',pace:'marathon'})),map=G.campaignMap(s),hero=s.units.find(u=>u.type==='traveler'),site=s.gateSites[0];s.explored=map.map(t=>t.i);return {s,map,hero,site}
@@ -39,3 +39,7 @@ test('compact phone inspector offers one permanently readable gate row and exact
  const sleeping=atlasCompactJourney(E,rest,map,site)
  assert.match(sleeping,/data-do="atlas-gates"/);assert.doesNotMatch(sleeping,/data-do="atlas-gate-step"/)
 })
+test('a gate behind a closed ring of hostile units has no route, and says so',()=>{
+ const {s,map,hero}=setup(),geo=G.geometryOf(s),far=s.gateSites.find(t=>geo.distance(hero.tile,t)>3);s.rivals[0].war=true;s.rivals[0].units=geo.adjacent(hero.tile).map((tile,i)=>({id:9000+i,type:'warrior',tile,mp:2,hp:100}));
+ const q=atlasJourneyStatus(E,s,map,far);assert.equal(q.action,null);assert.match(q.detail,/No known passable route/);
+});

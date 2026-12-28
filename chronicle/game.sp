@@ -466,8 +466,89 @@ pantheon-yield : [kind count amount strength |
   [if (kind = 0) [bonus, 0], if (kind = 1) [bonus, 0], if (kind = 2) [bonus, 0], if (kind = 3) [bonus, 0]]
 ]
 
+-- What a civilization with a compact means to a city-state: quests met (up to
+-- two) and buildings of the city's own craft, in all its cities.
+city-state-influence : [quests craft | 20 + (quests * 30) + (craft * 4)]
+-- The favour a city-state does after its first quest (1) and its second (2):
+-- discoveries inspired, percent of the work left, cohesion, population, the
+-- defender's experience, or how far it charts for you.
+city-state-favour : [specialty number |
+ again : (number >= 2)
+ specialty match [
+  "scholar", if (again) [2, 1],
+  "artisan", if (again) [60, 35],
+  "stage", if (again) [30, 20],
+  "field", if (again) [3, 2],
+  "guard", if (again) [10, 6],
+  "wild", if (again) [14, 10],
+  "harbour", if (again) [20, 12],
+  any, 1]
+]
+-- The thanks when a city-state's quest is met, once: eight turns of what it sends,
+-- twice that at Marathon pace.
+city-state-thanks : [food prod gold science pace |
+ turns : (8 * pace)
+ [food * turns, prod * turns, gold * turns, science * turns]
+]
 -- Independent cities contribute a fixed vector to the capital; benefit strength
 -- is independent of city-state density and founding traditions.
 city-state-yield : [food prod gold science strength |
  [food * strength, prod * strength, gold * strength, science * strength]
 ]
+
+-- A vow is a public promise in one of three sizes. Shared work asks more of a
+-- wider civilization; the deadline is the same whatever the size.
+vow-need : [base size wide cities |
+ scale : (size match [0, 1, 1, 2, any, 3.5])
+ spread : (if wide [cities * 0.13 + 0.7, 1])
+ ((base * scale * spread + 0.5) floor) max (size + 1)
+]
+-- An open hand is measured against the treasury, so it always costs something.
+vow-gold : [gold size |
+ share : (size match [0, 0.25, 1, 0.5, any, 0.8])
+ least : (size match [0, 40, 1, 80, any, 160])
+ ((gold * share / 10) floor) * 10 max least
+]
+-- Prestige, turns of the gift, cohesion if kept, most cohesion lost if broken, turns to keep it.
+vow-terms : [size | size match [0, [2, 6, 4, 4, 12], 1, [5, 10, 8, 8, 12], any, [9, 16, 14, 12, 12]]]
+-- A broken vow costs only the share left undone, and every point of it heals.
+vow-wound : [most done need | ((most * (need - done) / need + 0.5) floor) max 1]
+-- The tenth time, people expect it: each kind earns less prestige when repeated.
+vow-fame : [prestige times | ((prestige / (times + 1)) floor) max 1]
+-- What a kept vow gives one city. Each gift looks at the city itself.
+vow-gift : [kind improved buildings young people kinds capital worlds guarded treaties learning port |
+ kind match [
+  "soil", [((improved / 2) floor) min 3, 0, 0, 0],
+  "beams", [0, ((buildings / 3) floor) min 4, 0, 0],
+  "kin", [0, 0, ((people / 3) floor) min 4, 0],
+  "doors", if young [[1, 3, 0, 0], [0, 0, 0, 0]],
+  "learn", [0, 0, 0, learning min 3],
+  "roads", [0, 0, if port [2, 0], 0],
+  "edge", [0, 0, 0, ((kinds / 2) floor) min 3],
+  "stones", [0, 0, 0, if capital [worlds min 6, 0]],
+  "lamp", [1, 0, 0, 1],
+  "drill", [0, if guarded [2, 0], 0, 0],
+  "watch", [0, 0, if guarded [2, 0], 0],
+  "hand", [0, 0, treaties * 2, 0],
+  any, [0, 0, 0, 0]
+ ]
+]
+-- Rivals and Watch only promise what their recent pace already supports.
+vow-worth : [prestige gift value pace term need fit |
+ margin : 1.6
+ if (pace * term < (need * margin)) [0, prestige + (gift * value * 0.12) + fit]
+]
+-- A ruler known to keep their word pays less for peace. A broken word counts double until it heals.
+vow-word : [kept broken | (kept - (broken * 2)) max -3 min 3]
+
+-- A full Marathon: when peaceful victories open, and how long a claim must hold.
+victory-season : [limit | [((limit + 3) / 4) floor, ((limit + 15) / 16) floor]]
+-- The staged Gateway path. For each world size: gates, far gates, how far,
+-- other worlds, cities, linked cities, restored gates.
+gateway-plan : [size | size match [
+  0, [4, 1, 5, 4, 3, 2, 3]
+  1, [5, 2, 9, 5, 4, 3, 5]
+  2, [6, 3, 14, 6, 5, 4, 7]
+  any, [8, 4, 20, 8, 6, 5, 9]
+]]
+gateway-restore-cost : [restored | restored * 60 + 120]

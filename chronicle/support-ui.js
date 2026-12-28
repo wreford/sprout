@@ -1,8 +1,8 @@
-import {gameStorageKey} from './game-storage.js?v=80-pantheons'
-import {readSave} from './world-saves.js?v=88-saga'
-import {DIMENSIONS} from './dimensions.js?v=80-pantheons'
-import {TRACE_LIMIT,createGameReport,reportName,reportText,storeTrace,safeError} from './game-report.js?v=88-saga'
-import {fieldNote,visitedNotes,JOURNAL_OPENING} from './field-notes.js?v=80-pantheons'
+import {gameStorageKey} from './game-storage.js?v=89-long-game-20261228'
+import {readSave} from './world-saves.js?v=89-long-game-20261228'
+import {DIMENSIONS} from './dimensions.js?v=89-long-game-20261228'
+import {TRACE_LIMIT,createGameReport,reportName,reportText,storeTrace,safeError} from './game-report.js?v=89-long-game-20261228'
+import {fieldNote,visitedNotes,JOURNAL_OPENING} from './field-notes.js?v=89-long-game-20261228'
 const $=id=>document.getElementById(id)
 const key=gameStorageKey('chronicle-report-trace-v1'),dialog=$('dialog'),content=$('dialog-content')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))

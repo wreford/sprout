@@ -19,7 +19,7 @@ export const hasCityStatePact=(s,id)=>cityStatePacts(s).includes(id);
 export function cityStateYield(s,city,engine=null){
  const total=[0,0,0,0];
  if(!city||city.id!==s.cities[0]?.id||!cityStatePacts(s).length)return total;
- for(const c of cityStates(s))if(hasCityStatePact(s,c.id)){const reward=CITY_STATE_TYPES[c.type]?.reward;if(reward)for(let i=0;i<4;i++)total[i]+=reward[i]}
+ for(const c of cityStates(s))if(hasCityStatePact(s,c.id)){const reward=CITY_STATE_TYPES[c.type]?.reward;if(reward)for(let i=0;i<4;i++)total[i]+=reward[i]+(s.cityStateClosest?.includes(c.id)?Math.ceil(reward[i]/2):0)}
  const strength=cityStateStrength(s);
  return engine?.source?.includes('city-state-yield :')?engine.runPolicy('city-state-yield',[...total,strength]):total.map(n=>n*strength)
 }

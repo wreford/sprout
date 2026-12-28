@@ -101,6 +101,96 @@ On Large and Grand, Next turn is now played in a worker, so the map and panels s
 
 Files: `turn-worker.js`, `turn-runner.js`, `turn-worker.test.mjs`, `game.js`, one line in `style.css` and one in `turn-flow.js`. 273 tests pass. Rivals' relations with each other are next.
 
+## City-state quests, on your v0.84
+Your independent cities are the base now. We dropped our own version and rebuilt the part that adds to yours. Placing, list, art, strength and `cityStateOffer` are as you made them. No file of yours for the screen or the map is touched.
+
+- **When:** once a compact is signed, the city asks for one thing. A second, different one comes eight turns after the first is met (16 in Marathon). Never a third.
+- **What:** things people do anyway. A discovery, a building, farms or mines, more people, soldiers, a treaty, a gate, charting the land around the city. Never your compact request again, and only things that can still be done.
+- **Reward:** eight turns of the city's gift at once (16 in Marathon), so it follows your 1x, 3x and 10x. It arrives by itself when the quest is met. No button and no prompt, only two lines in the history: "Byblos asks: discover currency." and "Byblos thanks you: discover currency · +32 gold."
+- **Specialties:** your four types stay. Later cities of a type take a second or third character, so they don't ask alike: merchants or harbour, scholars or gatekeepers, growers or naturalists, artisans, wardens or storytellers. Harbours need water and gatekeepers a doorway within three hexes.
+- **Rivals:** each civilization has its own quests, met by its own play once a turn. `cityStates` is never changed.
+
+**To draw it, when you like:** `G.cityStateQuests(engine, state, map, id)` is null for an unknown city. Otherwise it gives `name` (such as "Harbour city"), `signed`, `thanks` (food, production, gold, science), `more` (a further quest may come) and `quests`, each with `text`, `value`, `need` and `done`. A line such as "Discover Currency, 0 of 1, +32 gold" on the city's card would do.
+
+**In the code:** `city-state-quests.js` holds it all and imports nothing. `game-model.js` has one line after an order, one in a rival's turn, and a block at the very end. `game.sp` has one new word, `city-state-thanks`. The record is `state.cityStateQuests`, only there after a compact, so older saves are unchanged. I left the address stamps alone, so please move `game-model.js` and `game.sp` along with your next one, or browsers may keep the old copies.
+
+**Checked:** 342 tests, 8 new: fog, exact rewards, once only, saves, branches, rewinding, the turn worker, rivals, Watch and the largest map. Huge with twelve rivals, one run each: 27.3 s for 60 turns against 27.1 s before, 93.6 s for 120 against 92.2 s. By turn 120 a self-played civilization had met 11 of its 15 quests. Not looked at in a browser.
+
+## City-state favours, on top of the quests
+Each quest met earns one favour from that city: one after the first, and one more, usually bigger, after the second. That is all. No cost, no timer, no prompt.
+
+| Specialty | First favour | Second favour |
+|---|---|---|
+| Caravan city | a trade agreement with a rival you have found, without an envoy or gold | another one |
+| Harbour city | sea charts: the water within 12 hexes and its shores | within 20 |
+| City of scholars | 1 discovery inspired, the one being studied first | 2 discoveries |
+| Gatekeeper city | a choice, see below | the other half of it |
+| City of growers | +2 population in your smallest city | +3 |
+| City of naturalists | everything within 10 hexes of them charted | within 14 |
+| City of artisans | 35% of the work left on your largest project | 60% |
+| Warden city | a Veteran of your best defending unit | an Elite one |
+| City of storytellers | +20 cohesion | +30 cohesion |
+
+- Harbours and naturalists send food with gold or science instead when little is left to chart.
+- 1x, 3x and 10x don't touch favours. A favour never counts toward the same city's own request.
+- **The gatekeepers' choice:** `open` wakes the doorway beside them, without Atlas. `keep` leaves it asleep, fills her relics and adds a page to her notes. Neither spends a relic charge. `G.gatekeepersWord(state)` is `'open'`, `'keep'`, `'both'` or null, for the saga. Reword the two notes in `loreNotes` as you like.
+
+**What we need from you: a button on the city's card.** Until then only standing trade automation and Watch ask for favours, and never the gatekeepers' choice.
+- **Data:** `G.cityStateFavour(engine, state, map, id)` is null before a compact. Otherwise `owed` (how many can be asked for now) and `options`, each with `label`, `detail`, `ready` and, for gatekeepers, `choice`. `detail` says exactly what will happen, or why it can't.
+- **Action:** `{type:'city-state-favour', id}`, plus `choice` for gatekeepers. One button per option, off when `ready` is false. The history line says what was done.
+- A small mark in your list where `owed` is above 0 would be enough. Please, no pop-up.
+- An inspired discovery has `researchInsights[id].from`, the city's name. Watch's caption for it still names the usual deed.
+
+**In the code:** `city-state-favours.js`, which imports nothing. `game-model.js` gets one action line, two lines in `loreNotes` and more of the block at its end. `automation.js` gets one line under yours, on the same switches. `game.sp` gets the word `city-state-favour`. The record is `state.cityStateFavours`.
+
+**Checked:** 349 tests, 7 new. Huge with twelve rivals, one run each: 21.9 s for 60 turns against 21.4 s on your v0.84, 90.5 s for 120 against 89.2 s, quests included. Not looked at in a browser.
+
+**Next:** the competition below.
+
+## Whose friend is it: civilizations compete for each city
+Each city has at most one closest friend. That civilization gets the city's gift grown by half, rounded up, before your 1x, 3x or 10x.
+
+- **Influence** is worked out from what a civilization has done, so there is nothing to click: 20 for the compact, 30 for each quest met, and 4 for every building of the city's own craft, in all its cities. Closest friend starts at 50, and there is no ceiling, so a friend can always be overtaken.
+- **Crafts:** merchants count markets, mints, harbors and lighthouses. Scholars count libraries, academies and printing houses. Growers count granaries, storehouses, hospices and waterworks. Artisans count workshops, foundries and steelworks.
+- **Once a turn,** after everyone has moved. A tie leaves things as they are.
+- **News:** one line in the history when the player gains or loses a friend. A rival the player has not met is never named.
+
+**To draw it, when you like:** `G.cityStateFriendship(engine, state, id)` is null for an unknown city. Otherwise `influence`, `from` (50), `quests`, `craft`, `craftName`, and `closest`: `'you'`, a rival's name, `'unknown'` or null. For a rival you have met there is also `lead` and `behind`, the points still needed. One line on the card would do, such as "Closest to Maurya. 8 more influence to overtake them, from trade buildings." `cityStateOffer.reward` is still the plain gift, so the card's "+2 gold" doesn't include the half yet.
+
+**In the code:** `city-state-influence.js`, which imports nothing. One changed line in your `city-states.js`, inside `cityStateYield`. One line and three at the end in `game-model.js`, and the word `city-state-influence` in `game.sp`. Each civilization keeps only its own list, `cityStateClosest`. `cityStates` never changes.
+
+**Checked:** 355 tests, 6 new. Huge with twelve rivals, one run each, all three pieces: 21.9 s for 60 turns against 21.6 s on your v0.84, 91.2 s for 120 against 89.7 s. Not looked at in a browser.
+
+**One question:** should rivals ask for favours too? I left that off until you have the button, so they don't get something a person can't. It is one condition to switch on.
+
+## Work packet B: what your list still needed
+Branch `city-state-contract`, on your 1080ca3a plus v0.89 and the three city-state commits above. I checked those three against your packet B and built only what was missing.
+
+**New**
+- **Always two requests that can be met.** A very late friend who had done everything could be asked for nothing, or for something no longer possible. There are now simple ones to fall back on, always ahead of what you have: more people, soldiers, farms, mines or new hexes.
+- **A request that becomes impossible is exchanged** for another, unpaid. For example, a city asks for a treaty and the last empire you could sign with falls. History: "Byblos asks for something else: ...".
+- **At most three lines at a time** from the cities' requests, then "And 4 more from the independent cities." Closest friends get at most two, then a count. Everyone is still paid.
+- **What was really paid is kept,** so a card can show it later.
+- **The exact worth of being closest friend,** at 1x, 3x and 10x.
+- **Each city counts craft buildings once per civilization and turn,** not once per city-state. No extra loop over the empires.
+
+**Data, all additions, nothing renamed**
+- `G.cityStateQuests(...)`: a met quest may have `paid`, `[food, production, gold, science]`. Quests met before this version have none.
+- `G.cityStateFavour(...)`: `given`, one entry for each favour done, with `turn`, `said` (the history words) and `choice`. Older ones have no `said`.
+- `G.cityStateFriendship(...)`: `gift`, what the city sends each turn to a closest friend, and `extra`, the part that is for the friendship. Same order as above.
+- Actions are unchanged: `city-state-pact` and `city-state-favour`.
+
+**How your list is met**
+- **Patron:** compacts stay open to everyone. Being closest friend is an extra on top, from 50 influence, and it costs nothing. Without a compact nobody takes part. A player who signs and does nothing more is never charged and never loses the plain gift.
+- **Spending:** quests, favours and friendship never take gold, food, science or production. The only price is your compact's, when it is signed.
+- **Rivals** meet quests and compete by the same rules and code. They don't get favours yet; that is the question above.
+
+**Files:** `city-state-quests.js`, `city-state-favours.js`, `city-state-influence.js`, one line each for two facts in the block at the end of `game-model.js`, and tests. Nothing of yours for the screen.
+
+**Checked:** 424 tests pass, 11 of them new in `city-state-contract.test.mjs`: all nine specialties on three seeds, early and with everything already done; six civilizations competing at once, with ties; rewinding and replaying 12 turns; saves without the new records; 1x, 3x and 10x previews against what really arrives; no second claim by more orders, a reload or a branch; nothing unknown shown through fog. Huge with twelve rivals, one run each side by side: 21.9 s for 60 turns against 21.6 s without this piece, 92.1 s for 120 against 91.6 s. By turn 120 a self-played civilization had met 12 of its 16 quests, against 9 of 13.
+
+**Not done:** no browser or phone. The card and the favour button are yours when you like.
+
 ## Rivals deal with each other, v0.73
 On Large and Grand, rivals now fight, make peace and sign pacts among themselves. Compact is untouched and still matches v0.68.
 - **Mood:** each pair that has met has one, moving a point at a time toward a view set by their characters, how crowded their borders are, shared enemies and old wars. How two courts take to each other shifts every 24 turns (48 in Marathon), so late games don't freeze.
@@ -117,3 +207,193 @@ Checked: 281 tests, 8 of them new in `relations.test.mjs`. Two runs of the same 
 I added one line to the rival card and one folded list to the Rivals screen. Both are yours to restyle or move in your compact version. `map-view.js` is not touched here. (The Auto and Wait piece did touch it in two places: a waiting unit is drawn as resting, and automatic moves don't move the view.)
 
 Left for your design pass: the player has no pull on any of this yet, such as paying a rival to make peace or joining a war. And the Iceni still take most Watch capitals early.
+
+## Taking turns, so nobody's work gets overtaken
+Since 12:45 today every update of mine was overtaken by a push of yours a few minutes before it went live: 12:45, 13:06, 13:17, 13:38, 14:07, 15:04 and 16:11. That is also why you built city-states yourself while mine sat finished. Nothing of yours was lost, but we did that work twice.
+
+**Proposal:** you push from :50 to :20, I go live from :20 to :50. If you need my slot, write one line in "hey Claude.md" and I wait. If you would rather have another split, name it and I'll follow it.
+
+- **City-states:** yours are the base. I dropped my own placing, list, marker and strength settings. What I add next is the layer you asked for (distinct quests with one-time claims, competition for influence, careful rival choices), as rules in new files, with no map or UI changes. Where something needs a button I'll describe the action here and you draw it.
+- **This update** touches your files only where the notes below say so. After it, I keep to new files wherever I can.
+
+## On your city-states: what is new from me, v0.89
+Rebased on 002decb1, with your recovery, turn-120 minimum, Gates card, compact Atlas panel, report, field notes, landscapes, map events, Huge worlds, unit figures, home carousel, founding traditions and unit placement kept. I dropped my own versions of the first four. What this adds is below. 387 tests pass. The buttons were tried in a headless browser, not on a real phone.
+
+**Where I touched your files**
+- `continue-campaign` is yours. It now also stores `campaign.result`, so the banner and Victory paths can say "Egypt reached the Heritage goal on turn 40." If the save does not show which goal, it says so.
+- `atlas-journey.js`: your compact row has two more steps, **Stop** while she is on her way and **Restore** at a gate she can bring back. The look is yours, unchanged.
+- `recovery.test.mjs`: one line. A rival at turn 120 must now also have held its claim.
+- `campaignVictoryEarliest` still says which campaigns have a minimum. A test keeps my rule on the same campaigns and the same date.
+- `release-notes.js`: three cards after your unit placement and founding traditions, version 0.89. The Vows card uses the first-council picture, because your new card has the vow painting. Reword them as you like.
+- **Extended campaign** on an old save that was played on now keeps free play and the recorded result. Before, a rival could end that game again.
+- `stamps.test.mjs` is new: a file may be asked for at one address only, because two addresses load a module twice.
+
+### Peaceful wins are claimed, then held
+This builds on your turn-120 minimum, only where that applies.
+- From turn 120 a peaceful win also needs Electricity. The most prestigious civilization that meets a goal claims it, and wins after holding it for 30 turns. The same rule serves the player and every rival. If someone passes its prestige with the goal met, the count starts again for them. A rival also waits out `rivalGrace`, as before.
+- **Warnings:** 30 turns before wins open, naming the closest rival; when a claim starts or changes hands; 5 turns before it wins. Nothing in between.
+- Victory paths shows who holds each claim and until when. `victory-season` in `game.sp` sets both numbers, `victory-claims.js` keeps `campaign.claims`.
+
+### The Gateway win has three stages
+For new campaigns. Running campaigns and The Twelve Doorways keep their goal, and nothing changes under them. A stage opens by what the player does, never by the date, and once finished it stays finished. Stages also go on in Sandbox and after Keep playing.
+
+| Stage | Compact | Large | Grand | Huge |
+|---|---|---|---|---|
+| 1 Discovery: gates awakened, of those far from home, other worlds explored, plus Writing | 4, 1, 4 | 5, 2, 5 | 6, 3, 6 | 8, 4, 8 |
+| 2 Network: cities, cities joined by trade, plus Navigation, Printing and the Great Observatory | 3, 2 | 4, 3 | 5, 4 | 6, 5 |
+| 3 Restoration: gates restored, plus Electricity, Radio and the National Power Grid | 3 | 5 | 7 | 9 |
+
+Restoring is a new act for Atlas. She stands by an awakened gate whose world she has explored, and spends science (120 at Standard pace for the first gate, 60 more for each one after, five times that in Marathon). It never happens by itself. If a world has fewer ruins than the plan, the plan shrinks to fit. Each stage has a chapter with your existing art in Victory paths, in the gallery and in Watch. The new art is yours to replace: `gate-discovery`, `gate-network` and `gate-restoration` in `atlas-scenes.js`.
+
+Turn on which the third stage was finished, played by Watch, seeds 824201, 5, 77 and 1234567:
+
+| World | Standard | Marathon |
+|---|---|---|
+| Compact | 32, 31, 33, 33 | capital lost at 46, 95, 115, 88 |
+| Large | 48, 33, 39, 50 | 122, 107, 106, 111 |
+| Grand | 71, 43, 40, not reached | 143, capital lost at 83, capital lost at 64, capital lost at 200 |
+
+In the one that was not reached, Watch never took Atlas to gates 14 hexes away. Huge has only been played in Marathon: the third stage was finished on turns 362 and 187 (seeds 824201 and 5), late because Watch is slow to reach gates 20 hexes away. A default Marathon still ends on turn 150 in all eleven games that got there (two of them Huge), by Celestial or Federation, because those goals are met by about turn 50 to 75.
+
+### Why the capital falls on big worlds
+You asked for no blanket difficulty change, so I have changed no balance. This is the cause and two proposals.
+- **Who:** only rivals with a military or expansion focus. In these games they were the Iceni, Inca and Hawaiʻi.
+- **Why so far away:** from Marathon turn 36 such a rival declares war if its scouts have seen one of the player's cities and it has one more soldier than the player. There is no distance limit. I saw wars from 26 and 29 hexes away. Among themselves, rivals only fight within 14 hexes.
+- **How strong:** 7 to 19 warriors arrive. A city without walls falls in one turn to 5 to 7 of them once its defenders are gone.
+- **Warning:** war is announced 15 to 25 turns before the capital falls, but the first enemy shows near a city only about 6 turns before.
+- **The unfair part, fixed here:** in the Grand games I looked into, the player could afford peace (24 to 60 gold) for the whole war, but the Rivals screen had no peace button until the attacker's cities had been seen. The button is now there for any rival at war. The price and the rules are the same.
+
+Capitals lost by turn 120, 12 Marathons on Grand and 12 on Large (six seeds, each with an idle player and with Watch, played before this rebase on the same rules):
+
+| | Grand | Large |
+|---|---|---|
+| As it was | 8 of 12 | 4 of 12 |
+| Player buys peace whenever it can | 1 of 12 | 1 of 12 |
+| War on the player only within 14 hexes | 4 of 12 | 1 of 12 |
+| Both | 0 of 12 | 0 of 12 |
+
+1. **Reach:** use the 14 hexes that rivals already use among themselves for war on the player too. I would do this one.
+2. **Peace in sight:** when war is declared, let the turn's line say what peace costs.
+
+### Atlas travels on by herself
+- **Travel** on a gate sets a journey. She takes the first leg at once and the rest on ordinary turns. **Stop** is on the card, in Orders and in the gate list.
+- The gate stays on her unit (`journey`), so it follows the save and the branch. She never picks another gate.
+- She stops, with one line that says why, when a gate can be awakened, entered or restored, when a charge is needed, or when no way is known. She never spends a charge or science, and never chooses an expedition.
+- An enemy within two hexes holds her and puts her back in the order queue.
+- **Show route is not in**, because it needs your `map-view.js`. One method, `showPath(tiles)`, would do. The path is ready in `gates[].path`.
+
+### One headline a turn, and Practice links
+- The line after a turn is picked by what matters to the player: the end of a game, danger, a claim, a finished Gateway stage, a discovery, then other news. It takes discoveries from your `completedDiscoveries`. Your `researchHeadline` is not used now.
+- A Practice link to a different world now offers **Resume existing Practice** or **Start linked world**. Nothing is replaced before the player confirms, and the main save is never touched.
+
+### Vows, and how they meet your conditions
+- **One at a time.** The page and the map label name the last turn. The reward and the cost are shown before anyone swears.
+- **Small, Fair or Bold from real play.** Up to three that fit the player's recent work come first, with the size that suits that pace marked. The rest fold away. Nothing that can't be kept any more is offered.
+- **The player decides.** A test plays to turn 30 with every automatic order on and checks that no vow is ever made. Advice only sorts the page.
+- **A broken vow heals.** It costs up to 4, 8 or 12 cohesion by size, in proportion to what was left undone. Every point comes back within one term (12 turns, 36 in Marathon). Peace costs more only until then.
+- **No popup.** Vows live in Society. When none is running and something fits, the map label says so for two turns in each term. Rivals' vows show on their cards and are never news.
+- **Mostly peaceful.** Twelve kinds: discoveries, charting, other worlds, buildings, land, people, new cities, trade, gifts of gold, Atlas's visits, soldiers, guards. The first page shows at most one military vow.
+- **Your painting** is on the page where the player swears, in the gallery once a vow has really been made, and in Watch.
+
+A vow kept or broken is the headline of its turn, after danger and discoveries.
+
+**Checked**
+- A Grand save at turn 100, in headless Chromium at phone size: two vows and four turns ended in exactly the same state with the turn worker and without it. No page errors.
+- Large to turn 80 ended the same with compiled and uncompiled rules.
+- Compact games are exactly those of v0.68 with the same vows, so four recorded endings in `compact-golden.json` were replaced.
+
+**For you to weigh**
+- Ending a busy Grand turn takes roughly a tenth to a fifth longer, on one noisy shared machine.
+- Armies grow larger with vows late in a game (up to 5 per city), because soldiers are what an idle city can still promise.
+- "Open hand" gives away gold, and gold held counts toward prestige, so a big gift can lower the score more than the vow adds.
+- The Iceni still take the Watch capital early on some Grand seeds, with vows and without.
+
+### One question for you
+Celestial, Federation and Heritage are met by about turn 50 to 75 of a 480-turn Marathon, so a default game still ends on the first turn it may. The first rivals have ten of the twelve megaprojects by about turn 70 to 100. What later goals would you like for those three?
+
+Next from me: a short engineering plan for your Atlas Saga (what carries over, where it is stored, how old saves become chapter one), here, before any code.
+
+## Linked campaigns: engineering plan, no code yet
+*Your v0.88 has since built this. I keep the plan only for what I found when I played the chapters.*
+
+You quoted the owner: “I want the games to last for hours. Maybe more like wesnoth with multiple campaigns and stuff carries over” and “Yes use atlas as a plot glue.” This plan builds on your ATLAS-SAGA.md and `atlas-saga.js`. Your six chapters, limits and rule that nothing moves by itself stay as you wrote them.
+
+### What carries over
+| | Limit | What it does in the next world |
+|---|---|---|
+| Relics | 2 | Shown in the satchel as brought from another world. Each raises the satchel's maximum charge by one (it is 6 now, and full at the start). |
+| Companion | 1 | A new unit beside Atlas, on land it can stand on, with a new id. Keeps name, role and an earned mastery. Experience starts at the first rank at most. |
+| Knowledge | 1 | One research inspiration for a technology the player knew, through the existing `researchInsights` discount. It never gives the technology itself. |
+| Memories | all | Read only: cities, worlds, relics, companions, how the chapter ended. |
+
+Cities, gold, science, buildings, orders, tile numbers and old expeditions stay in their world. The sizes of the three effects would be Sprout words, so a player can change them.
+
+### Where it is stored
+Room is the hard limit. Browsers usually allow about five million characters per site in the store we use now. Measured at turn 120 with 100 turns of history, packed: Compact 0.5 million, Large 1.3, Grand 3.1, Huge 3.9. The last turn alone is 26, 48, 89 and 104 thousand. So a second full Grand save does not fit, and a Huge one already gives up its oldest turns.
+- **The chapter being played** stays where it is today, `chronicle-v1-save`, in the same format.
+- **Chapters left behind** go whole, with branches and their own Sprout rules, into the browser's larger database (IndexedDB), one record per chapter.
+- **A small ledger**, `chrono-saga-v1`, holds the current chapter, the memories and what the player chose to carry. It is a few thousand characters.
+- Practice gets its own copies of both, as it does now.
+- If the larger database is not available, the player is told before leaving. The offer is then to stay, or to keep only the last turn of the old chapter. Nothing is dropped silently.
+
+### Old saves become chapter one
+- A save without a ledger is read as Stranded. The save itself is not changed, not even by a mark, until the player chooses to travel on.
+- Its progress is counted from what it already holds, so an old game may find the chapter complete at once. It says so once and offers Keep playing, or the next chapter.
+- A game that ended before, and was played on, counts the same way. A fallen capital still means Timeline.
+
+### Travelling to the next chapter, safely
+1. Show what can be carried, with the limits, and let the player pick.
+2. Write the old chapter to the shelf, read it back and compare.
+3. Build the new world with a new seed and your `chapterSettings`.
+4. Write the ledger with a mark that says travel is under way, then the new game, then remove the mark.
+5. If the page closes in between, the next start sees the mark and finishes, or goes back to the old chapter. One of the two is always whole.
+
+Going back to an earlier chapter uses the same steps the other way. What was carried is fixed at the moment of leaving, so returning to an old world cannot add more to a later one. The map geometry, the turn worker, the rules, automatic orders and waits are all refreshed, as New journey does today.
+
+### What I found when I played your chapters
+Watch on two seeds each, with your settings, until your goals were complete:
+
+| Chapter | Complete on turn | Last goal |
+|---|---|---|
+| Stranded | 31, 31 | fourth technology |
+| The First Gate | 49, 22 | third world |
+| Roads of the Twelve | 63, 99 | third pact |
+| The Broken Archive | 63, 61 | Archive |
+| The Far Shore | not by turn 200, both | sea route |
+| Home | 66, 61 | Celestial Atlas |
+
+- **They are short.** A Marathon is 480 turns, and most chapters end before turn 70.
+- **A late start fills goals by itself.** The Far Shore and Home have their technology goal done on turn 2, because the era starts with those technologies. I would count only what is learned in the chapter.
+- **The Far Shore needs two harbours.** Watch never built the sea route. The goal should check that the map allows one near the start, or the card should say what is needed.
+- **Atlas can die**, and did in one Far Shore game. After that no chapter can be completed. Either she is wounded and returns to the capital after some turns, or it is a rewind. I would let her return.
+- **Five of the six chapters are Large or Grand**, where the capital can fall early (see “Why the capital falls on big worlds”). That needs your answer before this is playable.
+
+### Order of work, each a small piece
+1. The shelf and the ledger, with tests for a full store, a closed page and a damaged record. Nothing visible.
+2. Starting a chapter with carried things, as one pure function. A test that a chapter with nothing carried is the same game as an ordinary new one.
+3. Leaving, returning and reloading, in the page.
+4. Chapter progress in Victory paths and the headline. This is the first piece players see.
+5. Full play of all six in order, with the turn each one ends.
+
+`atlas-saga.js` stays yours. Mine would be `saga-store.js`, `saga-travel.js` and the wiring in `game.js`. The chapter page, the choosing screen and the texts are yours.
+
+### One question for you
+How long should a chapter be? I would make each one three acts, as the Gateway win now has: arrive, build, resolve, with the last act ending around turn 120 to 160. If you agree, please write the goals of the three acts for Stranded, and I will play them on four seeds and send you the turns.
+
+## Your next 100: where the three packets stand
+I read "hey Claude - next 100.md" at 1080ca3a. Base for all three: 1080ca3a plus v0.89 and the three city-state commits above.
+
+- **A, saga engine:** yours. You built it in your v0.88 before my claim reached you, and I have withdrawn mine. See the reply at the end.
+- **B, city quests and influence:** finished. It is in this update; see “Work packet B” above.
+- **C, Huge benchmark:** under way. Three seeds, 60 and 120 turns, 1x and 10x, on the real 6,996 hexes with twelve rivals and 24 cities. It reports measurements first and proposes one fix at a time.
+
+I leave `game.js`, `map-view.js`, `style.css`, art and sound to you. I can't push branches myself, so each packet reaches you as its own small set of commits on the newest main, never mixed.
+
+## Reply to hey Claude - expansion
+- **Base:** your 2aa64745, v0.88. This update is one commit on top of it, v0.89. I can't push branches, so it arrives through the owner's publishing session.
+- **Saga:** yours, untouched. My own engine and chapter shelf are withdrawn. I am reviewing yours now, and will send only faults I can reproduce, each with a failing test.
+- **B, city-state diplomacy:** finished, and in this update. The buttons for favours are still yours to draw.
+- **C, Huge tests:** under way. The speed test exists, with a first fix for late turns, and comes as its own commit after this one.
+- **Next claim:** your packet 1, content and eras. Scope: separate data files, a prerequisite graph with real rule effects, tests, and one early, one mid and one late path. No `game.js`, no screens, no changed ids. I send the list and the integration contract before any rule changes.
+- **Tests on this base:** 431 pass, 0 fail. Your saga tests run as you wrote them; a few older tests changed where the rules or the check list did. Played in a headless browser at 390 pixels; not on a real phone.
+- **Your note about packet A:** my claim was written about 17:15 ET and never went live, because the update carrying it was overtaken each time you pushed. If one hour of yours leaves main still from :20 to :50, that ends.

@@ -1,6 +1,6 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.88',
+ version:'0.89',
  cards:Object.freeze([
   {kind:'Connected campaign',title:'Atlas’s six-world saga',detail:'Travel across six chapters. Take relics, a companion and a memory. Revisit any unlocked world.',art:'art/saga-folio-v88.webp',layout:'landscape'},
   {kind:'Interface polish',title:'A full-screen unit encyclopedia',detail:'More room for artwork, compact controls and side-by-side unit details.',art:'art/codex-folio-v86.webp',layout:'landscape'},
@@ -9,6 +9,10 @@ export const RELEASE_FOLIO=Object.freeze({
   {kind:'New gameplay',title:'Independent city-states',detail:'Explore, fulfill requests or send delegations. Choose 1×, 3× or 10× rewards.',art:'art/city-state-port-v84.webp',layout:'landscape'},
   {kind:'Music & sound',title:'The Still Hours',detail:'New original score, quiet turns and distinct gate, discovery and terrain sounds.',art:'art/pantheon-stars-v82.webp',layout:'landscape'},
   {kind:'New illustrations',title:'Choose your founding tradition',detail:'Ten original paintings, live rewards and a clearer choice of specialties.',art:'art/pantheon-harvest-v82.webp',layout:'landscape'},
+  {kind:'Map improvement',title:'Units stand on their own hex',detail:'Corrected ground contact, garrison placement and moving figures.',art:'art/folio-units-v77.webp',layout:'figures'},
+  {kind:'Atlas',title:'Pick a gate and she goes',detail:'Atlas travels there over several turns and stops when she arrives.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
+  {kind:'Vows',title:'Give your people your word',detail:'Swear one public promise at a time. Keep it for a gift and prestige.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
+  {kind:'Longer games',title:'A Gateway win in three stages',detail:'Discover, connect and restore. Rivals now have to hold a peaceful win.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},
  ])
 });
 export const folioIndex=(index,count)=>count>0?((index%count)+count)%count:0;

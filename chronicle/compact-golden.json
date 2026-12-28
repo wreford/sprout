@@ -1,5 +1,5 @@
 {
- "from": "v0.68, 8b1fe494",
+ "from": "v0.68, 8b1fe494; games: the same with vows",
  "legacy": "02bd0dc6268a044af51b",
  "starts": [
   [
@@ -107,7 +107,7 @@
    "balanced",
    30,
    30,
-   "1a3a97876a2a0b8b9ae5"
+   "649a13c671a7abf9987c"
   ],
   [
    23151,
@@ -116,7 +116,7 @@
    "commerce",
    24,
    24,
-   "1bcf71095ded5059a4be"
+   "d56082b626fa730d60c6"
   ],
   [
    19681,
@@ -125,7 +125,7 @@
    "military",
    30,
    30,
-   "b730fac2fa1fe572d52a"
+   "ad44ff89a196e3eecc5e"
   ],
   [
    825190,
@@ -134,7 +134,7 @@
    "science",
    14,
    14,
-   "cb0e375c5abd0b359b56"
+   "bfc40b102ad518c6fcd3"
   ]
  ]
 }

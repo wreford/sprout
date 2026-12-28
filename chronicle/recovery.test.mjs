@@ -35,7 +35,8 @@ test('full Marathon both player and rival peaceful victories respect visible tur
   const {state,map}=start(size),s=G.clone(state);s.turn=40;s.rivals[0].victory=true
   assert.equal(G.campaignVictoryEarliest(s),120);assert.equal(G.campaignOutcome(engine,s,map),'')
   const goal=G.campaignProgress(engine,s,map).find(p=>p.name==='Heritage').goals.at(-1);assert.equal(goal.target,120);assert(!goal.done)
-  s.turn=120;assert.equal(G.campaignOutcome(engine,s,map),'A rival claims the era')
+  // From then on a rival must have held its claim long enough, as the player must.
+  s.turn=120;assert.equal(G.campaignOutcome(engine,s,map),'');s.campaign.claims={heritage:{by:1,since:90}};assert.equal(G.campaignOutcome(engine,s,map),'A rival claims the era');delete s.campaign.claims
   s.turn=40;s.rivals.forEach(r=>r.defeated=true);assert.equal(G.campaignOutcome(engine,s,map),'Conquest victory')
  }
  for(const [pace,victory] of [['standard','all'],['marathon','heritage']]){

@@ -575,5 +575,27 @@ dialog.scenario-workspace #dialog-content{display:flex;flex-direction:column;max
 @media(max-width:340px){.scenario-workspace .scenario-feature{grid-template-columns:78px 1fr;gap:7px}.scenario-feature-art{height:55px}.scenario-workspace .scenario-preset{grid-template-columns:32px 1fr;gap:5px}.scenario-workspace .scenario-picture{width:32px;height:25px}.scenario-workspace .scenario-preset b{font-size:11px}.scenario-workspace .scenario-actions .choice{font-size:12px;padding:7px}.scenario-footer #scenario-summary{font-size:11px}}
 
 .city-state-list h3{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;column-gap:8px;row-gap:3px}.city-state-list h3 small{float:none}
+.victory-banner .actions>.continue-after{grid-column:1/-1;min-height:46px;font-size:14px}
+.victory-banner .actions>.continue-after{background:linear-gradient(122deg,#dec896,#bb9a5a);border-color:#efd6a0;color:#151313;font-weight:750}
+/* A practice link for another world: resume, or start the linked one. */
+.home-primary small{display:block;margin:2px 0 0;color:inherit;font-size:11px;font-weight:600;letter-spacing:0;opacity:.8}
+.home-primary.home-linked{margin-top:8px;background:#111820f0;border-color:#c9ab69;color:#f0dfb6}
+.home-linked[hidden]{display:none}
+
+/* Vows: one public promise, sworn on its own page. */
+.vow-card{padding:10px;border:1px solid #504b40;border-radius:6px;background:#111820;margin:8px 0}
+.vow-card.sworn{border-color:#967e48}
+.vow-card.kept{border-color:#81b896}
+.vow-card>p{margin:4px 0 8px}
+.vow-gift{color:#edd18d}
+.vow-sizes{display:flex;gap:6px}
+.vow-sizes button{flex:1;min-height:44px;display:grid;justify-items:center;gap:1px;padding:5px}
+.vow-sizes small{font-size:11px}
+.vow-line{font-size:12px;margin:5px 0;color:#edd18d}
+.vow-art{display:block;width:100%;height:auto;border-radius:6px;margin:0 0 8px}
+.vow-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#d8cfb8}
+.victory-card>.victory-claim{color:#e9d49c;font-size:12.5px}.victory-card>.victory-claim.danger-text{color:#f0a493}
+/* The three Gateway stages on the Victory screen. */
+.gate-stage{display:flex;gap:9px;align-items:center;margin:7px 0 4px;opacity:.6}.gate-stage.done,.gate-stage.open{opacity:1}.gate-stage img{width:84px;height:50px;object-fit:cover;border-radius:4px;border:1px solid #81b89680}.gate-stage b{display:block;font-size:13px;color:#e7d6a8}.gate-stage.done b{color:#a5d6b7}.gate-stage small{display:block;color:#aebdc5;font-size:12px;line-height:1.35}
 
 .scenario-review-image{object-position:center 20%}
