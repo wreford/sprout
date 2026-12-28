@@ -3,7 +3,7 @@ import {HOME_SCENES} from './home-art.js?v=51-world-wonders-20261227';
 import * as G from './game-model.js?v=51-world-wonders-20261227';
 import {mountMap} from './map-view.js?v=51-world-wonders-20261227';
 import {ATLAS_SCENES} from './atlas-scenes.js?v=51-world-wonders-20261227';
-import {sceneRecipe} from './watch-model.js?v=51-world-wonders-20261227';
+import {sceneRecipe} from './watch-model.js?v=51b-scene-queue-20261227';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
@@ -45,7 +45,7 @@ function intro(){
 }
 function finishScene(){
  clearTimeout(sceneTimer);sceneTimer=null;$('watch-scene').hidden=true;
- if(queue.length&&$('watch-scenes').checked&&playing){showScene(queue.shift());return}
+ if(queue.length&&$('watch-scenes').checked){showScene(queue.shift());return}
  queue=[];schedule(state?.victory?7000:turnDelay())
 }
 function displayFrame(frame){
@@ -70,7 +70,7 @@ function step(){if(busy||!state||state.victory)return;clearTimers();$('watch-sce
 $('watch-play').onclick=()=>{playing=!playing;updateControls();if(playing){if(!$('watch-scene').hidden)sceneClock();else schedule(turnDelay())}else{clearTimers()}};
 $('watch-step').onclick=()=>{if(!playing)step()};$('new-world').onclick=()=>start(randomSeed());
 $('watch-replay').onclick=()=>{const s=seedValue($('watch-seed').value);if(s===null){$('watch-seed').reportValidity();return}$('watch-dialog').close();start(s)};
-$('skip-scene').onclick=()=>{queue=[];finishScene()};
+$('skip-scene').onclick=()=>finishScene();
 $('watch-speed').onchange=()=>{if(playing){if($('watch-scene').hidden)schedule(turnDelay());else sceneClock()}};
 $('watch-settings').onclick=()=>{$('watch-dialog').showModal()};$('watch-dialog-close').onclick=()=>$('watch-dialog').close();
 $('watch-scenes').onchange=()=>{if(!$('watch-scenes').checked){queue=[];finishScene()}};

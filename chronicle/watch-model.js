@@ -64,7 +64,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  for(const t of after.techs)if(!before.techs.includes(t)){const tech=G.TECHS.find(x=>x.id===t);if(tech)add('research',tech.name+' discovered',tech.desc,capital,74,{tech:t})}
  const previousChapters=new Set(projectChapters(before).map(q=>q.key));
  for(const chapter of projectChapters(after))if(!previousChapters.has(chapter.key)&&chapter.turn===after.turn){
-  const art=ATLAS_SCENES[chapter.key];add('chapter',art.title,chapter.city+' · '+art.caption,chapter.tile,88,{chapter:chapter.key})
+  const art=ATLAS_SCENES[chapter.key];add('chapter',art.title,chapter.city+' · '+art.caption,chapter.tile,['gardens','pyramid'].includes(chapter.key)?91:88,{chapter:chapter.key})
  }
  for(const c of after.cities){const old=oldCities.get(c.id);for(const b of c.buildings)if(!old?.buildings.includes(b)&&G.PROJECTS[b]?.type==='megaproject'&&!PROJECT_CHAPTERS[b])add('wonder',G.PROJECTS[b].name+' completed',c.name+' · '+G.PROJECTS[b].desc,c.tile,88,{wonder:b})}
  for(let j=0;j<after.rivals.length;j++){

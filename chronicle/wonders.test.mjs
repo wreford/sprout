@@ -51,3 +51,9 @@ test('shared advisor values only discovered competitors in a world wonder race',
  const seen=chooseDevelopment(E,s,map,[order],{focus:'growth',horizon:0});assert.equal(seen.choice.race,-27);assert.equal(seen.choice.priority,-7);
  c.production=58;r.production=1;assert.equal(chooseDevelopment(E,s,map,[order],{focus:'growth',horizon:0}).choice.race,24);
 });
+
+test('unique world wonder chapter precedes a generic project finished on the same turn',()=>{
+ const {s,map}=fixture(),n=G.clone(s);n.turn++;
+ n.cities[0].buildings.push('canal','gardens');n.chapters=[{key:'gardens',turn:n.turn,tile:n.cities[0].tile,city:n.cities[0].name}];
+ const events=collectWatchEvents(s,n,map);assert.equal(events[0].chapter,'gardens');assert(events.some(q=>q.wonder==='canal'));
+});
