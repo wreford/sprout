@@ -41,10 +41,11 @@ test('the Next button never asks for a separate automatic step: one tap with cle
  const src=readFileSync(new URL('game.js',import.meta.url),'utf8');
  const start=src.indexOf('async function nextAction('),end=src.indexOf('document.addEventListener',start);
  assert(start>=0&&end>start);
- let advances=0,autoCalls=0,cleared=0,moving=true;const scope={snapshotPreview:null,autoRunning:false,state:{},map:[],mapView:{isAnimating:()=>moving,clearMotion(){moving=false;cleared++}},pendingOrders:()=>({threats:[]}),reminders:{},reviewWaits:()=>new Set(),auto:{runOnNext:true},runAutomation:async()=>{autoCalls++},queuedAction:()=>({kind:'turn'}),act:a=>{assert.equal(a.type,'turn');advances++},render:()=>{}};
+ let advances=0,autoCalls=0,cleared=0,moving=true;const scope={snapshotPreview:null,thinking:null,autoRunning:false,state:{},map:[],mapView:{isAnimating:()=>moving,clearMotion(){moving=false;cleared++}},pendingOrders:()=>({threats:[]}),reminders:{},reviewWaits:()=>new Set(),auto:{runOnNext:true},runAutomation:async()=>{autoCalls++},queuedAction:()=>({kind:'turn'}),act:a=>{assert.equal(a.type,'turn');advances++},render:()=>{}};
  const next=runInNewContext(src.slice(start,end)+';nextAction',scope);
  for(let i=1;i<=3;i++){await next();assert.equal(advances,i)}
  assert.equal(autoCalls,0);assert.equal(cleared,1);
+ scope.thinking={};await next();assert.equal(advances,3,'a turn under way is not ended twice');scope.thinking=null;
  scope.pendingOrders=()=>({threats:[{id:7}]});let shown=0;scope.showThreat=id=>{assert.equal(id,7);shown++};await next();assert.equal(advances,3);assert.equal(shown,1);
 })
 

@@ -517,3 +517,6 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 
 /* A resting unit in the roster carries its own Wake button. */
 .roster-resting{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}.roster-resting>button:last-child{min-width:64px;min-height:44px;margin:5px 0;font-size:13px}
+
+/* The turn is being played beside the page: the button says so and rests until it is done. */
+#next[aria-busy=true]{opacity:.62;cursor:progress}

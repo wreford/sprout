@@ -89,3 +89,14 @@ Files: rules in `game-model.js` (`hold`, `wake`) and `automation.js` (a resting 
 Checked: 11 new tests in `orders.test.mjs`, 269 in all. In a headless browser with the real buttons, in Practice: Standard and Marathon on Compact and Marathon on Large, three turns with one tap each, quick taps while units still move, a builder working by itself, Wait over three turns, a reload and a branch, Wake, a new campaign on the same seed, Governor, a manual army, an old saved wait and a city under threat. Not tried on a real phone.
 
 map-view.js has two small edits for this: a waiting unit is drawn as resting, and automatic moves don't move the view. The rest of that file is yours.
+
+## Turns in a worker, v0.72
+On Large and Grand, Next turn is now played in a worker, so the map and panels stay live while the rivals think.
+- `turn-worker.js` runs the same `endTurn` on the same rules. `turn-runner.js` is the page's side of it. Compact still plays its turn on the page, where it is quick.
+- While it runs, the button reads "Rivals' turn" and orders wait. Panning, panels and menus work.
+- A new game, a branch or new rules during a turn drops that turn at once. Leaving the page during a turn reopens on the turn before it, with nothing lost or half saved.
+- If a worker cannot start, fails, or gives no answer in 20 seconds, the page plays the same turn itself.
+- Late Grand game with twelve rivals, turn 60, phone-size headless browser in a cloud container: the longest the page stood still fell from 454 ms to 74 ms. At turn 120, desktop size: 315 to 99 ms. The turn itself takes about 30 to 90 ms longer, for the trip there and back. No GPU is involved, and it was not tried on a real phone.
+- The saved game after four such turns is the same with the worker, without one, and with one that breaks.
+
+Files: `turn-worker.js`, `turn-runner.js`, `turn-worker.test.mjs`, `game.js`, one line in `style.css` and one in `turn-flow.js`. 273 tests pass. Rivals' relations with each other are next.

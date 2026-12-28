@@ -228,3 +228,6 @@ Turn counts are named as what today's science would take, not a promised date. T
 
 ### v0.71 — Standing Auto and standing Wait
 Auto is a standing order. `turn-flow.js` plays one Next turn whole: automatic orders still open, the turn itself, then the new turn's automatic orders, all through the same legal transitions as manual play. Anything left to Auto is out of the reminder queue, and a unit ordered by hand is left alone for the rest of that turn. This replaces the earlier "Run on Next Action" step. Wait sets `held` on the unit itself, so it lasts through turns, saves and branches until `wake` or any real order. "Skip this turn" keeps the old one-turn meaning, and so do waits saved by earlier versions.
+
+### v0.72 — Turns beside the page
+Large and Grand turns run in `turn-worker.js` through the same `endTurn` and the same rules, so the state is identical to a turn played on the page. `turn-runner.js` cancels a turn that is no longer wanted and falls back to the page when a worker is missing, fails or stays silent.

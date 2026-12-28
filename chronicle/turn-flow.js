@@ -13,7 +13,7 @@ export function automaticOrders(engine,s,map,auto,skip=auto?.skip){
 export function endTurn(engine,s,map,auto=null,{fresh=true}={}){
  const first=automaticOrders(engine,s,map,fresh?auto:null);
  // An automatic attack can end the era before the turn does.
- if(first.state.victory)return {error:'',closing:first.state,state:first.state,ended:true,steps:first.steps,motions:first.motions,battles:first.battles,rivalMotions:[]};
+ if(first.state!==s&&first.state.victory)return {error:'',closing:first.state,state:first.state,ended:true,steps:first.steps,motions:first.motions,battles:first.battles,rivalMotions:[]};
  const out=G.transition(engine,first.state,map,{type:'turn'});if(out.error)return {error:out.error};
  const next=automaticOrders(engine,out.state,map,auto,[]);
  return {error:'',closing:first.state,state:next.state,ended:false,steps:[...first.steps,...next.steps],motions:[...first.motions,...next.motions],battles:[...first.battles,...(out.battles||[]),...next.battles],rivalMotions:out.rivalMotions||[]}
