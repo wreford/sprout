@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=89-long-game-20261228'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=89-long-game-20261228'
+import * as G from './game-model.js?v=90-plan-memory-20261228'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=90-plan-memory-20261228'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -201,7 +201,9 @@ export function diplomaticOpportunity(engine,s,map,city,focus='balanced'){const 
  return best
 }
 const activeDiplomatTarget=r=>!r.treaty&&!r.war&&!r.defeated&&!r.unavailable;
-export function chooseDevelopment(engine,s,map,choices,settings){
+// `cache` remembers what each city yields. Share one only while nothing but research,
+// projects and work priorities change between choices.
+export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map()){
  const focus=settings.focus||'balanced',horizon=horizonOf(settings);
  const eligible=choices.flatMap(c=>{
   if(c.order.type==='research'){const t=G.TECHS.find(t=>t.id===c.order.tech),quote=G.researchQuote(engine,s,t);return quote.saving?[{...c,priority:c.priority+engine.runPolicy('research-insight-priority',quote.saving),insight:quote.saving}]:[c]}
@@ -220,7 +222,7 @@ export function chooseDevelopment(engine,s,map,choices,settings){
  if(!horizon||ranked.length===0)return {choice:ranked[0]||null,alternatives:ranked.map(c=>({...c,estimate:null,turns:null})),horizon}
  // Only forecast top four heuristically plausible candidates. New research is
  // further evaluated against one unlocked successor, without committing either.
- const weights=engine.runPolicy('strategy-weights',focus),unitValues=new Map(),cache=new Map(),base=G.forecastDevelopment(engine,s,map,[],horizon,cache).state,baseValue=valueDevelopment(engine,base,map,focus,weights,unitValues,cache);
+ const weights=engine.runPolicy('strategy-weights',focus),unitValues=new Map(),base=G.forecastDevelopment(engine,s,map,[],horizon,cache).state,baseValue=valueDevelopment(engine,base,map,focus,weights,unitValues,cache);
  const alternatives=ranked.slice(0,4).map(c=>{
   const a=c.order,deadlineKey=a.type==='project'?a.city+':'+a.project:a.tech;
   let model=G.forecastDevelopment(engine,s,map,[a],horizon,cache);
@@ -277,8 +279,9 @@ export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=
  if(state.victory)return {state,steps,counts,idle,motions,battles}
  if(settings.allowTrade&&settings.envoys)attempt(G.cityStateOrder(state,settings.focus));
  if(settings.allowTrade&&settings.envoys&&!state.factionName)attempt(G.cityStateFavourOrder(engine,state,map));
- if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(state,t))),settings).choice?.order)
- for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(c.project&&G.availableProject(state,c,c.project,map))continue;attempt(chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k,map)),local),local).choice?.order)}
+ const cache=new Map();
+ if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(state,t))),settings,cache).choice?.order)
+ for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(c.project&&G.availableProject(state,c,c.project,map))continue;attempt(chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k,map)),local),local,cache).choice?.order)}
  for(const original of [...state.units]){
    if(steps.length>=limit)break;
    if(waiting.has(original.id)||!automationEnabled(settings,original,overrides,state))continue

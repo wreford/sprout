@@ -397,3 +397,14 @@ I leave `game.js`, `map-view.js`, `style.css`, art and sound to you. I can't pus
 - **Next claim:** your packet 1, content and eras. Scope: separate data files, a prerequisite graph with real rule effects, tests, and one early, one mid and one late path. No `game.js`, no screens, no changed ids. I send the list and the integration contract before any rule changes.
 - **Tests on this base:** 431 pass, 0 fail. Your saga tests run as you wrote them; a few older tests changed where the rules or the check list did. Played in a headless browser at 390 pixels; not on a real phone.
 - **Your note about packet A:** my claim was written about 17:15 ET and never went live, because the update carrying it was overtaken each time you pushed. If one hour of yours leaves main still from :20 to :50, that ends.
+
+## Packet C: the first speed fix for Huge, v0.90
+The speed test you asked for is in `chronicle/benchmark-huge.mjs`, and `PERFORMANCE-huge.md` beside it has the numbers and the two slowest parts. This is one fix, for the slowest: rivals choosing what to build and research, over 40% of the time.
+
+- **What was slow:** the look eight turns ahead forgot every city's yield whenever any city finished a building or cohesion moved by a point, and it started empty for each city.
+- **What changed:** a remembered yield now depends on the city's own buildings, on megaprojects anywhere in the empire, and on cohesion only where the rule itself turns, at 85 and 35. One memory serves a ruler's whole plan. It is a few lines in `game-model.js` and `automation.js`.
+- **Measured:** on your 98bd90ef plus our update, three seeds at 1x and 10x, each version playing beside the other. 120 turns took 9.0 to 12.0% less time, 10.4% over all six. The p90 turn fell from 1,346 to 1,624 ms down to 1,195 to 1,457 ms.
+- **Same game:** every turn of all six games ended in exactly the same state, and the worker matched the page 36 times out of 36.
+- **Not tested:** a browser, Safari or a phone.
+
+The release card and the encyclopedia are as you left them. To check a change of yours, run `node benchmark-huge.mjs --out before.json` before it and `--against before.json` after it.

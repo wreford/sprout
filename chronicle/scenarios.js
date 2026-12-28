@@ -1,7 +1,7 @@
-import {normalizeCityStateDensity,normalizeCityStateStrength} from './city-states.js?v=89-long-game-20261228';
-import {normalizePantheonStrength} from './pantheons.js?v=89-long-game-20261228';
-import {WORLD_SIZES,worldSize} from './world-geometry.js?v=89-long-game-20261228';
-import {PACES} from './pace.js?v=89-long-game-20261228';
+import {normalizeCityStateDensity,normalizeCityStateStrength} from './city-states.js?v=90-plan-memory-20261228';
+import {normalizePantheonStrength} from './pantheons.js?v=90-plan-memory-20261228';
+import {WORLD_SIZES,worldSize} from './world-geometry.js?v=90-plan-memory-20261228';
+import {PACES} from './pace.js?v=90-plan-memory-20261228';
 // Scenario presets are data, not alternative engines. All use the same game rules.
 export const START_ERAS=Object.freeze({
  random:{name:'Random age',year:null,step:25},

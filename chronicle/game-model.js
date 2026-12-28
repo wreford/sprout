@@ -1,35 +1,35 @@
-import {planCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,knownCityStates} from './city-states.js?v=89-long-game-20261228';
-export {CITY_STATE_TYPES,CITY_STATE_DENSITIES,cityStateStrength,cityStates,knownCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,cityStateOrder,hasCityStatePact} from './city-states.js?v=89-long-game-20261228';
-import {PANTHEONS,pantheonBonus,normalizePantheonStrength,pantheonRuleText,yieldText} from './pantheons.js?v=89-long-game-20261228';
+import {planCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,knownCityStates} from './city-states.js?v=90-plan-memory-20261228';
+export {CITY_STATE_TYPES,CITY_STATE_DENSITIES,cityStateStrength,cityStates,knownCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,cityStateOrder,hasCityStatePact} from './city-states.js?v=90-plan-memory-20261228';
+import {PANTHEONS,pantheonBonus,normalizePantheonStrength,pantheonRuleText,yieldText} from './pantheons.js?v=90-plan-memory-20261228';
 export {PANTHEONS,pantheonRuleText,yieldText};
-import {relation,rivalsAtWar,rivalTies,moveRelations} from './relations.js?v=89-long-game-20261228';
-export {relation,rivalsAtWar,rivalTies} from './relations.js?v=89-long-game-20261228';
-import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=89-long-game-20261228';
+import {relation,rivalsAtWar,rivalTies,moveRelations} from './relations.js?v=90-plan-memory-20261228';
+export {relation,rivalsAtWar,rivalTies} from './relations.js?v=90-plan-memory-20261228';
+import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=90-plan-memory-20261228';
 export {PACES,paceKey,gamePace,expeditionCooldown,gateCooldown};
-import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=89-long-game-20261228';
-import {planWorld,buildWorld} from './world-maps.js?v=89-long-game-20261228';
-import {factionVisual} from './faction-visuals.js?v=89-long-game-20261228';
-import {cityHeritage} from './map-options.js?v=89-long-game-20261228';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=89-long-game-20261228';
+import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=90-plan-memory-20261228';
+import {planWorld,buildWorld} from './world-maps.js?v=90-plan-memory-20261228';
+import {factionVisual} from './faction-visuals.js?v=90-plan-memory-20261228';
+import {cityHeritage} from './map-options.js?v=90-plan-memory-20261228';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=90-plan-memory-20261228';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=89-long-game-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=90-plan-memory-20261228';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=89-long-game-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=89-long-game-20261228';
+import {recordChapter} from './atlas-scenes.js?v=90-plan-memory-20261228';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=90-plan-memory-20261228';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=89-long-game-20261228';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=90-plan-memory-20261228';
 export {LEADERS,leader,unitVariant};
-import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=89-long-game-20261228';
+import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=90-plan-memory-20261228';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
-import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=89-long-game-20261228';
+import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=90-plan-memory-20261228';
 export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder};
-import {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowOffers,swearVow,advanceVows,vowRenown,vowWord,vowRanks,vowGiftYield,vowGiftKey} from './vows.js?v=89-long-game-20261228';
+import {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowOffers,swearVow,advanceVows,vowRenown,vowWord,vowRanks,vowGiftYield,vowGiftKey} from './vows.js?v=90-plan-memory-20261228';
 export {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowRenown,vowWord};
-import {GATE_STAGES,staged,stagesDone,restoredGates,gatewayPlan,restoreCost,stageGoals,advanceStage} from './gateway-stages.js?v=89-long-game-20261228';
+import {GATE_STAGES,staged,stagesDone,restoredGates,gatewayPlan,restoreCost,stageGoals,advanceStage} from './gateway-stages.js?v=90-plan-memory-20261228';
 export {GATE_STAGES,staged,stagesDone,restoredGates,restoreCost};
-import {victoryRule,settleClaims,claimedVictory,claimWins,claimant,pathName,PATHS} from './victory-claims.js?v=89-long-game-20261228';
+import {victoryRule,settleClaims,claimedVictory,claimWins,claimant,pathName,PATHS} from './victory-claims.js?v=90-plan-memory-20261228';
 export {victoryRule,claimWins,claimant,pathName};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=89-long-game-20261228';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=90-plan-memory-20261228';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 // Everything below asks the campaign for its geometry. These exports describe
 // Compact only, for older tools and saves; never use them for another world.
@@ -1078,12 +1078,14 @@ export function growthEstimate(engine,c,food,max=32,s=null){if(c.pop>=12)return 
 export function projectEstimate(engine,stock,rate,cost,max=120){const left=Math.max(0,cost-stock);for(let turns=1;turns<=max;turns++){const [done,next]=engine.run('production',[stock,rate,cost]);if(done)return {turns,left,stalled:false};if(next<=stock||!Number.isFinite(next))return {turns:null,left,stalled:true};stock=next}return {turns:null,left,beyond:max,stalled:false}}
 export function researchEstimate(stock,rate,cost){const left=Math.max(0,cost-stock);return {left,turns:left===0?1:rate>0?Math.max(1,Math.ceil(left/rate)):null,stalled:left>0&&rate<=0}}
 function forecastYield(engine,s,map,c,own,cache,supply,network,common){
- const key=common+JSON.stringify([c.id,c.pop,c.workPolicy,c.pinnedTiles,geometryOf(s).around(c.tile,1).map(k=>own[k]),network.counts[c.id]||0,network.seaCounts?.[c.id]||0]);
+ const key=common+JSON.stringify([c.id,c.buildings,vowGiftKey(s,c,isMilitary),c.pop,c.workPolicy,c.pinnedTiles,geometryOf(s).around(c.tile,1).map(k=>own[k]),network.counts[c.id]||0,network.seaCounts?.[c.id]||0]);
  let e=cache.get(key);if(!e){e=economy(engine,s,map,c,own,s.turn,supply,network);cache.set(key,e)}return e
 }
-// What every city's yield shares, named once per forecast turn.
+// What every city's yield shares, named once per forecast turn. One city feels
+// another only through its megaprojects, and cohesion only through its two thresholds.
 function forecastFacts(s,cache,supply,network){
- const key='facts'+JSON.stringify([s.techs,s.cities.map(q=>[q.id,q.buildings]),s.society,pantheonStrength(s),s.cityStatePacts,s.scenario?.cityStateStrength,s.relics,s.expeditions,s.leaderId,goldenAgeActive(s,s.turn),s.cities.map(c=>vowGiftKey(s,c,isMilitary)),s.rivals.map(r=>[activeTreaty(r),treatyKind(r)]),supply,network.railway]);
+ const great=[...new Set(s.cities.flatMap(q=>q.buildings.filter(k=>PROJECTS[k]?.type==='megaproject')))].sort(),mood=s.society&&{...s.society,cohesion:s.society.cohesion>=85?1:s.society.cohesion<=35?-1:0};
+ const key='facts'+JSON.stringify([s.techs,s.cities[0]?.id,great,mood,pantheonStrength(s),s.cityStatePacts,s.scenario?.cityStateStrength,s.relics,s.expeditions,s.leaderId,goldenAgeActive(s,s.turn),s.rivals.map(r=>[activeTreaty(r),treatyKind(r)]),supply,network.railway]);
  let name=cache.get(key);if(!name)cache.set(key,name='y'+cache.size+':');return name
 }
 const currentLinks=(engine,s,map)=>{const own=owners(s);return {own,supply:supplyNetwork(engine,s,map,own),network:domesticNetwork(s,map,own)}};
@@ -1428,12 +1430,12 @@ export function current(a){return a.branches[a.active].history.at(-1)}
 export function commit(archive,state,turnBoundary=false){let a={...archive,branches:archive.branches.slice()},old=a.branches[a.active],history=old.history.slice();if(turnBoundary||history.length===1&&history[0].turn!==state.turn)history.push(state);else history[history.length-1]=state;a.branches[a.active]={...old,history:history.slice(-100)};return a}
 export function fork(archive,branch,index){let source=archive.branches[branch];if(!source||!source.history[index])throw Error('Unknown timeline');let branches=archive.branches.slice();if(branches.length>=8)throw Error('Eight timelines maximum');branches.push({name:'Fork '+branches.length,history:source.history.slice(0,index+1)});return {...archive,active:branches.length-1,branches}}
 // Quests of the independent cities. Everything for them stands here, at the end, where the facts they need exist.
-import {cityStateQuestRules} from './city-state-quests.js?v=89-long-game-20261228';
-export {CITY_STATE_SPECIALTIES} from './city-state-quests.js?v=89-long-game-20261228';
+import {cityStateQuestRules} from './city-state-quests.js?v=90-plan-memory-20261228';
+export {CITY_STATE_SPECIALTIES} from './city-state-quests.js?v=90-plan-memory-20261228';
 const QUESTS=cityStateQuestRules({PROJECTS,TECHS,rnd,owners,geometryOf,gamePace,activeTreaty,isMilitary,coastalCity,worldWonderHolder,cityStateOffer});
 export const cityStateQuests=QUESTS.cityStateQuests,cityStateSpecialty=QUESTS.cityStateSpecialty;
 // And their favours, with the few things they may do to a draft.
-import {cityStateFavourRules} from './city-state-favours.js?v=89-long-game-20261228';
+import {cityStateFavourRules} from './city-state-favours.js?v=90-plan-memory-20261228';
 const FAVOURS=cityStateFavourRules({PROJECTS,TECHS,MILITARY,TREATY_TYPES,geometryOf,treatyChoice,projectCost,availableProject,society,veteranName,cityStateSpecialty,helpQuests:QUESTS.helpQuests,
  teach:(engine,s,tech,c)=>{if(!markInsight(engine,s,tech,c.tile,byTech(tech),null))return false;s.researchInsights={...s.researchInsights,[tech]:{...s.researchInsights[tech],from:c.name}};return true},
  chart:(s,tiles)=>{s.explored=[...new Set([...s.explored,...tiles])].sort((a,b)=>a-b)},
@@ -1443,6 +1445,6 @@ const FAVOURS=cityStateFavourRules({PROJECTS,TECHS,MILITARY,TREATY_TYPES,geometr
  refillRelics:s=>{const t=travelerStatus(s);s.traveler={anchor:t.anchor?.id??null,charge:t.max,max:t.max,used:t.used||0}}});
 export const cityStateFavour=FAVOURS.cityStateFavour,cityStateFavourOrder=FAVOURS.cityStateFavourOrder,gatekeepersWord=FAVOURS.gatekeepersWord;
 // And which civilization each of them is closest to.
-import {cityStateInfluenceRules} from './city-state-influence.js?v=89-long-game-20261228';
+import {cityStateInfluenceRules} from './city-state-influence.js?v=90-plan-memory-20261228';
 const FRIENDS=cityStateInfluenceRules({known,gift:(engine,s,c,closest)=>cityStateYield({...s,cityStates:[c],cityStatePacts:[c.id],cityStateClosest:closest?[c.id]:[]},s.cities[0],engine)});
 export const cityStateFriendship=FRIENDS.cityStateFriendship;

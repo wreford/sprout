@@ -1,8 +1,8 @@
-import {relicFamily} from './dimensions.js?v=89-long-game-20261228'
+import {relicFamily} from './dimensions.js?v=90-plan-memory-20261228'
 // A saga contains several independent playable timelines. The active chapter
 // uses the original archive shape; inactive chapters retain their own forks.
 // Never copy the entire archive into itself, or reuse a previous world's IDs.
-import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories} from './atlas-saga.js?v=89-long-game-20261228'
+import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories} from './atlas-saga.js?v=90-plan-memory-20261228'
 const activeBook=a=>({active:a.active,branches:a.branches})
 export const activeChapter=a=>a.saga?.active??null
 export const enteredChapter=(a,id)=>a.saga?.active===id||!!a.saga?.worlds?.[id]

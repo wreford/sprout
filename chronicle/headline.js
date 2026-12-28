@@ -2,9 +2,9 @@
 // player between two snapshots, never from whatever happened to be logged last,
 // so it reads the same whether the turn was played in a worker or on the page.
 // Everything else stays in the Chronicle history.
-import {unitTitle,JOURNEY_NEWS,gateName} from './game-model.js?v=89-long-game-20261228';
-import {completedDiscoveries} from './breakthrough-view.js?v=89-long-game-20261228';
-import {cityThreats,newAlarms} from './turn-review.js?v=89-long-game-20261228';
+import {unitTitle,JOURNEY_NEWS,gateName} from './game-model.js?v=90-plan-memory-20261228';
+import {completedDiscoveries} from './breakthrough-view.js?v=90-plan-memory-20261228';
+import {cityThreats,newAlarms} from './turn-review.js?v=90-plan-memory-20261228';
 const listed=names=>names.length<2?names.join(''):names.slice(0,-1).join(', ')+' and '+names.at(-1);
 export function turnHeadline(before,after){
  // The end of the game, then danger, then a breakthrough, then the day's news.

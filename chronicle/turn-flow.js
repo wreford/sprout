@@ -1,9 +1,9 @@
 // One tap of Next turn, start to finish. Units and cities on Auto give their
 // own orders as part of it: any still able to act in the old turn, then
 // everyone who has something useful to do in the new one. Exactly one turn passes.
-import * as G from './game-model.js?v=89-long-game-20261228';
-import {planAutomation} from './automation.js?v=89-long-game-20261228';
-import {atlasJourneyStatus} from './atlas-journey.js?v=89-long-game-20261228';
+import * as G from './game-model.js?v=90-plan-memory-20261228';
+import {planAutomation} from './automation.js?v=90-plan-memory-20261228';
+import {atlasJourneyStatus} from './atlas-journey.js?v=90-plan-memory-20261228';
 export const ORDER_LIMIT=240;
 // Atlas's standing journey: as far along the known way as this turn allows. She
 // waits quietly for a gate to settle, holds still while an enemy is near, and
