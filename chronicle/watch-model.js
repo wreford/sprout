@@ -71,7 +71,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
 }
 // Render-only composition data: these combinations are derived, never random claims.
 export function sceneRecipe(event,state){
- const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=(state.seed+event.turn+event.tile)%3;
+ const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
  const art=event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
  ['rival','battle','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
  return {art,variant,leader:event.leader||null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}

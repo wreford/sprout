@@ -3,7 +3,7 @@ import {HOME_SCENES} from './home-art.js?v=49-veterans-expansion-20261227';
 import * as G from './game-model.js?v=49-veterans-expansion-20261227';
 import {mountMap} from './map-view.js?v=49-veterans-expansion-20261227';
 import {ATLAS_SCENES} from './atlas-scenes.js?v=49-veterans-expansion-20261227';
-import {sceneRecipe} from './watch-model.js?v=49-veterans-expansion-20261227';
+import {sceneRecipe} from './watch-model.js?v=49b-framing-20261227';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
