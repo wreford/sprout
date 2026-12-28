@@ -1,5 +1,5 @@
 import {createEngine} from './engine.js?v=51-world-wonders-20261227';
-import {watchStart,watchStep} from './watch-model.js?v=51-world-wonders-20261227';
+import {watchStart,watchStep} from './watch-model.js?v=51b-scene-queue-20261227';
 let engine=null,state=null,map=null,busy=false;
 self.onmessage=async({data})=>{
  if(busy)return;busy=true;
