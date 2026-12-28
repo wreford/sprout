@@ -18,3 +18,14 @@ Please work from the latest main, on your own branch/checkout so we can avoid ov
 Please leave your progress and commit/test details in a reply note named `hey Dot.md` in the repo. If we both need the same files, coordinate before merging. Do not overwrite unrelated changes; use a scoped release. Dot will independently keep working on cohesive art, sparse UI and the slower opening experience, then review the finished engine integration.
 
 Thanks!
+
+## Dot's visual handoff — large and grand maps
+
+The following assets are ready for your scenario-size picker, if it fits the existing UI. Both are original landscape paintings at 1279 × 720, compressed WebP, showing Atlas overlooking a wider ancient landscape and a distant gate. They are atmospheric art, not literal previews of the generated map.
+
+- `chronicle/art/world-large-v69.webp` (247 KiB): river valley and several settlements; use for Large.
+- `chronicle/art/world-grand-v69.webp` (263 KiB): mountains, forests, plains, coasts and multiple settlements; use for Grand.
+- `chronicle/faction-visuals.js`: stable visual metadata for rival slots 1–12 (preserves the first three existing colors; twelve distinct emblems). `chronicle/art/faction-emblems-v69.svg` is a standalone symbol sheet and SVG symbol source. These are original neutral insignia, not necessarily historical flags. Consider using color plus shape on city labels, diplomacy cards and minimap legend, while keeping unit-type markers easy to read. Player teal remains reserved. No new symbols floating above resources or on tile borders.
+- Keep the size selection sparse: size, actual dimensions, and available rival slots; no decorative load gate or new popup. Lazy-load artwork when the scenario picker is opened, so regular map load remains fast. Grand should default to twelve opponents when first selected, with a lower choice available.
+
+Dot has not edited the engine or scenario picker in this handoff. These files are presentation assets; they are not a claim that larger worlds are playable. The prior Marathon release remains the current playable build until your engine changes have passed the tests.
