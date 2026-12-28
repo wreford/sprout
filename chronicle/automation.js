@@ -24,7 +24,7 @@ export function citySettings(settings,city){
  return {...settings,focus:entry.focus||settings.focus,production:enabled,train:enabled,scouts:enabled,builders:enabled,settlers:enabled,envoys:enabled,military:enabled,attack:enabled&&settings.attack,patrol:enabled&&settings.patrol,heal:enabled&&settings.heal,trainMilitary:enabled&&settings.trainMilitary}
 }
 export function automationEnabled(settings,u,overrides={},s=null){
- if(u.type==='traveler'||G.standingFortified(u))return false;
+ if(u.type==='traveler'||G.resting(u))return false;
  const key=G.isMilitary(u)?'military':{scout:'scouts',builder:'builders',settler:'settlers',envoy:'envoys'}[u.type]
  const local=s?citySettings(settings,homeCity(s,u)):settings;
  return !!(key&&(Object.hasOwn(overrides,u.id)?overrides[u.id]:local[key]))
@@ -72,7 +72,7 @@ function rankedSite(engine,s,map,k,seen,rank,supply,focus='balanced'){const geo=
  return engine.run('settlement-value',[...total,0])+extra
 }
 export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){const geo=G.geometryOf(s);
- if(!u.mp||G.standingFortified(u))return null;const reachable=knownReachable(engine,s,map,u),own=G.owners(s),seen=G.knownTiles(s);let full=null;const plan=()=>full??=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
+ if(!u.mp||G.resting(u))return null;const reachable=knownReachable(engine,s,map,u),own=G.owners(s),seen=G.knownTiles(s);let full=null;const plan=()=>full??=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
  if(G.isMilitary(u)){
   if(settings.trainMilitary&&G.canSpecialize(u)){const key=Object.keys(G.SPECIALTIES)[engine.runPolicy('specialty-choice',[focus,G.MILITARY[u.type].range>1,G.health(u)<65])-1];if(key)return {type:'specialize',unit:u.id,key}}
   if(settings.heal&&G.health(u)<65){if(own[u.tile]===0)return {type:'fortify',unit:u.id,standing:false};const retreat=nearestFirst(geo,u.tile,seen,k=>own[k]===0&&dry(map[k].terrain));const order=towardKnown(engine,s,map,u,reachable,retreat,plan);if(order)return order}

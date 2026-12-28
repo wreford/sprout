@@ -179,11 +179,13 @@ export function mountMap(canvas,callbacks,mini){
   previewTile=-1;previewPath=[];if(tiles.length<2||reduced.matches){center(tiles.at(-1));return}
   lastCentre=tiles.at(-1);motion=friendlyRoute(id,tiles,world.state,performance.now(),true);schedule()
  }
- function animateFriendlies(traces,before=world.state){
+ function animateFriendlies(traces,before=world.state,follow=true){
   motion=null;friendMotion.clear();previewTile=-1;previewPath=[];
   const routes=visibleMotionRoutes(traces,world.state.units,world.seen);
   const focus=[...traces].reverse().find(t=>routes.has(t.unit))?.unit;
   if(focus===undefined)return;
+  // Automatic orders are carried out in view, without moving the view.
+  if(!follow){if(!reduced.matches){const start=performance.now();for(const [id,tiles] of routes)friendMotion.set(id,friendlyRoute(id,tiles,before,start));schedule()}return}
   lastCentre=routes.get(focus).at(-1);
   if(reduced.matches){center(lastCentre);return}
   const start=performance.now();
@@ -415,7 +417,7 @@ export function mountMap(canvas,callbacks,mini){
  const crowded=peers.length>1,[ox,oy]=unitStackOffset(ix,peers.length,isCity);let x=cx+ox*r,y=cy+oy*r,rr=Math.max(9,r*(crowded?.29:.34)),size=unitMapSize(r,peers.length,isCity,active);
  const travel=friends.get(u.id)||rivals.get(u.id),traveling=!!travel;if(traveling){x=travel.x;y=travel.y}
  const embarked=world.map[travel?.tile??tile].terrain==='water';
- figures.push({u,active,x,y,cx,cy,rr,size,traveling,embarked,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!u.standingFortify&&!waiting.has(u.id),n:signatureIds.includes(u.variant)?16+signatureIds.indexOf(u.variant):unitArtIndex[u.type]});
+ figures.push({u,active,x,y,cx,cy,rr,size,traveling,embarked,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!u.standingFortify&&!u.held&&!waiting.has(u.id),n:signatureIds.includes(u.variant)?16+signatureIds.indexOf(u.variant):unitArtIndex[u.type]});
  }}
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
  if(!tactical)for(const f of figures)if(!f.embarked)unitShadow(f.x,f.y,f.size,f.n,f.flip);

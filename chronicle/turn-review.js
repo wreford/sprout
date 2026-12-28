@@ -1,4 +1,4 @@
-import {availableProject,availableTech,TECHS,geometryOf,isMilitary,standingFortified,fortifiedThreat,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost} from './game-model.js?v=70-research-20261228'
+import {availableProject,availableTech,TECHS,geometryOf,isMilitary,standingFortified,fortifiedThreat,enemyNear,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost} from './game-model.js?v=70-research-20261228'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const {distance}=geometryOf(state),seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
@@ -6,10 +6,16 @@ export function cityThreats(state){
 }
 export function pendingOrders(state,settings=DEFAULT_REMINDERS,waiting=new Set(),map=null){
   if(!state||state.victory)return {units:[],cities:[],research:false,threats:[],count:0}
-  const units=settings.units?state.units.filter(u=>u.mp>0&&!waiting.has(u.id)&&(!standingFortified(u)||fortifiedThreat(state,u))):[]
-  const cities=settings.cities?state.cities.filter(c=>!c.project||!availableProject(state,c,c.project,map)):[]
-  const research=!!(!state.landing&&settings.research&&!state.research&&TECHS.some(t=>availableTech(state,t)))
+  const units=settings.units?state.units.filter(u=>u.mp>0&&!u.held&&!waiting.has(u.id)&&(!standingFortified(u)||fortifiedThreat(state,u))):[]
+  const cities=settings.cities?state.cities.filter(c=>!waiting.has('city:'+c.id)&&(!c.project||!availableProject(state,c,c.project,map))):[]
+  const research=!!(!state.landing&&settings.research&&!waiting.has('research')&&!state.research&&TECHS.some(t=>availableTech(state,t)))
   const threats=settings.threats?cityThreats(state).filter(c=>!waiting.has('threat:'+c.id)):[];return {units,cities,research,threats,count:units.length+cities.length+Number(research)+threats.length}
+}
+
+// A waiting unit stays quiet, but the turn an enemy first comes near it is news.
+export function newAlarms(before,after){
+ const was=new Map(before.units.map(u=>[u.id,u]));
+ return after.units.filter(u=>u.held&&enemyNear(after,u)&&!(was.has(u.id)&&enemyNear(before,was.get(u.id))))
 }
 
 // A single ordered queue guides the player without silently spending movement,

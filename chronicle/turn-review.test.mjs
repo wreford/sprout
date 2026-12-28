@@ -36,16 +36,16 @@ test('visible threats come first and acknowledging does not move or mutate a uni
  const p=pendingOrders(s);assert.equal(p.threats.length,1);assert.deepEqual(nextOrder(p),{kind:'threat',id:s.cities[0].id});assert.equal(pendingOrders(s,DEFAULT_REMINDERS,new Set(['threat:'+s.cities[0].id])).threats.length,0);
 })
 
-test('empty automatic action consumes its tap rather than silently advancing the turn',async()=>{
+test('the Next button never asks for a separate automatic step: one tap with clear orders is one turn',async()=>{
  const {readFileSync}=await import('node:fs'),{runInNewContext}=await import('node:vm');
  const src=readFileSync(new URL('game.js',import.meta.url),'utf8');
  const start=src.indexOf('async function nextAction('),end=src.indexOf('document.addEventListener',start);
  assert(start>=0&&end>start);
- let advances=0,autoCalls=0;const scope={snapshotPreview:null,autoRunning:false,state:{},map:[],mapView:{isAnimating:()=>false},pendingOrders:()=>({threats:[]}),reminders:{},waits:()=>new Set(),reviewWaits:()=>new Set(),auto:{runOnNext:true},autoRunKey:'',automationKey:()=> 'turn:1',anyAuto:()=>true,runAutomation:async()=>{autoCalls++;scope.autoRunKey='turn:1';return 0},queuedAction:()=>({kind:'turn'}),act:a=>{assert.equal(a.type,'turn');advances++},render:()=>{}};
+ let advances=0,autoCalls=0,cleared=0,moving=true;const scope={snapshotPreview:null,autoRunning:false,state:{},map:[],mapView:{isAnimating:()=>moving,clearMotion(){moving=false;cleared++}},pendingOrders:()=>({threats:[]}),reminders:{},reviewWaits:()=>new Set(),auto:{runOnNext:true},runAutomation:async()=>{autoCalls++},queuedAction:()=>({kind:'turn'}),act:a=>{assert.equal(a.type,'turn');advances++},render:()=>{}};
  const next=runInNewContext(src.slice(start,end)+';nextAction',scope);
- await next();assert.equal(autoCalls,1);assert.equal(advances,0);
- await next();assert.equal(advances,1);
- scope.autoRunKey="";scope.anyAuto=()=>false;await next();assert.equal(advances,2);assert.equal(autoCalls,1);
+ for(let i=1;i<=3;i++){await next();assert.equal(advances,i)}
+ assert.equal(autoCalls,0);assert.equal(cleared,1);
+ scope.pendingOrders=()=>({threats:[{id:7}]});let shown=0;scope.showThreat=id=>{assert.equal(id,7);shown++};await next();assert.equal(advances,3);assert.equal(shown,1);
 })
 
 import {readFileSync} from 'node:fs'

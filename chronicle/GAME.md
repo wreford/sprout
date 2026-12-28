@@ -225,3 +225,6 @@ Three world sizes, chosen on the New journey screen: Compact 15 × 19 (up to 3 r
 
 ### v0.70 — A clearer research screen
 Turn counts are named as what today's science would take, not a promised date. The discovery under way comes first with its progress, stored science and cost. Long unlock lists fold under their card, and the four opening discoveries carry Dot's painted thumbnails over the original symbols. Presentation only: no rule, cost or pace changed. `research-view.js` holds the wording and the art list.
+
+### v0.71 — Standing Auto and standing Wait
+Auto is a standing order. `turn-flow.js` plays one Next turn whole: automatic orders still open, the turn itself, then the new turn's automatic orders, all through the same legal transitions as manual play. Anything left to Auto is out of the reminder queue, and a unit ordered by hand is left alone for the rest of that turn. This replaces the earlier "Run on Next Action" step. Wait sets `held` on the unit itself, so it lasts through turns, saves and branches until `wake` or any real order. "Skip this turn" keeps the old one-turn meaning, and so do waits saved by earlier versions.

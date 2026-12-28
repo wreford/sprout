@@ -11,7 +11,7 @@ test('movement annotations are exact legal route costs from Sprout, not hex dist
 test('roster filters order manual ready, automated, explicitly waiting, then spent',()=>{
  const u=[{id:3,mp:0,type:'scout'},{id:1,mp:2,type:'builder'},{id:2,mp:1,type:'warrior'},{id:4,mp:2,type:'settler'}],waiting=new Set([4]),auto=q=>['scout','builder'].includes(q.type);
  assert.deepEqual(rosterUnits(u,waiting,auto,'all').map(x=>[x.unit.id,x.status]),[[2,'ready'],[1,'auto'],[4,'waiting'],[3,'spent']]);
- assert.deepEqual(rosterUnits(u,waiting,auto,'ready').map(x=>x.unit.id),[2,1]);assert.deepEqual(rosterUnits(u,waiting,auto,'auto').map(x=>x.unit.id),[1,3]);assert.equal(rosterStatus(u[3],waiting,auto),'waiting');
+ assert.deepEqual(rosterUnits(u,waiting,auto,'ready').map(x=>x.unit.id),[2]);assert.deepEqual(rosterUnits(u,waiting,auto,'auto').map(x=>x.unit.id),[1,3]);assert.equal(rosterStatus(u[3],waiting,auto),'waiting');
 });
 
 import {cityArtStage,cityLandmarks} from './map-options.js';
