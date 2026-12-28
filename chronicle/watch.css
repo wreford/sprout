@@ -10,3 +10,4 @@
    the cinematic, so its smaller inset belongs over sky rather than people. */
 .watch-scene[data-variant="3"] .watch-scene-image{aspect-ratio:2}
 .watch-scene[data-variant="3"] .scene-map{top:7px;bottom:auto;right:7px;width:21%}
+.scene-portrait.relic-portrait{width:65px;height:65px;border-color:#d3b875;background-color:#121c26e8;box-shadow:0 0 14px #52d2c048}

@@ -1,5 +1,5 @@
-import {createEngine} from './engine.js?v=61-sea-roads-20261228';
-import {validateRules,MAX_SOURCE} from './mods.js?v=61-sea-roads-20261228';
+import {createEngine} from './engine.js?v=62-relic-resonance-20261228';
+import {validateRules,MAX_SOURCE} from './mods.js?v=62-relic-resonance-20261228';
 self.onmessage=async function({data}){
  try{
   if(typeof data.source!=='string'||new TextEncoder().encode(data.source).length>MAX_SOURCE)throw Error('Source too large.');

@@ -466,3 +466,16 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 .city-policy{grid-template-columns:repeat(5,minmax(0,1fr))}.city-policy button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;overflow:hidden}.policy-delta{font-size:9px;display:flex;gap:3px;flex-wrap:wrap;justify-content:center}.policy-delta span,.district-summary small span{white-space:nowrap}.policy-delta svg,.district-summary small svg{width:10px;height:10px;vertical-align:middle}.district-summary{display:flex;gap:9px;align-items:center;margin:5px 0 7px;padding:5px 7px;background:#141c22;border:1px solid #594b32;border-radius:5px}.district-art{display:block;width:62px;height:62px;flex:none;background-image:url(art/map-districts-v58.webp);background-size:200% 200%;background-repeat:no-repeat}.district-summary strong{font-size:13px;color:#ecd49a}.district-summary small{display:block;font-size:11px;color:#b6c5cc;line-height:1.45}
 
 .domestic-card summary svg{width:13px;height:13px;vertical-align:middle}.domestic-row{align-items:center}.domestic-row strong{display:block;font-size:12px;color:#e4d4ad}.domestic-row small{margin-top:3px;color:#c2ccd0}.domestic-row button{min-height:36px;flex:none;font-size:11px;padding:4px 8px}
+
+/* A small collectible set, tucked inside Atlas's existing satchel. */
+.relic-collections{margin:.8rem 0;border:1px solid #8c79544d;border-radius:10px;padding:.7rem;background:#111a24}
+.relic-collections summary{color:#e8d4a1;font-weight:700;cursor:pointer}
+.relic-collections p{font-size:.86rem;color:#aab5bf}
+.relic-families{display:grid;grid-template-columns:1fr;gap:.45rem}
+.relic-family{display:flex;align-items:center;gap:.6rem;min-width:0;padding:.45rem;border:1px solid #36414d;border-radius:7px}
+.relic-family.awakened{border-color:#cfb472;background:#26312f}
+.relic-family-art{flex:0 0 54px;width:54px;height:54px;background:url(art/relic-resonance-v62.webp) var(--fx) var(--fy)/200% 200% no-repeat}
+.relic-family b{font-size:.92rem;color:#e8d4a1}
+.relic-family small{display:block;font-size:.77rem;color:#bec9d4;line-height:1.25}
+.relic-choice{display:block;color:#e5c98a!important;margin-top:.35rem}
+@media(min-width:600px){.relic-families{grid-template-columns:1fr 1fr}}

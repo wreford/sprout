@@ -21,5 +21,5 @@ test('fork stores exact mod source and preserves original branch and state',asyn
 });
 test('contract validation rejects invalid rule result and missing rules',async()=>{
  const engine=await createEngine(base);engine.replaceSource(base.replace('tier * 8 + 8','"broken"'));assert.throws(()=>validateRules(engine,base),/research-cost/);
- assert.ok(CHECKS.length===66);
+ assert.ok(CHECKS.length===70);
 });

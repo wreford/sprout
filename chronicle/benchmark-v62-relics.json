@@ -1,0 +1,80 @@
+{
+  "campaigns": [
+    {
+      "seed": 824201,
+      "turn": 35,
+      "worlds": 8,
+      "moments": [
+        {
+          "family": "scholar",
+          "world": "selenite",
+          "turn": 6
+        },
+        {
+          "family": "wayfinder",
+          "world": "hollow",
+          "turn": 12
+        }
+      ],
+      "families": [
+        3,
+        4,
+        0,
+        1
+      ]
+    },
+    {
+      "seed": 23151,
+      "turn": 35,
+      "worlds": 6,
+      "moments": [
+        {
+          "family": "wayfinder",
+          "world": "barsoom",
+          "turn": 5
+        },
+        {
+          "family": "scholar",
+          "world": "emerald",
+          "turn": 7
+        }
+      ],
+      "families": [
+        2,
+        4,
+        0,
+        0
+      ]
+    },
+    {
+      "seed": 825190,
+      "turn": 35,
+      "worlds": 8,
+      "moments": [
+        {
+          "family": "wayfinder",
+          "world": "barsoom",
+          "turn": 5
+        },
+        {
+          "family": "scholar",
+          "world": "atlantis",
+          "turn": 15
+        }
+      ],
+      "families": [
+        5,
+        3,
+        0,
+        0
+      ]
+    }
+  ],
+  "checkpoints": 18,
+  "queries": 3600,
+  "pairs": 12,
+  "hash": "1abfa76b32a7848d80ab641e0c631edc775b02bc60947ff8e645f144111f3390",
+  "uncachedMs": 9.567445000000134,
+  "cachedMs": 0.25422750000052474,
+  "speedup": 37.633399219126126
+}

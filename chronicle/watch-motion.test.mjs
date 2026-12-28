@@ -159,7 +159,7 @@ test('phone renderer uses actual port and lighthouse quadrants and an optional s
  try{
   for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
   const s=G.clone(G.newWorld()),map=G.makeMap(s.seed).map(t=>({...t,terrain:G.xy(t.i)[0]===8?'water':'grass'})),view=mountMap(canvas,{},null),a=s.cities[0];
-  s.explored=map.map(t=>t.i);s.rivals=[];a.tile=G.id(7,9);a.buildings=[];
+  s.explored=map.map(t=>t.i);s.rivals=[];a.tile=G.id(7,9);a.buildings=[];for(const u of s.units)u.tile=a.tile;
   const b={...a,id:999,tile:G.id(9,9),buildings:[]};s.cities.push(b);
   view.update(s,map,-1,null);view.draw();assert(!requests.some(r=>r.includes('map-maritime-v61')));
   a.buildings=['harbor'];b.buildings=['harbor','lighthouse'];s.techs=['navigation'];
@@ -169,6 +169,9 @@ test('phone renderer uses actual port and lighthouse quadrants and an optional s
   for(const [x,y] of [[0,0],[320,0],[320,320]])assert(draws.some(d=>d[0]===x&&d[1]===y&&d[2]===320));
   assert(dashes.some(d=>d[0]===4&&d[1]===5));
   view.update(s,map,-1,null);draws.length=0;view.draw();assert(!draws.some(d=>d[1]===320));
+  const scout=s.units.find(u=>u.type==='scout');scout.tile=G.id(8,9);view.update(s,map,scout.tile,scout.id);draws.length=0;view.draw();assert(draws.some(d=>d[0]===320&&d[1]===320));
+  s.techs=['sailing'];view.update(s,map,scout.tile,scout.id);draws.length=0;view.draw();assert(draws.some(d=>d[0]===0&&d[1]===320));
+  scout.tile=a.tile;view.update(s,map,-1,null);draws.length=0;view.draw();assert(!draws.some(d=>d[1]===320));
   view.setMode('tactical');view.setRoutes(true);draws.length=0;view.draw();assert.equal(draws.length,0);
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });

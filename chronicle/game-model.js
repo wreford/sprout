@@ -1,14 +1,14 @@
-import {cityHeritage} from './map-options.js?v=61-sea-roads-20261228';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=61-sea-roads-20261228';
+import {cityHeritage} from './map-options.js?v=62-relic-resonance-20261228';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=62-relic-resonance-20261228';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=61-sea-roads-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=62-relic-resonance-20261228';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=61-sea-roads-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=61-sea-roads-20261228';
-export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=61-sea-roads-20261228';
+import {recordChapter} from './atlas-scenes.js?v=62-relic-resonance-20261228';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections} from './dimensions.js?v=62-relic-resonance-20261228';
+export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections};
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=62-relic-resonance-20261228';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=61-sea-roads-20261228';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=62-relic-resonance-20261228';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -169,6 +169,19 @@ export function loreNotes(s){
 }
 export const GADGETS=Object.freeze({survey:{name:'Wayfinder stone',cost:1,desc:'Reveal unexplored land within three hexes of your traveler.'},archive:{name:'Memory tablet',cost:2,desc:'Extract 12 science from an ancient memory tablet.'},medkit:{name:'Healing relic',cost:1,desc:'Restore up to 40 HP to a friendly damaged military unit within two hexes.'},echo:{name:'Temporal echo',cost:2,desc:'Recover a discovery from a different timeline if you have its prerequisites.'}})
 export const expeditionOptions=(s,map)=>enabledExpeditions(s,map,distance);
+export function relicResonance(engine,s){return engine.runPolicy('relic-resonance',relicCollections(s).map(f=>f.count))}
+export function relicGadgetEffects(engine,s){
+ const [survey,archive,heal,gateCharge]=engine.runPolicy('relic-gadget-yield',relicResonance(engine,s).slice(0,3));
+ return {survey,archive,heal,gateCharge}
+}
+export function expeditionChoice(engine,s,world,index){
+ const pick=world?.choices[index],family=relicFamily(world?.id,index);if(!pick||!family)return null;
+ const families=relicCollections(s),fi=families.findIndex(f=>f.id===family),counts=families.map(f=>f.count),flags=relicResonance(engine,s);
+ const [science,gold,hp,production]=engine.runPolicy('relic-expedition-yield',[pick.science,pick.gold,pick.hp,...flags.slice(1)]);
+ const next=counts.slice();next[fi]++;const unlocks=!flags[fi]&&!!engine.runPolicy('relic-resonance',next)[fi];
+ return {...pick,science,gold,hp,production:s.cities.length?production:0,family:families[fi],unlocks}
+}
+
 export function nearbyGates(s,map){const hero=s.units.find(u=>u.type==='traveler');if(!hero)return [];return map.filter(t=>t.site&&s.explored.includes(t.i)&&distance(hero.tile,t.i)<=1&&!(s.attunedGates||[]).includes(t.i)).map(t=>t.i)}
 export function gateScience(s,engine=null){
  const count=(s.attunedGates||[]).length;if(!s.cities.length||!count)return 0;
@@ -817,22 +830,27 @@ case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.
 case 'rally':{if(!u||u.type!=='traveler'||!u.mp||u.rallied)return bad('Atlas can rally once per turn');const troops=s.units.filter(q=>q.id!==u.id&&isMilitary(q)&&distance(q.tile,u.tile)<=2&&!q.rallied);if(!troops.length)return bad('No nearby troops to rally');for(const q of troops)q.rallied=true;u.mp--;u.rallied=true;log(s,'Atlas rallies nearby troops (+5 attack this turn).');break;}
 case 'attune-gate':{
  const hero=s.units.find(q=>q.type==='traveler');if(!hero||!hero.mp||!nearbyGates(s,map).includes(action.tile))return bad('Atlas must be next to an unawakened known ruin with movement remaining');
- const t=travelerStatus(s),world=nextGatewayWorld(s);if(world)s.gatewayLinks={...(s.gatewayLinks||{}),[action.tile]:world.id};s.attunedGates=[...(s.attunedGates||[]),action.tile];hero.mp--;s.traveler={anchor:hero.id,charge:Math.min(t.max,t.charge+2),max:t.max,used:t.used};s.science+=4;reveal(s,action.tile,3);log(s,'Ancient gate awakened: +4 science and up to 2 relic charges.');break;}
+ const t=travelerStatus(s),world=nextGatewayWorld(s),effects=relicGadgetEffects(engine,s);if(world)s.gatewayLinks={...(s.gatewayLinks||{}),[action.tile]:world.id};s.attunedGates=[...(s.attunedGates||[]),action.tile];hero.mp--;s.traveler={anchor:hero.id,charge:Math.min(t.max,t.charge+effects.gateCharge),max:t.max,used:t.used};s.science+=4;reveal(s,action.tile,3);log(s,'Ancient gate awakened: +4 science and up to '+effects.gateCharge+' relic charges.');break;}
 case 'expedition':{
- const hero=s.units.find(q=>q.type==='traveler'),g=expeditionOptions(s,map).find(g=>g.tile===action.tile),pick=g?.world.choices[action.choice];
+ const hero=s.units.find(q=>q.type==='traveler'),g=expeditionOptions(s,map).find(g=>g.tile===action.tile),pick=expeditionChoice(engine,s,g?.world,action.choice);
  if(!hero||!g||!pick||!Number.isInteger(action.choice))return bad('Atlas needs a charged awakened gateway, movement and an unvisited world');
  if(health(hero)<=pick.hp)return bad('Atlas is too injured for this expedition');
- const t=travelerStatus(s);hero.mp=0;hero.hp=health(hero)-pick.hp;s.traveler={anchor:hero.id,charge:t.charge-1,max:t.max,used:t.used+1};s.science+=pick.science;s.gold+=pick.gold;
+ const t=travelerStatus(s);hero.mp=0;hero.hp=health(hero)-pick.hp;s.traveler={anchor:hero.id,charge:t.charge-1,max:t.max,used:t.used+1};s.science+=pick.science;s.gold+=pick.gold;if(pick.production&&s.cities[0])s.cities[0].production+=pick.production;
  s.expeditions=[...(s.expeditions||[]),{world:g.world.id,tile:g.tile,choice:action.choice,artifact:pick.artifact,turn:s.turn}];
- log(s,'Beyond the gate: '+g.world.name+' · '+pick.artifact+' recovered.');break;
+ log(s,'Beyond the gate: '+g.world.name+' · '+pick.artifact+' recovered.');
+ if(pick.unlocks&&!(s.relicMoments||[]).some(m=>m.family===pick.family.id)){
+  s.traveler.charge=Math.min(t.max,s.traveler.charge+1);
+  s.relicMoments=[...(s.relicMoments||[]),{family:pick.family.id,world:g.world.id,turn:s.turn}];
+  log(s,pick.family.name+' resonance awakened. '+pick.family.effect+'; one charge restored.')
+ }break;
 }
 case 'gadget':{
- const t=travelerStatus(s),g=GADGETS[action.gadget];if(!g||action.gadget==='echo')return bad('Unknown traveler device');
+ const t=travelerStatus(s),g=GADGETS[action.gadget],effects=relicGadgetEffects(engine,s);if(!g||action.gadget==='echo')return bad('Unknown traveler device');
  if(s.factionName)return bad('Only the traveler has these gadgets');
  if(t.charge<g.cost)return bad('Not enough relic charge');
- if(action.gadget==='survey'){if(t.tile==null||around(t.tile,3).every(k=>s.explored.includes(k)))return bad('No unexplored land in scanner range. Move the traveler.');reveal(s,t.tile,3);log(s,'Wayfinder stone maps the surrounding land.')}
- if(action.gadget==='archive'){s.science+=12;log(s,'Memory tablet restores 12 science.')}
- if(action.gadget==='medkit'){const q=s.units.find(q=>q.id===action.unit);if(!q||!isMilitary(q)||health(q)>=100||distance(q.tile,t.tile)>2)return bad('Choose a wounded friendly military unit near the traveler');q.hp=Math.min(100,health(q)+40);log(s,'Healing relic restores '+PROJECTS[q.type].name+' health.')}
+ if(action.gadget==='survey'){if(t.tile==null||around(t.tile,effects.survey).every(k=>s.explored.includes(k)))return bad('No unexplored land in scanner range. Move the traveler.');reveal(s,t.tile,effects.survey);log(s,'Wayfinder stone maps the surrounding land.')}
+ if(action.gadget==='archive'){s.science+=effects.archive;log(s,'Memory tablet restores '+effects.archive+' science.')}
+ if(action.gadget==='medkit'){const q=s.units.find(q=>q.id===action.unit);if(!q||!isMilitary(q)||health(q)>=100||distance(q.tile,t.tile)>2)return bad('Choose a wounded friendly military unit near the traveler');q.hp=Math.min(100,health(q)+effects.heal);log(s,'Healing relic restores '+PROJECTS[q.type].name+' health.')}
  s.traveler={anchor:t.anchor?.id??null,charge:t.charge-g.cost,max:t.max,used:(t.used||0)+1};break;
 }
 case 'recharge':{

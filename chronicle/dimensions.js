@@ -70,3 +70,32 @@ export function expeditionOptions(s,map,distance){
  if(!hero||s.victory||!hero.mp||(s.traveler?.charge??0)<1)return [];
  return (s.attunedGates||[]).filter(tile=>map[tile]?.site&&distance(hero.tile,tile)<=1).map(tile=>({tile,world:dimensionFor(s,tile)})).filter(g=>!claimed.some(e=>e.world===g.world.id))
 }
+
+// Collection identity follows the chosen artifact, not the gate location.
+export const RELIC_FAMILIES=Object.freeze([
+ Object.freeze({id:'wayfinder',name:'Wayfinder',effect:'Survey farther · +1 gate charge'}),
+ Object.freeze({id:'scholar',name:'Scholar',effect:'+6 tablet science · +4 expedition science'}),
+ Object.freeze({id:'guardian',name:'Guardian',effect:'+20 healing · −6 expedition injury'}),
+ Object.freeze({id:'artificer',name:'Artificer',effect:'+8 capital production on expeditions'})
+]);
+const FAMILY_CHOICES=Object.freeze({
+ eloi:['artificer','guardian'],hollow:['wayfinder','artificer'],plateau:['scholar','guardian'],
+ wonderland:['wayfinder','artificer'],barsoom:['wayfinder','guardian'],atlantis:['scholar','artificer'],
+ laputa:['scholar','artificer'],selenite:['scholar','artificer'],roc:['wayfinder','guardian'],
+ emerald:['scholar','guardian'],erewhon:['scholar','artificer'],circe:['guardian','wayfinder']
+});
+export function relicFamily(world,choice){return FAMILY_CHOICES[world]?.[choice]??null}
+const collectionCache=new WeakMap();
+export function relicCollections(s){
+ const source=s.expeditions;
+ if(Object.isFrozen(s)&&collectionCache.has(s))return collectionCache.get(s);
+ const found=RELIC_FAMILIES.map(f=>({...f,artifacts:[]})),seen=new Set();
+ for(const e of source||[]){
+  const world=DIMENSIONS.find(w=>w.id===e.world),p=world?.choices[e.choice],family=relicFamily(e.world,e.choice);
+  if(!p||!family||seen.has(e.world))continue;
+  seen.add(e.world);found.find(f=>f.id===family).artifacts.push(p.artifact)
+ }
+ const result=Object.freeze(found.map(f=>Object.freeze({...f,artifacts:Object.freeze(f.artifacts),count:f.artifacts.length})));
+ if(Object.isFrozen(s))collectionCache.set(s,result);
+ return result
+}

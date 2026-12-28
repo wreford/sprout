@@ -347,3 +347,18 @@ maritime-link-yield : [links lighthouse | (links min 2) * (2 + lighthouse)]
 coastal-site-value : [water fish focus |
  if (water > 0) [2 + (fish * 3) + (if (focus = "commerce") [5, 0]), 0]
 ]
+
+-- Relics from separate worlds resonate once two of the same family meet.
+relic-resonance : [wayfinder scholar guardian artificer |
+ [if (wayfinder >= 2) [1, 0], if (scholar >= 2) [1, 0], if (guardian >= 2) [1, 0], if (artificer >= 2) [1, 0]]
+]
+relic-expedition-yield : [science gold injury scholar guardian artificer |
+ [science + (4 * scholar), gold, (injury - (6 * guardian)) max 0, 8 * artificer]
+]
+relic-gadget-yield : [wayfinder scholar guardian |
+ [3 + wayfinder, 12 + (6 * scholar), 40 + (20 * guardian), 2 + wayfinder]
+]
+relic-family-value : [count family focus |
+ preference : (focus match ["science", "scholar", "commerce", "wayfinder", "industry", "artificer", "military", "guardian", any, "none"])
+ if (count >= 2) [0, (if (count = 1) [12, 4]) + (if (family = preference) [6, 0])]
+]

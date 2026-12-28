@@ -1,9 +1,9 @@
-import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=61-sea-roads-20261228';
-import {ARM_KEYS,ARM_MARKERS} from './military.js?v=61-sea-roads-20261228';
-import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=61-sea-roads-20261228';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=61-sea-roads-20261228';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=61-sea-roads-20261228';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork,adjacent } from './game-model.js?v=61-sea-roads-20261228';
+import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=62-relic-resonance-20261228';
+import {ARM_KEYS,ARM_MARKERS} from './military.js?v=62-relic-resonance-20261228';
+import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=62-relic-resonance-20261228';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=62-relic-resonance-20261228';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=62-relic-resonance-20261228';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork,adjacent } from './game-model.js?v=62-relic-resonance-20261228';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
 const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
@@ -155,7 +155,7 @@ export function mountMap(canvas,callbacks,mini){
  function friendlyPosition(m,t){
   const f=t*t*(3-2*t),z=t*(m.tiles.length-1),i=Math.floor(z),p=pos(m.tiles[i]),q=pos(m.tiles[i+1]),v=z-i;
   const end=unitOffset(world.state,m.id,m.tiles.at(-1)),sx=m.offset[0]+(end[0]-m.offset[0])*f,sy=m.offset[1]+(end[1]-m.offset[1])*f;
-  return {x:p[0]+(q[0]-p[0])*v+sx*view.r,y:p[1]+(q[1]-p[1])*v+sy*view.r-Math.abs(Math.sin(z*Math.PI*5))*view.r*.06,flip:q[0]<p[0],gait:Math.sin(z*Math.PI*8)*.025}
+  return {x:p[0]+(q[0]-p[0])*v+sx*view.r,y:p[1]+(q[1]-p[1])*v+sy*view.r-Math.abs(Math.sin(z*Math.PI*5))*view.r*.06,flip:q[0]<p[0],gait:Math.sin(z*Math.PI*8)*.025,tile:m.tiles[i+(v>=.5?1:0)]}
  }
  function frameMotion(){
   const now=performance.now(),friends=new Map(),rivals=new Map();battleFX=battleFX.filter(e=>now-e.start<e.duration);if(battleFX.length)schedule();
@@ -164,7 +164,7 @@ export function mountMap(canvas,callbacks,mini){
    if(t>=1)motion=null;else{friends.set(motion.id,friendlyPosition(motion,t));schedule()}
   }
   for(const [id,m] of friendMotion){const t=Math.min(1,(now-m.start)/m.duration);if(t>=1){friendMotion.delete(id);continue}friends.set(id,friendlyPosition(m,t));schedule()}
-  for(const [id,m] of rivalMotion){const t=Math.min(1,(now-m.start)/m.duration);if(t>=1){rivalMotion.delete(id);continue}const z=t*(m.tiles.length-1),i=Math.floor(z),a=pos(m.tiles[i]),b=pos(m.tiles[i+1]),v=z-i;rivals.set(id,{x:a[0]+(b[0]-a[0])*v,y:a[1]+(b[1]-a[1])*v+view.r*.15,flip:b[0]<a[0],gait:Math.sin(z*Math.PI*8)*.025});schedule()}
+  for(const [id,m] of rivalMotion){const t=Math.min(1,(now-m.start)/m.duration);if(t>=1){rivalMotion.delete(id);continue}const z=t*(m.tiles.length-1),i=Math.floor(z),a=pos(m.tiles[i]),b=pos(m.tiles[i+1]),v=z-i;rivals.set(id,{x:a[0]+(b[0]-a[0])*v,y:a[1]+(b[1]-a[1])*v+view.r*.15,flip:b[0]<a[0],gait:Math.sin(z*Math.PI*8)*.025,tile:m.tiles[i+(v>=.5?1:0)]});schedule()}
   let build=1;if(work){build=Math.min(1,(now-work.start)/work.duration);if(build>=1)work=null;else schedule()}
   return {friends,build,rivals}
  }
@@ -343,22 +343,23 @@ export function mountMap(canvas,callbacks,mini){
  for(let ix=0;ix<peers.length;ix++){const u=peers[ix],active=u.id===selectedUnit;
  const crowded=peers.length>1,[ox,oy]=unitStackOffset(ix,peers.length,isCity);let x=cx+ox*r,y=cy+oy*r,rr=Math.max(9,r*(crowded?.29:.34)),size=unitMapSize(r,peers.length,isCity,active);
  const travel=friends.get(u.id)||rivals.get(u.id),traveling=!!travel;if(traveling){x=travel.x;y=travel.y}
- figures.push({u,active,x,y,cx,cy,rr,size,traveling,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!u.standingFortify&&!waiting.has(u.id),n:signatureIds.includes(u.variant)?16+signatureIds.indexOf(u.variant):unitArtIndex[u.type]});
+ const embarked=world.map[travel?.tile??tile].terrain==='water';
+ figures.push({u,active,x,y,cx,cy,rr,size,traveling,embarked,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!u.standingFortify&&!waiting.has(u.id),n:signatureIds.includes(u.variant)?16+signatureIds.indexOf(u.variant):unitArtIndex[u.type]});
  }}
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
- if(!tactical)for(const f of figures)unitShadow(f.x,f.y,f.size,f.n,f.flip);
+ if(!tactical)for(const f of figures)if(!f.embarked)unitShadow(f.x,f.y,f.size,f.n,f.flip);
  const badgeBoxes=[...cityTargets,...chromeBoxes],resolvedPins=[];
  for(const p of resourcePins){
   const spot=resourceBadgeSlot(p.cx,p.cy,r,p.br,p.x,p.y,badgeBoxes);
   const {x,y,br,mandatory}=spot;resolvedPins.push({...p,x,y,br,mandatory});badgeBoxes.push({x:x-br,y:y-br,w:br*2,h:br*2});
  }
 
- for(const {u,active,x,y,cx,cy,rr,size,traveling,flip,n,ready,gait} of figures){
+ for(const {u,active,x,y,cx,cy,rr,size,traveling,flip,n,ready,gait,embarked} of figures){
  // No miniature pedestal: feet and wheels rest directly on the map. Only the
  // selected piece gets a very thin ground ring, painted under the figure art.
  const foot=y+size*.17;
  if(active){ctx.strokeStyle='#392b17b0';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,foot,rr*1.23,rr*.43,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffdf86';ctx.lineWidth=2;ctx.stroke()}
- if(tactical){const br=tacticalUnit(u,x,y,rr,active,ready);badgeBoxes.push({x:x-br-2,y:y-br-2,w:2*br+4,h:2*br+4})}else if(!drawUnitArt(n,x,y,size,flip,ready||active,gait))label(u.type==='traveler'?'AT':unitGlyph[u.type],x,y-rr*.4,Math.max(18,rr*1.5),active?'#ffefb6':'#e5f2df');
+ if(tactical){const br=tacticalUnit(u,x,y,rr,active,ready);badgeBoxes.push({x:x-br-2,y:y-br-2,w:2*br+4,h:2*br+4})}else if(!(embarked?maritime((u.faction?world.state.rivals[u.faction-1].techs:world.state.techs)?.includes('navigation')?3:2,x,y,size*.9):drawUnitArt(n,x,y,size,flip,ready||active,gait)))label(u.type==='traveler'?'AT':unitGlyph[u.type],x,y-rr*.4,Math.max(18,rr*1.5),active?'#ffefb6':'#e5f2df');
  // A discreet, high-contrast type badge supports recognition at minimum zoom.
  const preferred=Math.min(12,Math.max(7,r*.16)),spot=traveling?{x:x+rr*.58,y:y+rr*.30,br:preferred}:openBadgeSlot(cx,cy,r,preferred,x+rr*.58,y+rr*.30,badgeBoxes);
  if(spot&&!tactical){const {x:bx,y:by,br}=spot;badgeBoxes.push({x:bx-br,y:by-br,w:br*2,h:br*2});ctx.beginPath();ctx.arc(bx,by,br+1.5,0,2*Math.PI);ctx.fillStyle='#071321';ctx.fill();
