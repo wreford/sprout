@@ -514,3 +514,6 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 .tech-entry{margin:6px 0;border:1px solid #46545d;border-radius:6px;background:#141e28}.tech-entry .tech-card{margin:0;border:0;background:none;padding-bottom:2px;min-height:0}.tech-entry.locked,.tech-entry.known{opacity:.65}.tech-entry .tech-card.locked,.tech-entry .tech-card.known{opacity:1}
 .tech-more{margin:0;padding:0 10px 0 61px;color:#bccdad;font-size:11px}.tech-entry .tech-more summary{padding:9px 0;min-height:36px;font-size:11px;font-weight:500;line-height:1.35;color:#bccdad}.tech-more p{margin:0 0 10px;font-size:12px;line-height:1.45}
 @media(max-width:359px){.tech-more{padding-left:46px}}
+
+/* A resting unit in the roster carries its own Wake button. */
+.roster-resting{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}.roster-resting>button:last-child{min-width:64px;min-height:44px;margin:5px 0;font-size:13px}

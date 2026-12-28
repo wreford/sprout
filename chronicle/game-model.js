@@ -1,23 +1,23 @@
-import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=70-research-20261228';
+import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=71-orders-20261228';
 export {PACES,paceKey,gamePace,expeditionCooldown,gateCooldown};
-import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=70-research-20261228';
-import {planWorld,buildWorld} from './world-maps.js?v=70-research-20261228';
-import {factionVisual} from './faction-visuals.js?v=70-research-20261228';
-import {cityHeritage} from './map-options.js?v=70-research-20261228';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=70-research-20261228';
+import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=71-orders-20261228';
+import {planWorld,buildWorld} from './world-maps.js?v=71-orders-20261228';
+import {factionVisual} from './faction-visuals.js?v=71-orders-20261228';
+import {cityHeritage} from './map-options.js?v=71-orders-20261228';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=71-orders-20261228';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=70-research-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=71-orders-20261228';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=70-research-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=70-research-20261228';
+import {recordChapter} from './atlas-scenes.js?v=71-orders-20261228';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=71-orders-20261228';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=70-research-20261228';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=71-orders-20261228';
 export {LEADERS,leader,unitVariant};
-import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=70-research-20261228';
+import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=71-orders-20261228';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
-import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=70-research-20261228';
+import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=71-orders-20261228';
 export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=70-research-20261228';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=71-orders-20261228';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 // Everything below asks the campaign for its geometry. These exports describe
 // Compact only, for older tools and saves; never use them for another world.
@@ -347,10 +347,12 @@ export function upgradeOffer(engine,s,u){
 }
 export const atWar=(s,j)=>!!s.rivals[j]?.war;
 export const standingFortified=u=>!!(u?.standingFortify&&u.fortified&&isMilitary(u));
-export function fortifiedThreat(s,u){
- const {distance}=geometryOf(s);
- if(!standingFortified(u))return false;
- const seen=new Set(s.explored);
+// Wait holds a unit until it is woken or given an order. The hold is part of
+// the unit, so it follows the campaign through turns, saves and branches.
+export const resting=u=>!!u?.held||standingFortified(u);
+export const fortifiedThreat=(s,u)=>standingFortified(u)&&enemyNear(s,u);
+export function enemyNear(s,u){
+ const {distance}=geometryOf(s),seen=new Set(s.explored);
  return s.rivals.some(r=>r.war&&!r.defeated&&(r.units||[]).some(v=>isMilitary(v)&&seen.has(v.tile)&&distance(u.tile,v.tile)<=2))
 }
 function unit(s,type,tile,home=s.cities?.[0]?.id){let variant=signature(s,type),u={id:s.nextId++,type,tile,...(home!=null?{home}:{}),...(variant?{variant}:{}),mp:movement({type,variant})};if(isMilitary(u))u.hp=100;return u}
@@ -1077,6 +1079,7 @@ export function improvementProspectReader(engine,s,map){
  }
 }
 export function improvementPreview(engine,s,map,tile,kind=null){const choices=improvementPreviews(engine,s,map,tile);return kind===null?choices[0]||null:choices.find(v=>v.kind===kind)||null}
+const WAKING=new Set(['move','improve','attack','fortify','upgrade-unit','rally','ward','attune-gate','expedition']);
 export function transition(engine,old,map,action){const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:old,error:msg});if(s.victory&&!['noop','continue-campaign'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
 switch(action.type){
 case 'set-pace':{
@@ -1166,7 +1169,8 @@ case 'upgrade-unit':{
  const name=unitTitle(u);s.gold-=offer.cost;u.type=offer.type;delete u.variant;u.mp=0;u.fortified=false;delete u.standingFortify;u.rallied=false;delete u.rallyStrength;log(s,name+' upgraded to '+offer.name+'.');break;
 }
 case 'fortify':{if(!isMilitary(u)||!u.mp)return bad('Select a ready military unit');u.fortified=true;if(action.standing===false)delete u.standingFortify;else u.standingFortify=true;u.mp=0;break;}
-case 'wake':{if(!standingFortified(u))return bad('Select a fortified unit');delete u.standingFortify;u.fortified=false;break;}
+case 'hold':{if(!u)return bad('Select a unit first');if(resting(u))return bad('This unit is already resting');u.held=true;break;}
+case 'wake':{if(!resting(u))return bad('Select a waiting or fortified unit');delete u.held;if(standingFortified(u)){delete u.standingFortify;u.fortified=false}break;}
 case 'attack':{
  if(!u||!isMilitary(u)||!u.mp)return bad('Select a ready military unit');
  const t=combatTargets(s,u).find(t=>t.id===action.target&&t.rival===action.rival&&t.kind===action.kind);
@@ -1225,6 +1229,8 @@ case 'turn':{
  s.score=score(engine,s);if(s.victory)break;s.victory=campaignOutcome(engine,s,map);if(s.victory){const legacy={'Conquest victory':'All rival empires surrendered.','Celestial victory':'Your civilization has charted the skies.','Prestige victory':'Your civilization enters the annals of history.','A rival claims the era':'The chronicle ends. Fork history and try a new strategy.'};log(s,s.campaign?.version===2?s.victory+' · The chronicle ends.':legacy[s.victory]||s.victory)}break;}
 default:return bad('Unknown order');
 }
+// Any real order wakes the unit that carries it out.
+if(WAKING.has(action.type)){const v=u||s.units.find(q=>q.type==='traveler');if(v?.held)delete v.held}
 if(['turn','settle','attack'].includes(action.type))rememberDomesticTrade(old,s,map);
 if(['turn','settle','trade','attack','expedition'].includes(action.type))awardGoldenAge(engine,s,goldenFacts(old));
 if(action.type==='trade'&&!s.factionName){
