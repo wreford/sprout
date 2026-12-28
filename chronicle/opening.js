@@ -1,3 +1,4 @@
+import {gamePace,pacedCost} from './pace.js?v=68-marathon-20261228';
 // Optional early adventure opportunities, earned by actual milestones.
 // No timers, randomness outside the seed, compulsory alerts, or repeated claims.
 const choice=(name,text,bonus)=>Object.freeze({name,text,...bonus});
@@ -53,7 +54,8 @@ const RUINS=['caravan','archive','workshop','observatory'];
 export const allFinds=s=>Array.isArray(s.fieldFinds)?s.fieldFinds:[];
 export const pendingFinds=s=>s.victory||!s.cities?.length?[]:allFinds(s).filter(q=>q.resolved===undefined&&Object.hasOwn(OPENING_FINDS,q.kind));
 export function addFind(s,key,kind,tile){
- if(!s.arrival||s.factionName||s.turn>50||!s.cities.length||allFinds(s).some(q=>q.key===key))return false;
+ if(!s.arrival||s.factionName||s.turn>50*gamePace(s).chapterScale||!s.cities.length||allFinds(s).some(q=>q.key===key))return false;
+ const gap=gamePace(s).findGap,last=allFinds(s).at(-1);if(gap&&last&&s.turn-last.turn<gap)return false;
  s.fieldFinds=[...allFinds(s),{key,kind,tile,turn:s.turn}];return true
 }
 export function discoverFind(s,tile,seedOrder){
@@ -63,13 +65,13 @@ export function discoverFind(s,tile,seedOrder){
  return addFind(s,'ruin:'+tile,remaining[Math.floor(seedOrder*remaining.length)],tile)
 }
 export function openingMilestones(s,projectTypes){
- if(s.openingTechBase===undefined||!s.cities.length||s.factionName||s.turn>50)return;
+ if(s.openingTechBase===undefined||!s.cities.length||s.factionName||s.turn>50*gamePace(s).chapterScale)return;
  const count=s.techs.length-s.openingTechBase,worlds=(s.expeditions||[]).length;
- if(s.turn>=6&&(s.cities.length>=2||count>=4||worlds>=2))addFind(s,'crossroads','crossroads',s.cities[0].tile);
+ if(s.turn>=6*gamePace(s).chapterScale&&(s.cities.length>=2||count>=4||worlds>=2))addFind(s,'crossroads','crossroads',s.cities[0].tile);
  const wonders=s.cities.reduce((n,c)=>n+c.buildings.filter(k=>projectTypes[k]?.type==='megaproject').length,0);
- if(s.turn>=15&&(s.cities.length>=3||count>=8||worlds>=4||wonders))addFind(s,'horizon','horizon',s.cities[0].tile);
- if(s.turn>=25&&(s.cities.length>=3&&count>=6||worlds>=3&&count>=5||wonders>=2))addFind(s,'exchange','exchange',s.cities[0].tile);
- if(s.turn>=38&&(s.cities.length>=4||count>=12||worlds>=6||wonders>=3))addFind(s,'testament','testament',s.cities[0].tile)
+ if(s.turn>=15*gamePace(s).chapterScale&&(s.cities.length>=3||count>=8||worlds>=4||wonders))addFind(s,'horizon','horizon',s.cities[0].tile);
+ if(s.turn>=25*gamePace(s).chapterScale&&(s.cities.length>=3&&count>=6||worlds>=3&&count>=5||wonders>=2))addFind(s,'exchange','exchange',s.cities[0].tile);
+ if(s.turn>=38*gamePace(s).chapterScale&&(s.cities.length>=4||count>=12||worlds>=6||wonders>=3))addFind(s,'testament','testament',s.cities[0].tile)
 }
 export function findRewardText(p,projects){
  return [p.recruit&&projects[p.recruit].name+' joins',p.food&&'+'+p.food+' food',p.production&&'+'+p.production+' production',p.gold&&'+'+p.gold+' gold',p.science&&'+'+p.science+' science'].filter(Boolean).join(' · ')
@@ -81,7 +83,7 @@ export function findOrder(engine,s,focus,projects){
  let best=0,value=-Infinity;
  for(let i=0;i<choices.length;i++){
   const p=choices[i],count=s.units.filter(u=>u.type===p.recruit).length;
-  const n=engine.runPolicy('opening-find-value',[p.food||0,p.production||0,p.gold||0,p.science||0,p.recruit||'',p.recruit?projects[p.recruit].cost:0,count,focus]);
+  const n=engine.runPolicy('opening-find-value',[p.food||0,p.production||0,p.gold||0,p.science||0,p.recruit||'',p.recruit?pacedCost(engine,s,projects[p.recruit].cost,'production'):0,count,focus]);
   if(n>value){value=n;best=i}
  }
  return {type:'opening-find',key:q.key,choice:best}

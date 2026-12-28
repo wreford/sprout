@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=67-first-fifty-20261228'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=67-first-fifty-20261228'
+import * as G from './game-model.js?v=68-marathon-20261228'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=68-marathon-20261228'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -192,13 +192,14 @@ const activeDiplomatTarget=r=>!r.treaty&&!r.war&&!r.defeated&&!r.unavailable;
 export function chooseDevelopment(engine,s,map,choices,settings){
  const focus=settings.focus||'balanced',horizon=horizonOf(settings);
  const eligible=choices.flatMap(c=>{
+  if(c.order.type==='research'){const t=G.TECHS.find(t=>t.id===c.order.tech),quote=G.researchQuote(engine,s,t);return quote.saving?[{...c,priority:c.priority+engine.runPolicy('research-insight-priority',quote.saving),insight:quote.saving}]:[c]}
   if(c.order.type!=='project')return [c];
   const city=s.cities.find(q=>q.id===c.order.city),key=c.order.project;
   if(key==='settler'){const site=settlementOpportunity(engine,s,map,city,focus);return site?[{...c,priority:c.priority+site.value,site}]:[]}
   if(key==='envoy'){const trade=diplomaticOpportunity(engine,s,map,city,focus);return trade&&settings.allowTrade?[{...c,priority:c.priority+trade.value,trade}]:[]}
   if(G.PROJECTS[key]?.worldWonder){
    const rivals=G.observedWonderContenders(s,key);
-   if(city&&rivals.length){const rivalStock=Math.max(...rivals.map(q=>q.production)),race=engine.runPolicy('wonder-race-value',[city.production,rivalStock,G.PROJECTS[key].cost]);
+   if(city&&rivals.length){const rivalStock=Math.max(...rivals.map(q=>q.production)),race=engine.runPolicy('wonder-race-value',[city.production,rivalStock,G.projectCost(engine,s,key)]);
     return [{...c,priority:c.priority+race,race}]}
   }
   return [c]

@@ -1,4 +1,5 @@
-import {ARMS,ARM_KEYS,ARM_TECHS} from './military.js?v=67-first-fifty-20261228';
+import {pacedCost} from './pace.js?v=68-marathon-20261228';
+import {ARMS,ARM_KEYS,ARM_TECHS} from './military.js?v=68-marathon-20261228';
 // Host enumerates legal orders; Sprout owns all strategy priorities. This
 // single path is used for the player, advisors, governors and rivals.
 export const FOCUS_LABELS={balanced:'Balanced',growth:'Population',industry:'Industry',science:'Science',expansion:'Expansion',commerce:'Trade',wonders:'Megaprojects',military:'Defense & warfare'}
@@ -23,7 +24,7 @@ export function productionChoices(engine,s,city,projects,{train=false,trainMilit
    if(key==='scout'&&planned('scout')>=2)return [];
    if(key==='envoy'&&(planned('envoy')>=1||s.rivals.every(r=>r.treaty||r.unavailable||r.war||r.defeated)))return [];
    const a=ARMS[key],matching=a?ARM_KEYS.filter(k=>ARMS[k].role===a.role).reduce((n,k)=>n+planned(k),0):0;
-   const priority=a?engine.runPolicy('military-plan',[key,war,a.attack,a.defense,a.range,a.cost,matching]):engine.runPolicy('production-priority',[p.type,key,war,city.pop,cityCount,planned('settler'),planned('builder')]);
+   const priority=a?engine.runPolicy('military-plan',[key,war,a.attack,a.defense,a.range,pacedCost(engine,s,a.cost,'production'),matching]):engine.runPolicy('production-priority',[p.type,key,war,city.pop,cityCount,planned('settler'),planned('builder')]);
    return [{key,category:projectCategory[key]||'industry',priority,order:{type:'project',city:city.id,project:key}}]
  })
 }
