@@ -2,7 +2,7 @@
 (function (AJ) {
   'use strict';
   AJ.VERSION = '0.1';
-  AJ.SAVE_V = 7;
+  AJ.SAVE_V = 10;
   AJ.YK = ['food', 'prod', 'gold', 'sci', 'cul', 'fai'];
   AJ.YN = { food: 'Food', prod: 'Production', gold: 'Gold', sci: 'Science', cul: 'Culture', fai: 'Faith', tour: 'Tourism' };
 

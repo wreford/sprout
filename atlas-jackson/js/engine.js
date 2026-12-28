@@ -36,7 +36,7 @@
         p.gold = 10;
         if (p.ai) { for (let i = 0; i < (df.su || 0); i++) AJ.spawn(G, 'warrior', p.id, s); for (let i = 0; i < (df.st || 0); i++) AJ.spawn(G, 'settler', p.id, s); for (let i = 0; i < (df.bu || 0); i++) AJ.spawn(G, 'builder', p.id, s); }
         AJ.titles(G, p, 0);
-      } else if (p.kind === 'minor') { const q = G.csAt[G.players.filter(z => z.kind === 'minor').indexOf(p)]; const c = AJ.found(G, p.id, q, p.name); c.pop = 3; AJ.spawn(G, 'warrior', p.id, q); AJ.spawn(G, 'slinger', p.id, q); p.gold = 50; }
+      } else if (p.kind === 'minor') { const q = G.csAt[G.players.filter(z => z.kind === 'minor').indexOf(p)]; const c = AJ.found(G, p.id, q, p.name); c.pop = 3; AJ.spawn(G, 'warrior', p.id, q); AJ.spawn(G, 'archer', p.id, q); p.gold = 50; }
       else if (p.kind === 'barb' || p.kind === 'free') p.techs = {};
     }
     AJ.placeCaches(G); if (o.gates !== 0) AJ.placeGates(G); AJ.initGreats(G);
@@ -125,10 +125,10 @@
     for (const q of AJ.nbs(G, p)) {
       const n = G.tiles[q];
       if (n.nw) a += 3; if (n.h === 2) a += 2; if (n.f === 'forest' || n.f === 'jungle' || n.f === 'reef') a += 1; if (n.f === 'oasis' || n.t === 'lake') a += 2; if (n.f === 'marsh') a -= 1;
-      if (n.t === 'coast') a += 0.5; if (n.d) { const k = n.d.d; if (n.d.w) a += 1; else if (k === 'works' || k === 'garrison' || k === 'airfield' || k === 'launch') a -= 2; else if (k === 'sanctuary' || k === 'playhouse') a += 1; }
+      if (n.t === 'coast') a += 0.5; if (n.d) { const k = n.d.d; if (n.d.w) a += 1; else if (k === 'works' || k === 'garrison' || k === 'airfield') a -= 2; else if (k === 'sanctuary' || k === 'playhouse') a += 1; }
       if (n.i === 'mine' || n.i === 'quarry' || n.i === 'well') a -= 1; if (n.pl) a -= 1;
     }
-    for (const q of AJ.within(G, p, 2)) { const d = G.tiles[q].d; if (d && d.d === 'reserve' && d.done && q !== p) a += 3; }
+    for (const q of AJ.within(G, p, 2)) { const d = G.tiles[q].d; if (d && d.d === 'green' && d.done && q !== p) a += 2; }
     if (t.rv) a += 1;
     return Math.floor(a);
   };
@@ -250,15 +250,14 @@
     if (!fresh && AJ.flag(G, p, 'desertWater') && AJ.within(G, c.p, 1).some(q => G.tiles[q].t === 'desert')) fresh = true;
     if (!fresh && AJ.flag(G, p, 'woodWater') && AJ.nbs(G, c.p).some(q => wild(G.tiles[q].f))) fresh = true;
     let h = fresh ? 7 : AJ.coastAt(G, c.p) ? 5 : 4;
-    if (hasD(c, 'aqueduct')) h += fresh ? 3 : 5;
     for (const b in c.bl) if (c.bl[b] === 1) h += D.bld[b].ho;
     let im = 0; for (const q of AJ.cityTiles(G, c)) { const x = G.tiles[q]; if (x.pl) continue; if (x.i === 'farm' || x.i === 'pasture' || x.i === 'plantation' || x.i === 'boats' || x.i === 'camp' || x.i === 'chinampa' || x.i === 'smokehouse') im++; else if (x.i === 'cistern' || x.i === 'spoil' || x.i === 'lodge') im += 2; }
-    h += Math.floor(im / 3); for (const x of c.ds) if (x.done && !x.pl && x.d === 'quarter') h += AJ.quarterRoom(G, x.p);
+    h += Math.floor(im / 3); for (const x of c.ds) if (x.done && !x.pl && x.d === 'quarter') h += AJ.quarterRoom(G, x.p) + (fresh ? 0 : 2);
     h += AJ.cs(G, c, 'ho');
     if (p.kind === 'minor') h += 3;
     return h;
   };
-  AJ.quarterRoom = (G, q) => 3 + Math.min(4, AJ.nbs(G, q).filter(n => { const d = G.tiles[n].d; return d && d.done; }).length); // people like to live near where they work
+  AJ.quarterRoom = (G, q) => 2 + Math.min(4, AJ.nbs(G, q).filter(n => { const d = G.tiles[n].d; return d && d.done; }).length); // people like to live near where they work
   AJ.walkN = (G, q) => { let d = 0, w = 0; for (const n of AJ.nbs(G, q)) { const t = G.tiles[n]; if (t.d && t.d.done) d++; else if (isW(t)) w++; } return [d, w]; };
   const FW = { auto: { food: 1.05, prod: 1.3, gold: 0.5, sci: 0.85, cul: 0.85, fai: 0.5 }, food: { food: 3 }, prod: { prod: 3 }, gold: { gold: 2.4 }, sci: { sci: 3 }, cul: { cul: 3 }, fai: { fai: 2.6 } };
   AJ.focusN = { auto: 'Balanced', food: 'Food', prod: 'Production', gold: 'Gold', sci: 'Science', cul: 'Culture', fai: 'Faith' };
@@ -279,7 +278,7 @@
     }
     for (const A of [P.dy, CF.dy]) if (A) for (const e of A) if (hasD(c, e.d)) give(e.src, { [e.y]: e.n });
     r.adj = adjs; const T = AJ.cityTiles(G, c), untouched = q => { const t = G.tiles[q]; return wild(t.f) && !t.i && !t.d && t.o === p.id; };
-    const rsv = c.ds.find(x => x.d === 'reserve' && x.done && !x.pl), rn = rsv ? AJ.nbs(G, rsv.p) : []; if (rsv) give(D.dist.reserve.name, { cul: rn.filter(untouched).length });
+    const rsv = c.ds.find(x => x.d === 'green' && x.done && !x.pl), rn = rsv ? AJ.nbs(G, rsv.p) : []; if (rsv) give(D.dist.green.name, { cul: rn.filter(untouched).length });
     const capo = p.kind === 'major' ? AJ.citiesOf(G, p.id).find(o => hasD(o, 'capitol')) : null; if (capo) { let n = 0; for (const b in capo.bl) if (capo.bl[b] === 1 && D.bld[b].dist === 'capitol') n++; if (n) give('Capitol', { prod: n }); }
     
     if (AJ.hasSat(G, p, 'harvest')) give('Harvest satellite', { food: 4 });
@@ -290,12 +289,17 @@
       if (b === 'monument') plus('cul', Math.floor(c.pop / 4));
       else if (b === 'watermill') { let n = 0; for (const q of T) if (G.tiles[q].i === 'farm') n++; plus('prod', Math.floor(n / 2)); }
       else if (b === 'startower') { const a = c.ds.find(x => x.d === 'academy'); if (a) plus('sci', AJ.nbs(G, a.p).filter(q => G.tiles[q].h).length); }
-      else if (b === 'grove') { const n = rn.filter(untouched).length; plus('fai', n); plus('food', n); }
+      else if (b === 'oldgrove') { const n = rn.filter(untouched).length; plus('fai', n); plus('food', n); }
       else if (b === 'refuge') plus('sci', 2 * rn.filter(q => G.tiles[q].nw || AJ.appeal(G, q) >= AJ.LOVELY).length);
       else if (b === 'stables' && F.corral) { let n = 0; for (const q of T) if (G.tiles[q].i === 'pasture') n++; plus('cul', n); plus('prod', n); }
+      else if (b === 'physic') { const k = new Set(); for (const q of T) if (!AJ.isW(G.tiles[q])) k.add(G.tiles[q].t + G.tiles[q].h); plus('sci', k.size >> 1); }
+      else if (b === 'dancehall' || b === 'weighhouse') { let n = 0; for (const x of G.routes) if (x.from === c.id || x.to === c.id) n++; plus(b === 'dancehall' ? 'cul' : 'gold', Math.min(8, n) * (b === 'dancehall' ? 1 : 2)); }
+      else if (b === 'inn') { const z = AJ.cityRel(G, c); if (z !== null) { let n = 0; for (const i in G.cities) if (AJ.cityRel(G, G.cities[i]) === z) n++; plus('gold', Math.min(10, n)); } }
+      else if (b === 'foundry') plus('prod', 2 * T.filter(q => { const t = G.tiles[q]; return t.r && D.res[t.r].cls === 's' && AJ.seesRes(p, t.r) && AJ.improved(G, t); }).length);
       if (D.plants.includes(b)) { if (F.plant5) plus('prod', 5); }
       give(AJ.bName(p, b), o); if (P.by) for (const e of P.by) if (e.b === b) give(e.src, { [e.y]: e.n });
     }
+    for (const [a, b, y, n] of AJ.pairsIn(G, c)) give(D.bld[a].name + ' and ' + D.bld[b].name, { [y]: n });
     // a big mill works helps the towns around it
     if (c.bl.factory !== 1) for (const o of AJ.citiesOf(G, p.id)) if (o !== c && o.bl.factory === 1 && AJ.dist(G, o.p, c.p) <= 6) { give('Mill Works nearby', { prod: 2 }); break; }
     for (const w of c.wo) give(D.wonder[w.id].name, D.wonder[w.id].y); AJ.coursePay(G, c, give);
@@ -348,7 +352,7 @@
   AJ.prog = p => { if (p._pgk === p._tc && p._pg !== undefined) return p._pg; const a = Object.keys(p.techs).length / 64, b = Object.keys(p.civics).length / 48; p._pgk = p._tc; return (p._pg = Math.max(a, b)); };
   const fxTag = (e, tags) => tags.includes(e.c);
   AJ.itemTags = function (k, id) {
-    if (k === 'u') { const u = D.unit[id], t = [u.cl]; if (u.mil) { t.push('mil'); } if (u.dom === 's') t.push('naval'); if (u.dom === 'a') t.push('air'); if (u.cl === 'lightcav' || u.cl === 'heavycav') t.push('cav'); if (u.cl === 'melee' || u.cl === 'ranged' || u.cl === 'anticav') t.push('inf'); return { t, era: u.era }; }
+    if (k === 'u') { const u = D.unit[id], t = [u.cl]; if (u.mil) { t.push('mil'); } if (u.dom === 's') t.push('naval'); if (u.dom === 'a') t.push('air'); if (u.cl === 'rider') t.push('cav'); if (u.cl === 'melee' || u.cl === 'ranged') t.push('inf'); return { t, era: u.era }; }
     if (k === 'b') { const b = D.bld[id]; const t = ['building', 'bld:' + b.dist]; if (/^walls/.test(id)) t.push('walls'); return { t, era: 0 }; }
     if (k === 'd') return { t: ['dist', 'dist:' + id], era: 0 }; if (k === 'w') return { t: ['wonder'], era: D.wonder[id].era };
     return { t: ['proj'].concat(D.isSpace(id) ? ['space'] : []), era: 0 };
@@ -366,7 +370,7 @@
   AJ.bName = (p, b) => { const u = p && AJ.uniqB(p, b); return u ? u.name : D.bld[b].name; };
   // Districts get dearer with everything the nation knows. The first of each kind costs a quarter less
   AJ.distCost = function (G, p, d) {
-    const X = D.dist[d]; if (d === 'launch') return Math.round(X.cost * G.sp); let nt = 0, nc = 0; for (const _ in p.techs) nt++; for (const _ in p.civics) nc++;
+    const X = D.dist[d]; let nt = 0, nc = 0; for (const _ in p.techs) nt++; for (const _ in p.civics) nc++;
     let c = X.cost * (1 + 0.065 * nt + 0.03 * nc);
     if (X.spec && !AJ.citiesOf(G, p.id).some(o => o.ds.some(q => q.done && q.d === d))) c *= 0.75; if (AJ.uniqD(p, d)) c *= 0.5;
     return Math.round(c * G.sp);
@@ -395,9 +399,9 @@
   };
   AJ.maxSpec = function (G, c) { return D.distAt.filter(n => c.pop >= n).length; };
   AJ.canDist = function (G, c, d) {
-    const p = G.players[c.o], X = D.dist[d]; if (d === 'center' || !AJ.has(p, X.tech)) return false; if (p.kind === 'minor' && (d === 'capitol' || d === 'envoyrow' || d === 'launch')) return false;
-    if (d !== 'quarter' && c.ds.some(x => x.d === d)) return false; if ((d === 'capitol' || d === 'envoyrow') && AJ.citiesOf(G, p.id).some(o => o.ds.some(x => x.d === d))) return false;
-    if (d === 'quarter' && c.ds.filter(x => x.d === d).length >= 3) return false;
+    const p = G.players[c.o], X = D.dist[d]; if (d === 'center' || !AJ.has(p, X.tech)) return false; if (p.kind === 'minor' && d === 'capitol') return false;
+    if (d !== 'quarter' && c.ds.some(x => x.d === d)) return false; if (d === 'capitol' && AJ.citiesOf(G, p.id).some(o => o.ds.some(x => x.d === d))) return false;
+    if (d === 'quarter' && c.ds.filter(x => x.d === d).length >= (AJ.era(p) >= 6 ? 3 : AJ.era(p) >= 4 ? 2 : 1)) return false;
     if (X.spec) { let n = 0; for (const x of c.ds) if (D.dist[x.d].spec) n++; if (n >= AJ.maxSpec(G, c)) return false; }
     return true;
   };
@@ -406,16 +410,15 @@
     const t = G.tiles[q], p = G.players[c.o]; if (t.c !== c.id || t.d || t.h === 2 || t.nw || AJ.dist(G, c.p, q) > 3 || t.f === 'oasis' || t.f === 'ice') return false;
     if (t.r && D.res[t.r].cls !== 'b' && AJ.seesRes(p, t.r)) return false; if (t.f && D.feature[t.f].clear && !p.techs[D.feature[t.f].clear]) return false; if (AJ.enemyOn(G, q, p.id)) return false;
     const N = AJ.nbs(G, q);
-    if (d === 'harbour') return (t.t === 'coast' || t.t === 'lake') && t.f !== 'reef' && N.some(n => !AJ.isW(G.tiles[n])); if (AJ.isW(t)) return false; if (t.f === 'flood' && !AJ.kn(p, 'drain') && d !== 'aqueduct') return false;
-    const byC = N.includes(c.p); if (d === 'garrison' && byC) return false; if (d === 'reserve' && byC && !AJ.uniqD(p, 'reserve')) return false; if (d === 'airfield') return flatT(t) && !byC; if (d === 'launch') return flatT(t);
-    if (d === 'aqueduct') return byC && (t.rv || N.some(n => G.tiles[n].h === 2 || G.tiles[n].f === 'oasis' || G.tiles[n].t === 'lake'));
+    if (d === 'harbour') return (t.t === 'coast' || t.t === 'lake') && t.f !== 'reef' && N.some(n => !AJ.isW(G.tiles[n])); if (AJ.isW(t)) return false; if (t.f === 'flood' && !AJ.kn(p, 'drain')) return false;
+    const byC = N.includes(c.p); if (d === 'garrison' && byC) return false; if (d === 'airfield') return flatT(t) && !byC;
     return true;
   };
   AJ.distSpots = (G, c, d) => AJ.within(G, c.p, 3).filter(q => !G.tiles[q].gate && AJ.distOK(G, c, d, q));
-  AJ.canBld = function (G, c, b) {
+  AJ.canBld = function (G, c, b, full) {
     const p = G.players[c.o], B = D.bld[b]; if (c.bl[b] === 1 || B.cost === 0) return false; if (!hasD(c, B.dist)) return false; const x = c.ds.find(z => z.d === B.dist); if (x && x.pl) return false;
     const T = B.tech; if (T && T[1] === ':') { if (T[0] === 'c' && !p.civics[T.slice(2)]) return false; if (T[0] === 'w') { const r = AJ.cityRel(G, c); if (r === null || !G.relig[r].bel.includes('wo_' + T.slice(2))) return false; } } else if (T && !p.techs[T]) return false;
-    if (B.grp && !(p.seat && AJ.seatOf(p, B.grp) >= 0 && AJ.roomN(G, p) < AJ.roomMax(p))) return false; if (B.req.length && !B.req.some(r => c.bl[r])) return false; if (B.not && B.not.some(r => c.bl[r])) return false; if (b === 'watermill' && !G.tiles[c.p].rv) return false; if (b === 'heatplant' && !AJ.deepHeat(G, c)) return false; if (b === 'seabank' && !AJ.coastAt(G, c.p)) return false;
+    if (B.grp && !(p.seat && AJ.seatOf(p, B.grp) >= 0 && AJ.roomN(G, p) < AJ.roomMax(p))) return false; if (!full && c.bl[b] !== 2 && !AJ.plotFree(G, c, B.dist)) return false; if (B.not && B.not.some(r => c.bl[r])) return false; if (b === 'watermill' && !G.tiles[c.p].rv) return false; if (b === 'heatplant' && !AJ.deepHeat(G, c)) return false; if (b === 'seabank' && !AJ.coastAt(G, c.p)) return false;
     return true;
   };
   AJ.deepHeat = (G, c) => { let h = 0; for (const q of AJ.cityTiles(G, c)) { const t = G.tiles[q]; if (t.f === 'vent' || t.nw === 'kettle' || t.nw === 'sleeper') return true; if (t.h === 1) h++; } return h >= 3; };
@@ -424,7 +427,7 @@
   AJ.satsOf = (G, p) => (G.orb || []).filter(s => s && s.o === p.id);
   AJ.orbFree = G => (G.orb || []).findIndex(s => !s);
   AJ.canProj = function (G, c, id) {
-    const p = G.players[c.o], P = D.proj[id]; if (p.kind !== 'major' || !AJ.has(p, P.tech)) return false; if (P.need === 'walls') return c.bl.walls1 === 1 && c.wall < AJ.wallMax(G, c); if (P.need && !hasD(c, P.need.slice(2))) return false;
+    const p = G.players[c.o], P = D.proj[id]; if (p.kind !== 'major' || !AJ.has(p, P.tech)) return false; if (P.need === 'walls') return c.bl.walls1 === 1 && c.wall < AJ.wallMax(G, c); if (P.need && !(P.need[0] === 'b' ? c.bl[P.need.slice(2)] === 1 : hasD(c, P.need.slice(2)))) return false;
     const S = p.space || {}, win = G.opt.win.science;
     if (D.sat[id]) return AJ.orbFree(G) >= 0 && !AJ.hasSat(G, p, D.sat[id]);
     if (id === 'p_lend') return !!G.work && G.work.to !== p.id; if (id === 'downer') return (p.icpt || 0) < 3;
@@ -452,7 +455,7 @@
     if (k !== 'u' && k !== 'p') c.q = c.q.filter(i => !(i.k === k && i.id === id));
     const it = { k, id }; if (at !== undefined && at !== null) it.p = at; if (front) c.q.unshift(it); else c.q.push(it); return true;
   };
-  function bldLater(G, c, b) { const B = D.bld[b]; return c.q.some(i => (i.k === 'd' && i.id === B.dist) || (i.k === 'b' && B.req.includes(i.id))) && c.bl[b] !== 1 && AJ.has(G.players[c.o], B.tech && B.tech[1] === ':' && B.tech[0] !== 'c' ? null : B.tech); }
+  function bldLater(G, c, b) { const B = D.bld[b]; return c.q.some(i => i.k === 'd' && i.id === B.dist) && c.bl[b] !== 1 && AJ.has(G.players[c.o], B.tech && B.tech[1] === ':' && B.tech[0] !== 'c' ? null : B.tech); }
   AJ.itemCost = (G, c, it) => { if (it.k === 'd') { const x = c.ds.find(z => z.d === it.id && !z.done); return x && x.cost || AJ.cost(G, c, 'd', it.id); } return AJ.cost(G, c, it.k, it.id); };
   AJ.turnsLeft = function (G, c, k, id) { const it = { k, id }, cost = AJ.itemCost(G, c, it), pr = AJ.cc(G, c).y.prod * (1 + AJ.prodPct(G, c, k, id) / 100); const left = cost - (c.pr[k + ':' + id] || 0) - (c.q[0] && c.q[0].k === k && c.q[0].id === id ? c.ov : 0); return Math.max(1, Math.ceil(left / Math.max(0.1, pr))); };
 
@@ -482,7 +485,7 @@
     if (AJ.adj(G, x.d, x.p, p) >= 5) AJ.moment(G, p, 2, (/^[AEIOU]/.test(AJ.dName(p, x.d)) ? 'An ' : 'A ') + AJ.dName(p, x.d) + ' in the perfect spot at ' + c.name, x.p, 'adj' + x.d); if (AJ.uniqD(p, x.d) && !p.cnt.ud1) { p.cnt.ud1 = 1; AJ.moment(G, p, 3, 'First ' + AJ.dName(p, x.d), x.p, 'ud'); }
     if (x.d === 'quarter' && !p.cnt.q1) { p.cnt.q1 = 1; AJ.moment(G, p, 1, 'First Lodging Quarter', x.p, 'q'); }
   };
-  AJ.wallMax = (G, c) => Math.round((c.bl.walls3 === 1 ? 280 : c.bl.walls2 === 1 ? 180 : c.bl.walls1 === 1 ? 90 : 0)) + (G.players[c.o].kind === 'minor' && G.turn > 40 ? 50 : 0);
+  AJ.wallMax = (G, c) => [0, 90, 180, 280][AJ.wallLv(G, c)] + (G.players[c.o].kind === 'minor' && G.turn > 40 ? 50 : 0);
   AJ.onWonder = function (G, c, w, at) {
     const p = G.players[c.o], W = D.wonder[w]; AJ.dirty(G, p.id); AJ.ev(G, { k: 'wonder', w, c: c.id, p: at, o: p.id }); AJ.moment(G, p, W.era >= AJ.era(p) ? 4 : 3, W.name + ' completed in ' + c.name, at, 'w' + w);
     for (const o of AJ.majors(G)) if (o !== p) { AJ.hap(G, o, 'theirs', G.cities[o.cap]); AJ.note(G, o.id, 'wonder', (o.met[p.id] ? p.name : 'Someone far away') + ' completed ' + W.name, o.ex[at] ? at : null); for (const k of AJ.citiesOf(G, o.id)) if (k.ws && k.ws[w] !== undefined) AJ.loseWonder(G, k, w); }

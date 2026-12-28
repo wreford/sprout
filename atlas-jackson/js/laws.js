@@ -157,9 +157,9 @@
   bel('fd_roof', 'Under One Roof', 'fou', [f.flag('flockheal')], 'Your units heal 20 a turn within three tiles of any city that follows this religion');
   bel('en_trade', 'Carried by Caravans', 'enh', [f.flag('tradepress')], 'Trade routes carry your religion three times as well');
   bel('en_bells', 'Bells on the Hill', 'enh', [f.flag('hillpress')], 'Cities on hills press your religion twice as hard');
-  bel('en_guest', 'First Welcome', 'enh', [f.flag('firstserm')], 'The first sermon in a city that has never heard you counts double');
-  bel('en_shelter', 'Shelter on the Road', 'enh', [f.flag('relheal')], 'Preachers and Teachers heal 15 a turn anywhere');
-  bel('en_few', 'Few Against Many', 'enh', [f.flag('stubborn')], 'Your religious units argue at +14 when below 70 health');
+  bel('en_guest', 'First Welcome', 'enh', [f.flag('firstserm')], 'A Preacher wins people twice as fast in a city where nobody follows you yet');
+  bel('en_shelter', 'Shelter on the Road', 'enh', [f.flag('relheal')], 'A Preacher who comes home from a city brings a story with them');
+  bel('en_few', 'Few Against Many', 'enh', [f.flag('stubborn')], 'Your Preachers talk at +14 in cities where most people do not follow you');
   bel('en_child', 'Kept by Children', 'enh', [on('grow', 'press', 40)], 'Each time one of your cities grows, its own religion takes a firmer hold');
   bel('en_calm', 'Slow Water', 'enh', [f.sprd(6, { c: 'peace', cap: 8 })]);
   bel('en_watch', 'Watchful House', 'enh', [f.flag('watchful')], 'Other religions press your cities half as hard');
@@ -218,12 +218,8 @@
   path('melee', 'b', [['Morning Men', u('rested', 6)], ['River Folk', u('river', 8)], ['Takes Heart', a('mend')]]);
   path('ranged', 'a', [['Good Perch', u('high', 6)], ['Patient Eye', v('moved', 7)], ['Long View', a('hillrange')]]);
   path('ranged', 'b', [['Careful Feet', u('alone', 7)], ['Loose Change', a('grab')], ['Cheers the Line', a('cheer')]]);
-  path('anticav', 'a', [['Long Reach', v('bigger', 7)], ['Stake Ground', a('dig')], ['Planted', u('rested', 9)]]);
-  path('anticav', 'b', [['Road Wardens', u('road', 7)], ['Slow Walk Home', a('walkheal')], ['Last of the Row', u('hurt', 12)]]);
-  path('lightcav', 'a', [['Fresh Mounts', u('fresh', 6)], ['Far Riders', u('far', 8)], ['Round the Side', v('stand', 9)]]);
-  path('lightcav', 'b', [['Road Relay', a('mvroad')], ['Stragglers', v('alone', 9)], ['Fills Its Bags', a('grab')]]);
-  path('heavycav', 'a', [['Downhill', u('high', 7)], ['Uninvited', v('home', 7)], ['Carried On', a('mend')]]);
-  path('heavycav', 'b', [['Home Fields', u('near', 6)], ['Big Game', v('bigger', 8)], ['Still Running', a('mvhurt')]]);
+  path('rider', 'a', [['Fresh Mounts', u('fresh', 6)], ['Far Riders', u('far', 8)], ['Round the Side', v('stand', 9)]]);
+  path('rider', 'b', [['Road Relay', a('mvroad')], ['Big Game', v('bigger', 8)], ['Carried On', a('mend')]]);
   path('siege', 'a', [['Long Setup', u('rested', 8)], ['Good Axles', a('mvroad')], ['Never Quiet', a('twice')]]);
   path('siege', 'b', [['Many Hands', u('pair', 6)], ['Digs Them Out', v('stand', 9)], ['Hill Battery', a('hillrange')]]);
   path('navmelee', 'a', [['Sails in Company', u('pair', 6)], ['Prize Supper', a('mend')], ['Far Hunters', u('far', 9)]]);

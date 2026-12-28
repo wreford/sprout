@@ -12,7 +12,7 @@
     faith: { n: 'The Faithful', ic: 'rel', col: '#6b5aa8', by: 'Sanctuaries and cities of your religion', at: [0.9, 2.2], w: (G, p, c) => dist(c, 'sanctuary') + (p.relId !== null && AJ.cityRel(G, c) === p.relId ? 0.4 : 0), one: l => [f.dy('sanctuary', 'fai', l)], top: [f.lo(1)] },
     book: { n: 'Scholars', ic: 'sci', col: '#1f6f9f', by: 'Academies and what stands in them', at: [0.9, 2.2], w: (G, p, c) => dist(c, 'academy'), one: l => [f.dy('academy', 'sci', l)], top: [on('spark', 'sci', 6)] },
     stage: { n: 'Performers', ic: 'cul', col: '#b0368a', by: 'Playhouses and masterworks', at: [0.9, 2.2], w: (G, p, c) => dist(c, 'playhouse') + c.gw.length * 0.25, one: l => [f.dy('playhouse', 'cul', l)], top: [f.tour(12)] },
-    voice: { n: 'Envoys', ic: 'envoy', col: '#2e7d6b', by: 'friends, allies and free cities you lead', at: [2, 5], flat: 1, all: (G, p) => G.players.filter(m => m.kind === 'minor' && m.alive && m.suz === p.id).length + Object.values(p.rel).filter(r => r.ally || r.friend > G.turn).length * 1.5 + (AJ.citiesOf(G, p.id).some(c => AJ.hasD(c, 'envoyrow')) ? 1 : 0), one: l => [f.inf(l)], top: [f.fav(2)] }
+    voice: { n: 'Envoys', ic: 'envoy', col: '#2e7d6b', by: 'friends, allies and free cities you lead', at: [2, 5], flat: 1, all: (G, p) => G.players.filter(m => m.kind === 'minor' && m.alive && m.suz === p.id).length + Object.values(p.rel).filter(r => r.ally || r.friend > G.turn).length * 1.5 + (AJ.citiesOf(G, p.id).some(c => AJ.hasD(c, 'capitol')) ? 1 : 0), one: l => [f.inf(l)], top: [f.fav(2)] }
   };
   D.grpN = Object.keys(D.grp); for (const g in D.grp) D.grp[g].id = g;
   function dist(c, d, a = 1, b = 0.5) { if (!AJ.hasD(c, d)) return 0; let n = a; for (const k in c.bl) if (c.bl[k] === 1 && D.bld[k].dist === d) n += b; return n; }

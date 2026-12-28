@@ -7,7 +7,7 @@
   AJ.AIM = { bal: { n: 'Balanced', i: 'gear' }, grow: { n: 'Growth', i: 'food', g: null }, make: { n: 'Industry', i: 'prod', g: null }, sci: { n: 'Science', i: 'sci', g: 'science' }, cul: { n: 'Culture', i: 'cul', g: 'culture' }, fai: { n: 'Faith', i: 'fai', g: 'religion' }, war: { n: 'War', i: 'melee', g: 'domination' } };
   AJ.depOf = p => p.auto || (p.auto = { aim: 'bal', log: [] });
   AJ.depMode = (p, k) => (p.auto && p.auto[k]) || 'off';
-  AJ.depKind = u => { const X = U(u); return u.t === 'builder' || u.t === 'trader' ? 'workers' : X.cl === 'recon' ? 'scouts' : X.mil || X.cl === 'support' ? 'army' : null; };
+  AJ.depKind = u => { const X = U(u); return u.t === 'builder' || u.t === 'trader' ? 'workers' : X.cl === 'recon' ? 'scouts' : X.mil || X.cl === 'sapper' ? 'army' : null; };
   AJ.depRuns = (p, u) => { const k = AJ.depKind(u); return !!k && AJ.depMode(p, k) === 'run' && !u.man; };
   AJ.depCityOn = (p, c) => c.auto === undefined || c.auto === null ? AJ.depMode(p, 'cities') === 'run' : !!c.auto;
   const ready = (G, p) => { const a = AJ.AIM[(p.auto && p.auto.aim) || 'bal']; p.goal = a.g || undefined; p._wt = -1; p._w = null; p._st = 0; p.atw = AJ.majors(G).some(o => o !== p && AJ.atWar(G, p.id, o.id)) ? 1 : 0; AJ.dangers(G, p); };
@@ -19,7 +19,7 @@
   AJ.itemWhy = function (G, c, k, id) { // why this is the pick, in a few words
     const p = G.players[c.o], r = AJ.cc(G, c); if (k === 'u') { const X = D.unit[id]; if (id === 'settler') return 'There is open land for another city'; if (id === 'builder') return 'Land here waits to be worked'; if (id === 'trader') return 'You can run one more trade route'; if (X.cl === 'recon') return 'Little of the world is known yet'; if (X.mil) return c.danger ? 'Enemies are close' : AJ.majors(G).some(o => o !== p && AJ.atWar(G, p.id, o.id)) ? 'You are at war' : 'Your army is thin for a nation this size'; return ''; }
     if (k === 'b') { const B = D.bld[id]; if (/^walls/.test(id)) return c.danger ? 'Enemies are close' : 'The city has little to hide behind'; if (B.ho && r.housing - c.pop < 1.5) return 'People here need room'; if (B.am && r.am < r.amNeed) return 'People here want comfort'; const s = AJ.yText ? AJ.yText(B.y) : ''; return s ? 'Quick for what it gives' : ''; }
-    if (k === 'd') { const x = c.ds.find(z => z.d === id); if (x && !x.done) return 'Work on it has begun'; if (id === 'aqueduct') return 'People here need room'; return D.distY[id] ? 'A strong place for it here' : 'This city has the space for it'; } if (k === 'w') return 'Nobody has built it yet'; return 'Nothing here is more pressing';
+    if (k === 'd') { const x = c.ds.find(z => z.d === id); if (x && !x.done) return 'Work on it has begun'; if (id === 'quarter') return 'People here need room'; return D.distY[id] ? 'A strong place for it here' : 'This city has the space for it'; } if (k === 'w') return 'Nobody has built it yet'; return 'Nothing here is more pressing';
   };
   AJ.techWhy = function (G, p, k, id) { const n = AJ.unlocks(id).length; return p.bs[id] ? 'Its spark is found, so it comes cheaper' : n ? 'It opens the most for you now' : 'It leads to something worth having'; };
 

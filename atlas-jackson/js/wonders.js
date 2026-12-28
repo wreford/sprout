@@ -31,7 +31,7 @@
   w('smokehall', 'The Smoke House', 4, '6p', 'strat::3', 'Work three sources of materials', 'drab', [f.strat(1), f.pp('half', 12)], { gp: { eng: 2 } });
   w('openledger', 'The Open Ledger', 4, '6g', 'rnat::3', 'Trade with three nations at once', 'by:market', [each('gold', 5, 'partners', 6), each('sci', 3, 'partners', 6)], { gp: { mer: 2 } });
   w('glasshouse', 'Glasshouse Station', 5, '4g4p', 'own:road:24', 'Own 24 road tiles', 'road', [f.tr('any', 'gold', 1, { len: 1 }), per('prod', 1, 'road')], { gp: { eng: 1 } });
-  w('standing', 'The Standing Ground', 5, '5c3g', 'happy::5', 'Have five cities in good spirits', 'by:fairground', [f.lo(3), f.dy('fairground', 'cul', 4)], { sl: { mus: 1 } });
+  w('standing', 'The Standing Ground', 5, '5c3g', 'happy::5', 'Have five cities in good spirits', 'by:green', [f.lo(3), f.dy('green', 'cul', 4)], { sl: { mus: 1 } });
   w('wiretree', 'The Wire Tree', 5, '4s4c', 'pow::3', 'Have power in three cities', 'high', [is('cul', 3, 'powered'), f.tour(10)], { gp: { mus: 1 } });
   w('mole', 'The Long Mole', 5, '4f4p', 'c:storm:3', 'Come through three disasters', 'open', [f.cy('prod', 3, { if: 'coastal' }), on('storm', 'prod', 15)]);
   w('winterschool', 'The Winter School', 6, '8s', 'bld:lab:2', 'Have two Research Halls', 'cold', [is('sci', 6, 'far')], { gp: { sci: 3 } });

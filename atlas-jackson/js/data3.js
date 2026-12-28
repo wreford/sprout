@@ -17,23 +17,23 @@
     uu: 'sandrider', ui: 'cistern', cities: 'Sabe,Wadihal,Orrakar,Deshret Well,Tamarun,Zirrah,Khemet Gate,Amberline,Sandrest,Oulad,Nine Wells,Farouj,Palmyre,Sirocca,Dry Ford,Rahal,Qasrin,Lastwater' });
   nat('veldmark', { name: 'Veldmark', adj: 'Veld', leader: 'Hask Toro', title: 'Rider of the Long Grass', c1: '#8a3b22', c2: '#f3e2b3', start: 'plains', focus: ['prod', 'gold'], win: 'domination',
     ab: 'The Long Grass', at: '+30% production toward riders, and they move 1 farther when they start in the open. Paddocks give +1 production. +1 production in every city.', fx: [f.pp('cav', 30), f.flag('cavOpen'), f.ty('imp:pasture', 'prod', 1), f.cy('prod', 1)],
-    lb: 'Take What Moves', lt: 'Riders fight at +3 strength. Pillaging pays half again as much and heals the raider fully.', lfx: [f.cb(3, { cl: ['lightcav', 'heavycav'] }), f.flag('pillage50')],
+    lb: 'Take What Moves', lt: 'Riders fight at +3 strength. Pillaging pays half again as much and heals the raider fully.', lfx: [f.cb(3, { cl: ['rider'] }), f.flag('pillage50')],
     uu: 'outrider', ub: { base: 'stables', name: 'Round Corral', note: 'Costs half. +1 culture and production for each paddock in the city.', half: 1, fx: [f.flag('corral')] }, cities: 'Torosteading,Hoofrun,Grassgate,Wide Ford,Redbarrow,Longmane,Outer Fold,Dunhollow,Kettleplain,Ridgeback,Amberfield,Windrow,Farrier,Stampede,Stony Ford,Haskvale,Bridle,Ninefold' });
   nat('auldern', { name: 'Auldern', adj: 'Auldern', leader: 'Marta Kell', title: 'First Engineer', c1: '#59636e', c2: '#ffb347', start: 'mountain', focus: ['prod', 'sci'], win: 'science',
     ab: 'Offcuts', at: 'Whatever a city finishes leaves a tenth of its cost for the next job. Mines and quarries give +1 gold.', fx: [f.flag('offcuts'), f.ty('imp:mine', 'gold', 1), f.ty('imp:quarry', 'gold', 1)],
-    lb: 'Load Bearing', lt: '+15% production toward districts and wonders. Waterworks give +3 production.', lfx: [f.pp('dist', 15), f.pp('wonder', 15), f.dy('aqueduct', 'prod', 3)],
+    lb: 'Load Bearing', lt: '+15% production toward districts and wonders. Lodging Quarters give +3 production.', lfx: [f.pp('dist', 15), f.pp('wonder', 15), f.dy('quarter', 'prod', 3)],
     uu: 'rockguard', ui: 'spoil', cities: 'Kellhold,High Adit,Greywork,Lintel,Stonegate,Overpass,Cairnfall,Deep Seven,Plumbline,Keystone,Scarp,Ironstep,Coldshaft,Buttress,Tallow Peak,Switchback,Undercroft,Lastlamp' });
   nat('merrowen', { name: 'Merrowen', adj: 'Merrow', leader: 'Ione Merrow', title: 'Warden of the Deepwood', c1: '#2f7d4f', c2: '#e9f2c9', start: 'forest', focus: ['cul', 'fai'], win: 'culture',
     ab: 'Leave It Standing', at: 'Untouched forest and rainforest give +1 culture, and +1 more after Public Parks. The woods count as fresh water. +30% production toward Playhouses.', fx: [f.flag('wildWoods'), f.flag('woodWater'), f.pp('dist:playhouse', 30)],
     lb: 'The Old Quiet', lt: 'A city with five forest or rainforest tiles gains +1 comfort. Units heal 10 more in them and fight there at +4.', lfx: [f.flag('oldQuiet'), f.cb(4, { w: 'woods' })],
-    uu: 'greenbow', ui: 'lodge', ud: { base: 'reserve', name: 'Hollow Grove', note: 'Costs half and may stand beside the Town Square.', fx: [] }, cities: 'Merrow,Deepshade,Fernhollow,Mosswick,Elderbough,Thornmere,Larkfell,Greenwater,Hushwood,Alderbrook,Nightroot,Owl Stand,Briarkeep,Willowend,Dapple,Rookery,Sapling,Mistgrove' });
+    uu: 'greenbow', ui: 'lodge', ud: { base: 'green', name: 'Hollow Grove', note: 'Costs half. +2 culture.', fx: [f.dy('green', 'cul', 2)] }, cities: 'Merrow,Deepshade,Fernhollow,Mosswick,Elderbough,Thornmere,Larkfell,Greenwater,Hushwood,Alderbrook,Nightroot,Owl Stand,Briarkeep,Willowend,Dapple,Rookery,Sapling,Mistgrove' });
   nat('pyrrhan', { name: 'Pyrrhan League', adj: 'Pyrrhan', leader: 'Brannoch Pell', title: 'Chair of the Furnace Board', c1: '#c4461d', c2: '#1f1f24', start: 'hills', focus: ['prod', 'gold'], win: 'science',
     ab: 'Furnace Towns', at: 'The Works gains 60% more from what stands beside it. Each improved source of materials gives 1 more a turn.', fx: [f.da('works', 60), f.strat(1)],
     lb: 'Pour Before Dawn', lt: '+8% production in cities with a Works, and +8% more with a Mill Works. +25% production toward buildings in the Works.', lfx: [f.cp('prod', 8, { hasd: 'works' }), f.cp('prod', 8, { hasb: 'factory' }), f.pp('bld:works', 25)],
     uu: 'fieldhowitzer', ub: { base: 'workshop', name: 'Crucible Hall', note: '+2 production and +1 culture.', fx: [f.by('workshop', 'prod', 2), f.by('workshop', 'cul', 1)] }, cities: 'Pellgate,Cinderford,Blackvale,Anvil Row,Slagmoor,Redmouth,Furnace End,Tongs,Bellows,Coke Hill,Tapping,Ingot,Hammerfall,Quench,Ashworth,Rivet,Smelt,Longstack' });
   nat('sethari', { name: 'Sethari', adj: 'Sethari', leader: 'Oru-Anh', title: 'The Quiet Voice', c1: '#e59ab6', c2: '#5d1f6b', start: 'any', focus: ['fai', 'cul'], win: 'religion',
-    ab: 'Speak Softly', at: 'There is always room in the world for one more faith if it is yours. +3 pull on Visionaries a turn after House Spirits. Your Preachers and Teachers argue at +6, and your religion presses 15% harder. +2 production and +1 food in every city.', fx: [f.flag('prophet'), { k: 'gp', g: 'pro', n: 3, need: 'spirits' }, f.rcs(6), f.sprd(15), f.cy('prod', 2), f.cy('food', 1)],
-    lb: 'The Long Listening', lt: 'A Preacher or Teacher standing in or beside a city listens there: science and culture each turn, more in later eras. Nobody blames you for preaching. +2 loyalty in cities following your religion.', lfx: [f.flag('listening'), f.lo(2, { if: 'myrel' })],
+    ab: 'Speak Softly', at: 'There is always room in the world for one more faith if it is yours. +3 pull on Visionaries a turn after House Spirits. Your Preachers talk at +6, and your religion presses 15% harder. +2 production and +1 food in every city.', fx: [f.flag('prophet'), { k: 'gp', g: 'pro', n: 3, need: 'spirits' }, f.rcs(6), f.sprd(15), f.cy('prod', 2), f.cy('food', 1)],
+    lb: 'The Long Listening', lt: 'Each city where one of your Preachers lives sends home science and culture each turn, more in later eras. Nobody blames you for preaching. +2 loyalty in cities following your religion.', lfx: [f.flag('listening'), f.lo(2, { if: 'myrel' })],
     uu: 'pilgrimguard', ud: { base: 'sanctuary', name: 'Quiet House', note: 'Costs half. +2 faith.', fx: [f.dy('sanctuary', 'fai', 2)] }, cities: 'Anh,Setharun,Whisper Gate,Orisol,Low Bell,Candle Reach,Mirelle,Hushfall,Stillhand,Vesper,Aruun,White Stair,Noon Shade,Kneeling Rock,Ollin,Prayerford,Ember Shrine,Lastword' });
   nat('halcyra', { name: 'Halcyra', adj: 'Halcyran', leader: 'Vessa Quill', title: 'Provost of the Collegium', c1: '#3557a8', c2: '#f7f3d6', start: 'any', focus: ['sci', 'cul'], win: 'science',
     ab: 'Show Your Work', at: 'Every spark in science also moves your current study along by an eighth. Finishing a wonder gives a random spark. Reading Rooms give +2 production.', fx: [f.flag('sparkShare'), f.flag('wonderSpark'), f.by('library', 'prod', 2)],
@@ -102,7 +102,7 @@
 4|Isidore Quayle|bldy:lighthouse:gold:3|Harbour Lights give +3 gold
 5|Rear Admiral Fenn|unit:battleship:1|Brings a Big Gun Ship
 6|Maren Oyelaran|army:1|Makes a ship a full squadron on the spot
-7|Lucan Straits|unit:huntersub:1|Brings a Hunter Boat`);
+7|Lucan Straits|unit:submarine:1|Brings a Submarine`);
   gp('eng', `
 1|Tobiah Lintel|wonder:150|Adds 150 production to a wonder being built here
 1|Ansa Merrit|bld:granary,monument,watermill|Finishes every early Town Square building here
@@ -114,8 +114,8 @@
 4|Harald Osk|wonder:600|Adds 600 production to a wonder being built here
 5|Ngaio Bright|bldy:broadcast:cul:3|Radio Houses give +3 culture
 5|Caspar Wright-Oduya|power:3|Every city gains clean power for one building
-6|Tove Lindqvist|space:700|Adds 700 production to work in a Launch Yard here
-7|Ada Marsh-Kovac|space:1100|Adds 1100 production to work in a Launch Yard here`);
+6|Tove Lindqvist|space:700|Adds 700 production to work at a Launch Tower here
+7|Ada Marsh-Kovac|space:1100|Adds 1100 production to work at a Launch Tower here`);
   gp('mer', `
 1|Zahir Tolliver|trade:1|+1 trade route
 1|Pavla Quince|tiles:3|Claims nearby land for this city
@@ -149,7 +149,7 @@
 5|Augusta Whitlock|bldy:lab:sci:4|Research Halls give +4 science
 5|Raj Penhaligon|tech:1|Gives a discovery you can study now
 6|Selma Kjeldsen|boost:3:tech:6|Gives three sparks for discoveries around the Jet era
-7|Theo Abara|space:1000|Adds 1000 production to work in a Launch Yard here`);
+7|Theo Abara|space:1000|Adds 1000 production to work at a Launch Tower here`);
   gp('wri', `
 1|Old Marrable|work:2|Two books|The Goat Who Would Be King;Songs for a Slow River
 1|Sana of Kethe|work:2|Two books|What the Salt Said;Letters Never Sent
@@ -196,13 +196,13 @@
 7|Ingrid Paloheimo|army:1|Makes a ship a full squadron on the spot
 7|Rafi Dunmore|trade:1|+1 trade route`);
   gp('eng', `
-7|Milos Aldana|space:900|Adds 900 production to work in a Launch Yard here
+7|Milos Aldana|space:900|Adds 900 production to work at a Launch Tower here
 7|Fenella Crowe|wonder:1300|Adds 1300 production to a wonder being built here
 7|Kofi Lindgren|power:3|Every city gains clean power for one building
-7|Agnes Thibault|space:900|Adds 900 production to work in a Launch Yard here
+7|Agnes Thibault|space:900|Adds 900 production to work at a Launch Tower here
 7|Jun Whitacre|wonder:1300|Adds 1300 production to a wonder being built here
 7|Sabine Orlov|bldy:factory:prod:3|Mill Works give +3 production
-7|Eamon Kruse|space:1200|Adds 1200 production to work in a Launch Yard here
+7|Eamon Kruse|space:1200|Adds 1200 production to work at a Launch Tower here
 7|Lakshmi Forde|power:3|Every city gains clean power for one building`);
   gp('mer', `
 7|Caspian Moreau|trade:1|+1 trade route
@@ -216,10 +216,10 @@
   gp('sci', `
 7|Ottilie Brandt|sci:1300|Gives 1300 science
 7|Kwame Ellery|bldy:college:sci:3|Lecture Halls give +3 science
-7|Freya Santangelo|space:900|Adds 900 production to work in a Launch Yard here
+7|Freya Santangelo|space:900|Adds 900 production to work at a Launch Tower here
 7|Leopold Nakamura|sci:1600|Gives 1600 science
 7|Oriel Vance|bldy:lab:sci:4|Research Halls give +4 science
-7|Mateus Hargreave|space:1200|Adds 1200 production to work in a Launch Yard here
+7|Mateus Hargreave|space:1200|Adds 1200 production to work at a Launch Tower here
 7|Signe Okafor|sci:1900|Gives 1900 science
 7|Ravi Colborne|bldy:library:sci:3|Reading Rooms give +3 science`);
   gp('wri', `
