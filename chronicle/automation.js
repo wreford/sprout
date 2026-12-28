@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=48-formation-20261227'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=48-formation-20261227'
+import * as G from './game-model.js?v=49-veterans-expansion-20261227'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=49-veterans-expansion-20261227'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -43,6 +43,7 @@ function rankedSite(engine,s,map,k,seen,rank){
 export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
  if(!u.mp)return null;const reachable=knownReachable(engine,s,map,u),own=G.owners(s),seen=new Set(s.explored);let full=null;const plan=()=>full??=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
  if(G.isMilitary(u)){
+  if(settings.trainMilitary&&G.canSpecialize(u)){const key=Object.keys(G.SPECIALTIES)[engine.runPolicy('specialty-choice',[focus,G.MILITARY[u.type].range>1,G.health(u)<65])-1];if(key)return {type:'specialize',unit:u.id,key}}
   if(settings.heal&&G.health(u)<65){if(own[u.tile]===0)return {type:'fortify',unit:u.id};const retreat=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b);const order=towardKnown(engine,s,map,u,reachable,retreat,plan);if(order)return order}
   if(settings.attack){
    const targets=G.combatTargets(s,u).map(t=>({t,v:G.attackPreview(s,map,u,t,engine)})).filter(({v})=>v.remainingHP>0&&v.damage>=v.counter*.8).map(q=>({...q,priority:engine.runPolicy('attack-priority',[q.v.damage,q.v.counter,q.v.targetHP===0])})).sort((a,b)=>b.priority-a.priority||a.t.id-b.t.id);
@@ -109,8 +110,26 @@ function researchProspect(engine,s,tech,weights){
  const unlocks=Object.values(G.PROJECTS).filter(p=>p.req===tech),counts=k=>unlocks.filter(p=>p.type===k).length;
  return engine.runPolicy('research-prospect',[tech,counts('megaproject'),counts('building'),counts('unit'),G.TECHS.filter(t=>t.req===tech).length,s.cities.length,s.units.filter(u=>u.type==='scout').length,weights[1],weights[2],weights[5],weights[6]])
 }
+// The forecast keeps territory static; a settler must nevertheless have
+// somewhere legal to go. Rank only discovered, reachable sites and never
+// assume that a city has already been founded or that territory is safe.
+export function settlementOpportunity(engine,s,map,city){
+ if(!city)return null;
+ const known=new Set(s.explored),own=G.owners(s),war=s.rivals.some(r=>r.war);
+ const route=G.travelPlan(engine,s,map,city.tile,{knownOnly:true,maxCost:12});
+ const hostile=s.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>G.isMilitary(u)&&known.has(u.tile)):[]);
+ let best=null;
+ for(const [tile,cost] of route.dist){
+  if(!legalSettle(s,map,tile,own)||hostile.some(u=>G.distance(u.tile,tile)<=2))continue;
+  const quality=rankedSite(engine,s,map,tile,known,null),value=engine.runPolicy('expansion-opportunity',[s.cities.length,quality,cost,war]);
+  if(!best||value>best.value||value===best.value&&tile<best.tile)best={tile,cost,quality,value};
+ }
+ return best
+}
 export function chooseDevelopment(engine,s,map,choices,settings){
- const focus=settings.focus||'balanced',horizon=horizonOf(settings),ranked=rankOrders(engine,choices,focus);
+ const focus=settings.focus||'balanced',horizon=horizonOf(settings);
+ const eligible=choices.flatMap(c=>{if(c.order.type!=='project'||c.order.project!=='settler')return [c];const city=s.cities.find(q=>q.id===c.order.city),site=settlementOpportunity(engine,s,map,city);return site?[{...c,priority:c.priority+site.value,site}]:[]});
+ const ranked=rankOrders(engine,eligible,focus);
  if(!horizon||ranked.length===0)return {choice:ranked[0]||null,alternatives:ranked.map(c=>({...c,estimate:null,turns:null})),horizon}
  // Only forecast top four heuristically plausible candidates. New research is
  // further evaluated against one unlocked successor, without committing either.
@@ -130,6 +149,7 @@ export function chooseDevelopment(engine,s,map,choices,settings){
       }
     }
   }
+  if(c.site&&turns!==null){const arrival=turns+Math.ceil(c.site.cost/G.movement({type:'settler'}))+1;delta+=c.site.value*(arrival<=horizon?1:0.55)}
   if(a.type==='project'&&a.project==='celestial'&&s.cities.length>=3&&turns!==null)delta+=1000;
   // Reward useful completed investments; preserve basic strategic preference
   // even when completion lies beyond the projection window.
@@ -145,7 +165,7 @@ export function developmentAgenda(engine,s,map,settings=DEFAULT_AUTO){
 }
 export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=new Set(),overrides={},limit=48,rank=null){
  let state=initial;const steps=[],idle=[],motions=[],battles=[],counts={research:0,project:0,move:0,improve:0,settle:0,trade:0,attack:0,fortify:0}
- const attempt=order=>{if(!order||steps.length>=limit)return false;const out=G.transition(engine,state,map,order);if(out.error||out.state===state)return false;state=out.state;steps.push(order);if(out.motion)motions.push(out.motion);if(out.battle)battles.push(out.battle);counts[order.type]++;return true}
+ const attempt=order=>{if(!order||steps.length>=limit)return false;const out=G.transition(engine,state,map,order);if(out.error||out.state===state)return false;state=out.state;steps.push(order);if(out.motion)motions.push(out.motion);if(out.battle)battles.push(out.battle);counts[order.type]=(counts[order.type]||0)+1;return true}
  if(state.victory)return {state,steps,counts,idle,motions,battles}
  if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(state,t))),settings).choice?.order)
  for(const c of [...state.cities]){const local=citySettings(settings,c);if(!local.production||c.project&&G.availableProject(state,c,c.project))continue;attempt(chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k)),local),local).choice?.order)}

@@ -1,13 +1,13 @@
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=48-formation-20261227';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=49-veterans-expansion-20261227';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=48-formation-20261227';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=49-veterans-expansion-20261227';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=48-formation-20261227';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=48-formation-20261227';
+import {recordChapter} from './atlas-scenes.js?v=49-veterans-expansion-20261227';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=49-veterans-expansion-20261227';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=48-formation-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=49-veterans-expansion-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=48-formation-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=49-veterans-expansion-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -201,7 +201,15 @@ export const veteranXP=u=>Math.max(0,Math.min(12,Number(u?.xp)||0))
 export const veteranRank=(u,engine=null)=>{const xp=veteranXP(u);return engine?.source?.includes('veteran-rank :')?engine.run('veteran-rank',xp):xp>=10?3:xp>=6?2:xp>=3?1:0}
 export const veteranName=u=>['Recruit','Seasoned','Veteran','Elite'][veteranRank(u)]
 export const veteranAward=(u,attacking,defeated,engine=null)=>{const xp=veteranXP(u);return engine?.source?.includes('veteran-award :')?engine.run('veteran-award',[xp,attacking,defeated]):Math.min(12,xp+(attacking?2:1)+(defeated?2:0))}
-export const combatStats=(u,engine=null)=>{const v=MILITARY[u?.type],q=unitVariant(u),rank=v?veteranRank(u,engine):0;return v?{...v,attack:v.attack+(q?.attack||0)+rank*3,defense:v.defense+(q?.defense||0)+rank*2}:null}
+export const SPECIALTIES=Object.freeze({
+ vanguard:{name:'Vanguard',description:'+6 attack',stats:[6,0,0]},
+ guardian:{name:'Guardian',description:'+16 defence',stats:[0,16,0]},
+ survivor:{name:'Survivor',description:'+15 HP when fortified on friendly land',stats:[0,0,15]}
+});
+export const canSpecialize=u=>isMilitary(u)&&veteranXP(u)>=6&&!u.specialty;
+const NO_SPECIALTY=Object.freeze([0,0,0]);
+export const specialtyStats=(u,engine=null)=>u.specialty?(engine?engine.runPolicy('specialty-stats',u.specialty):SPECIALTIES[u.specialty]?.stats||NO_SPECIALTY):NO_SPECIALTY;
+export const combatStats=(u,engine=null)=>{const v=MILITARY[u?.type];if(!v)return null;const q=unitVariant(u),rank=veteranRank(u,engine),[attack,defense]=specialtyStats(u,engine);return {...v,attack:v.attack+(q?.attack||0)+rank*3+attack,defense:v.defense+(q?.defense||0)+rank*2+defense}}
 export const health=u=>u.hp??100
 export function upgradeOffer(engine,s,u){
  const target=UPGRADES[u?.type];if(!target)return null;const p=PROJECTS[target];
@@ -431,7 +439,7 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  else q.production+=e.prod;
  }
  s.science+=science+gateScience(s);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=TECHS.find(t=>t.id===s.research),cost=engine.run('research-cost',t.tier);if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
- for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20);u.fortified=false;u.rallied=false;}u.mp=movement(u)}
+ for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);u.fortified=false;u.rallied=false;}u.mp=movement(u)}
  for(let c of s.cities)if(c.hp!==undefined)c.hp=Math.min(100,c.hp+8);
 
 }
@@ -549,6 +557,7 @@ case 'recharge':{
 }
 case 'war':{const r=s.rivals[action.rival];if(!r||r.unavailable||r.defeated||r.war||!r.cities.some(c=>s.explored.includes(c.tile)))return bad('Contact a rival before declaring war');r.war=true;r.treaty=false;delete r.tradeType;delete r.tradeSince;log(s,'War declared on '+r.name+'.');break;}
 case 'peace':{const r=s.rivals[action.rival];if(!r?.war)return bad('No active war');r.war=false;r.peaceUntil=s.turn+15;log(s,'Armistice with '+r.name+'.');break;}
+case 'specialize':{if(!canSpecialize(u)||!Object.hasOwn(SPECIALTIES,action.key))return bad('Choose an unassigned veteran specialty');u.specialty=action.key;log(s,unitTitle(u)+' becomes a '+SPECIALTIES[action.key].name+'.');break;}
 case 'upgrade-unit':{
  const offer=upgradeOffer(engine,s,u);if(!offer?.ready)return bad('Upgrading requires known technology, enough gold and a ready unit in a friendly city');
  const name=unitTitle(u);s.gold-=offer.cost;u.type=offer.type;delete u.variant;u.mp=0;u.fortified=false;u.rallied=false;log(s,name+' upgraded to '+offer.name+'.');break;

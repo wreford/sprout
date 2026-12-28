@@ -29,11 +29,11 @@ test('new units respect automation toggle and military training limits',()=>{
  s.units.push({id:999,type:'knight',tile:c.tile,mp:3});assert.equal(productionChoices(E,s,c,projects,{train:true,trainMilitary:true}).length,0)
 });
 test('upgrading keeps identity, health, veteran rank and home; costs quoted gold and movement',()=>{
- const s=fixture(),c=s.cities[0],u={id:916,type:'warrior',tile:c.tile,home:c.id,mp:2,hp:78,xp:6};
+ const s=fixture(),c=s.cities[0],u={id:916,type:'warrior',tile:c.tile,home:c.id,mp:2,hp:78,xp:6,specialty:'guardian'};
  s.units.push(u);s.gold=100;s.techs=['masonry','bronze'];const offer=G.upgradeOffer(E,s,u);assert.equal(offer.cost,12);assert(offer.ready);
  const order=unitOrder(E,s,map,u,'military',null,{trainMilitary:true});assert.equal(order.type,'upgrade-unit');
  const n=G.transition(E,s,map,order);assert.equal(n.error,'');const v=n.state.units.find(x=>x.id===u.id);
- assert.equal(v.type,'spearman');assert.equal(v.home,u.home);assert.equal(v.hp,78);assert.equal(v.xp,6);assert.equal(v.mp,0);assert.equal(n.state.gold,88);assert.equal(u.type,'warrior');
+ assert.equal(v.type,'spearman');assert.equal(v.home,u.home);assert.equal(v.hp,78);assert.equal(v.xp,6);assert.equal(v.specialty,'guardian');assert.equal(v.mp,0);assert.equal(n.state.gold,88);assert.equal(u.type,'warrior');
  const far=G.clone(s);far.units.find(x=>x.id===u.id).tile=G.adjacent(c.tile)[0];assert(G.transition(E,far,map,order).error);
 });
 
@@ -81,4 +81,18 @@ test('unit bonds grow at most once per turn, persist, require proximity, and do 
  const saved=JSON.parse(JSON.stringify(s));assert.deepEqual(saved.units[0].bond,s.units[0].bond);
  saved.units[1].tile=G.around(from,3).find(k=>G.distance(k,from)===3);assert.equal(G.formation(saved.units,saved.units[0],E).strength,0);
  assert.equal(G.formation([saved.units[0]],saved.units[0],E).level,0)
+});
+
+test('veteran specialties are permanent, optional and affect actual stats and recovery',async()=>{
+ const s=fixture(),c=s.cities[0],u={id:971,type:'warrior',tile:c.tile,home:c.id,mp:2,hp:40,xp:6};
+ s.units=[u];assert(G.canSpecialize(u));const order={type:'specialize',unit:u.id,key:'survivor'};
+ const promoted=G.transition(E,s,map,order);assert.equal(promoted.error,'');assert.equal(promoted.state.units[0].specialty,'survivor');assert.equal(promoted.state.units[0].mp,2);assert.equal(s.units[0].specialty,undefined);
+ assert(G.transition(E,promoted.state,map,{...order,key:'guardian'}).error);assert(!G.canSpecialize({...u,xp:5}));
+ const fort=G.transition(E,promoted.state,map,{type:'fortify',unit:u.id});assert.equal(fort.error,'');const t=G.transition(E,fort.state,map,{type:'turn'});assert.equal(t.error,'');assert.equal(t.state.units[0].hp,75);
+ const old=await createEngine(src);old.replaceSource(src.split('-- At Veteran rank')[0]);
+ for(const key of Object.keys(G.SPECIALTIES)){const v={...u,specialty:key};assert.deepEqual(G.combatStats(v,E),G.combatStats(v));assert.deepEqual(G.specialtyStats(v,old),G.specialtyStats(v))}
+ assert.equal(G.combatStats({...u,specialty:'vanguard'},E).attack,G.combatStats(u,E).attack+6);
+ assert.equal(G.combatStats({...u,specialty:'guardian'},E).defense,G.combatStats(u,E).defense+16);
+ const cpu=unitOrder(E,s,map,u,'military',null,{trainMilitary:true});assert.deepEqual(cpu,{type:'specialize',unit:u.id,key:'survivor'});
+ assert.notEqual(unitOrder(E,s,map,u,'military',null,{trainMilitary:false})?.type,'specialize');
 });

@@ -42,3 +42,11 @@ test('all twelve expedition scene recipes use existing original assets and real 
   if(w.choices[0].legacy){assert.equal(recipe.art.cols,1);assert.equal(recipe.art.rows,1)}
  }
 });
+
+test('completed Great Library has its own original illustrated chapter, not generic construction',async()=>{
+ const e=await createEngine(src),s=G.clone(G.newWorld()),map=G.makeMap(s.seed),c=s.cities[0];
+ s.techs=G.TECHS.map(t=>t.id);c.project='greatlibrary';c.production=G.PROJECTS.greatlibrary.cost;
+ const q=G.transition(e,s,map,{type:'turn'});assert.equal(q.error,'');assert(q.state.cities[0].buildings.includes('greatlibrary'));
+ const ev=collectWatchEvents(s,q.state,map).find(x=>x.chapter==='library');assert(ev);assert.equal(sceneRecipe(ev,q.state).atlas,'library');assert(existsSync(new URL('art/'+ATLAS_SCENES.library.file,import.meta.url)));
+ assert(!collectWatchEvents(q.state,q.state,map).some(x=>x.chapter==='library'));
+});

@@ -8,10 +8,11 @@ export const ATLAS_SCENES=Object.freeze({
  forge:{title:'From earth to iron',file:'atlas-forge-v41.webp',caption:'The age of iron begins with people who know the land. Atlas sees a familiar idea take a different shape.'},
  press:{title:'A thousand voices',file:'atlas-press-v41.webp',caption:'Ideas no longer belong to a single room. Every printed page lets a discovery outlive its maker.'},
  water:{title:'Water for a city',file:'atlas-water-v41.webp',caption:'The canals taught them to harvest the river. The waterworks teach them to share it.'},
+ library:{title:'The Great Library',file:'atlas-library-v49.webp',caption:'A place for every question. Knowledge flows to every city (+2 science per turn each).'},
  archive:{title:'What history remembers',file:'atlas-archive-v41.webp',caption:'A nation preserves its own story. Among the shelves, Atlas recognizes the old circle of the gate.'},
  legacy:{title:'History is not yet written',file:'atlas-legacy-v29.webp',caption:'Atlas looks upon a civilization changed by her journey.'}
 });
-export const PROJECT_CHAPTERS=Object.freeze({foundry:'forge',press:'press',waterworks:'water',archive:'archive'});
+export const PROJECT_CHAPTERS=Object.freeze({foundry:'forge',press:'press',waterworks:'water',archive:'archive',greatlibrary:'library'});
 export function recordChapter(s,c,project){
  const key=PROJECT_CHAPTERS[project];if(!key||(s.chapters||[]).some(q=>q.key===key))return;
  s.chapters=[...(s.chapters||[]),{key,turn:s.turn,city:c.name,tile:c.tile}]

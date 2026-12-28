@@ -226,3 +226,18 @@ terrain-cover : [terrain mounted fortified |
 formation-strength : [neighbors bond |
   ((neighbors min 2) * 3) + ((bond min 3) * 2)
 ]
+
+-- The settlement is the investment, not the settler. Value known land and
+-- access while discounting distance, hostile pressure and late expansion.
+expansion-opportunity : [cities quality travel war |
+  (((3 - cities) max 0) * 22) + ((quality min 70) * 0.45) - (travel * 2) - (if war [18, 0]) max 0
+]
+
+-- At Veteran rank, choose one permanent specialty. Equipment upgrades keep it.
+specialty-stats : [specialty |
+  specialty match ["vanguard", [6, 0, 0], "guardian", [0, 16, 0], "survivor", [0, 0, 15], any, [0, 0, 0]]
+]
+
+specialty-choice : [focus ranged wounded |
+  if wounded [3, if ((focus = "military") or ranged) [1, 2]]
+]

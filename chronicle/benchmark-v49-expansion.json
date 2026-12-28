@@ -1,0 +1,166 @@
+{
+  "workload": "4 independent 30-turn Chrono Traveller Watch campaigns, same seeds/scenarios/focus, actual transitions; strategy changes outcomes, not a same-work speed comparison",
+  "before": {
+    "ms": 1487.9301179999998,
+    "result": [
+      {
+        "seed": 824201,
+        "focus": "military",
+        "turn": 31,
+        "cities": 1,
+        "rivalCities": 2,
+        "techs": 27,
+        "score": 232,
+        "settled": [],
+        "settlers": 0
+      },
+      {
+        "seed": 824199,
+        "focus": "balanced",
+        "turn": 31,
+        "cities": 3,
+        "rivalCities": 2,
+        "techs": 27,
+        "score": 406,
+        "settled": [
+          14,
+          16
+        ],
+        "settlers": 0
+      },
+      {
+        "seed": 825190,
+        "focus": "science",
+        "turn": 31,
+        "cities": 1,
+        "rivalCities": 2,
+        "techs": 27,
+        "score": 212,
+        "settled": [],
+        "settlers": 0
+      },
+      {
+        "seed": 826181,
+        "focus": "expansion",
+        "turn": 31,
+        "cities": 4,
+        "rivalCities": 2,
+        "techs": 27,
+        "score": 416,
+        "settled": [
+          12,
+          19,
+          29
+        ],
+        "settlers": 1
+      }
+    ],
+    "stats": {
+      "calls": 183558,
+      "policyCalls": 28115,
+      "hits": 175451,
+      "misses": 8107,
+      "flatHits": 175451,
+      "structuralHits": 0,
+      "cacheSize": 8107,
+      "aotReused": 649,
+      "generatedJS": 19,
+      "dependencyPlans": 41,
+      "planReuses": 0,
+      "nodes": 12075,
+      "shapeCount": 10,
+      "inputReuse": 98,
+      "runtimeMs": 322.7768769999782,
+      "preparingMs": 3.9692369999997936,
+      "internHits": 74913,
+      "internCreated": 12075,
+      "ruleVersions": 1,
+      "version": 1
+    }
+  },
+  "after": {
+    "ms": 2795.995543,
+    "result": [
+      {
+        "seed": 824201,
+        "focus": "military",
+        "turn": 31,
+        "cities": 3,
+        "rivalCities": 5,
+        "techs": 27,
+        "score": 314,
+        "settled": [
+          12,
+          27
+        ],
+        "settlers": 1
+      },
+      {
+        "seed": 824199,
+        "focus": "balanced",
+        "turn": 31,
+        "cities": 5,
+        "rivalCities": 5,
+        "techs": 27,
+        "score": 480,
+        "settled": [
+          12,
+          17,
+          21,
+          26
+        ],
+        "settlers": 0
+      },
+      {
+        "seed": 825190,
+        "focus": "science",
+        "turn": 31,
+        "cities": 2,
+        "rivalCities": 5,
+        "techs": 27,
+        "score": 232,
+        "settled": [
+          21
+        ],
+        "settlers": 1
+      },
+      {
+        "seed": 826181,
+        "focus": "expansion",
+        "turn": 31,
+        "cities": 4,
+        "rivalCities": 4,
+        "techs": 27,
+        "score": 372,
+        "settled": [
+          12,
+          27,
+          30
+        ],
+        "settlers": 0
+      }
+    ],
+    "stats": {
+      "calls": 384905,
+      "policyCalls": 52854,
+      "hits": 371320,
+      "misses": 13585,
+      "flatHits": 371320,
+      "structuralHits": 0,
+      "cacheSize": 8192,
+      "aotReused": 658,
+      "generatedJS": 19,
+      "dependencyPlans": 44,
+      "planReuses": 0,
+      "nodes": 19677,
+      "shapeCount": 10,
+      "inputReuse": 599,
+      "runtimeMs": 544.2453029999806,
+      "preparingMs": 3.8540010000000393,
+      "internHits": 126484,
+      "internCreated": 19677,
+      "ruleVersions": 1,
+      "version": 1
+    }
+  }
+}
