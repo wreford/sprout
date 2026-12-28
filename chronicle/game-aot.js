@@ -3499,5 +3499,57 @@ return v?.t ? R.force(v) : v
 let v, X;
 v = 24; X = null;
 return v?.t ? R.force(v) : v
+}],
+[["R","K","d","env","m","callee","t","depth","const s = R.vscope(d, env, callee, depth), tail = !s.hold; let i = -1, last, $0, $1, $2;\ns.fn = (n, f) => { switch (n) {\n    case \"turn\": if (f) $0 = f.v; else return { v: $0 }; return;\n    case \"previous\": if (f) $1 = f.v; else return { v: $1 }; return;\n    case \"milestones\": if (f) $2 = f.v; else return { v: $2 }; return; } };\nconst g = R.gather(d, m, depth, t); $0 = g[0] ? R.force(g[0]) : R.missing(d, \"turn\", m, t); $1 = g[1] ? R.force(g[1]) : R.missing(d, \"previous\", m, t); $2 = g[2] ? R.force(g[2]) : R.missing(d, \"milestones\", m, t);\ni = 0;\n{ let v, X; v = (() => { let v1, X1; v1 = (() => { let v2, X2; v2 = (() => { let v3, X3; v3 = $0; X3 = { p: [\"turn\"] };\n{ const f = v3 instanceof Object && v3.f instanceof R.Fields ? v3.f.get(\"max\") : undefined;\n  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v3 = f.v; if (X3?.p) X3.p.push(\"max\") } else v3 = R.next(v3, K[1], s, X3, false) };\nv3 = R.sendName(v3, K[2], s, X3, false, $1); return v3?.t ? R.force(v3) : v3 })(); X2 = null;\nif (R.plain(v2, \"+\", s)) { v2 = R.op(\"+\", v2, (() => { let v3, X3; v3 = $2; X3 = { p: [\"milestones\"] };\nif (R.plain(v3, \"*\", s)) { v3 = R.op(\"*\", v3, 5, K[3], s); if (X3) X3.p = null } else { v3 = R.next(v3, K[4], s, X3, false); v3 = R.next(v3, K[5], s, X3, false) }; return v3?.t ? R.force(v3) : v3 })(), K[6], s); if (X2) X2.p = null } else { v2 = R.next(v2, K[7], s, X2, false); v2 = R.next(v2, K[8], s, X2, false) }; return v2?.t ? R.force(v2) : v2 })(); X1 = null;\n{ const f = v1 instanceof Object && v1.f instanceof R.Fields ? v1.f.get(\"min\") : undefined;\n  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v1 = f.v; if (X1?.p) X1.p.push(\"min\") } else v1 = R.next(v1, K[9], s, X1, false) };\nif (v1?.fn && !v1.recv && !v1.whole && !v1.fn.holds) { v1 = R.direct(v1, (() => { let v2, X2; v2 = $0; X2 = { p: [\"turn\"] };\nif (R.plain(v2, \"+\", s)) { v2 = R.op(\"+\", v2, 10, K[10], s); if (X2) X2.p = null } else { v2 = R.next(v2, K[11], s, X2, false); v2 = R.next(v2, K[12], s, X2, false) }; return v2?.t ? R.force(v2) : v2 })(), K[13], s, false); X1 = null } else v1 = R.next(v1, K[14], s, X1, false); return v1?.t ? R.force(v1) : v1 })(); X = null;\nif (v?.t) v = R.force(v); if (v instanceof R.Tail) { i = 1e9; R.ended(s); return v } last = v }\ni = 1e9; return R.close(s, last, t)"],function(R,K,d,env,m,callee,t,depth){
+const s = R.vscope(d, env, callee, depth), tail = !s.hold; let i = -1, last, $0, $1, $2;
+s.fn = (n, f) => { switch (n) {
+    case "turn": if (f) $0 = f.v; else return { v: $0 }; return;
+    case "previous": if (f) $1 = f.v; else return { v: $1 }; return;
+    case "milestones": if (f) $2 = f.v; else return { v: $2 }; return; } };
+const g = R.gather(d, m, depth, t); $0 = g[0] ? R.force(g[0]) : R.missing(d, "turn", m, t); $1 = g[1] ? R.force(g[1]) : R.missing(d, "previous", m, t); $2 = g[2] ? R.force(g[2]) : R.missing(d, "milestones", m, t);
+i = 0;
+{ let v, X; v = (() => { let v1, X1; v1 = (() => { let v2, X2; v2 = (() => { let v3, X3; v3 = $0; X3 = { p: ["turn"] };
+{ const f = v3 instanceof Object && v3.f instanceof R.Fields ? v3.f.get("max") : undefined;
+  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v3 = f.v; if (X3?.p) X3.p.push("max") } else v3 = R.next(v3, K[1], s, X3, false) };
+v3 = R.sendName(v3, K[2], s, X3, false, $1); return v3?.t ? R.force(v3) : v3 })(); X2 = null;
+if (R.plain(v2, "+", s)) { v2 = R.op("+", v2, (() => { let v3, X3; v3 = $2; X3 = { p: ["milestones"] };
+if (R.plain(v3, "*", s)) { v3 = R.op("*", v3, 5, K[3], s); if (X3) X3.p = null } else { v3 = R.next(v3, K[4], s, X3, false); v3 = R.next(v3, K[5], s, X3, false) }; return v3?.t ? R.force(v3) : v3 })(), K[6], s); if (X2) X2.p = null } else { v2 = R.next(v2, K[7], s, X2, false); v2 = R.next(v2, K[8], s, X2, false) }; return v2?.t ? R.force(v2) : v2 })(); X1 = null;
+{ const f = v1 instanceof Object && v1.f instanceof R.Fields ? v1.f.get("min") : undefined;
+  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v1 = f.v; if (X1?.p) X1.p.push("min") } else v1 = R.next(v1, K[9], s, X1, false) };
+if (v1?.fn && !v1.recv && !v1.whole && !v1.fn.holds) { v1 = R.direct(v1, (() => { let v2, X2; v2 = $0; X2 = { p: ["turn"] };
+if (R.plain(v2, "+", s)) { v2 = R.op("+", v2, 10, K[10], s); if (X2) X2.p = null } else { v2 = R.next(v2, K[11], s, X2, false); v2 = R.next(v2, K[12], s, X2, false) }; return v2?.t ? R.force(v2) : v2 })(), K[13], s, false); X1 = null } else v1 = R.next(v1, K[14], s, X1, false); return v1?.t ? R.force(v1) : v1 })(); X = null;
+if (v?.t) v = R.force(v); if (v instanceof R.Tail) { i = 1e9; R.ended(s); return v } last = v }
+i = 1e9; return R.close(s, last, t)
+}],
+[["R","K","s","tail","let v, X;\nv = R.head(s, K[0]); X = { p: [\"turn\"] };\nif (R.plain(v, \"+\", s)) { v = R.op(\"+\", v, 10, K[1], s); if (X) X.p = null } else { v = R.next(v, K[2], s, X, false); v = R.next(v, K[3], s, X, tail) };\nreturn v?.t ? R.force(v) : v"],function(R,K,s,tail){
+let v, X;
+v = R.head(s, K[0]); X = { p: ["turn"] };
+if (R.plain(v, "+", s)) { v = R.op("+", v, 10, K[1], s); if (X) X.p = null } else { v = R.next(v, K[2], s, X, false); v = R.next(v, K[3], s, X, tail) };
+return v?.t ? R.force(v) : v
+}],
+[["R","K","d","env","m","callee","t","depth","const s = R.vscope(d, env, callee, depth), tail = !s.hold; let i = -1, last, $0, $1, $2, $3;\ns.fn = (n, f) => { switch (n) {\n    case \"food\": if (f) $0 = f.v; else return { v: $0 }; return;\n    case \"prod\": if (f) $1 = f.v; else return { v: $1 }; return;\n    case \"gold\": if (f) $2 = f.v; else return { v: $2 }; return;\n    case \"science\": if (f) $3 = f.v; else return { v: $3 }; return; } };\nconst g = R.gather(d, m, depth, t); $0 = g[0] ? R.force(g[0]) : R.missing(d, \"food\", m, t); $1 = g[1] ? R.force(g[1]) : R.missing(d, \"prod\", m, t); $2 = g[2] ? R.force(g[2]) : R.missing(d, \"gold\", m, t); $3 = g[3] ? R.force(g[3]) : R.missing(d, \"science\", m, t);\ni = 0;\n{ let v, X; v = R.make(K[1].c, s); X = null;\nif (v?.t) v = R.force(v); if (v instanceof R.Tail) { i = 1e9; R.ended(s); return v } last = v }\ni = 1e9; return R.close(s, last, t)"],function(R,K,d,env,m,callee,t,depth){
+const s = R.vscope(d, env, callee, depth), tail = !s.hold; let i = -1, last, $0, $1, $2, $3;
+s.fn = (n, f) => { switch (n) {
+    case "food": if (f) $0 = f.v; else return { v: $0 }; return;
+    case "prod": if (f) $1 = f.v; else return { v: $1 }; return;
+    case "gold": if (f) $2 = f.v; else return { v: $2 }; return;
+    case "science": if (f) $3 = f.v; else return { v: $3 }; return; } };
+const g = R.gather(d, m, depth, t); $0 = g[0] ? R.force(g[0]) : R.missing(d, "food", m, t); $1 = g[1] ? R.force(g[1]) : R.missing(d, "prod", m, t); $2 = g[2] ? R.force(g[2]) : R.missing(d, "gold", m, t); $3 = g[3] ? R.force(g[3]) : R.missing(d, "science", m, t);
+i = 0;
+{ let v, X; v = R.make(K[1].c, s); X = null;
+if (v?.t) v = R.force(v); if (v instanceof R.Tail) { i = 1e9; R.ended(s); return v } last = v }
+i = 1e9; return R.close(s, last, t)
+}],
+[["R","K","s","tail","let v, X;\nv = R.head(s, K[0]); X = { p: [\"prod\"] };\nif (R.plain(v, \"+\", s)) { v = R.op(\"+\", v, 1, K[1], s); if (X) X.p = null } else { v = R.next(v, K[2], s, X, false); v = R.next(v, K[3], s, X, tail) };\nreturn v?.t ? R.force(v) : v"],function(R,K,s,tail){
+let v, X;
+v = R.head(s, K[0]); X = { p: ["prod"] };
+if (R.plain(v, "+", s)) { v = R.op("+", v, 1, K[1], s); if (X) X.p = null } else { v = R.next(v, K[2], s, X, false); v = R.next(v, K[3], s, X, tail) };
+return v?.t ? R.force(v) : v
+}],
+[["R","K","s","tail","let v, X;\nv = R.head(s, K[0]); X = { p: [\"science\"] };\nif (R.plain(v, \"+\", s)) { v = R.op(\"+\", v, 1, K[1], s); if (X) X.p = null } else { v = R.next(v, K[2], s, X, false); v = R.next(v, K[3], s, X, tail) };\nreturn v?.t ? R.force(v) : v"],function(R,K,s,tail){
+let v, X;
+v = R.head(s, K[0]); X = { p: ["science"] };
+if (R.plain(v, "+", s)) { v = R.op("+", v, 1, K[1], s); if (X) X.p = null } else { v = R.next(v, K[2], s, X, false); v = R.next(v, K[3], s, X, tail) };
+return v?.t ? R.force(v) : v
 }]
 ];

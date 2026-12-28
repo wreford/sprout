@@ -259,3 +259,10 @@ world-wonder-yield : [food prod gold science gardens pyramid farms monument |
 wonder-race-value : [ours theirs cost |
   (((ours min cost) - (theirs min cost)) * 0.6) max -36 min 24
 ]
+
+-- Five productive turns per meaningful milestone, capped at ten ahead.
+-- Yield applies to the coming turns, not the achievement's completed turn.
+golden-age-end : [turn previous milestones |
+  (((turn max previous) + (milestones * 5)) min (turn + 10))
+]
+golden-age-yield : [food prod gold science | [food, prod + 1, gold, science + 1]]

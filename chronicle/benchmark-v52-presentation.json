@@ -1,0 +1,103 @@
+{
+  "checkpoints": [
+    {
+      "seed": 825190,
+      "turn": 15,
+      "cities": 2
+    },
+    {
+      "seed": 825190,
+      "turn": 25,
+      "cities": 4
+    },
+    {
+      "seed": 825190,
+      "turn": 35,
+      "cities": 5
+    },
+    {
+      "seed": 824201,
+      "turn": 15,
+      "cities": 2
+    },
+    {
+      "seed": 824201,
+      "turn": 25,
+      "cities": 3
+    },
+    {
+      "seed": 824201,
+      "turn": 35,
+      "cities": 5
+    }
+  ],
+  "out": {
+    "baseline": [
+      {
+        "ms": 144.52490399999988,
+        "hash": "2f84bb9df3a58c2c9a1f77540ea3a77e7c26de48b63195125a0cf35633839280",
+        "calls": 47715,
+        "cacheHits": 46868
+      },
+      {
+        "ms": 157.21286900000086,
+        "hash": "2f84bb9df3a58c2c9a1f77540ea3a77e7c26de48b63195125a0cf35633839280",
+        "calls": 47715,
+        "cacheHits": 46868
+      },
+      {
+        "ms": 144.4968370000006,
+        "hash": "2f84bb9df3a58c2c9a1f77540ea3a77e7c26de48b63195125a0cf35633839280",
+        "calls": 47715,
+        "cacheHits": 46868
+      },
+      {
+        "ms": 144.53116300000056,
+        "hash": "2f84bb9df3a58c2c9a1f77540ea3a77e7c26de48b63195125a0cf35633839280",
+        "calls": 47715,
+        "cacheHits": 46868
+      },
+      {
+        "ms": 149.221184,
+        "hash": "2f84bb9df3a58c2c9a1f77540ea3a77e7c26de48b63195125a0cf35633839280",
+        "calls": 47715,
+        "cacheHits": 46868
+      }
+    ],
+    "cached": [
+      {
+        "ms": 88.92891399999917,
+        "hash": "2f84bb9df3a58c2c9a1f77540ea3a77e7c26de48b63195125a0cf35633839280",
+        "calls": 22840,
+        "cacheHits": 21993
+      },
+      {
+        "ms": 147.6559100000004,
+        "hash": "2f84bb9df3a58c2c9a1f77540ea3a77e7c26de48b63195125a0cf35633839280",
+        "calls": 22840,
+        "cacheHits": 21993
+      },
+      {
+        "ms": 144.11009000000013,
+        "hash": "2f84bb9df3a58c2c9a1f77540ea3a77e7c26de48b63195125a0cf35633839280",
+        "calls": 22840,
+        "cacheHits": 21993
+      },
+      {
+        "ms": 73.8667430000005,
+        "hash": "2f84bb9df3a58c2c9a1f77540ea3a77e7c26de48b63195125a0cf35633839280",
+        "calls": 22840,
+        "cacheHits": 21993
+      },
+      {
+        "ms": 62.913236000000325,
+        "hash": "2f84bb9df3a58c2c9a1f77540ea3a77e7c26de48b63195125a0cf35633839280",
+        "calls": 22840,
+        "cacheHits": 21993
+      }
+    ]
+  },
+  "baselineMedian": 146.87617350000028,
+  "cachedMedian": 108.98841650000031,
+  "exact": true
+}

@@ -347,8 +347,8 @@ test('four explicit trade pacts change real city yields and both factions share 
  const envoy={id:base.nextId++,type:'envoy',tile:city.tile,home:city.id,mp:2};base.units.push(envoy);base.gold=30;const no=G.economy(E,base,world,city);
  for(const [kind,expected] of [['standard',[0,0,3,0]],['commerce',[0,0,4,0]],['knowledge',[0,0,2,2]],['provision',[3,0,2,0]]]){
   const n=go(E,base,{type:'trade',unit:envoy.id,rival:0,kind});assert.equal(n.gold,18);assert.equal(G.treatyKind(n.rivals[0]),kind);assert.equal(n.rivals[0].tradeSince,base.turn);assert(!n.units.some(u=>u.id===envoy.id));assert.equal(base.rivals[0].treaty,false);
-  assert.deepEqual(G.treatyReport(E,n,kind),expected);const after=G.economy(E,n,world,n.cities[0]);assert.deepEqual([after.food-no.food,after.prod-no.prod,after.gold-no.gold,after.science-no.science],expected);
-  const perspective=G.rivalPerspective(n,0);assert.equal(G.treatyKind(perspective.rivals[0]),kind);assert(G.activeTreaty(perspective.rivals[0]));
+  assert.deepEqual(G.treatyReport(E,n,kind),expected);const after=G.economy(E,n,world,n.cities[0]);assert.deepEqual([after.food-no.food,after.prod-no.prod,after.gold-no.gold,after.science-no.science],[expected[0],expected[1]+1,expected[2],expected[3]+1]);
+  const perspective=G.rivalPerspective(n,0);assert.equal(G.treatyKind(perspective.rivals[0]),kind);assert(G.activeTreaty(perspective.rivals[0]));assert.equal(G.goldenAgeStatus(n).remaining,5);assert.equal(G.goldenAgeStatus(perspective).remaining,5);
   assert.deepEqual(G.treatyYield(null,n,n.cities[0],kind),expected);
  }
 });
@@ -543,7 +543,7 @@ test('new expedition relic affects only capital yields, is actual permanent choi
  hero.tile=site.i;hero.mp=3;s.attunedGates=[site.i];s.gatewayLinks={[site.i]:'laputa'};s.explored=world.map(t=>t.i);
  const income=(state,city)=>G.economy(E,state,world,state.cities[city]);
  const old=income(s,0),oldOther=income(s,1),n=go(E,s,{type:'expedition',tile:site.i,choice:0}),alt=go(E,s,{type:'expedition',tile:site.i,choice:1});
- assert.equal(income(n,0).science,old.science+1);assert.equal(income(alt,0).prod,old.prod+1);assert.equal(income(n,1).science,oldOther.science);
+ assert.equal(income(n,0).science,old.science+2);assert.equal(income(alt,0).prod,old.prod+2);assert.equal(income(n,1).science,oldOther.science+1);assert.equal(income(alt,1).prod,oldOther.prod+1);assert.equal(G.goldenAgeStatus(n).remaining,5);
  assert.deepEqual(G.expeditionLegacy(n),[0,0,0,1]);assert.deepEqual(G.expeditionLegacy(alt),[0,1,0,0]);assert.equal(s.expeditions,undefined);
  const legacy=await createEngine(src);legacy.replaceSource(src.split('-- Other-world artifacts')[0]);
  assert.deepEqual(legacy.runPolicy('artifact-yield',[8,5,3,2,1,2,0,1]),[9,7,3,3]);

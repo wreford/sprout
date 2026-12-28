@@ -1,5 +1,6 @@
 // Each original illustration is independent; only the one needed is loaded.
 export const ATLAS_SCENES=Object.freeze({
+ 'golden-age':{title:'An age of possibility',file:'atlas-golden-age-v52.webp',caption:'A civilization finds momentum. Every city contributes more production and science during this golden age.'},
  foundation:{title:'The first settlement',file:'atlas-foundation-v29.webp',caption:'Atlas helps build a home in an unfamiliar age.'},
  gate:{title:'The stone remembers',file:'atlas-gate-v29.webp',caption:'A forgotten doorway answers her touch.'},
  research:{title:'Knowledge across ages',file:'atlas-research-v29.webp',caption:'Local scholars and Atlas share discoveries.'},
@@ -32,6 +33,7 @@ export function projectChapters(s){
 export function atlasMoments(s){
  const moments=[];
  if(s.cities.length)moments.push('foundation');
+ if(s.goldenAge?.earned?.some(x=>x.turn!==null))moments.push('golden-age');
  if((s.attunedGates||[]).length||(s.expeditions||[]).length)moments.push('gate');
  if(s.techs.length)moments.push('research');
  if(s.rivals.some(r=>r.treaty))moments.push('trade');
