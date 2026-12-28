@@ -1,11 +1,11 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.84',
+ version:'0.85',
  cards:Object.freeze([
+  {kind:'Interface polish',title:'A clearer world and new journey',detail:'Readable units, lighter scenario art, compact setup and a fixed start button.',art:'art/scenario-navigation-v85.webp',layout:'landscape'},
   {kind:'New gameplay',title:'Independent city-states',detail:'Explore, fulfill requests or send delegations. Choose 1×, 3× or 10× rewards.',art:'art/city-state-port-v84.webp',layout:'landscape'},
   {kind:'Music & sound',title:'The Still Hours',detail:'New original score, quiet turns and distinct gate, discovery and terrain sounds.',art:'art/pantheon-stars-v82.webp',layout:'landscape'},
   {kind:'New illustrations',title:'Choose your founding tradition',detail:'Ten original paintings, live rewards and a clearer choice of specialties.',art:'art/pantheon-harvest-v82.webp',layout:'landscape'},
-  {kind:'Map improvement',title:'Units stand on their own hex',detail:'Corrected ground contact, garrison placement and moving figures.',art:'art/folio-units-v77.webp',layout:'figures'},
   {kind:'New gameplay',title:'Ten founding traditions',detail:'Choose a geographic specialty. Normal, 3× and 10× pantheon bonuses.',art:'art/pantheon-stars-v82.webp',layout:'landscape'},
   {kind:'Unit artwork',title:'An army you can read',detail:'Sixteen new painted figures. Less clutter, clearer silhouettes.',art:'art/folio-units-v77.webp',layout:'figures'},
   {kind:'World expansion',title:'A much bigger world',detail:'6,996 hexes and up to 12 rival civilizations.',art:'art/world-grand-v69.webp',layout:'landscape'},

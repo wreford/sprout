@@ -36,3 +36,32 @@ test('labels never jump away from their city just to fit a crowded viewport',()=
  assert.equal(compactCityLabel(90,90,100,30,390,600,clutter,30),null);
  assert.deepEqual(compactCityLabel(280,280,80,30,390,600,clutter,30),{x:280,y:280});
 });
+
+import {unitMapSize,unitStackOffset,figureScreenBoxes,cityEmblemPath} from './map-view.js';
+test('city labels reserve actual figure silhouettes and health bars without changing feet',()=>{
+ let placed=0;
+ for(const r of [15,22,40,70]){
+  const x=195,y=318,crowd=[{type:'traveler',hp:100},{type:'warrior',hp:72},{type:'scout',hp:100}],n=[15,12,4],boxes=[];
+  for(const [i,u] of crowd.entries()){
+   const [ox,oy]=unitStackOffset(i,crowd.length,true),f={u,x:x+ox*r,y:y+oy*r,rr:Math.max(9,r*.29),size:unitMapSize(r,3,true,i===0),n:n[i],active:i===0,embarked:false};
+   const a=figureScreenBoxes(f,r,false);assert.ok(a.every(q=>q.w>0&&q.h>0));boxes.push(...a);
+   assert.ok(Math.abs(f.x-x)<=.48*r+1e-6&&Math.abs(f.y-y)<=.32*r+1e-6);
+  }
+  for(const tactical of [false,true]){
+   const f={u:crowd[0],x,y:y+r*.32,rr:Math.max(9,r*.34),size:unitMapSize(r,1,true,true),n:15,active:true,embarked:false};
+   const occupied=[...boxes,...figureScreenBoxes(f,r,tactical)];
+   const full={w:110,h:35},compact={w:30,h:26};
+   const max=Math.max(28,r*1.55),at=compactCityLabel(x,y-r*.97,full.w,full.h,390,550,occupied,max);
+   const mark=at||compactCityLabel(x,y-r*.97,compact.w,compact.h,390,550,occupied,max);
+   if(mark){placed++;const dim=at?full:compact,box={x:mark.x-dim.w/2,y:mark.y-dim.h/2,...dim};assert(!occupied.some(o=>overlap(box,o,3.99)))}
+  }
+ }
+ assert.ok(placed>=2);
+ assert.notEqual(cityEmblemPath(-1),cityEmblemPath(0));
+ for(let j=1;j<=12;j++)assert.notEqual(cityEmblemPath(-1),cityEmblemPath(j));
+});
+test('resource icon remains inside hex and avoids a figure where space exists',()=>{
+ const r=48,x=150,y=150,body=figureScreenBoxes({u:{type:'scout'},x,y:y+5,rr:15,size:70,n:4,active:false},r);
+ const p=resourceBadgeSlot(x,y,r,10,x-r*.27,y+r*.22,body);
+ assert(!p.mandatory);assert(!body.some(o=>overlap({x:p.x-p.br,y:p.y-p.br,w:p.br*2,h:p.br*2},o,.99)));
+});

@@ -40,6 +40,20 @@ export function figureHitRect(bounds,x,y,size,mounted=false,padding=5){
  const layout=figureLayout(bounds,size,mounted),width=bounds.w*layout.scale,foot=y
  return {x:x-width/2-padding,y:foot-layout.height-padding,w:width+padding*2,h:layout.height+padding*2}
 }
+// The label solver reserves these actual projected figure silhouettes before
+// placing city banners or resource markers. Keep draw and hit geometry aligned.
+const mountedFigure=n=>n===14||n===23||n===31;
+export function figureScreenBoxes(f,r,tactical=false){
+ const {u,x,y,size,rr,n,active,embarked}=f;
+ const br=Math.max(10,rr*.92);
+ const body=tactical?{x:x-br-2,y:y-br-2,w:2*br+4,h:2*br+4}:embarked||!MAP_ART[n]?{x:x-size*.48,y:y-size*.48,w:size*.96,h:size*.96}:figureHitRect(MAP_ART[n],x,y,size,mountedFigure(n),3);
+ const boxes=[body];
+ if(isMilitary(u)&&(tactical||active||health(u)<100)){
+  const bw=Math.max(19,r*.56),py=tactical?y-rr-8:y-size*(mountedFigure(n)?1.05:.84)-7,rank=veteranRank(u),chevrons=rank&&r>=28&&(active||tactical)?7:0;
+  boxes.push({x:x-bw/2-1,y:py-chevrons-1,w:bw+2,h:6+chevrons});
+ }
+ return boxes
+}
 // Keep map labels visible around floating controls without changing their world
 // position or hit target. Candidate locations are ranked by displacement.
 export function placeMapLabel(x,y,width,height,w,h,obstacles=[]){
@@ -96,9 +110,11 @@ const FACTION_PATHS=[
  'M5 16h22M16 5v22M5 16l4-4m-4 4 4 4m18-4-4-4m4 4-4 4M16 5l-4 4m4-4 4 4m-4 18-4-4m4 4 4-4'
 ];
 const playerPath='M16 3 19 12 29 16 19 20 16 29 13 20 3 16 13 12z';
+const neutralPath='M3 12 16 4 29 12H3zm3 3h20M8 15v10m8-10v10m8-10v10M4 27h24';
+export const cityEmblemPath=faction=>faction<0?neutralPath:FACTION_PATHS[faction-1]||playerPath;
 const emblemPaths=new Map();
 function cityEmblem(ctx,faction,x,y,size,color){
- if(!emblemPaths.has(faction))emblemPaths.set(faction,new Path2D(FACTION_PATHS[faction-1]||playerPath));
+ if(!emblemPaths.has(faction))emblemPaths.set(faction,new Path2D(cityEmblemPath(faction)));
  ctx.save();ctx.translate(x-size/2,y-size/2);ctx.scale(size/32,size/32);ctx.strokeStyle=color;ctx.lineWidth=2.8;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke(emblemPaths.get(faction));ctx.restore()
 }
 
@@ -190,7 +206,7 @@ export function mountMap(canvas,callbacks,mini){
  function prop(n,x,y,size,alpha=1){if(!scenery.complete||!scenery.naturalWidth)return false;const sw=scenery.naturalWidth/4,sh=scenery.naturalHeight/3;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(scenery,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size*.78,size,size);ctx.restore();return true}
  function unitOffset(s,id,tile){
   const seen=new Set(s.explored),peers=[...s.units,...s.rivals.flatMap(q=>(q.units||[]).filter(u=>seen.has(u.tile)))].filter(u=>u.tile===tile),ix=peers.findIndex(u=>u.id===id);
-  if(ix<0)return [0,.11];return unitStackOffset(ix,peers.length,s.cities.some(c=>c.tile===tile)||s.rivals.some(q=>q.cities.some(c=>c.tile===tile)));
+  if(ix<0)return [0,.11];return unitStackOffset(ix,peers.length,s.cities.some(c=>c.tile===tile)||s.rivals.some(q=>q.cities.some(c=>c.tile===tile))||cityStates(s).some(c=>c.tile===tile));
  }
  function friendlyRoute(id,tiles,before,start,follow=false){
   const destination=tiles.at(-1),[tx,ty]=xy(destination);
@@ -263,7 +279,6 @@ export function mountMap(canvas,callbacks,mini){
  unitSheet.onerror=()=>schedule();
  unitSheet.src='./art/map-units-v77.webp';
  const signatureIds=[...ORIGINAL_LEADERS,...EXTRA_LEADERS];
- const mountedFigure=n=>n===14||n===23||n===31;
  function ellipseShade(x,y,rx,ry,alpha){
    ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);const grad=ctx.createRadialGradient(0,0,.13,0,0,1);
    grad.addColorStop(0,'rgba(5,15,20,'+alpha+')');grad.addColorStop(.58,'rgba(5,15,20,'+(alpha*.63)+')');grad.addColorStop(1,'rgba(5,15,20,0)');
@@ -429,36 +444,6 @@ export function mountMap(canvas,callbacks,mini){
  }
  if(!phase&&previewPath.length>1){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();for(let i=0;i<previewPath.length;i++){const [x,y]=pos(previewPath[i]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle='#092a3bcf';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#ffe7a5';ctx.lineWidth=2.8;ctx.setLineDash([7,4]);ctx.stroke();ctx.setLineDash([]);for(let i=1;i<previewPath.length;i++){const [x,y]=pos(previewPath[i]);ctx.fillStyle='#ffdb8b';ctx.strokeStyle='#122b3c';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,i===previewPath.length-1?5:3,0,Math.PI*2);ctx.fill();ctx.stroke()}ctx.restore()}
  if(selection>=0){let p=pos(selection);hexPath(p,r*.95);ctx.strokeStyle='#143340c0';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#ffe069';ctx.lineWidth=3.4;ctx.stroke()}
- // Cities get a castle silhouette and a distinct banner; labels are drawn over the tiles.
- const resourcePins=[],labelPainters=[],pinBoxes=[...chromeBoxes];
- for(const k of onScreen(1)){if(!seen.has(k)||!world.map[k].resource)continue;const [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;
-  const preferred=Math.min(12,Math.max(6,r*.15)),spot=resourceBadgeSlot(x,y,r,preferred,x-r*.27,y+r*.22,chromeBoxes);
-  resourcePins.push({tile:k,cx:x,cy:y,...spot});pinBoxes.push({x:spot.x-spot.br-1,y:spot.y-spot.br-1,w:spot.br*2+2,h:spot.br*2+2});
- }
- const cityList=[...world.state.cities.map(c=>({...c,faction:0})),...world.state.rivals.flatMap((ra,j)=>ra.cities.map(c=>({...c,name:c.name||ra.name,faction:j+1}))),...cityStates(world.state).map(c=>({...c,faction:-1,pop:1,buildings:[],neutral:true}))];
- const visibleCities=cityList.filter(c=>seen.has(c.tile)).sort((a,b)=>Number(b.tile===selection)-Number(a.tile===selection)||Number(a.faction!==0)-Number(b.faction!==0)||b.pop-a.pop||a.tile-b.tile);
- for(const c of visibleCities){let [x,y]=pos(c.tile);if(x<-r||x>w+r||y<-r||y>h+r)continue;let clr=c.neutral?hasCityStatePact(world.state,c.id)?'#c7e3b1':'#e3d6b6':c.faction===0?'#a4efd2':rivalLook(c.faction-1).color;ctx.fillStyle='#0f272dc9';ctx.beginPath();ctx.ellipse(x,y+r*.06,r*.51,r*.26,0,0,Math.PI*2);ctx.fill();
- let techs=c.neutral?[]:c.faction===0?world.state.techs:world.state.rivals[c.faction-1].techs;let era=cityArtStage(c,techs);let cityScale=work?.tile===c.tile&&!world.state.improvements[c.tile]?(.75+.25*build):1;const culture=cityHeritageArt(c,c.neutral?null:c.faction?world.state.rivals[c.faction-1].leaderId:world.state.leaderId,world.state.arrival?.region);let drawn=!tactical&&(heritage(culture,x,y-r*.18,r*(c.neutral?1.48:1.86)*cityScale)||sprite(era,x,y-r*.18,r*(c.neutral?1.48:1.86)*cityScale));if(!drawn){ctx.fillStyle='#c2b9a0';ctx.strokeStyle='#333f3b';ctx.lineWidth=1.4;ctx.fillRect(x-r*.34,y-r*.27,r*.68,r*.48);ctx.strokeRect(x-r*.34,y-r*.27,r*.68,r*.48);for(let d of [-.28,0,.28]){ctx.fillStyle='#d2cbb4';ctx.fillRect(x+r*d-r*.11,y-r*.45,r*.23,r*.55);ctx.fillStyle=clr;ctx.beginPath();ctx.moveTo(x+r*d-r*.13,y-r*.45);ctx.lineTo(x+r*d,y-r*.64);ctx.lineTo(x+r*d+r*.13,y-r*.45);ctx.fill()}}
- if(!tactical&&r>=27&&c.buildings.includes('harbor')){const coast=adjacent(c.tile).find(k=>seen.has(k)&&world.map[k].terrain==='water');if(coast!==undefined){const [bx,by]=pos(coast);maritime(c.buildings.includes('lighthouse')?1:0,x+(bx-x)*.56,y+(by-y)*.56-r*.07,r*1.05)}}
- if(!tactical&&r>=27){const lm=cityLandmarks(c,r>=48?2:1);for(let j=0;j<lm.length;j++)landmark(lm[j],x+(j===0?.62:-.62)*r,y-r*.48,r*.84)}
- if(!tactical&&c.pop>1&&r>28){const role=cityDistrict(c);if(!role||!district(role.art,x-r*.53,y+r*.19,r*.86))prop(7,x-r*.56,y+r*.29,Math.min(r*.69,r*(.44+c.pop*.035)));if(c.pop>3)prop(7,x+r*.6,y+r*.27,r*.61)}
- const name=c.name.toUpperCase(),fs=Math.max(11,Math.min(15,r*.30));ctx.font='700 '+fs+'px system-ui';const bh=Math.max(23,fs*1.6),preferredY=y-r*.97;
- const obstacles=[...pinBoxes,...cityTargets],fullW=Math.max(68,ctx.measureText(name).width+fs*3.9);
- const maxShift=Math.max(22,r*1.25);
- let tw=fullW,height=bh,compact=false,placed=compactCityLabel(x,preferredY,tw+12,height+12,w,h,obstacles,maxShift);
- if(!placed){compact=true;tw=22;height=18;placed=compactCityLabel(x,preferredY,tw+8,height+8,w,h,obstacles,maxShift);}
- if(!placed)continue;
- const bx=placed.x,by=placed.y;
- cityTargets.push({id:c.id,faction:c.faction,tile:c.tile,x:bx-tw/2-4,y:by-height/2-4,w:tw+8,h:height+8});
- labelPainters.push(()=>{
- if(Math.abs(bx-x)>5||Math.abs(by-preferredY)>5){ctx.beginPath();ctx.moveTo(x,Math.max(preferredY,y-r*.4));ctx.lineTo(bx,by+height*.45);ctx.strokeStyle='#081a21b0';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle=clr;ctx.lineWidth=1.25;ctx.stroke()}
- ctx.fillStyle='#06111bc9';ctx.beginPath();ctx.roundRect(bx-tw/2-2,by-height/2+2,tw+4,height+3,6);ctx.fill();
- ctx.fillStyle='#0c1d2bf8';ctx.beginPath();ctx.roundRect(bx-tw/2,by-height/2,tw,height,5);ctx.fill();ctx.strokeStyle=clr;ctx.lineWidth=c.tile===selection?1.8:1.1;ctx.stroke();
- cityEmblem(ctx,c.faction,compact?bx:bx-tw/2+height*.46,by,compact?14:height*.68,clr);
- if(!compact){ctx.font='700 '+fs+'px system-ui';ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,bx,by);
- ctx.fillStyle=clr;ctx.beginPath();ctx.arc(bx+tw/2-height*.46,by,height*.36,0,2*Math.PI);ctx.fill();ctx.fillStyle='#183241';ctx.font='800 '+Math.max(10,fs*.8)+'px system-ui';ctx.fillText(c.neutral?'◇':c.pop,bx+tw/2-height*.46,by);}
- if(c.faction===0){const threat=world.state.rivals.some(r=>r.war&&(r.units||[]).some(u=>seen.has(u.tile)&&isMilitary(u)&&distance(u.tile,c.tile)<=2));if(!c.project||threat){ctx.fillStyle=threat?'#d6493b':'#f5ce82';ctx.beginPath();ctx.arc(bx+tw/2-2,by-height/2+2,7,0,2*Math.PI);ctx.fill();ctx.strokeStyle='#142030';ctx.lineWidth=1.5;ctx.stroke();ctx.font='800 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=threat?'#fff':'#182b34';ctx.fillText('!',bx+tw/2-2,by-height/2+2)}}});
- }
  // Miniatures are composed in ground-shadow and depth-sorted figure passes.
  // Shadows stay attached to the moving unit rather than jumping to its destination.
  const unitGroups=new Map(),figures=[];
@@ -472,6 +457,41 @@ export function mountMap(canvas,callbacks,mini){
  figures.push({u,active,x,y,cx,cy,rr,size,traveling,embarked,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!u.standingFortify&&!u.held&&!waiting.has(u.id),n:signatureIds.includes(u.variant)?16+signatureIds.indexOf(u.variant):unitArtIndex[u.type]});
  }}
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
+ const figureBoxes=figures.flatMap(f=>figureScreenBoxes(f,r,tactical));
+ // Restrict the resource solver to nearby silhouettes; it must still show
+ // a resource even in a completely filled hex.
+ const localFigureBoxes=(x,y)=>figureBoxes.filter(o=>o.x<x+r&&o.x+o.w>x-r&&o.y<y+r&&o.y+o.h>y-r);
+ // Cities get a castle silhouette and a distinct banner; labels are drawn over the tiles.
+ const resourcePins=[],labelPainters=[],leaderPainters=[],pinBoxes=[...chromeBoxes];
+ for(const k of onScreen(1)){if(!seen.has(k)||!world.map[k].resource)continue;const [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;
+  const preferred=Math.min(12,Math.max(6,r*.15)),spot=resourceBadgeSlot(x,y,r,preferred,x-r*.27,y+r*.22,[...chromeBoxes,...localFigureBoxes(x,y)]);
+  resourcePins.push({tile:k,cx:x,cy:y,...spot});pinBoxes.push({x:spot.x-spot.br-1,y:spot.y-spot.br-1,w:spot.br*2+2,h:spot.br*2+2});
+ }
+ const cityList=[...world.state.cities.map(c=>({...c,faction:0})),...world.state.rivals.flatMap((ra,j)=>ra.cities.map(c=>({...c,name:c.name||ra.name,faction:j+1}))),...cityStates(world.state).map(c=>({...c,faction:-1,pop:1,buildings:[],neutral:true}))];
+ const visibleCities=cityList.filter(c=>seen.has(c.tile)).sort((a,b)=>Number(b.tile===selection)-Number(a.tile===selection)||Number(a.faction!==0)-Number(b.faction!==0)||b.pop-a.pop||a.tile-b.tile);
+ for(const c of visibleCities){let [x,y]=pos(c.tile);if(x<-r||x>w+r||y<-r||y>h+r)continue;let clr=c.neutral?hasCityStatePact(world.state,c.id)?'#c7e3b1':'#e3d6b6':c.faction===0?'#a4efd2':rivalLook(c.faction-1).color;ctx.fillStyle='#0f272dc9';ctx.beginPath();ctx.ellipse(x,y+r*.06,r*.51,r*.26,0,0,Math.PI*2);ctx.fill();
+ let techs=c.neutral?[]:c.faction===0?world.state.techs:world.state.rivals[c.faction-1].techs;let era=cityArtStage(c,techs);let cityScale=work?.tile===c.tile&&!world.state.improvements[c.tile]?(.75+.25*build):1;const culture=cityHeritageArt(c,c.neutral?null:c.faction?world.state.rivals[c.faction-1].leaderId:world.state.leaderId,world.state.arrival?.region);let drawn=!tactical&&(heritage(culture,x,y-r*.18,r*(c.neutral?1.48:1.86)*cityScale)||sprite(era,x,y-r*.18,r*(c.neutral?1.48:1.86)*cityScale));if(!drawn){ctx.fillStyle='#c2b9a0';ctx.strokeStyle='#333f3b';ctx.lineWidth=1.4;ctx.fillRect(x-r*.34,y-r*.27,r*.68,r*.48);ctx.strokeRect(x-r*.34,y-r*.27,r*.68,r*.48);for(let d of [-.28,0,.28]){ctx.fillStyle='#d2cbb4';ctx.fillRect(x+r*d-r*.11,y-r*.45,r*.23,r*.55);ctx.fillStyle=clr;ctx.beginPath();ctx.moveTo(x+r*d-r*.13,y-r*.45);ctx.lineTo(x+r*d,y-r*.64);ctx.lineTo(x+r*d+r*.13,y-r*.45);ctx.fill()}}
+ if(!tactical&&r>=27&&c.buildings.includes('harbor')){const coast=adjacent(c.tile).find(k=>seen.has(k)&&world.map[k].terrain==='water');if(coast!==undefined){const [bx,by]=pos(coast);maritime(c.buildings.includes('lighthouse')?1:0,x+(bx-x)*.56,y+(by-y)*.56-r*.07,r*1.05)}}
+ if(!tactical&&r>=27){const lm=cityLandmarks(c,r>=48?2:1);for(let j=0;j<lm.length;j++)landmark(lm[j],x+(j===0?.62:-.62)*r,y-r*.48,r*.84)}
+ if(!tactical&&c.pop>1&&r>28){const role=cityDistrict(c);if(!role||!district(role.art,x-r*.53,y+r*.19,r*.86))prop(7,x-r*.56,y+r*.29,Math.min(r*.69,r*(.44+c.pop*.035)));if(c.pop>3)prop(7,x+r*.6,y+r*.27,r*.61)}
+ const name=c.name.toUpperCase(),fs=Math.max(11,Math.min(15,r*.30));ctx.font='700 '+fs+'px system-ui';const bh=Math.max(23,fs*1.6),preferredY=y-r*.97;
+ const obstacles=[...pinBoxes,...figureBoxes,...cityTargets],fullW=Math.max(68,ctx.measureText(name).width+fs*3.9);
+ const maxShift=Math.max(28,r*(c.faction===0||c.tile===selection?1.55:1.25));
+ let tw=fullW,height=bh,compact=false,placed=compactCityLabel(x,preferredY,tw+12,height+12,w,h,obstacles,maxShift);
+ if(!placed){compact=true;tw=22;height=18;placed=compactCityLabel(x,preferredY,tw+8,height+8,w,h,obstacles,maxShift);}
+ if(!placed)continue;
+ const bx=placed.x,by=placed.y;
+ cityTargets.push({id:c.id,faction:c.faction,tile:c.tile,x:bx-tw/2-4,y:by-height/2-4,w:tw+8,h:height+8});
+ leaderPainters.push(()=>{if(Math.abs(bx-x)>5||Math.abs(by-preferredY)>5){ctx.beginPath();ctx.moveTo(x,Math.max(preferredY,y-r*.4));ctx.lineTo(bx,by+height*.45);ctx.strokeStyle='#081a21b0';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle=clr;ctx.lineWidth=1.25;ctx.stroke()}});
+ labelPainters.push(()=>{
+ ctx.fillStyle='#06111bc9';ctx.beginPath();ctx.roundRect(bx-tw/2-2,by-height/2+2,tw+4,height+3,6);ctx.fill();
+ ctx.fillStyle='#0c1d2bf8';ctx.beginPath();ctx.roundRect(bx-tw/2,by-height/2,tw,height,5);ctx.fill();ctx.strokeStyle=clr;ctx.lineWidth=c.tile===selection?1.8:1.1;ctx.stroke();
+ cityEmblem(ctx,c.faction,compact?bx:bx-tw/2+height*.46,by,compact?14:height*.68,clr);
+ if(!compact){ctx.font='700 '+fs+'px system-ui';ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,bx,by);
+ ctx.fillStyle=clr;ctx.beginPath();ctx.arc(bx+tw/2-height*.46,by,height*.36,0,2*Math.PI);ctx.fill();ctx.fillStyle='#183241';ctx.font='800 '+Math.max(10,fs*.8)+'px system-ui';ctx.fillText(c.neutral?'◇':c.pop,bx+tw/2-height*.46,by);}
+ if(c.faction===0){const threat=world.state.rivals.some(r=>r.war&&(r.units||[]).some(u=>seen.has(u.tile)&&isMilitary(u)&&distance(u.tile,c.tile)<=2));if(!c.project||threat){ctx.fillStyle=threat?'#d6493b':'#f5ce82';ctx.beginPath();ctx.arc(bx+tw/2-2,by-height/2+2,7,0,2*Math.PI);ctx.fill();ctx.strokeStyle='#142030';ctx.lineWidth=1.5;ctx.stroke();ctx.font='800 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=threat?'#fff':'#182b34';ctx.fillText('!',bx+tw/2-2,by-height/2+2)}}});
+ }
+ for(const paint of leaderPainters)paint();
  if(!tactical)for(const f of figures)if(!f.embarked)unitShadow(f.x,f.y,f.size,f.n,f.flip);
  const badgeBoxes=[...cityTargets,...pinBoxes],resolvedPins=resourcePins;
 

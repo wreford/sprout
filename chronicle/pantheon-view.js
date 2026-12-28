@@ -27,7 +27,7 @@ export function pantheonMenuHtml(strength,preview,active){
 }
 export function pantheonReviewHtml(key,strength,bonus,active=null){
  const c=pantheonChoiceData(key,strength,bonus);if(!c)return null;
- return '<h2>'+esc(c.name)+'</h2>'+picture(c,'pantheon-hero',false)+'<div class="pantheon-review-benefit"><small>Current empire reward</small><strong class="pantheon-yield '+esc(c.yieldName)+(c.current?'':' quiet')+'">'+esc(c.total)+'</strong><p>'+esc(c.rule)+'</p></div>'+
+ return '<h2>'+esc(c.name)+'</h2>'+picture(c,'pantheon-hero',false)+'<div class="pantheon-review-benefit"><small>'+(active===key?'Current empire reward':'Potential empire reward')+'</small><strong class="pantheon-yield '+esc(c.yieldName)+(c.current?'':' quiet')+'">'+esc(c.total)+'</strong><p>'+esc(c.rule)+'</p></div>'+
  '<p>'+esc(c.description)+'</p>'+
  (active?(active===key?'<p class="small-note">This is your established tradition.</p>':'<p class="small-note">You already have a founding tradition. This is a comparison only.</p>'):'<p class="small-note">One enduring choice per timeline. A different tradition requires returning to an earlier history.</p><button class="choice primary" data-do="pantheon-confirm" data-key="'+c.key+'">Establish tradition</button>')+
  '<button class="choice" data-do="pantheon-menu">Back to traditions</button>';

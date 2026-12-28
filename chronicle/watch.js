@@ -3,7 +3,7 @@ import {sceneCue} from './sound-policy.js?v=83-sound';
 import {portraitAtlas} from './leaders.js?v=80-pantheons';
 import {HOME_SCENES} from './home-art.js?v=80-pantheons';
 import * as G from './game-model.js?v=84-city-states';
-import {mountMap} from './map-view.js?v=84-city-states';
+import {mountMap} from './map-view.js?v=85-clarity';
 import {ATLAS_SCENES} from './atlas-scenes.js?v=80-pantheons';
 import {sceneRecipe} from './watch-model.js?v=84-city-states';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
