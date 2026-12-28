@@ -1,3 +1,5 @@
+import {playSound,changeAudio,audioSettings} from './audio.js?v=83-sound';
+import {sceneCue} from './sound-policy.js?v=83-sound';
 import {portraitAtlas} from './leaders.js?v=80-pantheons';
 import {HOME_SCENES} from './home-art.js?v=80-pantheons';
 import * as G from './game-model.js?v=80-pantheons';
@@ -30,7 +32,7 @@ function showScene(event){
  portrait.hidden=true;portrait.classList.toggle('relic-portrait',Number.isInteger(recipe.companion)||(Number.isInteger(recipe.relic)&&recipe.relic>=0)||(Number.isInteger(recipe.boon)&&recipe.boon>=0));if(Number.isInteger(recipe.companion)){portrait.hidden=false;portrait.style.backgroundImage='url(art/companions-v64.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.companion%2)*100+'% '+Math.floor(recipe.companion/2)*100+'%'}else if(Number.isInteger(recipe.relic)&&recipe.relic>=0){portrait.hidden=false;portrait.style.backgroundImage='url(art/relic-resonance-v62.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.relic%2)*100+'% '+Math.floor(recipe.relic/2)*100+'%'}else if(Number.isInteger(recipe.boon)&&recipe.boon>=0){portrait.hidden=false;portrait.style.backgroundImage='url(art/expedition-boons-v63.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.boon%2)*100+'% '+Math.floor(recipe.boon/2)*100+'%'}else if(recipe.leader){const p=portraitAtlas(recipe.leader);if(p){portrait.hidden=false;portrait.style.backgroundImage='url("art/'+p.file+'")';portrait.style.backgroundSize='200% '+(p.rows*100)+'%';portrait.style.backgroundPosition=(p.index%2)*100+'% '+Math.floor(p.index/2)*(100/(p.rows-1))+'%'}}
  if(Number.isInteger(event.tile)&&map[event.tile]&&($('watch-reveal').checked||state.explored.includes(event.tile)))view.center(event.tile);
  try{$('scene-map').src=canvas.toDataURL('image/webp',.68)}catch{$('scene-map').removeAttribute('src')}
- panel.dataset.variant=String(recipe.variant);$('scene-title').textContent=event.title;$('scene-detail').textContent=event.detail;$('scene-time').textContent='TURN '+event.turn+' · '+G.formatYear(G.campaignYear({...state,turn:event.turn}));panel.hidden=false;latest=event;
+ panel.dataset.variant=String(recipe.variant);$('scene-title').textContent=event.title;$('scene-detail').textContent=event.detail;$('scene-time').textContent='TURN '+event.turn+' · '+G.formatYear(G.campaignYear({...state,turn:event.turn}));panel.hidden=false;latest=event;playSound(sceneCue(event));
  sceneClock()
 }
 function intro(){
@@ -82,7 +84,7 @@ $('watch-step').onclick=()=>{if(!playing)step()};$('new-world').onclick=()=>star
 $('watch-replay').onclick=()=>{const s=seedValue($('watch-seed').value);if(s===null){$('watch-seed').reportValidity();return}$('watch-dialog').close();start(s)};
 $('skip-scene').onclick=()=>finishScene();
 $('watch-speed').onchange=()=>{if(playing){if($('watch-scene').hidden)schedule(turnDelay());else sceneClock()}};
-$('watch-settings').onclick=()=>{$('watch-dialog').showModal()};$('watch-dialog-close').onclick=()=>$('watch-dialog').close();
+$('watch-settings').onclick=()=>{const a=audioSettings();$('watch-music').checked=a.music;$('watch-sfx').checked=a.sfx;$('watch-dialog').showModal()};$('watch-music').onchange=()=>changeAudio('music',$('watch-music').checked);$('watch-sfx').onchange=()=>changeAudio('sfx',$('watch-sfx').checked);$('watch-dialog-close').onclick=()=>$('watch-dialog').close();
 $('watch-scenes').onchange=()=>{if(!$('watch-scenes').checked){queue=[];finishScene()}};
 $('watch-routes').onchange=()=>view.setRoutes($('watch-routes').checked);$('watch-reveal').onchange=()=>renderMap();$('watch-tactical').onchange=()=>view.setMode($('watch-tactical').checked?'tactical':'landscape');
 $('watch-center').onclick=()=>{if(state)view.center(G.originTile(state))};$('watch-zoom-in').onclick=()=>view.zoom(1.22);$('watch-zoom-out').onclick=()=>view.zoom(.82);

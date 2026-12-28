@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {existsSync,statSync} from 'node:fs';
+import {normalizeAudio,SCORE_TRACKS,nextScore,actionCue,turnCue,sceneCue} from './sound-policy.js';
+test('old sound preferences survive; default quietly rotates two actual local recordings',()=>{
+ const a=normalizeAudio({music:false,sfx:true,musicVolume:.25,sfxVolume:2});
+ assert.equal(a.music,false);assert.equal(a.musicVolume,.25);assert.equal(a.sfxVolume,1);assert.equal(a.musicTrack,'cycle');assert.equal(a.turnChime,false);
+ assert.equal(normalizeAudio({musicVolume:NaN,musicTrack:'fake'}).musicVolume,.38);
+ for(const path of Object.values(SCORE_TRACKS)){const file=new URL(path.split('?')[0],import.meta.url);assert(existsSync(file));assert(statSync(file).size>500000)}
+ assert.equal(nextScore('cycle',null),'journey');assert.equal(nextScore('cycle','journey',true),'quiet');assert.equal(nextScore('cycle','quiet',true),'journey');
+ assert.equal(nextScore('quiet','journey',true),'quiet');assert.equal(nextScore('cycle','quiet'),'quiet');
+});
+test('distinct sounds reflect real terrain and Atlas actions; automated clicks do not spam',()=>{
+ const steps=['water','forest','hill','grass'].map(t=>actionCue('move',t));assert.equal(new Set(steps).size,4);
+ for(const type of ['attune-gate','expedition','gadget','rally','pantheon','opening-find','buy'])assert(actionCue(type));
+ assert.equal(actionCue('move','water',true),null);assert.equal(actionCue('settle','grass',true),null);
+ assert.equal(actionCue('unknown'),null);
+});
+test('ordinary turns stay quiet, true defeat is never celebrated, discovery wins priority',()=>{
+ const old={cities:[{id:1,buildings:[],pop:1}],units:[],techs:[],victory:''};
+ assert.equal(turnCue(old,old),null);assert.equal(turnCue(old,old,{},true),'turn');
+ assert.equal(turnCue(old,{...old,victory:'A rival claims the era'}),'defeat');
+ assert.equal(turnCue(old,{...old,victory:'Defeat · lost capital'}),'defeat');
+ assert.equal(turnCue(old,{...old,victory:'Celestial victory'}),'victory');
+ assert.equal(turnCue(old,{...old,techs:['masonry']},{battles:[{}]}),'research');
+ assert.equal(turnCue(old,{...old,cities:[{id:1,buildings:[],pop:2}]}),'growth');
+ assert.equal(turnCue(old,old,{battles:[{}]}),'attack');
+ assert.equal(sceneCue({kind:'gate'}),'gate');assert.equal(sceneCue({kind:'dimension'}),'return');
+ assert.equal(sceneCue({kind:'legacy',title:'A rival claims the era'}),'defeat');assert.equal(sceneCue({kind:'rival'}),null);
+});
+test('real audio module waits for a gesture, retries rejected play, preserves position and rotates songs',async()=>{
+ const handlers={},mediaHandlers={},saved={},plays=[],suspends=[];let source='',paused=true,fail=true;
+ const media={currentTime:0,volume:0,loop:true,preload:'auto',addEventListener(k,f){mediaHandlers[k]=f},get src(){return source},set src(v){source=v;paused=true;this.currentTime=0},get paused(){return paused},play(){plays.push(source);if(fail){fail=false;return Promise.reject(Error('gesture rejected'))}paused=false;return Promise.resolve()},pause(){paused=true}};
+ const ok=()=>{};const param={value:.1,setValueAtTime:ok,exponentialRampToValueAtTime:ok};
+ let osc=0;
+ class AC{constructor(){this.state='running';this.currentTime=0;this.sampleRate=8000;this.destination={};suspends.push(this)}createGain(){return {gain:{...param},connect:ok}}createOscillator(){return {frequency:{...param},connect:ok,start(){osc++},stop:ok}}createBuffer(ch,n){return {getChannelData:()=>new Float32Array(n)}}createBufferSource(){return {connect:ok,start:ok}}createBiquadFilter(){return {frequency:{},Q:{},connect:ok}}suspend(){this.state='suspended';return Promise.resolve()}resume(){this.state='running';return Promise.resolve()}}
+ const doc={hidden:false,getElementById:k=>k==='score'?media:null,addEventListener:(k,f)=>handlers[k]=f};
+ const globals={document:doc,window:{AudioContext:AC,addEventListener:(k,f)=>handlers[k]=f},localStorage:{getItem:k=>saved[k]??null,setItem:(k,v)=>saved[k]=v}};
+ const prior=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,writable:true,configurable:true});
+  const sound=await import('./audio.js?fixture=83');const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  assert.equal(plays.length,0);handlers.pointerdown();await settle();assert.equal(plays.length,1);assert(paused);
+  handlers.pointerdown();await settle();assert.equal(plays.length,2);assert(!paused);
+  media.currentTime=12;handlers.pointerdown();assert.equal(plays.length,2);assert.equal(media.currentTime,12);
+  sound.playSound('gate');const fired=osc;assert(fired>0);sound.playSound('gate');assert.equal(osc,fired);
+  doc.hidden=true;handlers.visibilitychange();assert(paused);assert.equal(suspends[0].state,'suspended');
+  doc.hidden=false;handlers.visibilitychange();await settle();assert.equal(media.currentTime,12);assert(!paused);
+  media.pause();mediaHandlers.ended();await settle();assert.equal(source,SCORE_TRACKS.quiet);assert(!paused);
+  sound.changeAudio('musicTrack','journey');await settle();assert.equal(source,SCORE_TRACKS.journey);
+  sound.changeAudio('music',false);assert(paused);sound.changeAudio('sfx',false);assert.equal(suspends[0].state,'suspended');sound.playSound('gate');assert.equal(osc,fired);
+  sound.changeAudio('musicVolume','invalid');assert.equal(sound.audioSettings().musicVolume,.38);
+ }finally{for(const [k,v] of Object.entries(prior))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});

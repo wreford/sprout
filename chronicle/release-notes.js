@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.82',
+ version:'0.83',
  cards:Object.freeze([
+  {kind:'Music & sound',title:'The Still Hours',detail:'New original score, quiet turns and distinct gate, discovery and terrain sounds.',art:'art/pantheon-stars-v82.webp',layout:'landscape'},
   {kind:'New illustrations',title:'Choose your founding tradition',detail:'Ten original paintings, live rewards and a clearer choice of specialties.',art:'art/pantheon-harvest-v82.webp',layout:'landscape'},
   {kind:'Map improvement',title:'Units stand on their own hex',detail:'Corrected ground contact, garrison placement and moving figures.',art:'art/folio-units-v77.webp',layout:'figures'},
   {kind:'New gameplay',title:'Ten founding traditions',detail:'Choose a geographic specialty. Normal, 3× and 10× pantheon bonuses.',art:'art/pantheon-stars-v82.webp',layout:'landscape'},
