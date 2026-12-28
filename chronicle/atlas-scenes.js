@@ -8,6 +8,7 @@ export const ATLAS_SCENES=Object.freeze({
  research:{title:'Knowledge across ages',file:'atlas-research-v29.webp',caption:'Local scholars and Atlas share discoveries.'},
  peace:{title:'The quiet after the storm',file:'atlas-armistice-v50.webp',caption:'Two civilizations lay down their quarrel. For fifteen turns, trade, recovery and the future can begin again.'},
  'resource-accord':{title:'The roads between kingdoms',file:'atlas-resource-accord-v54.webp',caption:'The world grows richer when people share what their land provides. Connected resources flow through the accord without separate orders.'},
+ 'maritime-commerce':{title:'Across the quiet sea',file:'atlas-maritime-v61.webp',caption:'Two harbors open a sea lane. Goods cross the water, and the towns begin to prosper together.'},
  'domestic-rail':{title:'A railway joins two cities',file:'atlas-railway-v56.webp',caption:'The railway connects a real route through our territory. Trade enriches both cities and the line carries additional production.'},
  'domestic-commerce':{title:'The road home',file:'atlas-domestic-commerce-v60.webp',caption:'The roads make distant places neighbours. Markets connect cities across their own land, and the exchange enriches both.'},
  trade:{title:'An agreement between worlds',file:'atlas-trade-v29.webp',caption:'A new relationship grows through peaceful exchange.'},
@@ -42,6 +43,7 @@ export function atlasMoments(s){
  if((s.attunedGates||[]).length||(s.expeditions||[]).length)moments.push('gate');
  if(s.techs.length)moments.push('research');
  if(s.rivals.some(r=>r.treaty))moments.push('trade');
+ if(s.maritimeTrade)moments.push('maritime-commerce');
  if(s.domesticTrade)moments.push(s.domesticTrade.kind==='rail'?'domestic-rail':'domestic-commerce');
  if(s.resourceAccord||s.rivals.some(r=>r.treaty&&r.tradeType==='resources'))moments.push('resource-accord');
  if(s.rivals.some(r=>r.peaceUntil))moments.push('peace');

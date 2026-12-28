@@ -1,0 +1,411 @@
+{
+  "snapshots": 18,
+  "campaigns": [
+    {
+      "seed": 824201,
+      "region": "aegean",
+      "focus": "commerce",
+      "turn": 60,
+      "cities": 5,
+      "techs": 27,
+      "score": 579,
+      "gold": 5983,
+      "science": 2710,
+      "first": {
+        "turn": 17,
+        "route": {
+          "from": 19,
+          "to": 28,
+          "tiles": [
+            181,
+            182,
+            197,
+            213
+          ],
+          "length": 3,
+          "kind": "sea"
+        }
+      },
+      "firstRail": {
+        "turn": 42,
+        "route": {
+          "from": 28,
+          "to": 34,
+          "tiles": [
+            213,
+            214,
+            215,
+            200
+          ],
+          "length": 3,
+          "kind": "rail"
+        }
+      },
+      "domesticTrade": {
+        "turn": 27,
+        "from": "Meridian",
+        "to": "Haven",
+        "tile": 213,
+        "kind": "road"
+      },
+      "maritimeTrade": {
+        "turn": 17,
+        "from": "Northstar",
+        "to": "Meridian",
+        "tile": 181,
+        "kind": "sea"
+      },
+      "ports": 4,
+      "lighthouses": 4,
+      "routes": [
+        {
+          "from": 28,
+          "to": 34,
+          "tiles": [
+            213,
+            214,
+            215,
+            200
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 28,
+          "to": 38,
+          "tiles": [
+            213,
+            228,
+            244,
+            259
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 28,
+          "to": 41,
+          "tiles": [
+            213,
+            227,
+            242,
+            256
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 19,
+          "to": 28,
+          "tiles": [
+            181,
+            182,
+            197,
+            213
+          ],
+          "length": 3,
+          "kind": "sea"
+        }
+      ]
+    },
+    {
+      "seed": 23151,
+      "region": "aegean",
+      "focus": "commerce",
+      "turn": 60,
+      "cities": 5,
+      "techs": 27,
+      "score": 519,
+      "gold": 4259,
+      "science": 978,
+      "first": {
+        "turn": 26,
+        "route": {
+          "from": 30,
+          "to": 38,
+          "tiles": [
+            138,
+            153,
+            168,
+            183,
+            198
+          ],
+          "length": 4,
+          "kind": "road"
+        }
+      },
+      "firstRail": {
+        "turn": 45,
+        "route": {
+          "from": 38,
+          "to": 46,
+          "tiles": [
+            198,
+            213,
+            212,
+            211
+          ],
+          "length": 3,
+          "kind": "rail"
+        }
+      },
+      "domesticTrade": {
+        "turn": 25,
+        "from": "Meridian",
+        "to": "Solstice",
+        "tile": 138,
+        "kind": "road"
+      },
+      "maritimeTrade": {
+        "turn": 31,
+        "from": "Northstar",
+        "to": "Meridian",
+        "tile": 166,
+        "kind": "sea"
+      },
+      "ports": 4,
+      "lighthouses": 3,
+      "routes": [
+        {
+          "from": 38,
+          "to": 46,
+          "tiles": [
+            198,
+            213,
+            212,
+            211
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 19,
+          "to": 30,
+          "tiles": [
+            166,
+            152,
+            137,
+            138
+          ],
+          "length": 3,
+          "kind": "sea"
+        },
+        {
+          "from": 19,
+          "to": 38,
+          "tiles": [
+            166,
+            182,
+            197,
+            198
+          ],
+          "length": 3,
+          "kind": "sea"
+        },
+        {
+          "from": 38,
+          "to": 57,
+          "tiles": [
+            198,
+            199,
+            200,
+            201,
+            202
+          ],
+          "length": 4,
+          "kind": "rail"
+        }
+      ]
+    },
+    {
+      "seed": 825190,
+      "region": "aegean",
+      "focus": "commerce",
+      "turn": 60,
+      "cities": 5,
+      "techs": 27,
+      "score": 531,
+      "gold": 3366,
+      "science": 1381,
+      "first": {
+        "turn": 19,
+        "route": {
+          "from": 19,
+          "to": 30,
+          "tiles": [
+            123,
+            137,
+            153,
+            168
+          ],
+          "length": 3,
+          "kind": "road"
+        }
+      },
+      "firstRail": {
+        "turn": 42,
+        "route": {
+          "from": 19,
+          "to": 30,
+          "tiles": [
+            123,
+            137,
+            153,
+            168
+          ],
+          "length": 3,
+          "kind": "rail"
+        }
+      },
+      "domesticTrade": {
+        "turn": 19,
+        "from": "Northstar",
+        "to": "Meridian",
+        "tile": 123,
+        "kind": "road"
+      },
+      "maritimeTrade": {
+        "turn": 52,
+        "from": "Northstar",
+        "to": "Haven",
+        "tile": 123,
+        "kind": "sea"
+      },
+      "ports": 3,
+      "lighthouses": 1,
+      "routes": [
+        {
+          "from": 19,
+          "to": 30,
+          "tiles": [
+            123,
+            137,
+            153,
+            168
+          ],
+          "length": 3,
+          "kind": "rail"
+        },
+        {
+          "from": 30,
+          "to": 45,
+          "tiles": [
+            168,
+            183,
+            198,
+            214,
+            229
+          ],
+          "length": 4,
+          "kind": "rail"
+        },
+        {
+          "from": 30,
+          "to": 58,
+          "tiles": [
+            168,
+            169,
+            170,
+            171,
+            187
+          ],
+          "length": 4,
+          "kind": "rail"
+        },
+        {
+          "from": 19,
+          "to": 55,
+          "tiles": [
+            123,
+            122,
+            106,
+            105,
+            90,
+            75,
+            61
+          ],
+          "length": 6,
+          "kind": "sea"
+        }
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "pairwise": 107.74717800000144,
+      "shared": 29.450651999999536,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    },
+    {
+      "pairwise": 110.0584859999999,
+      "shared": 34.14666899999975,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    },
+    {
+      "pairwise": 106.87225899999976,
+      "shared": 27.468050999999832,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    },
+    {
+      "pairwise": 109.5888130000003,
+      "shared": 28.25822899999912,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    },
+    {
+      "pairwise": 122.30149999999958,
+      "shared": 30.397680000000037,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    },
+    {
+      "pairwise": 91.79586499999823,
+      "shared": 45.421620999999504,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    },
+    {
+      "pairwise": 112.57872999999927,
+      "shared": 29.378294000000096,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    },
+    {
+      "pairwise": 123.92711799999961,
+      "shared": 35.24447399999917,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    },
+    {
+      "pairwise": 118.81790600000022,
+      "shared": 34.582024000001184,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    },
+    {
+      "pairwise": 108.88862599999993,
+      "shared": 31.286912999999913,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    },
+    {
+      "pairwise": 103.62913800000024,
+      "shared": 27.128176000000167,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    },
+    {
+      "pairwise": 86.13476300000002,
+      "shared": 24.49491499999931,
+      "hash": "3aa53b4436463cbec02131251b8ea2aeb866ac14fd34d25df2e30fc821bade46",
+      "queries": 900
+    }
+  ],
+  "median": {
+    "pairwise": 109.23871950000012,
+    "shared": 29.924165999999786
+  }
+}

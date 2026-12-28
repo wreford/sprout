@@ -5,7 +5,7 @@ import {createEngine} from './engine.js';
 import * as G from './game-model.js';
 import {watchStart} from './watch-model.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
-test('all six scenario starts are deterministic, real configurations, and use existing art',()=>{
+test('all seven scenario starts are deterministic, real configurations, and use existing art',()=>{
  for(const p of G.SCENARIOS){
   const a=G.newLanding(824201,{id:p.id}),b=G.newLanding(824201,{id:p.id});
   assert.deepEqual(a,b);assert.equal(a.rivals.length,p.rivals);assert.equal(a.scenario.victory,p.victory);assert.equal(a.gold,G.DIFFICULTIES[p.difficulty].gold);

@@ -148,3 +148,27 @@ test('settled and traveling units share one stacking layout, city garrisons are 
  assert.equal(unitMapSize(58,2,true,true),unitMapSize(58,2,false,true));
  assert(unitMapSize(22,4,true,false)>=26);
 });
+
+test('phone renderer uses actual port and lighthouse quadrants and an optional ship only on an actual sea lane',()=>{
+ const requests=[],draws=[],dashes=[];
+ const ctx=new Proxy({setLineDash:v=>dashes.push(v),drawImage:(im,...coords)=>{if(im.url?.includes('map-maritime-v61'))draws.push(coords)},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
+ class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=url.includes('map-maritime-v61');this.naturalWidth=this.complete?640:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const s=G.clone(G.newWorld()),map=G.makeMap(s.seed).map(t=>({...t,terrain:G.xy(t.i)[0]===8?'water':'grass'})),view=mountMap(canvas,{},null),a=s.cities[0];
+  s.explored=map.map(t=>t.i);s.rivals=[];a.tile=G.id(7,9);a.buildings=[];
+  const b={...a,id:999,tile:G.id(9,9),buildings:[]};s.cities.push(b);
+  view.update(s,map,-1,null);view.draw();assert(!requests.some(r=>r.includes('map-maritime-v61')));
+  a.buildings=['harbor'];b.buildings=['harbor','lighthouse'];s.techs=['navigation'];
+  const network=G.domesticNetwork(s,map);assert.equal(network.routes[0].kind,'sea');
+  view.update(s,map,a.tile,null,new Set(),new Set(),network);view.center(G.id(8,9));draws.length=0;dashes.length=0;view.draw();
+  assert.equal(requests.filter(r=>r.includes('map-maritime-v61')).length,1);
+  for(const [x,y] of [[0,0],[320,0],[320,320]])assert(draws.some(d=>d[0]===x&&d[1]===y&&d[2]===320));
+  assert(dashes.some(d=>d[0]===4&&d[1]===5));
+  view.update(s,map,-1,null);draws.length=0;view.draw();assert(!draws.some(d=>d[1]===320));
+  view.setMode('tactical');view.setRoutes(true);draws.length=0;view.draw();assert.equal(draws.length,0);
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});

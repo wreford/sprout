@@ -1,9 +1,9 @@
-import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=60-roads-between-cities-20261228';
-import {ARM_KEYS,ARM_MARKERS} from './military.js?v=60-roads-between-cities-20261228';
-import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=60-roads-between-cities-20261228';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=60-roads-between-cities-20261228';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=60-roads-between-cities-20261228';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork } from './game-model.js?v=60-roads-between-cities-20261228';
+import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=61-sea-roads-20261228';
+import {ARM_KEYS,ARM_MARKERS} from './military.js?v=61-sea-roads-20261228';
+import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=61-sea-roads-20261228';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=61-sea-roads-20261228';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=61-sea-roads-20261228';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork,adjacent } from './game-model.js?v=61-sea-roads-20261228';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
 const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
@@ -103,6 +103,8 @@ export function mountMap(canvas,callbacks,mini){
  function district(k,x,y,size){if(!districtsRequested){districtsRequested=true;districts.src='./art/map-districts-v58.webp'}if(!districts.complete||!districts.naturalWidth)return false;const n=districts.naturalWidth/2;ctx.drawImage(districts,(k%2)*n,Math.floor(k/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  let heritageArt=new Image(),heritageRequested=false;heritageArt.onload=()=>schedule();
  function heritage(k,x,y,size){if(k<0)return false;if(!heritageRequested){heritageRequested=true;heritageArt.src='./art/map-city-heritage-v59.webp'}if(!heritageArt.complete||!heritageArt.naturalWidth)return false;const n=heritageArt.naturalWidth/2;ctx.drawImage(heritageArt,(k%2)*n,Math.floor(k/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
+ let maritimeArt=new Image(),maritimeRequested=false;maritimeArt.onload=()=>schedule();
+ function maritime(i,x,y,size){if(!maritimeRequested){maritimeRequested=true;maritimeArt.src='./art/map-maritime-v61.webp'}if(!maritimeArt.complete||!maritimeArt.naturalWidth)return false;const n=maritimeArt.naturalWidth/2;ctx.drawImage(maritimeArt,(i%2)*n,Math.floor(i/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],reachable=new Set(),waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let motion=null,work=null,battleFX=[],friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
@@ -306,7 +308,8 @@ export function mountMap(canvas,callbacks,mini){
    if(!showRoutes&&route.from!==routeCity?.id&&route.to!==routeCity?.id||!route.tiles.every(k=>seen.has(k)))continue;
    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
    for(const [j,k] of route.tiles.entries()){const [x,y]=pos(k);if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y)}
-   ctx.strokeStyle='#14252cbb';ctx.lineWidth=Math.max(3,r*.09);ctx.stroke();ctx.strokeStyle=route.kind==='rail'?'#d5e5ec':'#edc77a';ctx.lineWidth=Math.max(1.5,r*.044);ctx.setLineDash(route.kind==='rail'?[2,4]:[8,5]);ctx.stroke();ctx.restore();
+   ctx.strokeStyle='#14252cbb';ctx.lineWidth=Math.max(3,r*.09);ctx.stroke();ctx.strokeStyle=route.kind==='sea'?'#8ce8ec':route.kind==='rail'?'#d5e5ec':'#edc77a';ctx.lineWidth=Math.max(1.5,r*.044);ctx.setLineDash(route.kind==='sea'?[4,5]:route.kind==='rail'?[2,4]:[8,5]);ctx.stroke();ctx.restore();
+   if(route.kind==='sea'&&!tactical&&r>=24){const k=route.tiles[Math.floor(route.tiles.length/2)],[x,y]=pos(k);if(world.map[k].terrain==='water'&&x>-r&&x<w+r&&y>-r&&y<h+r)maritime(world.state.techs.includes('navigation')?3:2,x,y,r*.85)}
   }
  }
  if(!phase&&previewPath.length>1){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();for(let i=0;i<previewPath.length;i++){const [x,y]=pos(previewPath[i]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle='#092a3bcf';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#ffe7a5';ctx.lineWidth=2.8;ctx.setLineDash([7,4]);ctx.stroke();ctx.setLineDash([]);for(let i=1;i<previewPath.length;i++){const [x,y]=pos(previewPath[i]);ctx.fillStyle='#ffdb8b';ctx.strokeStyle='#122b3c';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,i===previewPath.length-1?5:3,0,Math.PI*2);ctx.fill();ctx.stroke()}ctx.restore()}
@@ -320,6 +323,7 @@ export function mountMap(canvas,callbacks,mini){
  const cityList=[...world.state.cities.map(c=>({...c,faction:0})),...world.state.rivals.flatMap((ra,j)=>ra.cities.map(c=>({...c,name:c.name||ra.name,faction:j+1})))];
  for(const c of cityList){if(!seen.has(c.tile))continue;let [x,y]=pos(c.tile);if(x<-r||x>w+r||y<-r||y>h+r)continue;let clr=c.faction===0?'#a4efd2':RIVALS[c.faction-1].color;ctx.fillStyle='#0f272dc9';ctx.beginPath();ctx.ellipse(x,y+r*.06,r*.51,r*.26,0,0,Math.PI*2);ctx.fill();
  let techs=c.faction===0?world.state.techs:world.state.rivals[c.faction-1].techs;let era=cityArtStage(c,techs);let cityScale=work?.tile===c.tile&&!world.state.improvements[c.tile]?(.75+.25*build):1;const culture=cityHeritageArt(c,c.faction?world.state.rivals[c.faction-1].leaderId:world.state.leaderId,world.state.arrival?.region);let drawn=!tactical&&(heritage(culture,x,y-r*.18,r*1.86*cityScale)||sprite(era,x,y-r*.18,r*1.86*cityScale));if(!drawn){ctx.fillStyle='#c2b9a0';ctx.strokeStyle='#333f3b';ctx.lineWidth=1.4;ctx.fillRect(x-r*.34,y-r*.27,r*.68,r*.48);ctx.strokeRect(x-r*.34,y-r*.27,r*.68,r*.48);for(let d of [-.28,0,.28]){ctx.fillStyle='#d2cbb4';ctx.fillRect(x+r*d-r*.11,y-r*.45,r*.23,r*.55);ctx.fillStyle=clr;ctx.beginPath();ctx.moveTo(x+r*d-r*.13,y-r*.45);ctx.lineTo(x+r*d,y-r*.64);ctx.lineTo(x+r*d+r*.13,y-r*.45);ctx.fill()}}
+ if(!tactical&&r>=27&&c.buildings.includes('harbor')){const coast=adjacent(c.tile).find(k=>seen.has(k)&&world.map[k].terrain==='water');if(coast!==undefined){const [bx,by]=pos(coast);maritime(c.buildings.includes('lighthouse')?1:0,x+(bx-x)*.56,y+(by-y)*.56-r*.07,r*1.05)}}
  if(!tactical&&r>=27){const lm=cityLandmarks(c,r>=48?2:1);for(let j=0;j<lm.length;j++)landmark(lm[j],x+(j===0?.62:-.62)*r,y-r*.48,r*.84)}
  if(!tactical&&c.pop>1&&r>28){const role=cityDistrict(c);if(!role||!district(role.art,x-r*.53,y+r*.19,r*.86))prop(7,x-r*.56,y+r*.29,Math.min(r*.69,r*(.44+c.pop*.035)));if(c.pop>3)prop(7,x+r*.6,y+r*.27,r*.61)}
  const name=c.name.toUpperCase(),fs=Math.max(11,Math.min(15,r*.30));ctx.font='700 '+fs+'px system-ui';const tw=Math.max(58,ctx.measureText(name).width+fs*2.5),bh=Math.max(23,fs*1.6),preferredY=y-r*.97;

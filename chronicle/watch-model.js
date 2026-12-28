@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=60-roads-between-cities-20261228';
-import * as G from './game-model.js?v=60-roads-between-cities-20261228';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=60-roads-between-cities-20261228';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=61-sea-roads-20261228';
+import * as G from './game-model.js?v=61-sea-roads-20261228';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=61-sea-roads-20261228';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -77,6 +77,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  for(const gate of after.attunedGates||[])if(!(before.attunedGates||[]).includes(gate))add('gate','An ancient gate awakens','Atlas has opened a doorway beyond history.',gate,87)
  for(const t of after.techs)if(!before.techs.includes(t)){const tech=G.TECHS.find(x=>x.id===t);if(tech)add('research',tech.name+' discovered',tech.desc,capital,74,{tech:t})}
  if(after.domesticTrade&&!before.domesticTrade&&after.domesticTrade.turn!==null){const q=after.domesticTrade,kind=q.kind==='rail'?'domestic-rail':'domestic-commerce';add(kind,ATLAS_SCENES[kind].title,q.from+' and '+q.to+' are connected. The first domestic link enriches both cities.',q.tile,93)}
+ if(after.maritimeTrade&&!before.maritimeTrade&&after.maritimeTrade.turn!==null){const q=after.maritimeTrade;add('maritime-commerce',ATLAS_SCENES['maritime-commerce'].title,q.from+' and '+q.to+' open their first sea lane. Trade enriches both coastal cities.',q.tile,94)}
  const previousChapters=new Set(projectChapters(before).map(q=>q.key));
  for(const chapter of projectChapters(after))if(!previousChapters.has(chapter.key)&&chapter.turn===after.turn){
   const art=ATLAS_SCENES[chapter.key];add('chapter',art.title,chapter.city+' · '+art.caption,chapter.tile,['gardens','pyramid'].includes(chapter.key)?91:88,{chapter:chapter.key})
@@ -103,7 +104,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
 }
 // Render-only composition data: these combinations are derived, never random claims.
 export function sceneRecipe(event,state){
- const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=['peace','golden-age','resource-accord','domestic-commerce','domestic-rail'].includes(event.kind)?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
+ const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=['peace','golden-age','resource-accord','domestic-commerce','domestic-rail','maritime-commerce'].includes(event.kind)?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
  const art=event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
  ['rival','battle','capture','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
  return {art,variant,leader:event.leader||null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','capture','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}

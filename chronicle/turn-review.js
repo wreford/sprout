@@ -1,13 +1,13 @@
-import {availableProject,availableTech,TECHS,distance,isMilitary,standingFortified,fortifiedThreat,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate} from './game-model.js?v=60-roads-between-cities-20261228'
+import {availableProject,availableTech,TECHS,distance,isMilitary,standingFortified,fortifiedThreat,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate} from './game-model.js?v=61-sea-roads-20261228'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
  return state.cities.flatMap(c=>{const nearby=enemies.filter(u=>distance(c.tile,u.tile)<=2);return nearby.length?[{id:c.id,name:c.name,tile:c.tile,enemies:nearby}]:[]})
 }
-export function pendingOrders(state,settings=DEFAULT_REMINDERS,waiting=new Set()){
+export function pendingOrders(state,settings=DEFAULT_REMINDERS,waiting=new Set(),map=null){
   if(!state||state.victory)return {units:[],cities:[],research:false,threats:[],count:0}
   const units=settings.units?state.units.filter(u=>u.mp>0&&!waiting.has(u.id)&&(!standingFortified(u)||fortifiedThreat(state,u))):[]
-  const cities=settings.cities?state.cities.filter(c=>!c.project||!availableProject(state,c,c.project)):[]
+  const cities=settings.cities?state.cities.filter(c=>!c.project||!availableProject(state,c,c.project,map)):[]
   const research=!!(!state.landing&&settings.research&&!state.research&&TECHS.some(t=>availableTech(state,t)))
   const threats=settings.threats?cityThreats(state).filter(c=>!waiting.has('threat:'+c.id)):[];return {units,cities,research,threats,count:units.length+cities.length+Number(research)+threats.length}
 }
@@ -34,7 +34,7 @@ export function goldOptions(engine,state,map){
  if(!state||state.landing||state.victory)return [];
  const options=[];
  for(const c of state.cities){
-  const p=PROJECTS[c.project];if(!p||!availableProject(state,c,c.project))continue;
+  const p=PROJECTS[c.project];if(!p||!availableProject(state,c,c.project,map))continue;
   const cost=Math.max(0,(p.cost-c.production)*2);if(!cost||cost>state.gold)continue;
   const rate=economy(engine,state,map,c).prod,eta=projectEstimate(engine,c.production,rate,p.cost);
   if(eta.turns===1)continue;

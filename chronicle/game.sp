@@ -339,3 +339,11 @@ district-choice-value : [food prod gold science pop current |
 -- Markets create roads; an actual national railway extends the routes.
 -- Host finds legal owned paths. The economy and AI share this editable yield.
 domestic-yield : [links railway | [0, (links min 2) * railway, links min 3, 0]]
+
+-- Ports and lighthouses are real coastal infrastructure. Shipping links are
+-- separate from rails; two outgoing sea connections are sufficient for income.
+harbor-yield : [fish lighthouse | [1 + (fish min 2), 0, 1, lighthouse]]
+maritime-link-yield : [links lighthouse | (links min 2) * (2 + lighthouse)]
+coastal-site-value : [water fish focus |
+ if (water > 0) [2 + (fish * 3) + (if (focus = "commerce") [5, 0]), 0]
+]
