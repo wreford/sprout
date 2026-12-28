@@ -84,3 +84,21 @@ test('phone renderer draws terrain-specific farms and actual timber camp atlas w
   view.setMode('tactical');draws.length=0;view.draw();assert.equal(draws.length,0);
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
+
+test('phone renderer lazily draws real city districts in the correct quadrant, not an unbuilt or tactical district',()=>{
+ const requests=[],draws=[];
+ const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url?.includes('map-districts-v58'))draws.push(coords)},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
+ class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=url.includes('map-districts-v58');this.naturalWidth=this.complete?512:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const s=G.clone(G.newWorld()),map=G.makeMap(s.seed),view=mountMap(canvas,{},null),c=s.cities[0];c.pop=3;c.workPolicy='science';
+  view.update(s,map,c.tile,null);view.zoom(1.4);view.draw();assert(!requests.some(url=>url.includes('map-districts-v58')));
+  c.buildings=['library'];view.update(s,map,c.tile,null);view.draw();assert.equal(requests.filter(url=>url.includes('map-districts-v58')).length,1);
+  assert(draws.some(d=>d[0]===256&&d[1]===256&&d[2]===256&&d[3]===256));
+  c.buildings=['market'];c.workPolicy='commerce';view.update(s,map,c.tile,null);draws.length=0;view.draw();assert(draws.some(d=>d[0]===0&&d[1]===256));
+  view.setMode('tactical');draws.length=0;view.draw();assert.equal(draws.length,0)
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});

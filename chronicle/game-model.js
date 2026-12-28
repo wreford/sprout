@@ -1,13 +1,13 @@
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=57-living-land-20261228';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=58-city-quarters-20261228';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=57-living-land-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=58-city-quarters-20261228';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=57-living-land-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=57-living-land-20261228';
+import {recordChapter} from './atlas-scenes.js?v=58-city-quarters-20261228';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=58-city-quarters-20261228';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=57-living-land-20261228';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=58-city-quarters-20261228';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=57-living-land-20261228';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=58-city-quarters-20261228';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -380,7 +380,23 @@ export const THRONES=[['Founders’ shelter','Found a city'],['Timber hall','Rea
 function societyYields(s,base){const v=[...base],b=society(s);if(b.cohesion>=85)v[1]++;else if(b.cohesion<=35)v[0]=Math.max(0,v[0]-1);for(const key of b.values){const idx=VALUES[key]?.[2];if(idx>=0)v[idx]++}for(const key of s.relics||[]){const idx=RELICS[key]?.[2];if(idx>=0)v[idx]++}if(b.claim?.tested){const q=CLAIMS[b.claim.key];if(q?.[1])v[q[3]]++;else{v[1]=Math.max(0,v[1]-1);v[3]=Math.max(0,v[3]-2)}}return v}
 function examine(b){if(!b.claim||b.claim.tested)return false;b.claim={...b.claim,tested:true};return true}
 function advanceSociety(s){const b=society(s);if(!s.society)return;s.society={...b,values:[...b.values],claim:b.claim?{...b.claim}:null};const next=s.society;if(next.claim&&!next.claim.tested&&s.turn-next.claim.adopted>=3){examine(next);log(s,'Evidence: '+CLAIMS[next.claim.key][2])}next.cohesion=Math.max(0,Math.min(100,next.cohesion+(next.values.includes('solidarity')?2:0)+(s.leaderId==='ashoka'?1:0)-(next.claim?.tested&&!CLAIMS[next.claim.key][1]?3:0)))}
-export const WORK_POLICIES=Object.freeze({balanced:{name:'Balanced',w:[2,1.3,1]},growth:{name:'Food',w:[4,.8,.5]},industry:{name:'Industry',w:[.8,4,.5]},commerce:{name:'Trade',w:[1,.9,4]}});
+export const WORK_POLICIES=Object.freeze({balanced:{name:'Balanced',w:[2,1.3,1]},growth:{name:'Food',w:[4,.8,.5],district:'Agricultural quarter',building:'granary',art:0},industry:{name:'Industry',w:[.8,4,.5],district:'Craft quarter',building:'workshop',art:1},commerce:{name:'Trade',w:[1,.9,4],district:'Market quarter',building:'market',art:2},science:{name:'Science',w:[2,1.3,1],district:'Scholars’ quarter',building:'library',art:3}});
+export function cityDistrict(c){const role=WORK_POLICIES[c.workPolicy];return c.pop>=3&&role?.district&&c.buildings.includes(role.building)?role:null}
+export function districtBonus(engine,s,c,worked){
+ const role=cityDistrict(c);if(!role)return [0,0,0,0];
+ const count=(...kinds)=>worked.filter(k=>kinds.includes(s.improvements[k])).length;
+ return engine.runPolicy('district-yield',[role.art,count('farm'),count('mine','timber'),count('trade'),+c.buildings.includes('academy'),+c.buildings.includes('press')]);
+}
+export function cityPolicyPreview(engine,s,map,c,key,view=null){
+ if(!Object.hasOwn(WORK_POLICIES,key))return null;
+ const read=view?.state===s&&view.engine===engine&&view.map===map?view:null,own=read?.owner||owners(s),
+  next={...c,workPolicy:key},before=read?read.get(c):economy(engine,s,map,c,own),after=(c.workPolicy||'balanced')===key?before:economy(engine,s,map,next,own);
+ return {delta:['food','prod','gold','science'].map(k=>after[k]-before[k]),district:cityDistrict(next),bonus:districtBonus(engine,s,next,after.worked)};
+}
+export function nextGrowth(engine,c,food){
+ if(c.pop>=12)return [12,engine.runPolicy('mature-food',[food,c.food])];
+ const [pop,stock]=engine.run('growth',[food,c.food,c.pop]);return [Math.min(12,pop),stock];
+}
 export const TREATY_TYPES=Object.freeze({
  standard:{name:'Open trade',description:'Basic trade agreement. Navigation adds gold.'},
  commerce:{name:'Merchant accord',description:'Markets increase trade income.'},
@@ -529,19 +545,24 @@ function developmentYield(engine,s,map,c,worked,base,has,mega){
   has('foundry'),mint,has('market'),mint?s.rivals.filter(r=>r.treaty&&!r.war&&!r.defeated).length:0,broadcast
  ]);
 }
-export function economy(engine,s,map,c,own=owners(s),atTurn=s.turn+1,supply=supplyNetwork(engine,s,map,own)){const weights=(WORK_POLICIES[c.workPolicy]||WORK_POLICIES.balanced).w,value=v=>v.reduce((n,x,i)=>n+x*weights[i],0);let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let pins=pinnedTiles(s,map,c,own);let ranked=tiles.filter(k=>k!==c.tile&&!pins.includes(k)).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>value(b[1])-value(a[1])||a[0]-b[0]);let worked=[c.tile,...pins,...ranked.slice(0,workerSlots(c)-pins.length).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=treatyIncome(engine,s,c,supply);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade[2]]);nums=[nums[0]+trade[0],nums[1]+trade[1],nums[2],nums[3]+trade[3]];let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>['mine','timber'].includes(s.improvements[k])).length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);if(has('foundry')||has('press')||has('waterworks')||mega('archive'))adjusted=engine.runPolicy('era-yield',[...adjusted,has('foundry'),worked.filter(k=>map[k].resource==='ore'&&s.improvements[k]==='mine').length,has('press'),has('library'),has('waterworks'),c.pop,mega('archive')]);adjusted=developmentYield(engine,s,map,c,worked,adjusted,has,mega);if(mega('observatory'))adjusted=[...adjusted.slice(0,3),engine.runPolicy('observatory-yield',[adjusted[3],has('academy')])];const gardens=mega('gardens'),pyramid=mega('pyramid');if(gardens||pyramid)adjusted=engine.runPolicy('world-wonder-yield',[...adjusted,gardens,pyramid,gardens?worked.filter(k=>s.improvements[k]==='farm').length:0,has('monument')]);adjusted=societyYields(s,adjusted);if(goldenAgeActive(s,atTurn))adjusted=engine.runPolicy('golden-age-yield',adjusted);if(c.id===s.cities[0]?.id&&(s.expeditions||[]).length)adjusted=engine.runPolicy('artifact-yield',[...adjusted,...expeditionLegacy(s)]);const bonuses=leaderYields(engine,s,map,c,adjacent);adjusted=adjusted.map((n,i)=>n+bonuses[i]);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
+export function economy(engine,s,map,c,own=owners(s),atTurn=s.turn+1,supply=supplyNetwork(engine,s,map,own)){const weights=(WORK_POLICIES[c.workPolicy]||WORK_POLICIES.balanced).w,value=v=>v.reduce((n,x,i)=>n+x*weights[i],0);let tiles=around(c.tile,1).filter(k=>own[k]===0&&map[k].terrain!=='mountain');let pins=pinnedTiles(s,map,c,own);let ranked=tiles.filter(k=>k!==c.tile&&!pins.includes(k)).map(k=>[k,yields(engine,s,map,k)]).sort((a,b)=>value(b[1])-value(a[1])||a[0]-b[0]);let worked=[c.tile,...pins,...ranked.slice(0,workerSlots(c)-pins.length).map(x=>x[0])];let total=[1,2,1];for(let k of worked){let v=yields(engine,s,map,k);for(let j=0;j<3;j++)total[j]+=v[j]}let has=x=>c.buildings.includes(x)?1:0;let trade=treatyIncome(engine,s,c,supply);let nums=engine.run('city-yield',[...total,c.pop,has('granary'),has('workshop'),has('market'),has('library'),trade[2]]);nums=[nums[0]+trade[0],nums[1]+trade[1],nums[2],nums[3]+trade[3]];let mega=x=>s.cities.some(q=>q.buildings.includes(x))?1:0;let vicinity=adjacent(c.tile);let boosted=engine.run('adjacency-yield',[...nums,has('granary')?vicinity.filter(k=>s.improvements[k]==='farm').length:0,has('workshop')?vicinity.filter(k=>['mine','timber'].includes(s.improvements[k])).length:0,has('market')?vicinity.filter(k=>s.improvements[k]==='trade').length:0,has('library')?vicinity.filter(k=>map[k].terrain==='mountain').length:0]);let adjusted=engine.run('mega-yield',[...boosted,mega('canal'),mega('greatlibrary'),mega('aqueduct'),mega('railway'),mega('powergrid')]);if(has('foundry')||has('press')||has('waterworks')||mega('archive'))adjusted=engine.runPolicy('era-yield',[...adjusted,has('foundry'),worked.filter(k=>map[k].resource==='ore'&&s.improvements[k]==='mine').length,has('press'),has('library'),has('waterworks'),c.pop,mega('archive')]);adjusted=developmentYield(engine,s,map,c,worked,adjusted,has,mega);if(mega('observatory'))adjusted=[...adjusted.slice(0,3),engine.runPolicy('observatory-yield',[adjusted[3],has('academy')])];const gardens=mega('gardens'),pyramid=mega('pyramid');if(gardens||pyramid)adjusted=engine.runPolicy('world-wonder-yield',[...adjusted,gardens,pyramid,gardens?worked.filter(k=>s.improvements[k]==='farm').length:0,has('monument')]);if(cityDistrict(c)){const bonus=districtBonus(engine,s,c,worked);adjusted=adjusted.map((n,i)=>n+bonus[i])}adjusted=societyYields(s,adjusted);if(goldenAgeActive(s,atTurn))adjusted=engine.runPolicy('golden-age-yield',adjusted);if(c.id===s.cities[0]?.id&&(s.expeditions||[]).length)adjusted=engine.runPolicy('artifact-yield',[...adjusted,...expeditionLegacy(s)]);const bonuses=leaderYields(engine,s,map,c,adjacent);adjusted=adjusted.map((n,i)=>n+bonuses[i]);return {food:adjusted[0],prod:adjusted[1],gold:adjusted[2],science:adjusted[3],worked}}
 // The UI reads the same immutable snapshot from HUD, city list, research
 // and construction previews. Retain only that snapshot's derived rows;
 // speculative mutable forecasts continue to use the exact uncached reducer.
 export function economyView(engine,state,map){
  if(!Object.isFrozen(state))throw Error('Economy view requires an immutable snapshot');
- const owner=Object.freeze(owners(state)),rows=new Map();let source=engine.source,supply=supplyNetwork(engine,state,map,owner);
- return Object.freeze({engine,state,map,owner,get(city){
-  if(engine.source!==source){source=engine.source;rows.clear();supply=supplyNetwork(engine,state,map,owner)}
+ const owner=Object.freeze(owners(state)),rows=new Map(),priorities=new Map();let source=engine.source,supply=supplyNetwork(engine,state,map,owner);
+ function refresh(){if(engine.source!==source){source=engine.source;rows.clear();priorities.clear();supply=supplyNetwork(engine,state,map,owner)}}
+ const view=Object.freeze({engine,state,map,owner,get(city){
+  refresh();
   if(!state.cities.includes(city))return economy(engine,state,map,city,owner,state.turn+1,supply);
   if(!rows.has(city))rows.set(city,freeze(economy(engine,state,map,city,owner,state.turn+1,supply)));
   return rows.get(city)
- }})
+ },priority(city,key){
+  refresh();if(!state.cities.includes(city))return cityPolicyPreview(engine,state,map,city,key,view);
+  if(!priorities.has(city))priorities.set(city,new Map());
+  const byPriority=priorities.get(city);if(!byPriority.has(key))byPriority.set(key,freeze(cityPolicyPreview(engine,state,map,city,key,view)));return byPriority.get(key)
+ }});return view
 }
 const victoryKeys=['conquest','celestial','federation','gateway','heritage'];
 const victoryNames=['Conquest victory','Celestial victory','Federation victory','Gateway victory','Heritage victory'];
@@ -603,7 +624,7 @@ export function path(engine,s,map,from,to){return travelPlan(engine,s,map,from,{
 // unit transition. Only the perspective and strategy are different.
 function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  const beforeGolden=goldenFacts(s);reconcileWorldWonders(s);if(!s.society&&s.leaderId==='ashoka')s.society={...society(s)};advanceSociety(s);const own=owners(s),supply=supplyNetwork(engine,s,map,own);let science=0;
- for(let q of s.cities){if(queuedProjects(q).length&&(!q.project||!availableProject(s,q,q.project)))startQueued(s,q);let e=forecastCache?forecastYield(engine,s,map,q,own,forecastCache,supply):economy(engine,s,map,q,own,s.turn,supply);s.gold+=e.gold;science+=e.science;let [pop,food]=engine.run('growth',[e.food,q.food,q.pop]);if(pop>q.pop)log(s,q.name+' grew to '+pop+' population.');q.pop=Math.min(pop,12);q.food=food;
+ for(let q of s.cities){if(queuedProjects(q).length&&(!q.project||!availableProject(s,q,q.project)))startQueued(s,q);let e=forecastCache?forecastYield(engine,s,map,q,own,forecastCache,supply):economy(engine,s,map,q,own,s.turn,supply);s.gold+=e.gold;science+=e.science;let [pop,food]=nextGrowth(engine,q,e.food);if(pop>q.pop)log(s,q.name+' grew to '+pop+' population.');q.pop=pop;q.food=food;
  if(q.project&&availableProject(s,q,q.project)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,item.cost]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {q.buildings.push(q.project);if(!forecastCache)recordChapter(s,q,q.project)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(queuedProjects(q).length)startQueued(s,q);}}
  else q.production+=e.prod;
  }
@@ -615,7 +636,7 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
 // Isolated development projection. Reuses exact economy and growth rules, but
 // holds territory and units fixed; no rival recursion or speculative movement.
 // Local cache is shared only across projections of the same initial world.
-export function growthEstimate(engine,c,food,max=32){if(c.pop>=12)return {turns:null,capped:true,nextPop:c.pop};let stock=c.food;for(let t=1;t<=max;t++){const [nextPop,nextStock]=engine.run('growth',[food,stock,c.pop]);if(nextPop>c.pop)return {turns:t,capped:false,nextPop};if(nextStock===stock)return {turns:null,capped:false,nextPop,stalled:true};stock=nextStock}return {turns:null,capped:false,nextPop:c.pop,beyond:max}}
+export function growthEstimate(engine,c,food,max=32){if(c.pop>=12)return {turns:null,capped:true,nextPop:c.pop};let stock=c.food;for(let t=1;t<=max;t++){const [nextPop,nextStock]=nextGrowth(engine,{...c,food:stock},food);if(nextPop>c.pop)return {turns:t,capped:false,nextPop};if(nextStock===stock)return {turns:null,capped:false,nextPop,stalled:true};stock=nextStock}return {turns:null,capped:false,nextPop:c.pop,beyond:max}}
 export function projectEstimate(engine,stock,rate,cost,max=120){const left=Math.max(0,cost-stock);for(let turns=1;turns<=max;turns++){const [done,next]=engine.run('production',[stock,rate,cost]);if(done)return {turns,left,stalled:false};if(next<=stock||!Number.isFinite(next))return {turns:null,left,stalled:true};stock=next}return {turns:null,left,beyond:max,stalled:false}}
 export function researchEstimate(stock,rate,cost){const left=Math.max(0,cost-stock);return {left,turns:left===0?1:rate>0?Math.max(1,Math.ceil(left/rate)):null,stalled:left>0&&rate<=0}}
 function forecastYield(engine,s,map,c,own,cache,supply){
@@ -660,7 +681,7 @@ function advanceRival(engine,s,map,j,motions,battles){
  const existingCityIds=new Set([s.cities,...s.rivals.map(q=>q.cities)].flatMap(cs=>cs.map(c=>c.id)));
  if(r.war&&r.warSince===undefined)r.warSince=s.turn-8; // migrate ongoing wars once
  if((r.leaderId?['military','expansion'].includes(r.focus):j===2)&&s.turn>=18&&!r.war&&!r.treaty&&s.turn>=(r.peaceUntil||0)&&r.units.some(isMilitary)&&s.cities.some(c=>r.explored.includes(c.tile))&&r.units.filter(isMilitary).length>=s.units.filter(isMilitary).length+1){r.war=true;r.warSince=s.turn;log(s,r.name+' declares war.')}
- let p=clone(rivalPerspective(s,j));if(p.leaderId)for(const c of p.cities)c.workPolicy=({growth:'growth',industry:'industry',commerce:'commerce',military:'industry',wonders:'industry',expansion:'growth'})[p.focus]||'balanced';if(!p.society?.worldview&&p.cities.some(c=>c.pop>=3)){p.society={...society(p),worldview:['plural','secular','spiritual'][j],values:[['exchange','stewardship'],['inquiry','craft'],['craft','solidarity']][j],claim:{key:['shade','soil','stars'][j],adopted:p.turn,tested:false}}}advanceEconomy(engine,p,map);if(p.society?.claim?.tested&&!CLAIMS[p.society.claim.key][1])p.society.claim=null;
+ let p=clone(rivalPerspective(s,j));if(p.leaderId)for(const c of p.cities)if(!c.workPolicy){c.workPolicy=({growth:'growth',industry:'industry',commerce:'commerce',science:'science',military:'industry',wonders:'industry',expansion:'growth'})[p.focus]||'balanced';c.workPolicyAuto=true}if(!p.society?.worldview&&p.cities.some(c=>c.pop>=3)){p.society={...society(p),worldview:['plural','secular','spiritual'][j],values:[['exchange','stewardship'],['inquiry','craft'],['craft','solidarity']][j],claim:{key:['shade','soil','stars'][j],adopted:p.turn,tested:false}}}advanceEconomy(engine,p,map);if(p.society?.claim?.tested&&!CLAIMS[p.society.claim.key][1])p.society.claim=null;
  const settings={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:r.war?'military':r.focus};
  const plan=planAutomation(engine,freeze(p),map,settings,new Set(),{},64);
  p=clone(plan.state);motions.push(...plan.motions);battles.push(...plan.battles);
@@ -713,7 +734,7 @@ case 'continue-campaign':{
 }
 case 'pin-work-tile':{if(!c)return bad('Select a city');const q=workTilePreview(engine,s,map,c,action.tile);if(!q)return bad('Choose an owned adjacent tile or release a pinned worker');const pins=pinnedTiles(s,map,c);c.pinnedTiles=q.pinned?[...pins,action.tile]:pins.filter(k=>k!==action.tile);break;}
 case 'clear-work-pins':{if(!c)return bad('Select a city');delete c.pinnedTiles;break;}
-case 'work-policy':{if(!c||!Object.hasOwn(WORK_POLICIES,action.key))return bad('Select a city and valid land-work priority');c.workPolicy=action.key;break;}
+case 'work-policy':{if(!c||(!Object.hasOwn(WORK_POLICIES,action.key)&&action.key!=='auto'))return bad('Select a city and valid land-work priority');if(action.key==='auto'){if(action.automatic)return bad('Only you can delegate a manual priority');c.workPolicyAuto=true;break}if(action.automatic&&c.workPolicy&&!c.workPolicyAuto)return bad('Manual city priority takes precedence');c.workPolicy=action.key;c.workPolicyAuto=!!action.automatic;break;}
 case 'choose-patron':{if(!s.cities.length||s.leaderId||!Object.hasOwn(LEADERS,action.key)||s.rivals.some(r=>r.leaderId===action.key))return bad('Choose one available historical patron after founding a city');s.leaderId=action.key;s.society={...society(s)};for(const q of s.units)if(signature(s,q.type)){q.variant=s.leaderId;q.mp=Math.min(q.mp,movement(q))}log(s,LEADERS[action.key].name+' joins the council. '+LEADERS[action.key].ability+'.');break;}
 case 'worldview':{if(!s.cities.length||!Object.hasOwn(WORLDVIEWS,action.key))return bad('Found a city and select a worldview');s.society={...society(s),worldview:action.key};break;}
 case 'value':{if(!s.cities.length||!Object.hasOwn(VALUES,action.key))return bad('Unknown value');const b=society(s);s.society={...b,values:b.values.includes(action.key)?b.values.filter(k=>k!==action.key):[...b.values.slice(-1),action.key]};break;}

@@ -1,0 +1,200 @@
+{
+  "snapshots": 18,
+  "campaigns": [
+    {
+      "seed": 825190,
+      "focus": "industry",
+      "turn": 44,
+      "cities": 5,
+      "techs": 27,
+      "first": {
+        "turn": 11,
+        "role": "Craft quarter"
+      },
+      "roles": [
+        {
+          "city": "Northstar",
+          "pop": 9,
+          "role": "Craft quarter"
+        },
+        {
+          "city": "Meridian",
+          "pop": 10,
+          "role": "Craft quarter"
+        },
+        {
+          "city": "Solstice",
+          "pop": 11,
+          "role": "Craft quarter"
+        },
+        {
+          "city": "Haven",
+          "pop": 7,
+          "role": "Craft quarter"
+        },
+        {
+          "city": "Alder",
+          "pop": 9,
+          "role": "Craft quarter"
+        }
+      ],
+      "score": 559
+    },
+    {
+      "seed": 23151,
+      "focus": "science",
+      "turn": 44,
+      "cities": 5,
+      "techs": 27,
+      "first": {
+        "turn": 17,
+        "role": "Scholars’ quarter"
+      },
+      "roles": [
+        {
+          "city": "Northstar",
+          "pop": 12,
+          "role": "Scholars’ quarter"
+        },
+        {
+          "city": "Meridian",
+          "pop": 8,
+          "role": "Scholars’ quarter"
+        },
+        {
+          "city": "Solstice",
+          "pop": 10,
+          "role": "Scholars’ quarter"
+        },
+        {
+          "city": "Haven",
+          "pop": 6,
+          "role": "Scholars’ quarter"
+        },
+        {
+          "city": "Alder",
+          "pop": 7,
+          "role": "Scholars’ quarter"
+        }
+      ],
+      "score": 513
+    },
+    {
+      "seed": 43611,
+      "focus": "commerce",
+      "turn": 44,
+      "cities": 5,
+      "techs": 27,
+      "first": {
+        "turn": 21,
+        "role": "Market quarter"
+      },
+      "roles": [
+        {
+          "city": "Northstar",
+          "pop": 11,
+          "role": "Market quarter"
+        },
+        {
+          "city": "Meridian",
+          "pop": 11,
+          "role": "Market quarter"
+        },
+        {
+          "city": "Solstice",
+          "pop": 12,
+          "role": "Market quarter"
+        },
+        {
+          "city": "Haven",
+          "pop": 9,
+          "role": "Market quarter"
+        },
+        {
+          "city": "Alder",
+          "pop": 7,
+          "role": "Market quarter"
+        }
+      ],
+      "score": 527
+    }
+  ],
+  "samples": [
+    {
+      "uncached": 67.61566500000117,
+      "cached": 13.482589999999618,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    },
+    {
+      "uncached": 48.00376000000142,
+      "cached": 13.760167000000365,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    },
+    {
+      "uncached": 55.23100599999998,
+      "cached": 15.937261000000944,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    },
+    {
+      "uncached": 72.37450400000125,
+      "cached": 13.748599999998987,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    },
+    {
+      "uncached": 61.254516000000876,
+      "cached": 14.751737999999023,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    },
+    {
+      "uncached": 61.29411099999925,
+      "cached": 13.146694999999454,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    },
+    {
+      "uncached": 48.35425699999905,
+      "cached": 11.55503200000021,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    },
+    {
+      "uncached": 59.82996000000094,
+      "cached": 17.35449200000039,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    },
+    {
+      "uncached": 47.06277500000033,
+      "cached": 18.65986299999895,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    },
+    {
+      "uncached": 51.57051800000045,
+      "cached": 15.756599000000278,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    },
+    {
+      "uncached": 45.7585850000014,
+      "cached": 11.762564000000566,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    },
+    {
+      "uncached": 62.643999999998414,
+      "cached": 12.378441000000748,
+      "hash": "ef47484160bf975833b9d4f630e8aa5ef234a9a30afcf85b2132093bc526b935",
+      "queries": 1750
+    }
+  ],
+  "median": {
+    "uncached": 57.53048300000046,
+    "cached": 13.754383499999676
+  }
+}

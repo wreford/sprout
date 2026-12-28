@@ -316,3 +316,14 @@ builder-land-value : [food prod gold pop surplus within-work |
   food-weight : (if (pop >= 12) [0.25, if (surplus <= 1) [1.6, 1]])
   (food * food-weight + prod + gold) * (if within-work [1, 0.4])
 ]
+
+-- Districts are a city priority, not another construction queue. The relevant
+-- completed building and three population unlock the specialist economy.
+district-yield : [role farms industry trade academy press |
+  role match [0, [1 + (farms min 3), 0, 0, 0],
+    1, [0, 1 + (industry min 3), 0, 0],
+    2, [0, 0, 1 + (trade min 3), 0],
+    3, [0, 0, 0, 1 + academy + press], any, [0, 0, 0, 0]]
+]
+-- At the city size cap, food is a reserve, never fictitious population 13.
+mature-food : [food stock | (stock + food - 24 max 0) min 68]
