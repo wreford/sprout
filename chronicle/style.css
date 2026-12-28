@@ -575,3 +575,5 @@ dialog.scenario-workspace #dialog-content{display:flex;flex-direction:column;max
 @media(max-width:340px){.scenario-workspace .scenario-feature{grid-template-columns:78px 1fr;gap:7px}.scenario-feature-art{height:55px}.scenario-workspace .scenario-preset{grid-template-columns:32px 1fr;gap:5px}.scenario-workspace .scenario-picture{width:32px;height:25px}.scenario-workspace .scenario-preset b{font-size:11px}.scenario-workspace .scenario-actions .choice{font-size:12px;padding:7px}.scenario-footer #scenario-summary{font-size:11px}}
 
 .city-state-list h3{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;column-gap:8px;row-gap:3px}.city-state-list h3 small{float:none}
+
+.scenario-review-image{object-position:center 20%}

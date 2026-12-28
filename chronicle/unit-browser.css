@@ -1,0 +1,23 @@
+dialog.codex-workspace{width:min(96vw,710px);max-height:calc(100dvh - 22px);padding:12px;border-color:#76684d;background:#0c1118}
+dialog.codex-workspace #dialog-content{display:flex;flex-direction:column;min-height:0;max-height:calc(89dvh - 73px);overflow:hidden;gap:8px}
+.codex-top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 2px;color:#c6b98e}
+.codex-top h2{font-size:clamp(22px,6vw,30px);margin:2px 0;color:#e9d5aa}.codex-top small{font-size:10px;letter-spacing:2px;color:#bb9d61}.codex-top span{font-size:12px;color:#aaaeb6}.codex-top button{min-height:44px;white-space:nowrap;padding:8px 10px;color:#ead2a1}
+.codex-search input{box-sizing:border-box;width:100%;height:42px;border:1px solid #46515b;border-radius:6px;background:#161d27;color:#f4ebd8;padding:0 10px;font-size:16px}
+.codex-filters{display:flex;overflow:auto;gap:4px;flex:0 0 auto;padding:0 0 3px}.codex-filters button{min-height:40px;flex:1 0 auto;padding:5px 10px;background:#141c26;color:#c7c9ce;font-size:12px}.codex-filters button[aria-pressed=true]{background:#302a1e;color:#f3d797;border-color:#d8b96d}
+.codex-scroll{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding:0 1px 3px}
+.codex-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.codex-tile{position:relative;display:flex;overflow:hidden;align-items:flex-end;width:100%;aspect-ratio:.77;padding:0;text-align:left;background:radial-gradient(ellipse at 50% 32%,#534331,#181a20 70%);border:1px solid #66573e;border-radius:7px;color:#f0e4c8;isolation:isolate}
+.codex-tile .codex-portrait,.codex-tile .codex-figure{position:absolute;inset:0;width:100%;height:76%;object-fit:cover;object-position:center 32%}
+.codex-figure{display:block;background-image:var(--image);background-size:var(--size);background-position:var(--position);background-repeat:no-repeat}
+.codex-tile:after{content:'';position:absolute;z-index:0;inset:35% 0 0;background:linear-gradient(transparent,#10141be8 60%,#10141b)}
+.codex-label{position:relative;z-index:1;display:flex;flex-direction:column;width:100%;padding:9px 8px;gap:3px;min-width:0}
+.codex-label small{font-size:10px;color:#d5bb82;text-transform:uppercase;letter-spacing:.4px}.codex-label strong{font:700 clamp(15px,4vw,20px) Georgia,serif;line-height:1.1}.codex-label span{font-size:11px;line-height:1.2;color:#c3cbd5}
+.codex-hero{position:relative;min-height:240px;height:min(38dvh,360px);overflow:hidden;border:1px solid #6c5f46;border-radius:8px;background:radial-gradient(ellipse at 50% 35%,#66553b,#161a21 70%);isolation:isolate}
+.codex-hero .codex-portrait,.codex-hero .codex-figure{width:100%;height:100%;object-fit:contain;object-position:center center}
+.codex-hero .codex-figure{max-width:360px;margin:auto;aspect-ratio:1}
+.codex-title{position:absolute;bottom:0;left:0;right:0;padding:32px 12px 12px;background:linear-gradient(transparent,#0b0f15e8 58%,#0b0f15)}.codex-title h2{font-size:29px;margin:2px 0}.codex-title small{color:#e3c177;text-transform:uppercase;font-size:11px;letter-spacing:1.3px}.codex-title span{font-size:13px;color:#ccd0d4}
+.codex-desc{margin:9px 0!important}.codex-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(60px,1fr));gap:5px}.codex-stats div{padding:8px 4px;background:#17202a;border:1px solid #384454;border-radius:5px;text-align:center;display:grid;gap:3px}.codex-stats b{font-size:22px;color:#f0d18c}.codex-stats small{color:#a9b5c2;font-size:11px}.codex-facts{margin:12px 0}.codex-facts div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid #303844;font-size:13px}.codex-facts dt{color:#aeb8c1}.codex-facts dd{margin:0;text-align:right;color:#e4d3ae}.codex-facts button,.codex-train{min-height:40px;color:#f0d9a3}.codex-train{width:100%;background:#2b261b;border-color:#9f8754}.codex-empty{padding:25px;text-align:center}.codex-workspace #close-dialog{margin-top:8px;min-height:44px}
+@media(min-width:600px){.codex-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.codex-tile{aspect-ratio:.9}}
+@media(max-width:340px){.codex-grid{gap:5px}.codex-top h2{font-size:20px}.codex-top button{font-size:11px}.codex-label{padding:6px}.codex-label span{font-size:10px}}
+.codex-hero .codex-portrait{object-fit:cover;object-position:center 22%}
+.codex-hero .codex-figure{height:min(38dvh,360px);width:min(100%,360px);aspect-ratio:1;background-size:var(--size)}
+.codex-tile .codex-figure{height:auto;aspect-ratio:1}
