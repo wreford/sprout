@@ -1,3 +1,4 @@
+import {renderReleaseFolio} from './release-notes.js?v=78-folio';
 import {mapEventEffects} from './map-events.js?v=77-huge-figures';
 import {setReportSnapshot} from './support-ui.js?v=77-huge-figures';
 import {atlasJourneyStatus,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,atlasJourneyAction} from './atlas-journey.js?v=77-huge-figures';
@@ -82,6 +83,7 @@ function rotateHomeArt(){
  if(previous<0){try{const saved=sessionStorage.getItem('chrono-home-art');if(saved!==null)previous=Number(saved)}catch{}}
  chooseHomeArt(nextHomeScene(previous));
 }
+renderReleaseFolio($('home-folio'));
 $('home-scene').onclick=()=>chooseHomeArt((homeSceneIndex+1)%HOME_SCENES.length);
 rotateHomeArt();
 function closeHome(){const h=$('home-screen');h.hidden=true;$('app').inert=false;mapView?.draw();$('next').focus({preventScroll:true})}

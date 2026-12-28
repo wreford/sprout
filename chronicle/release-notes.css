@@ -1,0 +1,19 @@
+/* A compact illustrated release folio on the title screen, not an overlay. */
+.home-folio{width:100%;text-align:left;margin:0 0 10px;color:#f0e5cf}
+.folio-heading{display:flex;align-items:center;gap:8px;padding:0 2px 3px;font-size:12px;font-weight:700;letter-spacing:.02em}
+.folio-heading>small{font-size:10px;font-weight:500;color:#b9b4a8}
+.folio-controls{margin-left:auto;display:flex;gap:2px}
+.folio-arrow{display:grid;place-items:center;min-height:30px;min-width:36px;border:1px solid #9c89635c;border-radius:4px;background:#10151cdd;color:#e6cf9c;font-size:23px;line-height:1}
+.folio-scroll{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;border-radius:6px}
+.folio-scroll::-webkit-scrollbar{display:none}
+.folio-card{display:flex;flex:0 0 88%;min-width:0;min-height:81px;scroll-snap-align:start;align-items:stretch;background:#10161eea;border:1px solid #8d79557a;border-radius:6px;overflow:hidden}
+.folio-card:last-child{scroll-snap-align:end}
+.folio-art{position:relative;overflow:hidden;width:32%;min-width:64px;flex:none;background:radial-gradient(ellipse at 50% 75%,#4d4633,#10171d)}
+.folio-art img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.folio-art.figures img{width:200%;height:auto;max-width:none;top:-4%;left:-5%;object-fit:contain}
+.folio-copy{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:7px 9px;gap:2px}
+.folio-copy small{margin:0!important;color:#c7aa71!important;font-size:9px!important;text-transform:uppercase;letter-spacing:.05em}
+.folio-copy strong{font:700 13px/1.15 Georgia,serif;color:#ffeac1}
+.folio-copy p{margin:0;font:500 10.5px/1.3 system-ui;color:#c9cdd3}
+@media(max-height:650px){.home-folio{margin-bottom:5px}.folio-card{min-height:63px}.folio-heading{padding-bottom:2px}.folio-arrow{min-height:25px;font-size:19px}.folio-copy{padding:4px 7px}.folio-copy strong{font-size:12px}.folio-copy p{font-size:10px}.home-story{display:none}}
+@media(max-width:340px){.folio-card{flex-basis:94%}.folio-copy p{font-size:10px}}
