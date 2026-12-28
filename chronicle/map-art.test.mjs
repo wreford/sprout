@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js'
-import {figureLayout} from './map-view.js'
+import {figureLayout,figureHitRect} from './map-view.js'
 test('every base, signature and advanced unit has a unique nonempty map art cell',()=>{
  const keys=[4,5,6,7,12,13,14,15,...Array.from({length:20},(_,i)=>i+16)]
  assert.equal(Object.keys(MAP_ART).length,keys.length)
@@ -14,5 +14,17 @@ test('every base, signature and advanced unit has a unique nonempty map art cell
   assert.equal(layout.height,56*.84)
   assert(Number.isFinite(layout.left)&&Number.isFinite(layout.top)&&layout.scale>0)
  }
- assert.equal(readFileSync(new URL('./art/map-units-v47.webp',import.meta.url)).subarray(8,12).toString(),'WEBP')
+ assert.equal(readFileSync(new URL('./art/map-units-v77.webp',import.meta.url)).subarray(8,12).toString(),'WEBP')
+})
+
+test('full figure hit target includes head and feet at every scale, including mounted and settlers',()=>{
+ for(const n of [4,5,6,7,12,13,14,15,31,32,34]){
+  const b=MAP_ART[n]
+  for(const z of [26,56,100]){
+   const mounted=n===14||n===31,rect=figureHitRect(b,100,100,z,mounted)
+   assert(rect.x<100&&rect.x+rect.w>100)
+   assert(rect.y<100+z*.17-figureLayout(b,z,mounted).height)
+   assert(rect.y+rect.h>100+z*.17)
+  }
+ }
 })

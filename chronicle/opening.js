@@ -1,4 +1,4 @@
-import {gamePace,pacedCost} from './pace.js?v=74-journey-20261228';
+import {gamePace,pacedCost} from './pace.js?v=77-huge-figures';
 // Optional early adventure opportunities, earned by actual milestones.
 // No timers, randomness outside the seed, compulsory alerts, or repeated claims.
 const choice=(name,text,bonus)=>Object.freeze({name,text,...bonus});

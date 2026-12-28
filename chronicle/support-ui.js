@@ -1,8 +1,8 @@
-import {gameStorageKey} from './game-storage.js?v=74-journey-20261228'
-import {readSave} from './world-saves.js?v=74-journey-20261228'
-import {DIMENSIONS} from './dimensions.js?v=74-journey-20261228'
-import {TRACE_LIMIT,createGameReport,reportName,reportText,storeTrace,safeError} from './game-report.js?v=74-support'
-import {fieldNote,visitedNotes,JOURNAL_OPENING} from './field-notes.js?v=74-support'
+import {gameStorageKey} from './game-storage.js?v=77-huge-figures'
+import {readSave} from './world-saves.js?v=77-huge-figures'
+import {DIMENSIONS} from './dimensions.js?v=77-huge-figures'
+import {TRACE_LIMIT,createGameReport,reportName,reportText,storeTrace,safeError} from './game-report.js?v=77-huge-figures'
+import {fieldNote,visitedNotes,JOURNAL_OPENING} from './field-notes.js?v=77-huge-figures'
 const $=id=>document.getElementById(id)
 const key=gameStorageKey('chronicle-report-trace-v1'),dialog=$('dialog'),content=$('dialog-content')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))

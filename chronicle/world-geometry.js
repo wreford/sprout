@@ -4,10 +4,11 @@
 export const WORLD_SIZES=Object.freeze({
  compact:Object.freeze({id:'compact',name:'Compact',w:15,h:19,maxRivals:3,rivals:3,cityGoal:5,description:'A short journey. The original map.'}),
  large:Object.freeze({id:'large',name:'Large',w:32,h:40,maxRivals:8,rivals:6,cityGoal:6,art:'world-large-v69.webp',description:'A continent with room for several cities each.'}),
- grand:Object.freeze({id:'grand',name:'Grand',w:48,h:60,maxRivals:12,rivals:12,cityGoal:8,art:'world-grand-v69.webp',description:'A whole world. Long journeys and many neighbours.'})
+ grand:Object.freeze({id:'grand',name:'Grand',w:48,h:60,maxRivals:12,rivals:12,cityGoal:8,art:'world-grand-v69.webp',description:'A whole world. Long journeys and many neighbours.'}),
+ huge:Object.freeze({id:'huge',name:'Huge',w:106,h:66,maxRivals:12,rivals:12,cityGoal:10,art:'world-grand-v69.webp',description:'A vast world of 6,996 hexes. Room for great empires and long expeditions.'})
 });
 export const worldSize=key=>Object.hasOwn(WORLD_SIZES,key)?WORLD_SIZES[key]:WORLD_SIZES.compact;
-export const LIMITS=Object.freeze({min:8,max:96});
+export const LIMITS=Object.freeze({min:8,max:128});
 const NEAR=3; // Rings this small are kept; wider ones are worked out when asked for.
 function createGeometry(w,h){
  const n=w*h,q=new Int16Array(n),r=new Int16Array(n);

@@ -7,7 +7,7 @@ const ask=(id,job)=>new Promise(done=>{waiting.set(id,done);self.onmessage({data
 const auto=state=>({settings:{...DEFAULT_AUTO,research:true,production:true,cityGovernors:{}},overrides:{},skip:[]});
 function start(size,seed){let s=G.newLanding(seed,{id:'random',size,pace:'marathon'});const map=G.campaignMap(s);s=G.transition(E,s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id}).state;return {s,map}}
 test('turns played in the worker are exactly the page’s own, on every size and with other rules between them',async()=>{
- let id=0;for(const [size,seed,turns] of [['grand',824201,4],['large',23151,5],['compact',19681,6]]){
+ let id=0;for(const [size,seed,turns] of [['huge',824201,3],['grand',824201,4],['large',23151,5],['compact',19681,6]]){
   let {s,map}=start(size,seed),fresh=true;
   for(let i=0;i<turns;i++){
    const mine=endTurn(E,s,map,auto(s),{fresh}),{out}=await ask(++id,{source,state:s,auto:auto(s),fresh});

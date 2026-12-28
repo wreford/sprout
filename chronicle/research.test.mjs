@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {existsSync,statSync} from 'node:fs';
-import * as G from './game-model.js?v=74-journey-20261228';
-import {TECH_ART,techPicture,atCurrentRate,rateNote,unlockLine} from './research-view.js?v=74-journey-20261228';
+import * as G from './game-model.js?v=77-huge-figures';
+import {TECH_ART,techPicture,atCurrentRate,rateNote,unlockLine} from './research-view.js?v=77-huge-figures';
 test('the four opening discoveries have paintings and every other one keeps its symbol',()=>{
  assert.deepEqual(Object.keys(TECH_ART).sort(),G.TECHS.filter(t=>!t.req&&t.era==='foundations'&&t.id!=='bronze').map(t=>t.id).sort());
  for(const [id,file] of Object.entries(TECH_ART)){const at=new URL('./art/'+file,import.meta.url);assert(existsSync(at),file);assert(statSync(at).size<40000);const html=techPicture(id,'<svg/>');assert(html.includes(file));assert(html.indexOf('<svg/>')<html.indexOf(file),'the symbol stays beneath')}

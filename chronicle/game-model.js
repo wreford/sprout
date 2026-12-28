@@ -1,25 +1,25 @@
-import {relation,rivalsAtWar,rivalTies,moveRelations} from './relations.js?v=74-journey-20261228';
-export {relation,rivalsAtWar,rivalTies} from './relations.js?v=74-journey-20261228';
-import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=74-journey-20261228';
+import {relation,rivalsAtWar,rivalTies,moveRelations} from './relations.js?v=77-huge-figures';
+export {relation,rivalsAtWar,rivalTies} from './relations.js?v=77-huge-figures';
+import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=77-huge-figures';
 export {PACES,paceKey,gamePace,expeditionCooldown,gateCooldown};
-import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=74-journey-20261228';
-import {planWorld,buildWorld} from './world-maps.js?v=74-journey-20261228';
-import {factionVisual} from './faction-visuals.js?v=74-journey-20261228';
-import {cityHeritage} from './map-options.js?v=74-journey-20261228';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=74-journey-20261228';
+import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=77-huge-figures';
+import {planWorld,buildWorld} from './world-maps.js?v=77-huge-figures';
+import {factionVisual} from './faction-visuals.js?v=77-huge-figures';
+import {cityHeritage} from './map-options.js?v=77-huge-figures';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=77-huge-figures';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=74-journey-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=77-huge-figures';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=74-journey-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=74-journey-20261228';
+import {recordChapter} from './atlas-scenes.js?v=77-huge-figures';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=77-huge-figures';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=74-journey-20261228';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=77-huge-figures';
 export {LEADERS,leader,unitVariant};
-import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=74-journey-20261228';
+import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=77-huge-figures';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
-import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=74-journey-20261228';
+import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=77-huge-figures';
 export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=74-journey-20261228';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=77-huge-figures';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 // Everything below asks the campaign for its geometry. These exports describe
 // Compact only, for older tools and saves; never use them for another world.

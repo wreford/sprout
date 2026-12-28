@@ -1,4 +1,4 @@
-import {availableProject,availableTech,TECHS,geometryOf,isMilitary,standingFortified,fortifiedThreat,enemyNear,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost} from './game-model.js?v=74-journey-20261228'
+import {availableProject,availableTech,TECHS,geometryOf,isMilitary,standingFortified,fortifiedThreat,enemyNear,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost} from './game-model.js?v=77-huge-figures'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const {distance}=geometryOf(state),seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])

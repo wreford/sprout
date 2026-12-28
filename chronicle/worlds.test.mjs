@@ -31,7 +31,7 @@ test('every size has exact hex geometry: neighbours, rings and distance agree wi
 });
 
 test('Large and Grand starts are seeded, spread out, connected by land and comparable, in every region',()=>{
- for(const [size,least] of [['large',7],['grand',9]])for(const [i,region] of G.REGIONS.entries()){
+ for(const [size,least] of [['large',7],['grand',9],['huge',14]])for(const [i,region] of G.REGIONS.entries()){
   const seed=4001+i*7919,s=landing(seed,size,{region:region.key}),map=G.campaignMap(s),g=G.geometryOf(s),spec=WORLD_SIZES[size],starts=s.world.starts;
   assert.deepEqual(landing(seed,size,{region:region.key}),s);assert.equal(map.length,spec.w*spec.h);assert.equal(s.rivals.length,spec.rivals);
   // The save alone rebuilds the same map, even after the generator has made others.
@@ -51,7 +51,7 @@ test('twelve rivals are twelve different historical peoples, and any count fits 
  for(const key of ['leaderId','name'])assert.equal(new Set(s.rivals.map(r=>r[key])).size,12);
  assert.equal(new Set(s.rivals.map(r=>r.cities[0].name)).size,12);assert.equal(new Set(s.rivals.map((_,j)=>G.rivalLook(j).color)).size,12);
  assert.deepEqual([0,1,2].map(j=>G.rivalLook(j).color),G.RIVALS.map(r=>r.color));assert.equal(FACTION_VISUALS.length,12);
- for(const [size,max] of [['compact',3],['large',8],['grand',12]])for(let n=1;n<=max;n++)assert.equal(landing(77,size,{rivals:n}).rivals.length,n);
+ for(const [size,max] of [['compact',3],['large',8],['grand',12],['huge',12]])for(let n=1;n<=max;n++)assert.equal(landing(77,size,{rivals:n}).rivals.length,n);
  // Too many rivals for a world falls back to its usual number; an unknown size is Compact.
  assert.equal(G.scenarioSettings({id:'random',size:'compact',rivals:12}).rivals,3);assert.equal(G.scenarioSettings({id:'random',size:'large',rivals:12}).rivals,6);assert.equal(G.scenarioSettings({id:'random',size:'vast'}).size,undefined);
  assert.deepEqual(practiceInitial('?practice=1&seed=9&size=grand&rivals=12').settings,{id:'random',size:'grand',rivals:'12'});
@@ -63,7 +63,7 @@ test('twelve rivals are twelve different historical peoples, and any count fits 
 });
 
 test('every scenario opens on every size and its special rules still hold',()=>{
- for(const p of G.SCENARIOS)for(const size of ['large','grand']){
+ for(const p of G.SCENARIOS)for(const size of ['large','grand','huge']){
   const s=G.newLanding(23151,{id:p.id,size}),map=G.campaignMap(s),g=G.geometryOf(s),u=s.units.find(u=>u.type==='settler');
   assert(!wet(map[u.tile]));assert.equal(G.transition(E,s,map,{type:'settle',unit:u.id}).error,'',p.id+' '+size);
   if(p.id==='gateway'){assert.equal(s.gateSites.length,12);assert.equal(s.gateSites.filter(k=>g.distance(k,u.tile)<=3).length>=2,true);assert(s.gateSites.every(k=>g.distance(k,u.tile)<=14))}
@@ -73,9 +73,9 @@ test('every scenario opens on every size and its special rules still hold',()=>{
 });
 
 test('open worlds of different sizes never affect one another',()=>{
- const sizes=['compact','large','grand'],alone=sizes.map(size=>{const w=watchStart(E,19681,{scenario:{id:'random',size,pace:'marathon'}});let s=w.state;for(let i=0;i<4;i++)s=watchStep(E,s,w.map,'balanced').state;return hash(s)});
+ const sizes=['compact','large','grand','huge'],alone=sizes.map(size=>{const w=watchStart(E,19681,{scenario:{id:'random',size,pace:'marathon'}});let s=w.state;for(let i=0;i<4;i++)s=watchStep(E,s,w.map,'balanced').state;return hash(s)});
  const mixed=sizes.map(size=>watchStart(E,19681,{scenario:{id:'random',size,pace:'marathon'}})),state=mixed.map(w=>w.state);
- for(let i=0;i<4;i++)for(const j of [2,0,1])state[j]=watchStep(E,state[j],mixed[j].map,'balanced').state;
+ for(let i=0;i<4;i++)for(const j of [3,2,0,1])state[j]=watchStep(E,state[j],mixed[j].map,'balanced').state;
  assert.deepEqual(state.map(hash),alone);
 });
 
@@ -130,26 +130,27 @@ test('packed saves read back exactly, keep every timeline and give up old turns 
  assert.throws(()=>unpackValue({packed:2,nodes:[],shapes:[]}));
 });
 
-test('the map draws, taps and overview reach the far corner of a Grand world without painting all of it',()=>{
+test('the map draws, taps and overview reach the far corner of a Huge world without painting all of it',()=>{
  let fills=0;const ctx=new Proxy({fillRect:()=>{fills++},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:390,height:844,left:0,top:0,right:390,bottom:844},on={},miniOn={},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener:(k,f)=>{on[k]=f},setPointerCapture(){}},mini={getContext:()=>ctx,parentElement:{hidden:false},getBoundingClientRect:()=>({width:95,height:117,left:0,top:0}),addEventListener:(k,f)=>{miniOn[k]=f}};
  const globals={Image:class{},Path2D:class{moveTo(){}lineTo(){}},matchMedia:()=>({matches:true}),devicePixelRatio:2,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
-  const {s:frozen,map,g}=settled(824201,'grand'),s=G.clone(frozen);s.explored=map.map(t=>t.i);s.units=[];for(const r of s.rivals)r.units=[];let picked=null;
+  const {s:frozen,map,g}=settled(824201,'huge'),s=G.clone(frozen);s.explored=map.map(t=>t.i);s.units=[];for(const r of s.rivals)r.units=[];let picked=null;
   const view=mountMap(canvas,{select:k=>{picked=k},resource:k=>{picked=k},city:()=>{},foreign:t=>{picked=t.tile}},mini);
   // A Compact world was on screen first: switching must not leave its width behind.
   const small=G.newWorld();view.update(small,G.makeMap(small.seed),-1,null);view.setMode('tactical');view.update(s,map,-1,null);
   const tap=(x,y)=>{picked=null;const e={button:0,pointerId:1,pointerType:'touch',clientX:x,clientY:y};on.pointerdown(e);on.pointerup(e);return picked};
-  for(const [x,y] of [[2,2],[46,57],[24,30],[46,2]]){const k=g.id(x,y);view.center(k);assert.equal(tap(195,844*.46),k,x+','+y)}
+  for(const [x,y] of [[2,2],[104,63],[53,33],[104,2]]){const k=g.id(x,y);view.center(k);assert.equal(tap(195,844*.46),k,x+','+y)}
   fills=0;view.draw();assert(fills<1500,'only the visible part is painted: '+fills);
   // The overview's far corner takes the view there.
-  miniOn.click({clientX:90,clientY:112});const far=tap(195,844*.46);assert(far===null||g.distance(far,g.id(46,58))<=12,String(far));
+  const rr=Math.min(6.2,(190-16)/(Math.sqrt(3)*(g.w+.5)),(234-12)/(1.5*.8*(g.h+.4))),target=g.id(103,63);
+  miniOn.click({clientX:(8+(103+.5)*Math.sqrt(3)*rr)/2,clientY:(6+63*1.5*.8*rr)/2});const far=tap(195,844*.46);assert(far!==null&&g.distance(far,target)<=1,String(far));
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
 
 test('bigger worlds let a people grow further, Compact keeps its five cities',()=>{
- assert.deepEqual(['compact','large','grand'].map(k=>WORLD_SIZES[k].cityGoal),[5,6,8]);
+ assert.deepEqual(['compact','large','grand','huge'].map(k=>WORLD_SIZES[k].cityGoal),[5,6,8,10]);
  const s=G.clone(settled(824201,'grand').s);assert.equal(G.sizeOf(s).id,'grand');assert.equal(G.sizeOf(G.newWorld()).id,'compact');
 });
 
