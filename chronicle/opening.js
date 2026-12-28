@@ -1,4 +1,4 @@
-import {gamePace,pacedCost} from './pace.js?v=69-worlds-20261228';
+import {gamePace,pacedCost} from './pace.js?v=70-research-20261228';
 // Optional early adventure opportunities, earned by actual milestones.
 // No timers, randomness outside the seed, compulsory alerts, or repeated claims.
 const choice=(name,text,bonus)=>Object.freeze({name,text,...bonus});
