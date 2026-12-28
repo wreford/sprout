@@ -94,3 +94,14 @@ test('linked LRU preserves exact ordering, bounded eviction and clear',()=>{
  assert.equal(c.get('c'),undefined);assert.equal(c.get('a'),10);assert.equal(c.size,2);
  c.clear();assert.equal(c.size,0);c.set('x',5);assert.equal(c.get('x'),5);const empty=new LRU(0);empty.set('x',1);assert.equal(empty.size,0);assert.equal(empty.get('x'),undefined)
 });
+
+test('numeric cache keys distinguish length, edges, and nonnumeric lookalikes',async()=>{
+ const source='pair : [a b | [a,b]]\nsix : [a b c d e f | [a,b,c,d,e,f]]\none : [a | a]';
+ const fast=await mk(source),direct=await mk(source,{cache:false});
+ const pairs=[[0,0],[0,1],[1,0],[255,255],[256,0],[0,256],[0.5,1],[false,1],['0',1],[0,'1'],[-0,0],[-1,0],[]];
+ const cases=pairs.filter(x=>x.length===2).map(x=>['pair',x]).concat([['six',[255,255,255,255,255,255]],['six',[0,0,0,0,0,1]],['six',[0,0,0,0,1,0]],['one',1]]);
+ for(const [name,input] of cases)assert.deepEqual(fast.run(name,input),direct.run(name,input));
+ const before=fast.stats.hits;
+ for(const [name,input] of cases)assert.deepEqual(fast.run(name,input),direct.run(name,input));
+ assert.equal(fast.stats.hits-before,cases.length);
+});

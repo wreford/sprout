@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=50-armistice-20261227'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=50-armistice-20261227'
+import * as G from './game-model.js?v=51-world-wonders-20261227'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=51-world-wonders-20261227'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -128,7 +128,17 @@ export function settlementOpportunity(engine,s,map,city){
 }
 export function chooseDevelopment(engine,s,map,choices,settings){
  const focus=settings.focus||'balanced',horizon=horizonOf(settings);
- const eligible=choices.flatMap(c=>{if(c.order.type!=='project'||c.order.project!=='settler')return [c];const city=s.cities.find(q=>q.id===c.order.city),site=settlementOpportunity(engine,s,map,city);return site?[{...c,priority:c.priority+site.value,site}]:[]});
+ const eligible=choices.flatMap(c=>{
+  if(c.order.type!=='project')return [c];
+  const city=s.cities.find(q=>q.id===c.order.city),key=c.order.project;
+  if(key==='settler'){const site=settlementOpportunity(engine,s,map,city);return site?[{...c,priority:c.priority+site.value,site}]:[]}
+  if(G.PROJECTS[key]?.worldWonder){
+   const rivals=G.observedWonderContenders(s,key);
+   if(city&&rivals.length){const rivalStock=Math.max(...rivals.map(q=>q.production)),race=engine.runPolicy('wonder-race-value',[city.production,rivalStock,G.PROJECTS[key].cost]);
+    return [{...c,priority:c.priority+race,race}]}
+  }
+  return [c]
+ });
  const ranked=rankOrders(engine,eligible,focus);
  if(!horizon||ranked.length===0)return {choice:ranked[0]||null,alternatives:ranked.map(c=>({...c,estimate:null,turns:null})),horizon}
  // Only forecast top four heuristically plausible candidates. New research is
@@ -149,6 +159,7 @@ export function chooseDevelopment(engine,s,map,choices,settings){
       }
     }
   }
+  if(c.race!==undefined)delta+=c.race;
   if(c.site&&turns!==null){const arrival=turns+Math.ceil(c.site.cost/G.movement({type:'settler'}))+1;delta+=c.site.value*(arrival<=horizon?1:0.55)}
   if(a.type==='project'&&a.project==='celestial'&&s.cities.length>=3&&turns!==null)delta+=1000;
   // Reward useful completed investments; preserve basic strategic preference

@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=50-armistice-20261227';
-import * as G from './game-model.js?v=50-armistice-20261227';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=50-armistice-20261227';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=51-world-wonders-20261227';
+import * as G from './game-model.js?v=51-world-wonders-20261227';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=51-world-wonders-20261227';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -69,6 +69,8 @@ export function collectWatchEvents(before,after,map,battles=[]){
  for(const c of after.cities){const old=oldCities.get(c.id);for(const b of c.buildings)if(!old?.buildings.includes(b)&&G.PROJECTS[b]?.type==='megaproject'&&!PROJECT_CHAPTERS[b])add('wonder',G.PROJECTS[b].name+' completed',c.name+' · '+G.PROJECTS[b].desc,c.tile,88,{wonder:b})}
  for(let j=0;j<after.rivals.length;j++){
   const r=after.rivals[j],old=before.rivals[j];if(!old)continue;
+  const oldWonders=new Set([before.cities,...before.rivals.map(q=>q.cities)].flatMap(cs=>cs.flatMap(c=>c.buildings||[])));
+  for(const c of r.cities)for(const k of c.buildings||[])if(G.PROJECTS[k]?.worldWonder&&!oldWonders.has(k))add('rival',r.name+' completes '+G.PROJECTS[k].name,'One world wonder · no other civilization can build it now.',c.tile,89,{leader:r.leaderId});
   if(r.treaty&&(!old.treaty||G.treatyKind(r)!==G.treatyKind(old)))add('trade',G.TREATY_TYPES[G.treatyKind(r)].name+' with '+r.name,G.TREATY_TYPES[G.treatyKind(r)].description,r.cities[0]?.tile??capital,81,{leader:r.leaderId})
   if(!r.war&&old.war&&!r.defeated)add('peace','Armistice with '+r.name,'Both sides have agreed to 15 turns of peace.',r.cities[0]?.tile??capital,85,{leader:r.leaderId});
   if(r.war&&!old.war)add('rival',r.name+' declares war','The two civilizations are now at war.',r.cities[0]?.tile??capital,85,{leader:r.leaderId})
@@ -80,7 +82,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
 }
 // Render-only composition data: these combinations are derived, never random claims.
 export function sceneRecipe(event,state){
- const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=event.kind==='peace'?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
+ const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=event.kind==='peace'?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
  const art=event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
  ['rival','battle','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
  return {art,variant,leader:event.leader||null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}

@@ -1,4 +1,4 @@
-import {ARMS,ARM_KEYS,ARM_TECHS} from './military.js?v=50-armistice-20261227';
+import {ARMS,ARM_KEYS,ARM_TECHS} from './military.js?v=51-world-wonders-20261227';
 // Host enumerates legal orders; Sprout owns all strategy priorities. This
 // single path is used for the player, advisors, governors and rivals.
 export const FOCUS_LABELS={balanced:'Balanced',growth:'Population',industry:'Industry',science:'Science',expansion:'Expansion',commerce:'Trade',wonders:'Megaprojects',military:'Defense & warfare'}
@@ -7,7 +7,7 @@ export function rankOrders(engine,choices,focus='balanced'){
 }
 export const chooseOrder=(engine,choices,focus)=>rankOrders(engine,choices,focus)[0]||null
 const techCategory={irrigation:'growth',masonry:'industry',sailing:'expansion',currency:'commerce',writing:'science',architecture:'wonders',navigation:'commerce',astronomy:'wonders',metallurgy:'industry',printing:'science',sanitation:'growth',steam:'industry',electricity:'industry',pottery:'growth',mathematics:'science',medicine:'growth',banking:'commerce',steel:'industry',radio:'science',...Object.fromEntries(ARM_TECHS.map(t=>[t.id,'military']))}
-const projectCategory={warrior:'military',archer:'military',cavalry:'military',scout:'expansion',settler:'expansion',builder:'industry',envoy:'commerce',granary:'growth',workshop:'industry',market:'commerce',library:'science',foundry:'industry',press:'science',waterworks:'growth',archive:'wonders',storehouse:'growth',academy:'science',hospice:'growth',steelworks:'industry',mint:'commerce',broadcast:'science',monument:'expansion',canal:'growth',greatlibrary:'science',aqueduct:'growth',railway:'industry',powergrid:'industry',observatory:'wonders',celestial:'wonders',...Object.fromEntries(ARM_KEYS.map(k=>[k,'military']))}
+const projectCategory={warrior:'military',archer:'military',cavalry:'military',scout:'expansion',settler:'expansion',builder:'industry',envoy:'commerce',granary:'growth',workshop:'industry',market:'commerce',library:'science',foundry:'industry',press:'science',waterworks:'growth',archive:'wonders',storehouse:'growth',academy:'science',hospice:'growth',steelworks:'industry',mint:'commerce',broadcast:'science',monument:'expansion',gardens:'growth',pyramid:'industry',canal:'growth',greatlibrary:'science',aqueduct:'growth',railway:'industry',powergrid:'industry',observatory:'wonders',celestial:'wonders',...Object.fromEntries(ARM_KEYS.map(k=>[k,'military']))}
 export function researchChoices(engine,technologies){
  return technologies.map(t=>({key:t.id,category:techCategory[t.id]||'science',priority:engine.runPolicy('research-priority',[t.tier,t.id==='irrigation'||t.id==='masonry']),order:{type:'research',tech:t.id}}))
 }

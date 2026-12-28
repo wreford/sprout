@@ -9,11 +9,13 @@ export const ATLAS_SCENES=Object.freeze({
  forge:{title:'From earth to iron',file:'atlas-forge-v41.webp',caption:'The age of iron begins with people who know the land. Atlas sees a familiar idea take a different shape.'},
  press:{title:'A thousand voices',file:'atlas-press-v41.webp',caption:'Ideas no longer belong to a single room. Every printed page lets a discovery outlive its maker.'},
  water:{title:'Water for a city',file:'atlas-water-v41.webp',caption:'The canals taught them to harvest the river. The waterworks teach them to share it.'},
+ gardens:{title:'Hanging Gardens',file:'atlas-gardens-v51.webp',caption:'A garden for the whole civilization. Each city gains food, with more from worked farms.'},
+ pyramid:{title:'The Great Pyramid',file:'atlas-pyramid-v51.webp',caption:'An impossible-looking project becomes real. Its craft gives every city more production, especially with a Monument.'},
  library:{title:'The Great Library',file:'atlas-library-v49.webp',caption:'A place for every question. Knowledge flows to every city (+2 science per turn each).'},
  archive:{title:'What history remembers',file:'atlas-archive-v41.webp',caption:'A nation preserves its own story. Among the shelves, Atlas recognizes the old circle of the gate.'},
  legacy:{title:'History is not yet written',file:'atlas-legacy-v29.webp',caption:'Atlas looks upon a civilization changed by her journey.'}
 });
-export const PROJECT_CHAPTERS=Object.freeze({foundry:'forge',press:'press',waterworks:'water',archive:'archive',greatlibrary:'library'});
+export const PROJECT_CHAPTERS=Object.freeze({foundry:'forge',press:'press',waterworks:'water',archive:'archive',greatlibrary:'library',gardens:'gardens',pyramid:'pyramid'});
 export function recordChapter(s,c,project){
  const key=PROJECT_CHAPTERS[project];if(!key||(s.chapters||[]).some(q=>q.key===key))return;
  s.chapters=[...(s.chapters||[]),{key,turn:s.turn,city:c.name,tile:c.tile}]
@@ -34,7 +36,7 @@ export function atlasMoments(s){
  if(s.techs.length)moments.push('research');
  if(s.rivals.some(r=>r.treaty))moments.push('trade');
  if(s.rivals.some(r=>r.peaceUntil))moments.push('peace');
- if(s.cities.some(c=>c.buildings.some(k=>['canal','greatlibrary','aqueduct','railway','powergrid','observatory','archive','mint','broadcast','celestial'].includes(k))))moments.push('wonder');
+ if(s.cities.some(c=>c.buildings.some(k=>['gardens','pyramid','canal','greatlibrary','aqueduct','railway','powergrid','observatory','archive','mint','broadcast','celestial'].includes(k))))moments.push('wonder');
  for(const q of projectChapters(s))moments.push(q.key);
  if(s.victory?.includes('victory')||s.campaign?.achieved)moments.push('legacy');
  return moments

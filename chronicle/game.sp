@@ -247,3 +247,15 @@ specialty-choice : [focus ranged wounded |
 armistice-cost : [edge duration |
   ((edge * 8) - ((duration min 10) * 2)) max 0 min 60
 ]
+
+-- Two world wonders, one per world. Their empire-wide benefits are
+-- derived from real worked farms and local monuments.
+world-wonder-yield : [food prod gold science gardens pyramid farms monument |
+  [food + (gardens * (1 + (farms min 3))), prod + (pyramid * (1 + monument)), gold, science]
+]
+
+-- Visible construction clues only; the same AI and advisor weighs whether
+-- a contested wonder is worth pursuing. A lead is helpful, not a certainty.
+wonder-race-value : [ours theirs cost |
+  (((ours min cost) - (theirs min cost)) * 0.6) max -36 min 24
+]
