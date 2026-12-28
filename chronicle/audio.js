@@ -1,4 +1,4 @@
-import {gameStorageKey} from './game-storage.js?v=72-worker-20261228';
+import {gameStorageKey} from './game-storage.js?v=73-relations-20261228';
 // Original, dependency-free game audio. Nothing is fetched except the local score.
 // Music starts only on a user gesture, and pauses while the page is hidden.
 const STORE=gameStorageKey('chronicle-audio-v1');

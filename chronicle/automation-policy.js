@@ -1,6 +1,6 @@
-import {pacedCost} from './pace.js?v=72-worker-20261228';
-import {sizeOf} from './world-geometry.js?v=72-worker-20261228';
-import {ARMS,ARM_KEYS,ARM_TECHS} from './military.js?v=72-worker-20261228';
+import {pacedCost} from './pace.js?v=73-relations-20261228';
+import {sizeOf} from './world-geometry.js?v=73-relations-20261228';
+import {ARMS,ARM_KEYS,ARM_TECHS} from './military.js?v=73-relations-20261228';
 // Host enumerates legal orders; Sprout owns all strategy priorities. This
 // single path is used for the player, advisors, governors and rivals.
 export const FOCUS_LABELS={balanced:'Balanced',growth:'Population',industry:'Industry',science:'Science',expansion:'Expansion',commerce:'Trade',wonders:'Megaprojects',military:'Defense & warfare'}

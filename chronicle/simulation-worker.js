@@ -1,6 +1,6 @@
-import {simulateBatch} from './simulation.js?v=72-worker-20261228'
+import {simulateBatch} from './simulation.js?v=73-relations-20261228'
 self.onmessage=async({data})=>{
- try{const res=await fetch(new URL('./game.sp?v=72-worker-20261228',import.meta.url));if(!res.ok)throw Error('Could not load default game rules');const source=await res.text()
+ try{const res=await fetch(new URL('./game.sp?v=73-relations-20261228',import.meta.url));if(!res.ok)throw Error('Could not load default game rules');const source=await res.text()
    const result=await simulateBatch(source,{...data,onProgress:p=>self.postMessage({type:'progress',...p})});self.postMessage({type:'done',result})
  }catch(error){self.postMessage({type:'error',message:error.message})}
 }

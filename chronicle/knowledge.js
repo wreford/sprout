@@ -1,4 +1,4 @@
-import {pacedCost} from './pace.js?v=72-worker-20261228';
+import {pacedCost} from './pace.js?v=73-relations-20261228';
 // Research is cheaper when your civilization has actually done related work.
 // These are optional routes to knowledge, not objectives required to end turns.
 export const RESEARCH_INSIGHTS=Object.freeze({

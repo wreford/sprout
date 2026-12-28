@@ -1,8 +1,8 @@
 // One tap of Next turn, start to finish. Units and cities on Auto give their
 // own orders as part of it: any still able to act in the old turn, then
 // everyone who has something useful to do in the new one. Exactly one turn passes.
-import * as G from './game-model.js?v=72-worker-20261228';
-import {planAutomation} from './automation.js?v=72-worker-20261228';
+import * as G from './game-model.js?v=73-relations-20261228';
+import {planAutomation} from './automation.js?v=73-relations-20261228';
 export const ORDER_LIMIT=240;
 // `auto` is null when automatic orders are off, else {settings,overrides,skip}.
 // `skip` lists units the player has ordered or set aside for this turn only.
