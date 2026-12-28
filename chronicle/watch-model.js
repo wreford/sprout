@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=65-fractured-frontier-20261228';
-import * as G from './game-model.js?v=65-fractured-frontier-20261228';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=65-fractured-frontier-20261228';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=66-companion-mastery-20261228';
+import * as G from './game-model.js?v=66-companion-mastery-20261228';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=66-companion-mastery-20261228';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -63,6 +63,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
   if(old&&old.owner!==next.owner&&!captured.has(id))capture({id,city:next.c.name,from:old.name,to:next.name,tile:next.c.tile},next.leader||old.leader);
  }
  for(const m of after.commandMoments||[])if(!(before.commandMoments||[]).some(q=>q.mode===m.mode))add('hero-command',m.title,m.detail+'.',m.tile,96,{turn:m.turn});
+ for(const m of after.companionMoments||[])if(!(before.companionMoments||[]).some(q=>q.unit===m.unit))add('companion-mastery',m.title,m.detail+'.',m.tile,95,{companion:m.companion,turn:m.turn});
  if(after.victory&&!before.victory)add('legacy',after.victory,'The journey reaches a defining moment.',capital,100);
  const oldAge=G.goldenAgeStatus(before),nextAge=G.goldenAgeStatus(after);
  if(!oldAge.remaining&&nextAge.remaining){const milestone=nextAge.earned.filter(q=>q.turn!==null&&!oldAge.known.includes(q.id)).map(q=>G.GOLDEN_MILESTONES[q.id]).join(' · ');add('golden-age','A golden age begins',milestone+' · '+nextAge.remaining+' turns of enhanced production and science.',capital,92)}

@@ -403,3 +403,12 @@ hero-command-strength : [mode guardian |
 hero-command-value : [mode attacks threatened wounded focus |
  mode match ["rally", attacks * (if (focus = "military") [10, 8]), "ward", (threatened * 6) + (wounded * 5), any, 0]
 ]
+
+-- Companions earn mastery naturally through real actions. Threshold and
+-- extra skill are separately editable; earned mastery stays with the unit.
+companion-goal : [kind |
+ kind match ["eloi", 3, "plateau", 30, "barsoom", 3, "roc", 3, any, 0]
+]
+companion-mastery : [kind |
+ kind match ["eloi", [0, 4, 0, 0], "plateau", [1, 0, 0, 0], "barsoom", [0, 0, 5, 0], "roc", [0, 0, 0, 6], any, [0, 0, 0, 0]]
+]

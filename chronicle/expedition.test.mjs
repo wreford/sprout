@@ -126,3 +126,44 @@ test('companion AI values lasting skills according to its own focus',()=>{
   assert(score(kind,focus)>score(kind,'balanced'));assert(score(kind,focus)>0)
  }
 })
+
+test('companion builders master their own craft after three valid improvements, with no retroactive yield or duplicate reward',()=>{
+ for(const key of ['eloi','barsoom']){
+  const f=fixture(key),p=G.COMPANIONS[key];let s=go(E,f.s,f.map,{type:'expedition',tile:f.site,choice:2}),id=s.units.find(u=>u.companion===key).id;
+  const locations=G.around(s.cities[0].tile,1).filter(k=>G.owners(s)[k]===0&&!['water','mountain'].includes(f.map[k].terrain));assert(locations.length>=4);
+  for(let i=0;i<4;i++){
+   const next=G.clone(s),u=next.units.find(u=>u.id===id);u.tile=locations[i];u.mp=2;
+   const before=JSON.stringify(next),result=go(E,next,f.map,{type:'improve',unit:id}),v=result.units.find(u=>u.id===id);
+   assert.equal(JSON.stringify(next),before);assert.equal(G.companionJourney(v,E).progress,Math.min(3,i+1));assert.equal(!!v.mastered,i>=2);
+   const [,food,craft]=G.companionStats(u,E);assert.equal(result.cities[0].food-next.cities[0].food,food);assert.equal(result.cities[0].production-next.cities[0].production,craft);
+   assert.equal((result.companionMoments||[]).length,i>=2?1:0);
+   if(i===2){const event=collectWatchEvents(next,result,f.map).find(e=>e.kind==='companion-mastery');assert.equal(event.title,p.mastery);assert.equal(sceneRecipe(event,result).companion,p.art);assert.equal(event.turn,result.turn)}
+   if(i===3)assert(!collectWatchEvents(next,result,f.map).some(e=>e.kind==='companion-mastery'));
+   const invalid=G.transition(E,{...result,units:result.units.map(q=>q.id===id?{...q,mp:2}:q)},f.map,{type:'improve',unit:id});assert(invalid.error);
+   s=result
+  }
+  const v=s.units.find(u=>u.id===id);assert.deepEqual(G.companionStats(v,E),p.stats.map((n,i)=>n+p.bonus[i]));assert(G.companionJourneyText(v,E).startsWith('Mastered'));
+ }
+})
+test('Mara earns mastery only on newly charted hexes and actual movement then reveals a wider radius',()=>{
+ const f=fixture('plateau'),s=G.clone(go(E,f.s,f.map,{type:'expedition',tile:f.site,choice:2})),u=s.units.find(q=>q.companion==='plateau');
+ u.mp=3;u.journeyProgress=29;const to=G.adjacent(u.tile).find(k=>!['water','mountain'].includes(f.map[k].terrain));assert.notEqual(to,undefined);
+ s.explored=G.around(to,3);const old=go(E,s,f.map,{type:'move',unit:u.id,tile:to});assert.equal(old.units.find(q=>q.id===u.id).journeyProgress,29);
+ s.explored=[u.tile,to];const next=go(E,s,f.map,{type:'move',unit:u.id,tile:to}),v=next.units.find(q=>q.id===u.id);assert(v.mastered);assert.equal(G.sightRadius(v,E),4);assert.equal(G.companionJourney(v,E).progress,30);assert.equal(next.companionMoments[0].tile,to);assert.equal(next.explored.length,G.around(to,3).length);
+ const resume=G.clone(next),w=resume.units.find(q=>q.id===u.id);w.mp=3;const dest=G.adjacent(to).find(k=>!['water','mountain'].includes(f.map[k].terrain));const later=go(E,resume,f.map,{type:'move',unit:u.id,tile:dest});assert(G.around(dest,4).every(k=>later.explored.includes(k)));
+})
+test('Idris survives real attacks to master defence, preserved on upgrade, not earned by a fatal attack',()=>{
+ const f=fixture('roc'),s=G.clone(go(E,f.s,f.map,{type:'expedition',tile:f.site,choice:2})),u=s.units.find(q=>q.companion==='roc'),r=s.rivals[0];
+ u.mp=2;u.journeyProgress=2;r.war=true;
+ const tile=G.adjacent(u.tile).find(k=>!['water','mountain'].includes(f.map[k].terrain));assert.notEqual(tile,undefined);r.units=[{id:s.nextId++,type:'warrior',tile,hp:100,mp:2}];s.explored=[...new Set([...s.explored,tile])];
+ const action={type:'attack',unit:u.id,target:r.units[0].id,rival:0,kind:'unit'};
+ const target=G.combatTargets(s,u).find(q=>q.id===action.target),preview=G.attackPreview(s,f.map,u,target,E);assert(preview.remainingHP>0);const result=go(E,s,f.map,action),v=result.units.find(q=>q.id===u.id);assert(v.mastered);assert.equal(G.health(v),preview.remainingHP);assert.equal(G.companionStats(v,E)[3],18);
+ const fatal=G.clone(s);fatal.units.find(q=>q.id===u.id).hp=1;const lost=go(E,fatal,f.map,action);assert(!lost.units.some(q=>q.id===u.id));assert(!lost.companionMoments?.length);
+ const trained=G.clone(result),w=trained.units.find(q=>q.id===u.id);w.mp=2;w.tile=trained.cities[0].tile;trained.techs=['masonry','bronze'];trained.gold=100;const upgraded=go(E,trained,f.map,{type:'upgrade-unit',unit:u.id});assert.equal(G.companionStats(upgraded.units.find(q=>q.id===u.id),E)[3],18)
+})
+test('mastery rules are editable, old sources use base defaults, and a new fork cannot duplicate a completed milestone',async()=>{
+ const old=await createEngine(src);old.replaceSource(src.split('-- Companions earn mastery')[0]);const u={companion:'barsoom',mastered:true,journeyProgress:3};assert.deepEqual(G.companionStats(u,old),[0,0,10,0]);
+ const mod=await createEngine(src);mod.replaceSource(src.replace('"eloi", 3, "plateau"','"eloi", 1, "plateau"').replace('"eloi", [0, 4, 0, 0], "plateau", [1, 0, 0, 0], "barsoom", [0, 0, 5, 0], "roc", [0, 0, 0, 6]','"eloi", [0, 8, 0, 0], "plateau", [1, 0, 0, 0], "barsoom", [0, 0, 5, 0], "roc", [0, 0, 0, 6]'));
+ const f=fixture('eloi'),s=G.clone(go(mod,f.s,f.map,{type:'expedition',tile:f.site,choice:2})),a=s.units.find(q=>q.companion==='eloi');a.mp=2;const result=go(mod,s,f.map,{type:'improve',unit:a.id}),v=result.units.find(q=>q.id===a.id);assert(v.mastered);assert.equal(G.companionStats(v,mod)[1],12);assert.equal(G.companionJourney(v,mod).goal,1);
+ assert.equal(G.companionJourney(JSON.parse(JSON.stringify(v)),mod).complete,true);assert.equal(result.companionMoments.length,1)
+})

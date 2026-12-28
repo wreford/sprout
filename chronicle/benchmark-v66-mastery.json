@@ -1,0 +1,472 @@
+{
+  "results": [
+    {
+      "seed": 824201,
+      "focus": "industry",
+      "turn": 32,
+      "worlds": 9,
+      "deepRoutes": [
+        {
+          "world": "eloi",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "builder",
+            "companion": "eloi",
+            "perk": "+4 home food per improvement",
+            "charge": 2
+          },
+          "turn": 3
+        },
+        {
+          "world": "wonderland",
+          "boon": {
+            "food": 0,
+            "production": 24,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 10
+        },
+        {
+          "world": "circe",
+          "boon": {
+            "food": 0,
+            "production": 8,
+            "heal": 40,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 22
+        },
+        {
+          "world": "laputa",
+          "boon": {
+            "food": 0,
+            "production": 33,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 30
+        }
+      ],
+      "families": [
+        0,
+        4,
+        2,
+        3
+      ],
+      "cities": 5,
+      "companions": [
+        {
+          "name": "Elian",
+          "trait": "+8 home food per improvement",
+          "journey": {
+            "goal": 3,
+            "progress": 3,
+            "complete": true,
+            "objective": "Improvements built",
+            "title": "The living garden",
+            "reward": "+8 home food per improvement"
+          },
+          "type": "builder"
+        }
+      ],
+      "mastery": [
+        {
+          "unit": 22,
+          "companion": "eloi",
+          "turn": 8,
+          "tile": 143,
+          "title": "The living garden",
+          "detail": "Elian earned mastery · +8 home food per improvement"
+        }
+      ],
+      "victory": "",
+      "hash": "fc0b1f99a679e19a49b6c93188e01d31cf3e771841b75c1d562e6e8dd2f1bd04",
+      "events": 52,
+      "aotMs": 5378.348012,
+      "noAotMs": 4085.402256000001
+    },
+    {
+      "seed": 23151,
+      "focus": "growth",
+      "turn": 32,
+      "worlds": 10,
+      "deepRoutes": [
+        {
+          "world": "wonderland",
+          "boon": {
+            "food": 0,
+            "production": 24,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 2
+        },
+        {
+          "world": "barsoom",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "builder",
+            "companion": "barsoom",
+            "perk": "+5 home production per improvement",
+            "charge": 2
+          },
+          "turn": 4
+        },
+        {
+          "world": "emerald",
+          "boon": {
+            "food": 28,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 11
+        },
+        {
+          "world": "atlantis",
+          "boon": {
+            "food": 30,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 16
+        },
+        {
+          "world": "roc",
+          "boon": {
+            "food": 0,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "warrior",
+            "companion": "roc",
+            "perk": "+12 defence",
+            "charge": 2
+          },
+          "turn": 22
+        },
+        {
+          "world": "eloi",
+          "boon": {
+            "food": 0,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "builder",
+            "companion": "eloi",
+            "perk": "+4 home food per improvement",
+            "charge": 2
+          },
+          "turn": 25
+        },
+        {
+          "world": "circe",
+          "boon": {
+            "food": 0,
+            "production": 8,
+            "heal": 50,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 28
+        }
+      ],
+      "families": [
+        1,
+        2,
+        5,
+        2
+      ],
+      "cities": 5,
+      "companions": [
+        {
+          "name": "Sera",
+          "trait": "+10 home production per improvement",
+          "journey": {
+            "goal": 3,
+            "progress": 3,
+            "complete": true,
+            "objective": "Improvements built",
+            "title": "The master engineer",
+            "reward": "+10 home production per improvement"
+          },
+          "type": "builder"
+        },
+        {
+          "name": "Idris",
+          "trait": "+12 defence",
+          "journey": {
+            "goal": 3,
+            "progress": 0,
+            "complete": false,
+            "objective": "Attacks led and survived",
+            "title": "A shield for the ages",
+            "reward": "+18 defence"
+          },
+          "type": "musketeer"
+        },
+        {
+          "name": "Elian",
+          "trait": "+8 home food per improvement",
+          "journey": {
+            "goal": 3,
+            "progress": 3,
+            "complete": true,
+            "objective": "Improvements built",
+            "title": "The living garden",
+            "reward": "+8 home food per improvement"
+          },
+          "type": "builder"
+        }
+      ],
+      "mastery": [
+        {
+          "unit": 25,
+          "companion": "barsoom",
+          "turn": 8,
+          "tile": 203,
+          "title": "The master engineer",
+          "detail": "Sera earned mastery · +10 home production per improvement"
+        },
+        {
+          "unit": 46,
+          "companion": "eloi",
+          "turn": 29,
+          "tile": 141,
+          "title": "The living garden",
+          "detail": "Elian earned mastery · +8 home food per improvement"
+        }
+      ],
+      "victory": "",
+      "hash": "0d5afc21a239daa7d21445f6db24f7ddf96a3f2207dc263163d6017afae66908",
+      "events": 53,
+      "aotMs": 3163.255932,
+      "noAotMs": 3586.615665999998
+    },
+    {
+      "seed": 825190,
+      "focus": "expansion",
+      "turn": 32,
+      "worlds": 10,
+      "deepRoutes": [
+        {
+          "world": "erewhon",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 40,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 1
+        },
+        {
+          "world": "hollow",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 23,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 10
+        },
+        {
+          "world": "wonderland",
+          "boon": {
+            "food": 0,
+            "production": 24,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": null,
+            "charge": 2
+          },
+          "turn": 12
+        },
+        {
+          "world": "roc",
+          "boon": {
+            "food": 0,
+            "production": 8,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "warrior",
+            "companion": "roc",
+            "perk": "+12 defence",
+            "charge": 2
+          },
+          "turn": 21
+        }
+      ],
+      "families": [
+        4,
+        2,
+        2,
+        2
+      ],
+      "cities": 2,
+      "companions": [
+        {
+          "name": "Idris",
+          "trait": "+12 defence",
+          "journey": {
+            "goal": 3,
+            "progress": 0,
+            "complete": false,
+            "objective": "Attacks led and survived",
+            "title": "A shield for the ages",
+            "reward": "+18 defence"
+          },
+          "type": "swordsman"
+        }
+      ],
+      "mastery": [],
+      "victory": "",
+      "hash": "4803ef5ab6a3fd416e5637da2980009402fe666205392b824e4678b7175e94a2",
+      "events": 43,
+      "aotMs": 707.3268979999993,
+      "noAotMs": 675.4137300000002
+    },
+    {
+      "seed": 19681,
+      "focus": "military",
+      "turn": 32,
+      "worlds": 11,
+      "deepRoutes": [
+        {
+          "world": "roc",
+          "boon": {
+            "food": 0,
+            "production": 0,
+            "heal": 0,
+            "revealed": 0,
+            "recruit": "warrior",
+            "companion": "roc",
+            "perk": "+12 defence",
+            "charge": 2
+          },
+          "turn": 11
+        }
+      ],
+      "families": [
+        3,
+        6,
+        2,
+        0
+      ],
+      "cities": 5,
+      "companions": [
+        {
+          "name": "Idris",
+          "trait": "+12 defence",
+          "journey": {
+            "goal": 3,
+            "progress": 0,
+            "complete": false,
+            "objective": "Attacks led and survived",
+            "title": "A shield for the ages",
+            "reward": "+18 defence"
+          },
+          "type": "musketeer"
+        }
+      ],
+      "mastery": [],
+      "victory": "",
+      "hash": "b52d7c9e3009604d8632cfa93b02a7e757e6a8366552aa1ad3d0f0b72729ef89",
+      "events": 51,
+      "aotMs": 3369.771641000003,
+      "noAotMs": 3374.500866999999
+    }
+  ],
+  "victory": {
+    "turn": 20,
+    "worlds": 6,
+    "deepRoutes": [
+      {
+        "world": "eloi",
+        "boon": {
+          "food": 0,
+          "production": 0,
+          "heal": 0,
+          "revealed": 0,
+          "recruit": "builder",
+          "companion": "eloi",
+          "perk": "+4 home food per improvement",
+          "charge": 2
+        },
+        "turn": 3
+      },
+      {
+        "world": "wonderland",
+        "boon": {
+          "food": 0,
+          "production": 24,
+          "heal": 0,
+          "revealed": 0,
+          "recruit": null,
+          "charge": 2
+        },
+        "turn": 10
+      }
+    ],
+    "families": [
+      0,
+      3,
+      1,
+      2
+    ],
+    "cities": 3,
+    "companions": [
+      {
+        "name": "Elian",
+        "trait": "+8 home food per improvement",
+        "journey": {
+          "goal": 3,
+          "progress": 3,
+          "complete": true,
+          "objective": "Improvements built",
+          "title": "The living garden",
+          "reward": "+8 home food per improvement"
+        },
+        "type": "builder"
+      }
+    ],
+    "mastery": [
+      {
+        "unit": 22,
+        "companion": "eloi",
+        "turn": 8,
+        "tile": 143,
+        "title": "The living garden",
+        "detail": "Elian earned mastery · +8 home food per improvement"
+      }
+    ],
+    "victory": "Gateway victory",
+    "hash": "950e2283b32022468da5662d4482e4cc6fa94a48942c10ec2e11c249528d23ce"
+  },
+  "totalAotMs": 12618.702483000003,
+  "totalNoAotMs": 11721.932518999998
+}

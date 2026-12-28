@@ -142,3 +142,15 @@ test('command effects respect editable Sprout, preserve actual first-use story a
  const next=G.transition(mod,world,start.map,{type:'rally',unit:hero.id});assert.equal(next.error,'');assert(next.state.units.some(u=>u.rallyStrength===9));assert(next.state.commandMoments[0].detail.includes('+9'));
  const e=collectWatchEvents(world,next.state,start.map).find(q=>q.kind==='hero-command');assert(e.detail.includes('+9'))
 })
+
+test('Atlas rally adviser evaluates the actual boosted attack, finding openings that were unsafe without her',()=>{
+ const s=fixture(),from=s.cities[0].tile,to=G.adjacent(from)[0],atlas={id:1998,type:'traveler',tile:from,mp:3,hp:100},ally={id:1999,type:'warrior',tile:from,mp:2,hp:100},enemy={id:2000,type:'warrior',tile:to,mp:2,hp:100};
+ s.units=[atlas,ally];s.rivals[0].war=true;s.rivals[0].defeated=false;s.rivals[0].units=[enemy];
+ let opening=false;for(let hp=5;hp<=100;hp++){
+  ally.hp=hp;const target=G.combatTargets(s,ally).find(q=>q.id===enemy.id),base=G.attackPreview(s,map,ally,target,E),boosted=G.attackPreview(s,map,{...ally,rallied:true,rallyStrength:5},target,E);
+  if((base.remainingHP<=0||base.damage<base.counter*.8)&&boosted.remainingHP>0&&boosted.damage>=boosted.counter*.8){opening=true;assert.deepEqual(G.heroCommandOrder(E,s,map,'military'),{type:'rally',unit:atlas.id});break}
+ }
+ assert(opening,'a real initially unsafe engagement becomes viable with rally');
+ // A foe already killed by every eligible attack has no marginal rally gain.
+ ally.hp=100;enemy.hp=1;s.rivals[0].cities=[];assert.equal(G.heroCommandOrder(E,s,map,'military'),null)
+})

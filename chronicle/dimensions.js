@@ -40,10 +40,10 @@ const BASE_DIMENSIONS=[
 // The adventurous route costs a second charge. Unlike the first two choices,
 // it brings something material back to the campaign, not just points.
 export const COMPANIONS=Object.freeze({
- eloi:{name:'Elian',role:'Eloi artisan',unit:'builder',art:0,stats:[0,4,0,0]},
- plateau:{name:'Mara',role:'Expedition guide',unit:'scout',art:1,stats:[1,0,0,0]},
- barsoom:{name:'Sera',role:'Canal engineer',unit:'builder',art:2,stats:[0,0,5,0]},
- roc:{name:'Idris',role:'Shipwrecked guardian',unit:'warrior',art:3,stats:[0,0,0,12]}
+ eloi:{name:'Elian',role:'Eloi artisan',unit:'builder',art:0,stats:[0,4,0,0],journey:'improve',goal:3,objective:'Improvements built',mastery:'The living garden',bonus:[0,4,0,0]},
+ plateau:{name:'Mara',role:'Expedition guide',unit:'scout',art:1,stats:[1,0,0,0],journey:'reveal',goal:30,objective:'New hexes charted',mastery:'The horizon opens',bonus:[1,0,0,0]},
+ barsoom:{name:'Sera',role:'Canal engineer',unit:'builder',art:2,stats:[0,0,5,0],journey:'improve',goal:3,objective:'Improvements built',mastery:'The master engineer',bonus:[0,0,5,0]},
+ roc:{name:'Idris',role:'Shipwrecked guardian',unit:'warrior',art:3,stats:[0,0,0,12],journey:'attack',goal:3,objective:'Attacks led and survived',mastery:'A shield for the ages',bonus:[0,0,0,6]}
 });
 const DEEP_ROUTES={
  eloi:{name:'Lead a stranded craftsman to safety',detail:'A dangerous descent; a rescued artisan joins your capital.',science:4,gold:0,hp:18,artifact:'Eloi artisan’s token',recruit:'builder',family:'guardian'},

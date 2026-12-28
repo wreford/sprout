@@ -1,4 +1,4 @@
-import {availableProject,availableTech,TECHS,distance,isMilitary,standingFortified,fortifiedThreat,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate} from './game-model.js?v=65-fractured-frontier-20261228'
+import {availableProject,availableTech,TECHS,distance,isMilitary,standingFortified,fortifiedThreat,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate} from './game-model.js?v=66-companion-mastery-20261228'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])

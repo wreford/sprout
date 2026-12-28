@@ -1,14 +1,14 @@
-import {cityHeritage} from './map-options.js?v=65-fractured-frontier-20261228';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=65-fractured-frontier-20261228';
+import {cityHeritage} from './map-options.js?v=66-companion-mastery-20261228';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=66-companion-mastery-20261228';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=65-fractured-frontier-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=66-companion-mastery-20261228';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=65-fractured-frontier-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=65-fractured-frontier-20261228';
+import {recordChapter} from './atlas-scenes.js?v=66-companion-mastery-20261228';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=66-companion-mastery-20261228';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=65-fractured-frontier-20261228';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=66-companion-mastery-20261228';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=65-fractured-frontier-20261228';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=66-companion-mastery-20261228';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -246,7 +246,32 @@ export function recoverEcho(engine,archive,tech,branch){
 export const movement=u=>(MILITARY[u.type]?.mp||(u.type==='scout'?3:2))+(unitVariant(u)?.mp||0)
 export const companionOf=u=>COMPANIONS[u?.companion]||null;
 const NO_COMPANION=Object.freeze([0,0,0,0]);
-export const companionStats=(u,engine=null)=>companionOf(u)?(engine?engine.runPolicy('companion-stats',u.companion):companionOf(u).stats):NO_COMPANION;
+const companionBonus=(u,engine)=>engine?engine.runPolicy('companion-mastery',u.companion):companionOf(u).bonus;
+const companionGoal=(u,engine)=>Math.max(1,Math.floor(engine?engine.runPolicy('companion-goal',u.companion):companionOf(u).goal));
+export function companionStats(u,engine=null){
+ const p=companionOf(u);if(!p)return NO_COMPANION;
+ const base=engine?engine.runPolicy('companion-stats',u.companion):p.stats;
+ if(!u.mastered)return base;const bonus=companionBonus(u,engine);return base.map((n,i)=>n+bonus[i])
+}
+export function companionJourney(u,engine=null){
+ const p=companionOf(u);if(!p)return null;
+ const goal=companionGoal(u,engine),progress=Math.min(goal,Math.max(0,Number(u.journeyProgress)||0));
+ return {goal,progress,complete:!!u.mastered,objective:p.objective,title:p.mastery,
+  reward:companionPerk({...u,mastered:true},engine)}
+}
+export function companionJourneyText(u,engine=null){
+ const j=companionJourney(u,engine);return !j?'':j.complete?'Mastered · '+j.title:j.objective+' '+j.progress+'/'+j.goal+' · Mastery: '+j.reward
+}
+// All progression comes from a successful action. No advancement by waiting,
+// selecting, failed orders, another unit’s work, or old saved history.
+function companionAdvance(engine,s,u,action,amount){
+ const p=companionOf(u);if(!p||u.mastered||p.journey!==action||amount<=0)return;
+ const goal=companionGoal(u,engine);u.journeyProgress=Math.min(goal,(u.journeyProgress||0)+amount);
+ if(u.journeyProgress<goal)return;
+ u.mastered=true;const title=p.mastery,detail=p.name+' earned mastery · '+companionPerk(u,engine);
+ s.companionMoments=[...(s.companionMoments||[]),{unit:u.id,companion:u.companion,turn:s.turn,tile:u.tile,title,detail}];
+ log(s,title+': '+detail+'.')
+}
 export function companionPerk(u,engine=null){
  const [sight,food,craft,defense]=companionStats(u,engine);
  return [sight?'+'+sight+' sight radius':'',food?'+'+food+' home food per improvement':'',craft?'+'+craft+' home production per improvement':'',defense?'+'+defense+' defence':''].filter(Boolean).join(' · ')
@@ -324,7 +349,7 @@ export function heroCommandOrder(engine,s,map,focus='balanced'){
  const hero=s.units.find(u=>u.type==='traveler');if(!hero?.mp||hero.rallied||!s.rivals.some(r=>r.war&&!r.defeated))return null;
  const seen=new Set(s.explored),enemy=s.rivals.filter(r=>r.war&&!r.defeated).flatMap(r=>(r.units||[]).filter(v=>isMilitary(v)&&health(v)>0&&seen.has(v.tile)));
  const choices=heroCommandOffers(engine,s,hero).filter(q=>q.ready).map(q=>{
-  const attackers=q.mode==='rally'?q.targets.filter(u=>u.mp&&!standingFortified(u)&&combatTargets(s,u).some(t=>{const v=attackPreview(s,map,u,t,engine);return v.remainingHP>0&&v.damage>=v.counter*.8})).length:0;
+  const attackers=q.mode==='rally'?q.targets.filter(u=>u.mp&&!standingFortified(u)&&combatTargets(s,u).some(t=>{const boosted=attackPreview(s,map,{...u,rallied:true,rallyStrength:q.strength},t,engine);if(boosted.remainingHP<=0||boosted.damage<boosted.counter*.8)return false;const prior=attackPreview(s,map,u,t,engine);return boosted.damage>prior.damage||boosted.counter<prior.counter})).length:0;
   const threatened=q.mode==='ward'?q.targets.filter(u=>enemy.some(v=>distance(u.tile,v.tile)<=MILITARY[v.type].range+1)):[];
   const wounded=threatened.filter(u=>health(u)<75).length;
   const value=engine.runPolicy('hero-command-value',[q.mode,attackers,threatened.length,wounded,focus]);
@@ -896,7 +921,7 @@ case 'examine':{const b=society(s);if(!b.claim||b.claim.tested||s.science<3)retu
 case 'discard-claim':{s.society={...society(s),claim:null};break;}
 case 'upgrade-throne':{const b=society(s);if(!s.cities.length||b.throne>=throneLevel(s))return bad('Reach the next milestone first');s.society={...b,throne:b.throne+1,cohesion:Math.min(100,b.cohesion+3)};log(s,'The throne room becomes '+THRONES[b.throne+1][0]+'.');break;}
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
-case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine);for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');motion={unit:u.id,tiles:route};break;}
+case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length;for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
 case 'rally':case 'ward':{
  if(!u||u.type!=='traveler')return bad('Select Atlas');
  const offer=heroCommandOffers(engine,s,u).find(q=>q.mode===action.type&&q.ready);
@@ -955,7 +980,7 @@ case 'attack':{
  if(!t)return bad('Target out of range, not visible or not at war');
  const r=s.rivals[t.rival],target=(t.kind==='city'?r.cities:r.units).find(v=>v.id===t.id),v=attackPreview(s,map,u,t,engine);
  battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter,attacker:unitTitle(u),defender:t.kind==='city'?t.name:unitTitle(target),attackerFaction:s.factionName||'Northstar',defenderFaction:r.name,...(v.rally||v.ward||v.enemyWard?{command:{rally:v.rally,ward:v.ward,enemyWard:v.enemyWard}}:{})};u.hp=v.remainingHP;u.mp=0;u.fortified=false;delete u.standingFortify;target.hp=v.targetHP;
- if(u.hp){strengthenBond(s,s.units,u);const before=veteranRank(u,engine);u.xp=veteranAward(u,true,!target.hp,engine);if(veteranRank(u,engine)>before)log(s,unitTitle(u)+' earned '+veteranName(u)+' rank.')}
+ if(u.hp){companionAdvance(engine,s,u,'attack',1);strengthenBond(s,s.units,u);const before=veteranRank(u,engine);u.xp=veteranAward(u,true,!target.hp,engine);if(veteranRank(u,engine)>before)log(s,unitTitle(u)+' earned '+veteranName(u)+' rank.')}
  if(t.kind==='unit'&&isMilitary(target)&&target.hp){strengthenBond(s,r.units,target);const before=veteranRank(target,engine);target.xp=veteranAward(target,false,!u.hp,engine);if(veteranRank(target,engine)>before)log(s,unitTitle(target)+' earned '+veteranName(target)+' rank.')}
  log(s,battle.attackerFaction+' '+battle.attacker+' attacks '+(t.kind==='city'?t.name:battle.defenderFaction+' '+battle.defender)+' · '+v.damage+' damage, '+v.counter+' counter.');
  if(!u.hp)s.units=s.units.filter(x=>x.id!==u.id);
@@ -973,7 +998,7 @@ case 'attack':{
 case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>distance(q.tile,u.tile)<3))return bad('Settle at least 3 hexes from other cities');if(owners(s)[u.tile]>0)return bad('This land belongs to a rival');let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units)q.home=founded.id;}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
 case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');
  const [,food,craft]=companionStats(u,engine),home=s.cities.find(c=>c.id===u.home)||s.cities[0];
- if(home&&(food||craft)){home.food+=food;home.production+=craft;log(s,unitTitle(u)+' shares knowledge with '+home.name+' · '+companionPerk(u,engine)+'.')}break;}
+ if(home&&(food||craft)){home.food+=food;home.production+=craft;log(s,unitTitle(u)+' shares knowledge with '+home.name+' · '+companionPerk(u,engine)+'.')}companionAdvance(engine,s,u,'improve',1);break;}
 case 'project':{if(!c||!selectProject(s,c,action.project,map))return bad('Project not available');break;}
 case 'queue-project':{if(!c||!canQueueProject(s,c,action.project,map))return bad('Project cannot be queued');if(!c.project){selectProject(s,c,action.project,map);break}c.queue=[...queuedProjects(c),action.project];break;}
 case 'queue-remove':{const q=queuedProjects(c),i=action.index;if(!c||!Number.isInteger(i)||i<0||i>=q.length)return bad('Unknown queued project');c.queue=q.filter((_,j)=>j!==i);break;}
