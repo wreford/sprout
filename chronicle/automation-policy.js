@@ -1,4 +1,4 @@
-import {ARMS,ARM_KEYS,ARM_TECHS} from './military.js?v=52-golden-ages-20261227';
+import {ARMS,ARM_KEYS,ARM_TECHS} from './military.js?v=53-watch-motion-20261227';
 // Host enumerates legal orders; Sprout owns all strategy priorities. This
 // single path is used for the player, advisors, governors and rivals.
 export const FOCUS_LABELS={balanced:'Balanced',growth:'Population',industry:'Industry',science:'Science',expansion:'Expansion',commerce:'Trade',wonders:'Megaprojects',military:'Defense & warfare'}

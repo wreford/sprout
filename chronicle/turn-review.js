@@ -1,4 +1,4 @@
-import {availableProject,availableTech,TECHS,distance,isMilitary} from './game-model.js?v=52-golden-ages-20261227'
+import {availableProject,availableTech,TECHS,distance,isMilitary} from './game-model.js?v=53-watch-motion-20261227'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true})
 export function cityThreats(state){
  const seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])

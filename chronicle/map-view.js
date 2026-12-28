@@ -1,9 +1,9 @@
-import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=52-golden-ages-20261227';
-import {ARM_KEYS,ARM_MARKERS} from './military.js?v=52-golden-ages-20261227';
-import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=52-golden-ages-20261227';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=52-golden-ages-20261227';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=52-golden-ages-20261227';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=52-golden-ages-20261227';
+import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=53-watch-motion-20261227';
+import {ARM_KEYS,ARM_MARKERS} from './military.js?v=53-watch-motion-20261227';
+import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=53-watch-motion-20261227';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=53-watch-motion-20261227';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=53-watch-motion-20261227';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=53-watch-motion-20261227';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
 const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
@@ -71,22 +71,72 @@ export function openBadgeSlot(cx,cy,r,preferredRadius,wantX,wantY,occupied=[]){
  }
  return null
 }
+// The final contiguous path is all we can truthfully animate after a reducer
+// discontinuity (a gate, removal, etc.). Never invent a segment through fog.
+export function visibleMotionRoutes(traces,units,seen){
+ const routes=new Map(),final=new Map(units.map(u=>[u.id,u.tile]));
+ for(const {unit,tiles} of traces||[]){
+  if(!final.has(unit)||!Array.isArray(tiles)||tiles.length<2)continue;
+  const prior=routes.get(unit);
+  routes.set(unit,prior?.at(-1)===tiles[0]?[...prior,...tiles.slice(1)]:[...tiles]);
+ }
+ for(const [id,tiles] of routes)if(tiles.at(-1)!==final.get(id)||!tiles.every(k=>seen.has(k)))routes.delete(id);
+ return routes
+}
 export function mountMap(canvas,callbacks,mini){
  const ctx=canvas.getContext('2d',{alpha:false});let view={r:40,x:0,y:0},w=1,h=1,dpr=1,chromeBoxes=[],world=null,selection=-1,selectedUnit=null,mode='landscape',lastCentre=null;
  let atlas=new Image();atlas.onload=()=>{terrainCache.clear();patternTiles.clear();schedule()};atlas.src='./art/terrain-atlas.webp?v=7';let sprites=new Image();sprites.onload=()=>schedule();sprites.src='./art/sprites.webp?v=7';let scenery=new Image();scenery.onload=()=>schedule();scenery.src='./art/scenery.webp?v=7';function sprite(n,x,y,size){if(!sprites.complete||!sprites.naturalWidth)return false;let sw=sprites.naturalWidth/4,sh=sprites.naturalHeight/3;ctx.drawImage(sprites,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size/2,size,size);return true}const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],reachable=new Set(),waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');let motion=null,work=null,battleFX=[],rivalMotion=new Map();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');let motion=null,work=null,battleFX=[],friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  function prop(n,x,y,size,alpha=1){if(!scenery.complete||!scenery.naturalWidth)return false;const sw=scenery.naturalWidth/4,sh=scenery.naturalHeight/3;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(scenery,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size*.78,size,size);ctx.restore();return true}
  function unitOffset(s,id,tile){const peers=s.units.filter(u=>u.tile===tile),ix=peers.findIndex(u=>u.id===id),columns=Math.min(peers.length,3);if(ix<0)return [0,.15];const isCity=s.cities.some(c=>c.tile===tile)||s.rivals.some(q=>q.cities.some(c=>c.tile===tile));return [(ix%3-(columns-1)/2)*.93,(isCity?.68:.15)+Math.floor(ix/3)*.62]}
- function animateUnit(id,tiles){previewTile=-1;previewPath=[];if(tiles.length<2||reduced.matches){center(tiles.at(-1));return}let destination=tiles.at(-1),[tx,ty]=xy(destination);lastCentre=destination;motion={id,tiles,offset:unitOffset(world.state,id,tiles[0]),start:performance.now(),duration:Math.min(1350,Math.max(520,(tiles.length-1)*390)),fromX:view.x,fromY:view.y,toX:w/2-mapX(tx,ty,view.r),toY:h*.46-mapY(ty,view.r),follow:true};schedule()}
+ function friendlyRoute(id,tiles,before,start,follow=false){
+  const destination=tiles.at(-1),[tx,ty]=xy(destination);
+  return {id,tiles,offset:unitOffset(before,id,tiles[0]),start,duration:Math.min(1350,Math.max(520,(tiles.length-1)*390)),fromX:view.x,fromY:view.y,toX:w/2-mapX(tx,ty,view.r),toY:h*.46-mapY(ty,view.r),follow}
+ }
+ function animateUnit(id,tiles){
+  previewTile=-1;previewPath=[];if(tiles.length<2||reduced.matches){center(tiles.at(-1));return}
+  lastCentre=tiles.at(-1);motion=friendlyRoute(id,tiles,world.state,performance.now(),true);schedule()
+ }
+ function animateFriendlies(traces,before=world.state){
+  motion=null;friendMotion.clear();previewTile=-1;previewPath=[];
+  const routes=visibleMotionRoutes(traces,world.state.units,world.seen);
+  const focus=[...traces].reverse().find(t=>routes.has(t.unit))?.unit;
+  if(focus===undefined)return;
+  lastCentre=routes.get(focus).at(-1);
+  if(reduced.matches){center(lastCentre);return}
+  const start=performance.now();
+  for(const [id,tiles] of routes){
+   const route=friendlyRoute(id,tiles,before,start,id===focus);
+   if(id===focus)motion=route;else friendMotion.set(id,route);
+  }
+  schedule()
+ }
  function animateBattles(events){if(reduced.matches)return;const start=performance.now();for(const e of events)if(world.seen.has(e.from)&&world.seen.has(e.to)){battleFX.push({...e,start,duration:700})}if(battleFX.length)schedule()}
  function animateWork(tile){if(!reduced.matches){work={tile,start:performance.now(),duration:850};schedule()}}
- function animateRivals(traces){if(reduced.matches)return;const seen=world.seen,units=world.state.rivals.flatMap(r=>r.units||[]),routes=new Map();for(const trace of traces){const prior=routes.get(trace.unit);routes.set(trace.unit,prior?[...prior,...trace.tiles.slice(1)]:trace.tiles)}for(const [id,tiles] of routes){if(units.some(u=>u.id===id)&&tiles.every(k=>seen.has(k))&&tiles.length>1)rivalMotion.set(id,{tiles,start:performance.now(),duration:Math.min(1100,Math.max(350,(tiles.length-1)*220))})}if(rivalMotion.size)schedule()}
- function clearMotion(){motion=null;work=null;battleFX=[];rivalMotion.clear();previewTile=-1;previewPath=[]}
- function frameMotion(){const now=performance.now();battleFX=battleFX.filter(e=>now-e.start<e.duration);if(battleFX.length)schedule();let phase=null;if(motion){let t=Math.min(1,(now-motion.start)/motion.duration),f=t*t*(3-2*t);if(motion.follow){view.x=motion.fromX+(motion.toX-motion.fromX)*f;view.y=motion.fromY+(motion.toY-motion.fromY)*f}
- if(t>=1){motion=null}else{const z=t*(motion.tiles.length-1),i=Math.floor(z),p=pos(motion.tiles[i]),q=pos(motion.tiles[i+1]),v=z-i;const end=unitOffset(world.state,motion.id,motion.tiles.at(-1)),sx=motion.offset[0]+(end[0]-motion.offset[0])*f,sy=motion.offset[1]+(end[1]-motion.offset[1])*f;phase={id:motion.id,x:p[0]+(q[0]-p[0])*v+sx*view.r,y:p[1]+(q[1]-p[1])*v+sy*view.r-Math.abs(Math.sin(z*Math.PI*5))*view.r*.06,flip:q[0]<p[0],gait:Math.sin(z*Math.PI*8)*.025};schedule()}}
- const rivals=new Map();for(const [id,m] of rivalMotion){const t=Math.min(1,(now-m.start)/m.duration);if(t>=1){rivalMotion.delete(id);continue}const z=t*(m.tiles.length-1),i=Math.floor(z),a=pos(m.tiles[i]),b=pos(m.tiles[i+1]),v=z-i;rivals.set(id,{x:a[0]+(b[0]-a[0])*v,y:a[1]+(b[1]-a[1])*v+view.r*.15,flip:b[0]<a[0],gait:Math.sin(z*Math.PI*8)*.025});schedule()}
- let build=1;if(work){build=Math.min(1,(now-work.start)/work.duration);if(build>=1)work=null;else schedule()}return {phase,build,rivals}}
+ function animateRivals(traces){
+  if(reduced.matches)return;
+  const routes=visibleMotionRoutes(traces,world.state.rivals.flatMap(r=>r.units||[]),world.seen),start=performance.now();
+  for(const [id,tiles] of routes)rivalMotion.set(id,{tiles,start,duration:Math.min(1100,Math.max(350,(tiles.length-1)*220))});
+  if(rivalMotion.size)schedule()
+ }
+ function clearMotion(){motion=null;work=null;battleFX=[];friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
+ function friendlyPosition(m,t){
+  const f=t*t*(3-2*t),z=t*(m.tiles.length-1),i=Math.floor(z),p=pos(m.tiles[i]),q=pos(m.tiles[i+1]),v=z-i;
+  const end=unitOffset(world.state,m.id,m.tiles.at(-1)),sx=m.offset[0]+(end[0]-m.offset[0])*f,sy=m.offset[1]+(end[1]-m.offset[1])*f;
+  return {x:p[0]+(q[0]-p[0])*v+sx*view.r,y:p[1]+(q[1]-p[1])*v+sy*view.r-Math.abs(Math.sin(z*Math.PI*5))*view.r*.06,flip:q[0]<p[0],gait:Math.sin(z*Math.PI*8)*.025}
+ }
+ function frameMotion(){
+  const now=performance.now(),friends=new Map(),rivals=new Map();battleFX=battleFX.filter(e=>now-e.start<e.duration);if(battleFX.length)schedule();
+  if(motion){const t=Math.min(1,(now-motion.start)/motion.duration),f=t*t*(3-2*t);
+   if(motion.follow){view.x=motion.fromX+(motion.toX-motion.fromX)*f;view.y=motion.fromY+(motion.toY-motion.fromY)*f}
+   if(t>=1)motion=null;else{friends.set(motion.id,friendlyPosition(motion,t));schedule()}
+  }
+  for(const [id,m] of friendMotion){const t=Math.min(1,(now-m.start)/m.duration);if(t>=1){friendMotion.delete(id);continue}friends.set(id,friendlyPosition(m,t));schedule()}
+  for(const [id,m] of rivalMotion){const t=Math.min(1,(now-m.start)/m.duration);if(t>=1){rivalMotion.delete(id);continue}const z=t*(m.tiles.length-1),i=Math.floor(z),a=pos(m.tiles[i]),b=pos(m.tiles[i+1]),v=z-i;rivals.set(id,{x:a[0]+(b[0]-a[0])*v,y:a[1]+(b[1]-a[1])*v+view.r*.15,flip:b[0]<a[0],gait:Math.sin(z*Math.PI*8)*.025});schedule()}
+  let build=1;if(work){build=Math.min(1,(now-work.start)/work.duration);if(build>=1)work=null;else schedule()}
+  return {friends,build,rivals}
+ }
 
  // Cache composited, world-aligned material tiles. Each known border fades to the adjoining
  // material at the shared edge, and elevation differences add subtle directional relief.
@@ -179,7 +229,7 @@ export function mountMap(canvas,callbacks,mini){
   ctx.restore()
  }
  function tacticalUnit(u,x,y,rr,active,ready){const radius=Math.max(10,rr*.92),color=u.faction?RIVALS[u.faction-1].color:active?'#f8de93':ready?'#a3ddc3':'#83929c';ctx.save();ctx.shadowColor='#061622';ctx.shadowBlur=2;ctx.beginPath();ctx.arc(x,y,radius+2,0,Math.PI*2);ctx.fillStyle='#102332';ctx.fill();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=active?'#fff1bd':'#dce8eb';ctx.lineWidth=active?2:1;ctx.stroke();ctx.fillStyle='#142431';ctx.textAlign='center';ctx.textBaseline='middle';const marker=UNIT_MARKERS[u.type]?.[0]||'?';ctx.font='800 '+Math.max(7,radius*(marker.length===2?.75:1))+'px system-ui';ctx.fillText(marker,x,y+.5);ctx.restore();return radius}
- function draw(){if(!world||w<=1||h<=1)return;const {phase,build,rivals}=frameMotion();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#091522';ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,tactical=mode==='tactical';unitTargets=[];cityTargets=[];resourceTargets=[];
+ function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals}=frameMotion(),phase=friends.size>0;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#091522';ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,tactical=mode==='tactical';unitTargets=[];cityTargets=[];resourceTargets=[];
  for(let k=0;k<N;k++){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let t=world.map[k],known=seen.has(k);hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known){if(tactical){ctx.fillStyle=TACTICAL_PALETTE[t.terrain]||'#6d838b';ctx.fillRect(x-r,y-r,2*r,2*r)}else tileArt(t,x,y,r)}else{if(tactical){ctx.fillStyle='#182b36';ctx.fillRect(x-r,y-r,2*r,2*r)}else ctx.drawImage(fogTile(k),x-r,y-r*TILT,2*r,2*r*TILT);hexPath([x,y],r+.25);}
  if(known&&own[k]>=0){ctx.fillStyle=own[k]===0?'#53e5c61a':(RIVALS[own[k]-1]?.color||'#aaa')+'24';ctx.fillRect(x-r,y-r,2*r,2*r)}
  ctx.restore();ctx.strokeStyle=tactical?'#132833a6':known?'#202d2a30':'#141f28a6';ctx.lineWidth=tactical?1.1:known?.6:1.2;ctx.stroke();
@@ -244,11 +294,11 @@ export function mountMap(canvas,callbacks,mini){
  // Shadows stay attached to the moving unit rather than jumping to its destination.
  const unitGroups=new Map(),figures=[];
  for(const u of [...world.state.units,...world.state.rivals.flatMap((r,j)=>(r.units||[]).filter(u=>seen.has(u.tile)).map(u=>({...u,faction:j+1})))]){if(!unitGroups.has(u.tile))unitGroups.set(u.tile,[]);unitGroups.get(u.tile).push(u)}
- for(const [tile,peers] of unitGroups){let [cx,cy]=pos(tile);if((cx<-2*r||cx>w+2*r||cy<-2*r||cy>h+2*r)&&!peers.some(u=>u.id===phase?.id||rivals.has(u.id)))continue;
+ for(const [tile,peers] of unitGroups){let [cx,cy]=pos(tile);if((cx<-2*r||cx>w+2*r||cy<-2*r||cy>h+2*r)&&!peers.some(u=>friends.has(u.id)||rivals.has(u.id)))continue;
  const isCity=cityList.some(c=>c.tile===tile);
  for(let ix=0;ix<peers.length;ix++){const u=peers[ix],active=u.id===selectedUnit,columns=Math.min(peers.length,3),row=Math.floor(ix/3);
  let x=cx+(ix%3-(columns-1)/2)*r*.93,y=cy+(isCity?r*.68:r*.15)+row*r*.62,rr=Math.max(9,r*.34),size=Math.max(32,r*1.47);
- const travel=phase?.id===u.id?phase:rivals.get(u.id),traveling=!!travel;if(traveling){x=travel.x;y=travel.y}
+ const travel=friends.get(u.id)||rivals.get(u.id),traveling=!!travel;if(traveling){x=travel.x;y=travel.y}
  figures.push({u,active,x,y,cx,cy,rr,size,traveling,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!waiting.has(u.id),n:signatureIds.includes(u.variant)?16+signatureIds.indexOf(u.variant):unitArtIndex[u.type]});
  }}
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
@@ -328,5 +378,5 @@ export function mountMap(canvas,callbacks,mini){
  canvas.addEventListener('pointerleave',clearPreview);canvas.addEventListener('pointerup',e=>end(e));canvas.addEventListener('pointercancel',e=>end(e,true));canvas.addEventListener('wheel',e=>{e.preventDefault();let p=local(e);zoom(Math.exp(-e.deltaY/400),p.x,p.y)},{passive:false});
  function drawMini(){if(!mini||!world||mini.parentElement.hidden)return;const c=mini.getContext('2d');mini.width=190;mini.height=234;const r=6.2,offsetX=8,offsetY=6; c.fillStyle='#162e3d';c.fillRect(0,0,mini.width,mini.height); for(let k=0;k<N;k++){if(!world.seen.has(k))continue;const [tx,ty]=xy(k),x=offsetX+mapX(tx,ty,r),y=offsetY+mapY(ty,r);c.beginPath();for(let i=0;i<6;i++){const a=(i*60-90)*Math.PI/180;const px=x+r*Math.cos(a),py=y+r*TILT*Math.sin(a);if(i===0)c.moveTo(px,py);else c.lineTo(px,py)}c.closePath();c.fillStyle=world.owner[k]===0?'#9bd6c1':world.owner[k]>0?RIVALS[world.owner[k]-1].color:TERRAIN[world.map[k].terrain][1];c.fill();if(world.map[k].resource){c.fillStyle='#0d1e2a';c.beginPath();c.arc(x,y,2.4,0,Math.PI*2);c.fill();c.fillStyle='#ffebac';c.beginPath();c.arc(x,y,1.35,0,Math.PI*2);c.fill()}}if(selection>=0){const [tx,ty]=xy(selection);c.beginPath();c.arc(offsetX+mapX(tx,ty,r),offsetY+mapY(ty,r),4,0,Math.PI*2);c.fillStyle='#f7d58c';c.fill();}}
  if(mini)mini.addEventListener('click',e=>{if(!world)return;const box=mini.getBoundingClientRect(),x=(e.clientX-box.left)*190/box.width,y=(e.clientY-box.top)*234/box.height;let nearest=-1,best=Infinity;for(let k of world.seen){const [tx,ty]=xy(k),d=(x-8-mapX(tx,ty,6.2))**2+(y-6-mapY(ty,6.2))**2;if(d<best){best=d;nearest=k}}if(nearest>=0)center(nearest)});
- return {setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set()){if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,seen:new Set(s.explored),owner:owners(s)};selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(originTile(s))}draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateRivals,animateWork,animateBattles,clearMotion,isAnimating:()=>!!motion||rivalMotion.size>0};
+ return {setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set()){if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,seen:new Set(s.explored),owner:owners(s)};selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(originTile(s))}draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
 }

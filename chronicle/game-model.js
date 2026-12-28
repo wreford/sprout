@@ -1,13 +1,13 @@
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=52-golden-ages-20261227';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=53-watch-motion-20261227';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=52-golden-ages-20261227';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=53-watch-motion-20261227';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=52-golden-ages-20261227';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=52-golden-ages-20261227';
+import {recordChapter} from './atlas-scenes.js?v=53-watch-motion-20261227';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=53-watch-motion-20261227';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=52-golden-ages-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=53-watch-motion-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=52-golden-ages-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=53-watch-motion-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -582,7 +582,8 @@ export function rivalPerspective(s,j){
  factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war},...other.map(({x})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true}))]};
 }
 function advanceRival(engine,s,map,j,motions,battles){
- migrateRival(s,j);const r=s.rivals[j],before=r.cities.length;if(!before||r.defeated)return;
+ migrateRival(s,j);const r=s.rivals[j];if(!r.cities.length||r.defeated)return;
+ const existingCityIds=new Set([s.cities,...s.rivals.map(q=>q.cities)].flatMap(cs=>cs.map(c=>c.id)));
  if(r.war&&r.warSince===undefined)r.warSince=s.turn-8; // migrate ongoing wars once
  if((r.leaderId?['military','expansion'].includes(r.focus):j===2)&&s.turn>=18&&!r.war&&!r.treaty&&s.turn>=(r.peaceUntil||0)&&r.units.some(isMilitary)&&s.cities.some(c=>r.explored.includes(c.tile))&&r.units.filter(isMilitary).length>=s.units.filter(isMilitary).length+1){r.war=true;r.warSince=s.turn;log(s,r.name+' declares war.')}
  let p=clone(rivalPerspective(s,j));if(p.leaderId)for(const c of p.cities)c.workPolicy=({growth:'growth',industry:'industry',commerce:'commerce',military:'industry',wonders:'industry',expansion:'growth'})[p.focus]||'balanced';if(!p.society?.worldview&&p.cities.some(c=>c.pop>=3)){p.society={...society(p),worldview:['plural','secular','spiritual'][j],values:[['exchange','stewardship'],['inquiry','craft'],['craft','solidarity']][j],claim:{key:['shade','soil','stars'][j],adopted:p.turn,tested:false}}}advanceEconomy(engine,p,map);if(p.society?.claim?.tested&&!CLAIMS[p.society.claim.key][1])p.society.claim=null;
@@ -596,7 +597,7 @@ function advanceRival(engine,s,map,j,motions,battles){
  for(const key of ['cities','units','explored','techs','research','researchQueue','science','gold','society','relics','chapters','goldenAge'])if(p[key]!==undefined)r[key]=p[key];
  r.tier=r.techs.length;r.score=score(engine,{...p,rivals:[p.rivals[0]]});const rivalFlags=s.campaign?.version===2&&!s.campaign?.freeplay?campaignFlags(engine,campaignFacts({...p,score:r.score},map)):null;r.victory=s.campaign?.freeplay?false:rivalFlags?((!s.campaign.victory||['all','celestial'].includes(s.campaign.victory))&&rivalFlags[1]||(!s.campaign.victory||['all','heritage'].includes(s.campaign.victory))&&rivalFlags[4]):(r.cities.length>=3&&(r.cities.some(c=>c.buildings.includes('celestial'))||r.score>=140&&r.techs.length>=4));
  s.nextId=p.nextId;s.improvements=p.improvements;s.sites=p.sites;
- if(r.cities.length>before)log(s,r.name+' founds '+r.cities.at(-1).name+'.');
+ for(const c of r.cities)if(!existingCityIds.has(c.id))log(s,r.name+' founds '+c.name+'.');
  if(treaty&&!r.treaty)log(s,r.name+' opens a '+TREATY_TYPES[treatyKind(p.rivals[0])].name.toLowerCase()+'.');r.treaty=treaty;if(treaty){r.tradeType=treatyKind(p.rivals[0]);r.tradeSince=p.rivals[0].tradeSince??0}else{delete r.tradeType;delete r.tradeSince}
  const names=plan.steps.map(a=>a.type==='project'?PROJECTS[a.project].name:a.type==='research'?TECHS.find(t=>t.id===a.tech)?.name:a.type==='settle'?'Founding city':a.type==='improve'?'Improving land':null).filter(Boolean);
  r.lastDecision=names[0]||(plan.steps.length?'Exploring and moving units':'Developing cities');
@@ -675,6 +676,7 @@ case 'attack':{
    r.units=r.units.filter(x=>x.tile!==t.tile);
    if(r.cities.length===1&&s.factionName&&t.rival===0){r.defeated=true;target.hp=1}
    else {r.cities=r.cities.filter(x=>x.id!==t.id);target.hp=50;target.project=null;delete target.queue;delete target.pinnedTiles;target.production=0;s.cities.push(target);const from=u.tile;u.tile=target.tile;if(from!==u.tile)motion={unit:u.id,tiles:[from,u.tile]};reveal(s,target.tile,3);if(!r.cities.length){r.defeated=true;r.war=false;r.units=[];r.treaty=false}}
+   battle.capture={id:target.id,city:target.name,from:r.name,to:s.factionName||'Northstar',tile:t.tile};
    log(s,(s.factionName||'Northstar')+' captures '+t.name+'.');
  }else target.hp=1;
  }

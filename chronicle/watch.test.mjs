@@ -50,3 +50,34 @@ test('completed Great Library has its own original illustrated chapter, not gene
  const ev=collectWatchEvents(s,q.state,map).find(x=>x.chapter==='library');assert(ev);assert.equal(sceneRecipe(ev,q.state).atlas,'library');assert.equal(sceneRecipe(ev,q.state).variant,2);assert(existsSync(new URL('art/'+ATLAS_SCENES.library.file,import.meta.url)));
  assert(!collectWatchEvents(q.state,q.state,map).some(x=>x.chapter==='library'));
 });
+
+test('Watch names city captures by the actual former and new owners, never as foundations or new inherited wonders',async()=>{
+ const e=await createEngine(src),s=G.clone(G.newWorld()),map=G.makeMap(s.seed),r=s.rivals[0],city=r.cities[0];
+ s.campaign={version:2,freeplay:true};s.explored=map.map(t=>t.i);r.war=true;r.units=[];city.hp=1;city.name='Kumasi';city.buildings=['canal'];
+ s.units=[{id:9100,type:'knight',tile:G.adjacent(city.tile)[0],mp:3,hp:100}];
+ const t=G.transition(e,s,map,{type:'attack',unit:9100,rival:0,target:city.id,kind:'city'});assert.equal(t.error,'');
+ assert.deepEqual(t.battle.capture,{id:city.id,city:'Kumasi',from:r.name,to:'Northstar',tile:city.tile});
+ assert.equal(t.state.cities.find(c=>c.id===city.id).buildings[0],'canal');assert.equal(s.rivals[0].cities[0].name,'Kumasi');
+ const events=collectWatchEvents(s,t.state,map,[t.battle]);assert.equal(events[0].kind,'capture');assert.equal(events[0].title,'Northstar captures Kumasi');
+ assert.match(events[0].detail,new RegExp(r.name));assert(!events.some(x=>x.kind==='foundation'||x.kind==='wonder'||x.kind==='battle'));assert(sceneRecipe(events[0],t.state).art);
+ const fallback=collectWatchEvents(s,t.state,map,[]);assert.equal(fallback[0].title,'Northstar captures Kumasi');
+ const recaptured=G.clone(t.state);recaptured.rivals[0].cities=[recaptured.cities.pop()];recaptured.rivals[0].defeated=false;
+ assert.equal(collectWatchEvents(t.state,recaptured,map)[0].title,r.name+' captures Kumasi');
+ // Identity registry also sees a genuinely new foundation (not just roster size).
+ const founded=G.clone(s);founded.cities.push({...s.cities[0],id:99999,name:'Haven',tile:G.id(8,10)});
+ assert.equal(collectWatchEvents(s,founded,map)[0].title,'Haven founded');
+});
+
+test('CPU capture preserves city identity, emits a capture scene and never logs a false rival foundation',async()=>{
+ const e=await createEngine(src),s=G.clone(G.newWorld()),map=G.makeMap(s.seed),r=s.rivals[0];
+ s.campaign={version:2,freeplay:true};s.explored=map.map(t=>t.i);s.units=[];
+ const tile=G.id(7,7),captured={...s.cities[0],id:9901,name:'Haven',tile,hp:1,pop:1,buildings:[],production:0,project:null};
+ s.cities.push(captured);r.war=true;r.warSince=1;r.explored=map.map(t=>t.i);r.focus='military';r.units=[{id:9900,type:'knight',tile:G.adjacent(tile)[0],mp:3,hp:100}];r.gold=0;
+ s.rivals.slice(1).forEach(x=>{x.defeated=true;x.units=[];x.cities=[]});
+ const t=G.transition(e,s,map,{type:'turn'});assert.equal(t.error,'');assert(t.battles?.some(b=>b.capture?.id===captured.id),JSON.stringify(t.state.log));
+ assert(t.state.rivals[0].cities.some(c=>c.id===captured.id));assert(!t.state.cities.some(c=>c.id===captured.id));assert(t.state.log.some(q=>q.text===r.name+' captures Haven.'));assert(!t.state.log.some(q=>q.text===r.name+' founds Haven.'));
+ assert.equal(collectWatchEvents(s,t.state,map,t.battles).find(x=>x.kind==='capture')?.title,r.name+' captures Haven');
+ // Last-capital loss still terminates the campaign and keeps both story beats.
+ const last=G.clone(s);last.cities=[captured];const loss=G.transition(e,last,map,{type:'turn'});assert.match(loss.state.victory,/Defeat/);
+ const ending=collectWatchEvents(last,loss.state,map,loss.battles);assert.equal(ending[0].kind,'legacy');assert.equal(ending[1].kind,'capture');
+});

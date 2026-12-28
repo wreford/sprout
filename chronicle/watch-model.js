@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=52-golden-ages-20261227';
-import * as G from './game-model.js?v=52-golden-ages-20261227';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=52-golden-ages-20261227';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=53-watch-motion-20261227';
+import * as G from './game-model.js?v=53-watch-motion-20261227';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=53-watch-motion-20261227';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -51,14 +51,26 @@ export function watchStep(engine,initial,map,focus='balanced'){
  const result=G.transition(engine,s,map,{type:'turn'});if(result.error)throw Error(result.error);if(result.battles)battles.push(...result.battles);
  return {state:result.state,events:collectWatchEvents(initial,result.state,map,battles),motions,rivalMotions:result.rivalMotions||[],battles}
 }
-const names=s=>new Map(s.cities.map(c=>[c.id,c]));
+// A city's identity survives conquest. Use every faction's previous roster,
+// not just the new owner's, and prefer actual battle events for recaptures.
+function cityRegistry(s){
+ return new Map([{name:'Northstar',cities:s.cities},...s.rivals].flatMap((r,owner)=>r.cities.map(c=>[c.id,{c,owner,name:r.name,leader:r.leaderId}])))
+}
 export function collectWatchEvents(before,after,map,battles=[]){
  const events=[],add=(kind,title,detail,tile,priority,extra={})=>events.push({kind,title,detail,tile,priority,turn:after.turn,...extra});
- const oldCities=names(before),capital=G.originTile(after);
+ const oldCities=cityRegistry(before),newCities=cityRegistry(after),capital=G.originTile(after);
+ const captured=new Set();
+ function capture(event,leader){
+  captured.add(event.id);add('capture',event.to+' captures '+event.city,event.city+' passes from '+event.from+' to '+event.to+'.',event.tile,93,{leader})
+ }
+ for(const b of battles)if(b.capture){const e=b.capture;capture(e,after.rivals.find(r=>r.name===e.to)?.leaderId||before.rivals.find(r=>r.name===e.from)?.leaderId)}
+ for(const [id,next] of newCities){const old=oldCities.get(id);
+  if(old&&old.owner!==next.owner&&!captured.has(id))capture({id,city:next.c.name,from:old.name,to:next.name,tile:next.c.tile},next.leader||old.leader);
+ }
  if(after.victory&&!before.victory)add('legacy',after.victory,'The journey reaches a defining moment.',capital,100);
  const oldAge=G.goldenAgeStatus(before),nextAge=G.goldenAgeStatus(after);
  if(!oldAge.remaining&&nextAge.remaining){const milestone=nextAge.earned.filter(q=>q.turn!==null&&!oldAge.known.includes(q.id)).map(q=>G.GOLDEN_MILESTONES[q.id]).join(' · ');add('golden-age','A golden age begins',milestone+' · '+nextAge.remaining+' turns of enhanced production and science.',capital,92)}
- for(const c of after.cities)if(!oldCities.has(c.id))add('foundation',c.name+' founded',after.cities.length+' cities in the civilization.',c.tile,90);
+ for(const c of after.cities)if(!oldCities.has(c.id)&&!captured.has(c.id))add('foundation',c.name+' founded',after.cities.length+' cities in the civilization.',c.tile,90);
  for(const e of after.expeditions||[])if(!(before.expeditions||[]).some(p=>p.world===e.world)){
   const world=G.DIMENSIONS.find(w=>w.id===e.world);if(world)add('dimension',world.name,e.artifact+' recovered by Atlas.'+(world.choices[e.choice]?.legacy?' '+G.LEGACY_LABELS[world.choices[e.choice].legacy]+' each turn in the capital.':''),e.tile,94,{world:e.world})
  }
@@ -68,17 +80,17 @@ export function collectWatchEvents(before,after,map,battles=[]){
  for(const chapter of projectChapters(after))if(!previousChapters.has(chapter.key)&&chapter.turn===after.turn){
   const art=ATLAS_SCENES[chapter.key];add('chapter',art.title,chapter.city+' · '+art.caption,chapter.tile,['gardens','pyramid'].includes(chapter.key)?91:88,{chapter:chapter.key})
  }
- for(const c of after.cities){const old=oldCities.get(c.id);for(const b of c.buildings)if(!old?.buildings.includes(b)&&G.PROJECTS[b]?.type==='megaproject'&&!PROJECT_CHAPTERS[b])add('wonder',G.PROJECTS[b].name+' completed',c.name+' · '+G.PROJECTS[b].desc,c.tile,88,{wonder:b})}
+ for(const c of after.cities){const old=oldCities.get(c.id)?.c;for(const b of c.buildings)if(!old?.buildings.includes(b)&&!captured.has(c.id)&&G.PROJECTS[b]?.type==='megaproject'&&!PROJECT_CHAPTERS[b])add('wonder',G.PROJECTS[b].name+' completed',c.name+' · '+G.PROJECTS[b].desc,c.tile,88,{wonder:b})}
+ const oldWonders=new Set([...oldCities.values()].flatMap(({c})=>c.buildings||[]));
  for(let j=0;j<after.rivals.length;j++){
   const r=after.rivals[j],old=before.rivals[j];if(!old)continue;
-  const oldWonders=new Set([before.cities,...before.rivals.map(q=>q.cities)].flatMap(cs=>cs.flatMap(c=>c.buildings||[])));
   for(const c of r.cities)for(const k of c.buildings||[])if(G.PROJECTS[k]?.worldWonder&&!oldWonders.has(k))add('rival',r.name+' completes '+G.PROJECTS[k].name,'One world wonder · no other civilization can build it now.',c.tile,89,{leader:r.leaderId});
   if(r.treaty&&(!old.treaty||G.treatyKind(r)!==G.treatyKind(old)))add('trade',G.TREATY_TYPES[G.treatyKind(r)].name+' with '+r.name,G.TREATY_TYPES[G.treatyKind(r)].description,r.cities[0]?.tile??capital,81,{leader:r.leaderId})
   if(!r.war&&old.war&&!r.defeated)add('peace','Armistice with '+r.name,'Both sides have agreed to 15 turns of peace.',r.cities[0]?.tile??capital,85,{leader:r.leaderId});
   if(r.war&&!old.war)add('rival',r.name+' declares war','The two civilizations are now at war.',r.cities[0]?.tile??capital,85,{leader:r.leaderId})
-  if(r.cities.length>old.cities.length){const c=r.cities.find(c=>!old.cities.some(o=>o.id===c.id));if(c)add('rival',r.name+' expands',c.name+' · '+r.cities.length+' cities.',c.tile,68,{leader:r.leaderId})}
+  for(const c of r.cities)if(!oldCities.has(c.id)&&!captured.has(c.id))add('rival',r.name+' founds '+c.name,r.cities.length+' cities.',c.tile,68,{leader:r.leaderId})
  }
- if(battles.length){const b=battles.at(-1);add('battle','Clash of civilizations',b.damage+' damage · '+b.counter+' counterattack.',b.to,79)}
+ if(battles.length&&!captured.size){const b=battles.at(-1);add('battle','Clash of civilizations',b.damage+' damage · '+b.counter+' counterattack.',b.to,79)}
  if(!events.length&&after.turn%3===0)add('survey','The world at turn '+after.turn,after.cities.length+' cities · '+after.techs.length+' discoveries · '+after.score+' prestige.',capital,30)
  return events.sort((a,b)=>b.priority-a.priority||a.tile-b.tile||a.title.localeCompare(b.title)).slice(0,2)
 }
@@ -86,6 +98,6 @@ export function collectWatchEvents(before,after,map,battles=[]){
 export function sceneRecipe(event,state){
  const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=['peace','golden-age'].includes(event.kind)?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
  const art=event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
- ['rival','battle','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
- return {art,variant,leader:event.leader||null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
+ ['rival','battle','capture','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
+ return {art,variant,leader:event.leader||null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','capture','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
 }

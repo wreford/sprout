@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mountMap,visibleMotionRoutes} from './map-view.js';
+import * as G from './game-model.js';
+
+test('routes join successive moves, never invent a crossing or expose fog',()=>{
+ const trace=[{unit:1,tiles:[2,3,4]},{unit:2,tiles:[8,9]},{unit:1,tiles:[4,5]},{unit:3,tiles:[10,11]},{unit:3,tiles:[13,14]},{unit:4,tiles:[16,17]},{unit:5,tiles:[18,19]},{unit:6,tiles:[20,21]}];
+ const units=[{id:1,tile:5},{id:2,tile:9},{id:3,tile:14},{id:4,tile:20},{id:5,tile:19}];
+ const seen=new Set(Array.from({length:23},(_,i)=>i).filter(k=>k!==18));
+ assert.deepEqual([...visibleMotionRoutes(trace,units,seen)],[[1,[2,3,4,5]],[2,[8,9]],[3,[13,14]]]);
+ assert.deepEqual(trace[0].tiles,[2,3,4]);
+});
+
+test('phone-size map renderer animates both friendly movers and a rival independently',()=>{
+ // The real canvas renderer runs with a controlled clock and draws its tactical
+ // badges into a recording surface. No browser, account, or saved game needed.
+ let now=100,reduced=false,labels=[];
+ const ctx=new Proxy({fillText:(name,x,y)=>labels.push({name,x,y}),measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:390,height:844,left:0,top:0,right:390,bottom:844};
+ const canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
+ const globals={performance:{now:()=>now},Image:class{},Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({get matches(){return reduced}}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const [a,b,c,d,e,f,g,h]=[[5,8],[6,8],[7,8],[7,10],[8,10],[8,9],[9,9],[7,11]].map(([x,y])=>G.id(x,y));
+  const before=G.clone(G.newWorld()),map=G.makeMap(before.seed);
+  before.explored=map.map(t=>t.i);before.units=[{id:901,type:'traveler',tile:a,mp:3,hp:100},{id:902,type:'builder',tile:d,mp:2},{id:903,type:'settler',tile:h,mp:2}];
+  for(const r of before.rivals)r.units=[];
+  before.rivals[0].units=[{id:904,type:'spearman',tile:f,mp:2,hp:100}];
+  const after=G.clone(before);after.units[0].tile=c;after.units[1].tile=e;after.rivals[0].units[0].tile=g;
+  const traces=[{unit:901,tiles:[a,b]},{unit:901,tiles:[b,c]},{unit:902,tiles:[d,e]}],rival=[{unit:904,tiles:[f,g]}];
+  const view=mountMap(canvas,{},null);view.setMode('tactical');view.update(after,map,-1,null);
+  const relative=()=>{
+   labels=[];view.draw();
+   const find=n=>{const xs=labels.filter(q=>q.name===n);assert.equal(xs.length,1,n);return xs[0]};
+   const ref=find('F');return Object.fromEntries(['AT','B','SP'].map(n=>{const q=find(n);return [n,[q.x-ref.x,q.y-ref.y]]}))
+  };
+  const end=relative();view.animateFriendlies(traces,before);view.animateRivals(rival);
+  assert(view.isAnimating());
+  const start=relative();now+=210;const middle=relative();
+  for(const k of Object.keys(end)){assert(start[k][0]<middle[k][0],k+' advances during animation');assert(middle[k][0]<end[k][0],k+' has not teleported to destination')}
+  now+=2000;const settled=relative();assert(!view.isAnimating());
+  for(const k of Object.keys(end))assert(Math.abs(settled[k][0]-end[k][0])<1e-7,k+' settles at the exact destination');
+  reduced=true;view.animateFriendlies(traces,before);view.animateRivals(rival);
+  assert(!view.isAnimating());assert(!view.isPresenting());
+  const instant=relative();for(const k of Object.keys(end))assert(Math.abs(instant[k][0]-end[k][0])<1e-7)
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});
