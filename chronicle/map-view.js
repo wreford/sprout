@@ -1,11 +1,11 @@
-import {EVENT_DURATION,mapEventFrame} from './map-events.js?v=77-huge-figures';
+import {EVENT_DURATION,mapEventFrame} from './map-events.js?v=80-pantheons';
 import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture} from './terrain-style.js?v=75-landscape';
-import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=77-huge-figures';
-import {ARM_KEYS,ARM_MARKERS} from './military.js?v=77-huge-figures';
-import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=77-huge-figures';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=77-huge-figures';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=77-huge-figures';
-import {geometryOf,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork} from './game-model.js?v=77-huge-figures';
+import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=80-pantheons';
+import {ARM_KEYS,ARM_MARKERS} from './military.js?v=80-pantheons';
+import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=80-pantheons';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=80-pantheons';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=80-pantheons';
+import {geometryOf,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork} from './game-model.js?v=80-pantheons';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
 const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};

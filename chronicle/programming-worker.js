@@ -1,5 +1,5 @@
-import {createEngine} from './engine.js?v=77-huge-figures';
-import {validateRules,MAX_SOURCE} from './mods.js?v=77-huge-figures';
+import {createEngine} from './engine.js?v=80-pantheons';
+import {validateRules,MAX_SOURCE} from './mods.js?v=80-pantheons';
 self.onmessage=async function({data}){
  try{
   if(typeof data.source!=='string'||new TextEncoder().encode(data.source).length>MAX_SOURCE)throw Error('Source too large.');

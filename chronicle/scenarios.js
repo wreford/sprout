@@ -1,5 +1,6 @@
-import {WORLD_SIZES,worldSize} from './world-geometry.js?v=77-huge-figures';
-import {PACES} from './pace.js?v=77-huge-figures';
+import {normalizePantheonStrength} from './pantheons.js?v=80-pantheons';
+import {WORLD_SIZES,worldSize} from './world-geometry.js?v=80-pantheons';
+import {PACES} from './pace.js?v=80-pantheons';
 // Scenario presets are data, not alternative engines. All use the same game rules.
 export const START_ERAS=Object.freeze({
  random:{name:'Random age',year:null,step:25},
@@ -33,7 +34,7 @@ export function scenarioSettings(input={},regions=[]){
  return {id:preset.id,pace:Object.hasOwn(PACES,x.pace)?x.pace:'standard',region:regions.includes(x.region)?x.region:'random',
   era:Object.hasOwn(START_ERAS,x.era)?x.era:preset.era,
   difficulty:Object.hasOwn(DIFFICULTIES,x.difficulty)?x.difficulty:preset.difficulty,
-  rivals,...(size==='compact'?{}:{size}),
+  rivals,...(size==='compact'?{}:{size}),...(input.pantheonStrength!==undefined?{pantheonStrength:normalizePantheonStrength(input.pantheonStrength)}:{}),
   victory:Object.hasOwn(VICTORIES,x.victory)?x.victory:preset.victory,
   turnLimit:[80,100,120,150,200].includes(Number(x.turnLimit))?Number(x.turnLimit):preset.turnLimit}
 }

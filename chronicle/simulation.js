@@ -1,9 +1,9 @@
 // Deterministic autoplay of the actual game model, not a surrogate formula.
 // Optional SIMD/GPU accelerates only the map's pure settlement site ranking.
-import {createEngine} from './engine.js?v=77-huge-figures'
-import * as G from './game-model.js?v=77-huge-figures'
+import {createEngine} from './engine.js?v=80-pantheons'
+import * as G from './game-model.js?v=80-pantheons'
 import {scoreSIMD,scoreGPU,scoreJS} from './kernels.js'
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=77-huge-figures'
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=80-pantheons'
 const now=()=>performance.now()
 const defaultRule='settlement-value : [food prod gold dist | food * 4 + (prod * 3) + (gold * 2) - dist]'
 export const POLICIES=['balanced','expansion','science','industry']

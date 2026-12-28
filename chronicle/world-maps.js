@@ -1,8 +1,8 @@
 // Large and Grand worlds. Everything comes from the seed and the campaign's own
 // saved world record, so a saved game always rebuilds exactly the same map.
 // Compact keeps its original generator in game-model.js and never comes here.
-import {geometryFor,worldSize} from './world-geometry.js?v=77-huge-figures';
-import {rnd,freeze,REGIONS} from './game-model.js?v=77-huge-figures';
+import {geometryFor,worldSize} from './world-geometry.js?v=80-pantheons';
+import {rnd,freeze,REGIONS} from './game-model.js?v=80-pantheons';
 export const GENERATOR=1;
 // The land each historical people starts on: an inspiration, not a real atlas.
 export const HOMELANDS=Object.freeze({hatshepsut:'nile',ashoka:'indus',mansa:'sahel',sejong:'great-lakes',pachacuti:'andes',qin:'yellow-river',boudica:'baltic',cyrus:'mesopotamia',wu:'mekong',suleiman:'anatolia',nzinga:'rift',kamehameha:'aegean'});

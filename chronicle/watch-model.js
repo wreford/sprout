@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=77-huge-figures';
-import * as G from './game-model.js?v=77-huge-figures';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=77-huge-figures';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=80-pantheons';
+import * as G from './game-model.js?v=80-pantheons';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=80-pantheons';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -32,6 +32,7 @@ function heroOrder(engine,s,map,focus){
 export function watchStep(engine,initial,map,focus='balanced'){
  if(initial.victory)return {state:initial,events:[],motions:[],rivalMotions:[],battles:[]};
  const style=WATCH_FOCI.includes(focus)?focus:'balanced',motions=[],battles=[];let s=initial;
+ if(s.scenario?.pantheonStrength!==undefined&&!G.pantheonOf(s)&&s.cities.length){const chosen=G.transition(engine,s,map,{type:'pantheon',key:G.bestPantheon(s,map,style,engine)});if(!chosen.error)s=chosen.state}
  for(let n=0;n<3;n++){const order=heroOrder(engine,s,map,style);if(!order)break;const r=G.transition(engine,s,map,order);if(r.error||r.state===s)break;s=r.state;if(r.motion)motions.push(r.motion);if(r.battle)battles.push(r.battle)}
  const found=G.findOrder(engine,s,style,G.PROJECTS);if(found){const out=G.transition(engine,s,map,found);if(!out.error)s=out.state}
  const plan=planAutomation(engine,s,map,settings(style),new Set(),{},96);

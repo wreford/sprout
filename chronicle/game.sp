@@ -458,3 +458,10 @@ rival-stance : [standing mood strength seasons lost |
 ]
 -- Pact partners trade a little every turn.
 rival-pact-yield : [partners | [partners * 2, partners]]
+
+-- Founding tradition: each qualifying owned tile contributes a base reward.
+-- A scenario can deliberately raise the scale to 3 or 10 for a wilder campaign.
+pantheon-yield : [kind count amount strength |
+  bonus : count * amount * strength
+  [if (kind = 0) [bonus, 0], if (kind = 1) [bonus, 0], if (kind = 2) [bonus, 0], if (kind = 3) [bonus, 0]]
+]

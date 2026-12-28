@@ -1,7 +1,7 @@
 // Local diagnostics only. No network requests, free-text keystrokes, account data,
 // unrelated site storage or cookies. A player explicitly chooses to share a file.
-import {gameStorageKey,practiceMode} from './game-storage.js?v=77-huge-figures'
-import {readSave,saveText} from './world-saves.js?v=77-huge-figures'
+import {gameStorageKey,practiceMode} from './game-storage.js?v=80-pantheons'
+import {readSave,saveText} from './world-saves.js?v=80-pantheons'
 export const TRACE_LIMIT=180
 const SETTINGS=['chronicle-reminders-v1','chronicle-waits-v1','chronicle-automation-v1','chrono-gold-reminders-v1','chrono-map-style']
 const cut=(s,n=180)=>String(s??'').slice(0,n)

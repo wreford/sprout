@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.79',
+ version:'0.80',
  cards:Object.freeze([
+  {kind:'New gameplay',title:'Ten founding traditions',detail:'Choose a geographic specialty. Normal, 3× and 10× pantheon bonuses.',art:'art/atlas-vow-v72.webp',layout:'landscape'},
   {kind:'Unit artwork',title:'An army you can read',detail:'Sixteen new painted figures. Less clutter, clearer silhouettes.',art:'art/folio-units-v77.webp',layout:'figures'},
   {kind:'World expansion',title:'A much bigger world',detail:'6,996 hexes and up to 12 rival civilizations.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Terrain',title:'Lands worth exploring',detail:'New regional coastlines, forests and mountain textures.',art:'art/home-andes-v26.webp',layout:'landscape'},
