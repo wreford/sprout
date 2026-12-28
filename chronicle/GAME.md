@@ -222,3 +222,6 @@ Three world sizes, chosen on the New journey screen: Compact 15 × 19 (up to 3 r
 - Rivals fill the nearest starting places first, so a Grand world with two rivals still has neighbours. City goals are 5, 6 and 8 by size. All twelve rulers can be rivals at once. Only then may the player invite a patron who also rules a rival.
 - `world-saves.js` packs Large and Grand campaigns: each distinct unit, city or list is written once. It is lossless. If the device has little room, the oldest turns go first and the present is always kept. Compact saves are still plain JSON.
 - Known limits: rivals deal only with the player, never with each other, as before.
+
+### v0.70 — A clearer research screen
+Turn counts are named as what today's science would take, not a promised date. The discovery under way comes first with its progress, stored science and cost. Long unlock lists fold under their card, and the four opening discoveries carry Dot's painted thumbnails over the original symbols. Presentation only: no rule, cost or pace changed. `research-view.js` holds the wording and the art list.

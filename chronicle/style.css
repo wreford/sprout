@@ -506,3 +506,11 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 #practice-badge[hidden]{display:none!important}
 #app[data-practice=true] .brand #era{display:none}
 .world-size-title{font:600 15px Georgia;margin:12px 0 6px;color:#e5ce98}.world-sizes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 10px}.world-size{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:2px;min-height:92px;padding:8px;text-align:left;background:#151b24 center/cover;border:1px solid #3a4652;border-radius:5px;color:#eef0f2}.world-size b{font:600 16px Georgia;color:#f8e6b3}.world-size small{font-size:11px;color:#d3dae0}.world-size[aria-pressed="true"]{border-color:#e0b966;box-shadow:inset 0 0 0 1px #e0b966}
+
+/* Research: painted thumbnails over the symbol, and long unlock lists that fold away. */
+.tech-icon{position:relative;overflow:hidden}.tech-art{position:absolute;inset:0;background:center/cover no-repeat}
+.research-count{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.research-count b{font-size:14px;color:#b6e5f0}.research-count svg{width:14px;height:14px;vertical-align:-2px}
+.rate-note{display:block;margin-top:2px;font-size:11px;font-weight:500;color:#a1b3c0}
+.tech-entry{margin:6px 0;border:1px solid #46545d;border-radius:6px;background:#141e28}.tech-entry .tech-card{margin:0;border:0;background:none;padding-bottom:2px;min-height:0}.tech-entry.locked,.tech-entry.known{opacity:.65}.tech-entry .tech-card.locked,.tech-entry .tech-card.known{opacity:1}
+.tech-more{margin:0;padding:0 10px 0 61px;color:#bccdad;font-size:11px}.tech-entry .tech-more summary{padding:9px 0;min-height:36px;font-size:11px;font-weight:500;line-height:1.35;color:#bccdad}.tech-more p{margin:0 0 10px;font-size:12px;line-height:1.45}
+@media(max-width:359px){.tech-more{padding-left:46px}}

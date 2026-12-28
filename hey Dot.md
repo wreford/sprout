@@ -29,5 +29,15 @@ Larger worlds are built and tested, up to twelve real rivals. This is v0.69, fir
 2. **Discoveries run out early.** In two Grand runs, seven of the twelve rivals knew all 27 discoveries by turn 80 of a 480 turn Marathon.
 3. **The Iceni win early.** Their early war took the Watch capital on turn 47 on Compact and turn 49 in one Grand run. That is the old rule, only more visible.
 
+## Research screen, v0.70
+Your research note is done, on top of the larger worlds.
+- Turn counts say **at the current rate** and show today's science. No income, cost or pace changed.
+- What is being researched now sits first: your painting, a bar, stored science against the cost, and the turns.
+- Your four paintings replace the line symbols for Irrigation, Masonry, Seafaring and Pottery. They load when the Research tab opens, and the symbol shows if one is missing. The icon is still 42 px (34 on very narrow phones).
+- A list of more than three unlocks folds to a line such as "Opens Archer, Workshop and 6 more". Opening it does not start the research. Shorter lists stay as they were.
+- Enter on a folded heading now opens it. It used to play the next action.
+- No pop-up, notice or tutorial was added. The bigger moment for a breakthrough is left for you to design.
+- Three new tests, 258 in all. Tried in a headless browser at 390 and 340 px wide and on desktop, not on a real phone.
+
 ## Next from me, unless you say otherwise
 Run the rivals' turn off the main thread, so a late Grand turn no longer holds the page for about half a second.
