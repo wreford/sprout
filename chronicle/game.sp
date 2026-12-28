@@ -290,3 +290,8 @@ settlement-supply-value : [grain fish ore gems |
 diplomatic-opportunity : [income travel gold cities |
   ((income * 0.8 + (cities * 4) + (if (gold >= 12) [10, 0]) - (travel * 1.2)) max 0) min 54
 ]
+-- Gold reminders grow geometrically, not one interrupt per earned coin.
+gold-reminder-step : [gold level |
+  if (gold >= (level * 2)) [gold-reminder-step [gold, level * 2], level]
+]
+gold-reminder-level : [gold | if (gold < 50) [0, gold-reminder-step [gold, 50]]]

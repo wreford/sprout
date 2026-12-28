@@ -1,13 +1,13 @@
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=54-resource-accords-20261227';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=55-quiet-orders-20261227';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=54-resource-accords-20261227';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=55-quiet-orders-20261227';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=54-resource-accords-20261227';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=54-resource-accords-20261227';
+import {recordChapter} from './atlas-scenes.js?v=55-quiet-orders-20261227';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=55-quiet-orders-20261227';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=54-resource-accords-20261227';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=55-quiet-orders-20261227';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=54-resource-accords-20261227';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=55-quiet-orders-20261227';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -219,7 +219,13 @@ export function upgradeOffer(engine,s,u){
  const price=engine.runPolicy('upgrade-price',[PROJECTS[u.type].cost,p.cost]);
  return {type:target,name:p.name,cost:price,ready:!!u.mp&&s.cities.some(c=>c.tile===u.tile)&&s.gold>=price,atCity:s.cities.some(c=>c.tile===u.tile)};
 }
-export const atWar=(s,j)=>!!s.rivals[j]?.war
+export const atWar=(s,j)=>!!s.rivals[j]?.war;
+export const standingFortified=u=>!!(u?.standingFortify&&u.fortified&&isMilitary(u));
+export function fortifiedThreat(s,u){
+ if(!standingFortified(u))return false;
+ const seen=new Set(s.explored);
+ return s.rivals.some(r=>r.war&&!r.defeated&&(r.units||[]).some(v=>isMilitary(v)&&seen.has(v.tile)&&distance(u.tile,v.tile)<=2))
+}
 function unit(s,type,tile,home=s.cities?.[0]?.id){let variant=signature(s,type),u={id:s.nextId++,type,tile,...(home!=null?{home}:{}),...(variant?{variant}:{}),mp:movement({type,variant})};if(isMilitary(u))u.hp=100;return u}
 export function combatTargets(s,u){if(!isMilitary(u)||!u.mp)return [];const seen=new Set(s.explored);return s.rivals.flatMap((r,j)=>!r.war?[]:[...(r.units||[]).map(t=>({...t,kind:'unit'})),...r.cities.map(t=>({...t,kind:'city'}))].filter(t=>seen.has(t.tile)&&distance(u.tile,t.tile)<=MILITARY[u.type].range).filter(t=>t.kind!=='city'||(!(r.units||[]).some(v=>v.tile===t.tile&&isMilitary(v))&&(MILITARY[u.type].range===1||(t.hp??100)>1))).map(t=>({...t,rival:j})))}
 // One enduring comrade per unit: proximity helps now, fighting together
@@ -595,7 +601,7 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  else q.production+=e.prod;
  }
  s.science+=science+gateScience(s);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=TECHS.find(t=>t.id===s.research),cost=engine.run('research-cost',t.tier);if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
- for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);u.fortified=false;u.rallied=false;}u.mp=movement(u)}
+ for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);u.fortified=!!u.standingFortify;u.rallied=false;}u.mp=movement(u)}
  for(let c of s.cities)if(c.hp!==undefined)c.hp=Math.min(100,c.hp+8);
  awardGoldenAge(engine,s,beforeGolden);
 }
@@ -687,7 +693,7 @@ case 'examine':{const b=society(s);if(!b.claim||b.claim.tested||s.science<3)retu
 case 'discard-claim':{s.society={...society(s),claim:null};break;}
 case 'upgrade-throne':{const b=society(s);if(!s.cities.length||b.throne>=throneLevel(s))return bad('Reach the next milestone first');s.society={...b,throne:b.throne+1,cohesion:Math.min(100,b.cohesion+3)};log(s,'The throne room becomes '+THRONES[b.throne+1][0]+'.');break;}
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
-case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile];for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,u.type==='scout'?2:1);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');motion={unit:u.id,tiles:route};break;}
+case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile];for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,u.type==='scout'?2:1);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');motion={unit:u.id,tiles:route};break;}
 case 'rally':{if(!u||u.type!=='traveler'||!u.mp||u.rallied)return bad('Atlas can rally once per turn');const troops=s.units.filter(q=>q.id!==u.id&&isMilitary(q)&&distance(q.tile,u.tile)<=2&&!q.rallied);if(!troops.length)return bad('No nearby troops to rally');for(const q of troops)q.rallied=true;u.mp--;u.rallied=true;log(s,'Atlas rallies nearby troops (+5 attack this turn).');break;}
 case 'attune-gate':{
  const hero=s.units.find(q=>q.type==='traveler');if(!hero||!hero.mp||!nearbyGates(s,map).includes(action.tile))return bad('Atlas must be next to an unawakened known ruin with movement remaining');
@@ -718,15 +724,16 @@ case 'peace':{const r=s.rivals[action.rival],offer=armisticeOffer(engine,s,r);if
 case 'specialize':{if(!canSpecialize(u)||!Object.hasOwn(SPECIALTIES,action.key))return bad('Choose an unassigned veteran specialty');u.specialty=action.key;log(s,unitTitle(u)+' becomes a '+SPECIALTIES[action.key].name+'.');break;}
 case 'upgrade-unit':{
  const offer=upgradeOffer(engine,s,u);if(!offer?.ready)return bad('Upgrading requires known technology, enough gold and a ready unit in a friendly city');
- const name=unitTitle(u);s.gold-=offer.cost;u.type=offer.type;delete u.variant;u.mp=0;u.fortified=false;u.rallied=false;log(s,name+' upgraded to '+offer.name+'.');break;
+ const name=unitTitle(u);s.gold-=offer.cost;u.type=offer.type;delete u.variant;u.mp=0;u.fortified=false;delete u.standingFortify;u.rallied=false;log(s,name+' upgraded to '+offer.name+'.');break;
 }
-case 'fortify':{if(!isMilitary(u)||!u.mp)return bad('Select a ready military unit');u.fortified=true;u.mp=0;break;}
+case 'fortify':{if(!isMilitary(u)||!u.mp)return bad('Select a ready military unit');u.fortified=true;if(action.standing===false)delete u.standingFortify;else u.standingFortify=true;u.mp=0;break;}
+case 'wake':{if(!standingFortified(u))return bad('Select a fortified unit');delete u.standingFortify;u.fortified=false;break;}
 case 'attack':{
  if(!u||!isMilitary(u)||!u.mp)return bad('Select a ready military unit');
  const t=combatTargets(s,u).find(t=>t.id===action.target&&t.rival===action.rival&&t.kind===action.kind);
  if(!t)return bad('Target out of range, not visible or not at war');
  const r=s.rivals[t.rival],target=(t.kind==='city'?r.cities:r.units).find(v=>v.id===t.id),v=attackPreview(s,map,u,t,engine);
- battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter};u.hp=v.remainingHP;u.mp=0;u.fortified=false;target.hp=v.targetHP;
+ battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter};u.hp=v.remainingHP;u.mp=0;u.fortified=false;delete u.standingFortify;target.hp=v.targetHP;
  if(u.hp){strengthenBond(s,s.units,u);const before=veteranRank(u,engine);u.xp=veteranAward(u,true,!target.hp,engine);if(veteranRank(u,engine)>before)log(s,unitTitle(u)+' earned '+veteranName(u)+' rank.')}
  if(t.kind==='unit'&&isMilitary(target)&&target.hp){strengthenBond(s,r.units,target);const before=veteranRank(target,engine);target.xp=veteranAward(target,false,!u.hp,engine);if(veteranRank(target,engine)>before)log(s,unitTitle(target)+' earned '+veteranName(target)+' rank.')}
  log(s,(s.factionName||'Northstar')+' '+PROJECTS[u.type].name+' attacks '+(t.kind==='city'?t.name:r.name+' '+(PROJECTS[t.type]?.name||t.type))+' · '+v.damage+' damage, '+v.counter+' counter.');

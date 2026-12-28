@@ -1,7 +1,7 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=54-resource-accords-20261227'
-import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=54-resource-accords-20261227'
+import * as G from './game-model.js?v=55-quiet-orders-20261227'
+import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=55-quiet-orders-20261227'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
@@ -21,7 +21,7 @@ export function citySettings(settings,city){
  return {...settings,focus:entry.focus||settings.focus,production:enabled,train:enabled,scouts:enabled,builders:enabled,settlers:enabled,envoys:enabled,military:enabled,attack:enabled&&settings.attack,patrol:enabled&&settings.patrol,heal:enabled&&settings.heal,trainMilitary:enabled&&settings.trainMilitary}
 }
 export function automationEnabled(settings,u,overrides={},s=null){
- if(u.type==='traveler')return false;
+ if(u.type==='traveler'||G.standingFortified(u))return false;
  const key=G.isMilitary(u)?'military':{scout:'scouts',builder:'builders',settler:'settlers',envoy:'envoys'}[u.type]
  const local=s?citySettings(settings,homeCity(s,u)):settings;
  return !!(key&&(Object.hasOwn(overrides,u.id)?overrides[u.id]:local[key]))
@@ -60,10 +60,10 @@ function rankedSite(engine,s,map,k,seen,rank,supply){
  return engine.run('settlement-value',[...total,0])+extra
 }
 export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
- if(!u.mp)return null;const reachable=knownReachable(engine,s,map,u),own=G.owners(s),seen=new Set(s.explored);let full=null;const plan=()=>full??=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
+ if(!u.mp||G.standingFortified(u))return null;const reachable=knownReachable(engine,s,map,u),own=G.owners(s),seen=new Set(s.explored);let full=null;const plan=()=>full??=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
  if(G.isMilitary(u)){
   if(settings.trainMilitary&&G.canSpecialize(u)){const key=Object.keys(G.SPECIALTIES)[engine.runPolicy('specialty-choice',[focus,G.MILITARY[u.type].range>1,G.health(u)<65])-1];if(key)return {type:'specialize',unit:u.id,key}}
-  if(settings.heal&&G.health(u)<65){if(own[u.tile]===0)return {type:'fortify',unit:u.id};const retreat=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b);const order=towardKnown(engine,s,map,u,reachable,retreat,plan);if(order)return order}
+  if(settings.heal&&G.health(u)<65){if(own[u.tile]===0)return {type:'fortify',unit:u.id,standing:false};const retreat=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)).sort((a,b)=>G.distance(u.tile,a)-G.distance(u.tile,b)||a-b);const order=towardKnown(engine,s,map,u,reachable,retreat,plan);if(order)return order}
   if(settings.attack){
    const targets=G.combatTargets(s,u).map(t=>({t,v:G.attackPreview(s,map,u,t,engine)})).filter(({v})=>v.remainingHP>0&&v.damage>=v.counter*.8).map(q=>({...q,priority:engine.runPolicy('attack-priority',[q.v.damage,q.v.counter,q.v.targetHP===0])})).sort((a,b)=>b.priority-a.priority||a.t.id-b.t.id);
    if(targets.length){const t=targets[0].t;return {type:'attack',unit:u.id,rival:t.rival,target:t.id,kind:t.kind}}
@@ -74,7 +74,7 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
   const upgrade=G.upgradeOffer(engine,s,u);if(settings.trainMilitary&&upgrade?.ready&&!u.variant&&s.gold>=upgrade.cost+20)return {type:'upgrade-unit',unit:u.id};
   if(settings.patrol){
    const home=homeCity(s,u);if(home){const guard=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)&&G.distance(k,home.tile)<=2&&!s.units.some(v=>v.id!==u.id&&G.isMilitary(v)&&v.tile===k)).sort((a,b)=>Number(b===home.tile)-Number(a===home.tile)||G.distance(a,home.tile)-G.distance(b,home.tile)||a-b);if(!guard.includes(u.tile)){const order=towardKnown(engine,s,map,u,reachable,guard,plan);if(order)return order}}
-   return {type:'fortify',unit:u.id}
+   return {type:'fortify',unit:u.id,standing:false}
   }
   return null
  }
@@ -231,12 +231,21 @@ export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=
  const attempt=order=>{if(!order||steps.length>=limit)return false;const out=G.transition(engine,state,map,order);if(out.error||out.state===state)return false;state=out.state;steps.push(order);if(out.motion)motions.push(out.motion);if(out.battle)battles.push(out.battle);counts[order.type]=(counts[order.type]||0)+1;return true}
  if(state.victory)return {state,steps,counts,idle,motions,battles}
  if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(state,t))),settings).choice?.order)
- for(const c of [...state.cities]){const local=citySettings(settings,c);if(!local.production||c.project&&G.availableProject(state,c,c.project))continue;attempt(chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k)),local),local).choice?.order)}
+ for(const c of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,c);if(!local.production||c.project&&G.availableProject(state,c,c.project))continue;attempt(chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k)),local),local).choice?.order)}
  for(const original of [...state.units]){
+   if(steps.length>=limit)break;
    if(waiting.has(original.id)||!automationEnabled(settings,original,overrides,state))continue
    for(let i=0;i<4&&steps.length<limit;i++){const u=state.units.find(v=>v.id===original.id);if(!u||u.mp<1)break;if(!attempt(unitOrder(engine,state,map,u,citySettings(settings,homeCity(state,u)).focus,rank,citySettings(settings,homeCity(state,u))))){if(settings.idleWait)idle.push(u.id);break}}
  }
  return {state,steps,counts,idle,motions,battles}
+}
+
+// Preview follows the identical legal transition path but stops after the
+// first real order. If none exists, idle IDs let the turn UI stay quiet.
+export function automationReadiness(engine,s,map,settings=DEFAULT_AUTO,waiting=new Set(),overrides={}){
+ if(!s||s.landing||s.victory)return {canRun:false,idle:[],first:null};
+ const plan=planAutomation(engine,s,map,{...settings,idleWait:true},waiting,overrides,1);
+ return {canRun:plan.steps.length>0,idle:plan.idle,first:plan.steps[0]||null}
 }
 
 export function cityAdvisor(engine,s,map,city,settings=DEFAULT_AUTO,waiting=new Set()){
