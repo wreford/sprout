@@ -5,6 +5,7 @@ export const ATLAS_SCENES=Object.freeze({
  gate:{title:'The stone remembers',file:'atlas-gate-v29.webp',caption:'A forgotten doorway answers her touch.'},
  research:{title:'Knowledge across ages',file:'atlas-research-v29.webp',caption:'Local scholars and Atlas share discoveries.'},
  peace:{title:'The quiet after the storm',file:'atlas-armistice-v50.webp',caption:'Two civilizations lay down their quarrel. For fifteen turns, trade, recovery and the future can begin again.'},
+ 'resource-accord':{title:'The roads between kingdoms',file:'atlas-resource-accord-v54.webp',caption:'The world grows richer when people share what their land provides. Connected resources flow through the accord without separate orders.'},
  trade:{title:'An agreement between worlds',file:'atlas-trade-v29.webp',caption:'A new relationship grows through peaceful exchange.'},
  wonder:{title:'A monument to possibility',file:'atlas-wonder-v29.webp',caption:'A great enterprise changes the landscape.'},
  forge:{title:'From earth to iron',file:'atlas-forge-v41.webp',caption:'The age of iron begins with people who know the land. Atlas sees a familiar idea take a different shape.'},
@@ -37,6 +38,7 @@ export function atlasMoments(s){
  if((s.attunedGates||[]).length||(s.expeditions||[]).length)moments.push('gate');
  if(s.techs.length)moments.push('research');
  if(s.rivals.some(r=>r.treaty))moments.push('trade');
+ if(s.resourceAccord||s.rivals.some(r=>r.treaty&&r.tradeType==='resources'))moments.push('resource-accord');
  if(s.rivals.some(r=>r.peaceUntil))moments.push('peace');
  if(s.cities.some(c=>c.buildings.some(k=>['gardens','pyramid','canal','greatlibrary','aqueduct','railway','powergrid','observatory','archive','mint','broadcast','celestial'].includes(k))))moments.push('wonder');
  for(const q of projectChapters(s))moments.push(q.key);

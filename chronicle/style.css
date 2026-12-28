@@ -444,3 +444,9 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 
 .golden-age-card.active-age{border-color:#b69a54;background:#302820}
 .golden-age-card.active-age summary{color:#f1d88f}
+
+/* Supply facts stay compact and secondary to the regular city actions. */
+.supply-row>span{display:flex;align-items:center;gap:6px}
+.supply-row .map-resource-icon{width:23px;height:23px;flex:none}
+.treaty-option .supply-recommendation{color:#f1d88f;font-weight:700;display:block;margin:2px 0}
+.supply-quote{display:block;color:#c6e1ce!important;line-height:1.35;margin-top:4px}

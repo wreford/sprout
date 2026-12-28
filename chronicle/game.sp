@@ -266,3 +266,27 @@ golden-age-end : [turn previous milestones |
   (((turn max previous) + (milestones * 5)) min (turn + 10))
 ]
 golden-age-yield : [food prod gold science | [food, prod + 1, gold, science + 1]]
+
+-- Connected supplies from actual borders. A missing import type is counted once
+-- across all agreements; export income is earned per buyer, not stockpiled.
+resource-treaty-yield : [grain fish ore gems exports pacts navigation |
+  [grain * 2 + (fish * 2), ore * 3, gems * 2 + exports + (pacts * (1 + navigation)), 0]
+]
+-- Actual gains valued by the same strategy focus used by all governors.
+treaty-value : [focus food prod gold science |
+  weights : (strategy-weights focus)
+  food * (1 + ((weights 2) * 0.25)) + (prod * (2 + ((weights 3) * 0.25) + ((weights 1) * 0.08))) + (gold * (1 + ((weights 6) * 0.15))) + (science * (1 + ((weights 4) * 0.25)))
+]
+-- A first connected deposit offers strategic access; a second is redundancy.
+builder-supply-value : [stock pact |
+  if (stock = 0) [if pact [12, 9], 2]
+]
+-- Potential access makes a nearby city site more interesting; only observed,
+-- unclaimed deposits count. The bonus is modest beside actual tile yields.
+settlement-supply-value : [grain fish ore gems |
+  grain * 5 + (fish * 5) + (ore * 8) + (gems * 6)
+]
+-- Envoys are an investment in reachable diplomatic income, not idle unit stock.
+diplomatic-opportunity : [income travel gold cities |
+  ((income * 0.8 + (cities * 4) + (if (gold >= 12) [10, 0]) - (travel * 1.2)) max 0) min 54
+]

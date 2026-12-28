@@ -1,9 +1,9 @@
-import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=53-watch-motion-20261227';
-import {ARM_KEYS,ARM_MARKERS} from './military.js?v=53-watch-motion-20261227';
-import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=53-watch-motion-20261227';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=53-watch-motion-20261227';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=53-watch-motion-20261227';
-import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=53-watch-motion-20261227';
+import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=54-resource-accords-20261227';
+import {ARM_KEYS,ARM_MARKERS} from './military.js?v=54-resource-accords-20261227';
+import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=54-resource-accords-20261227';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel} from './map-options.js?v=54-resource-accords-20261227';
+import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=54-resource-accords-20261227';
+import { W,H,N,xy,id,distance,TERRAIN,RIVALS,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets } from './game-model.js?v=54-resource-accords-20261227';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
 const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
