@@ -29,3 +29,19 @@ export function landUseArt(kind,tile,region=''){
  if(['mekong','indus'].includes(region)&&v<4)return 1;
  return v%2===0?0:-1;
 }
+
+// A founding culture is a visual identity, rather than an owner-colour skin.
+// Historical inspirations are stylized and use a generic fallback when no
+// suitable art exists. Captured cities retain the founding tradition.
+const HERITAGE_INDEX=Object.freeze({river:0,east:1,andean:2,sahel:3});
+export function cityHeritage(leader,region){
+ const leaders={hatshepsut:'river',ashoka:'river',cyrus:'river',suleiman:'river',qin:'east',wu:'east',sejong:'east',pachacuti:'andean',mansa:'sahel',nzinga:'sahel'};
+ const regions={nile:'river',indus:'river',anatolia:'river',mekong:'east','yellow-river':'east',andes:'andean',sahel:'sahel'};
+ return leader?(leaders[leader]||'local'):(regions[region]||'local');
+}
+export function cityHeritageArt(city,leader,region){
+ // True industrial centres can grow chimneys; knowledge alone never erases
+ // a city's traditional architecture.
+ if(city.pop<2||['railway','powergrid','steelworks'].some(k=>city.buildings?.includes(k)))return -1;
+ return HERITAGE_INDEX[city.heritage||cityHeritage(leader,region)]??-1;
+}

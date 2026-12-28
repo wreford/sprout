@@ -102,3 +102,22 @@ test('phone renderer lazily draws real city districts in the correct quadrant, n
   view.setMode('tactical');draws.length=0;view.draw();assert.equal(draws.length,0)
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
+
+test('phone renderer draws founding culture, retains it after conquest, and only requests it for visible mature cities',()=>{
+ const requests=[],draws=[];
+ const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url?.includes('map-city-heritage-v59'))draws.push(coords)},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
+ class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=url.includes('map-city-heritage-v59');this.naturalWidth=this.complete?640:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const s=G.clone(G.newWorld()),map=G.makeMap(s.seed),view=mountMap(canvas,{},null),c=s.cities[0];s.arrival={region:'mekong'};s.rivals=[];c.pop=1;
+  view.update(s,map,c.tile,null);view.draw();assert(!requests.some(url=>url.includes('map-city-heritage-v59')));
+  c.pop=4;c.buildings=['library'];view.update(s,map,c.tile,null);view.draw();assert.equal(requests.filter(url=>url.includes('map-city-heritage-v59')).length,1);
+  assert(draws.some(d=>d[0]===320&&d[1]===0&&d[2]===320&&d[3]===320));
+  c.heritage='andean';view.update(s,map,c.tile,null);draws.length=0;view.draw();assert(draws.some(d=>d[0]===0&&d[1]===320));
+  c.buildings=['railway'];view.update(s,map,c.tile,null);draws.length=0;view.draw();assert.equal(draws.length,0);
+  c.buildings=['library'];view.setMode('tactical');draws.length=0;view.draw();assert.equal(draws.length,0);
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});

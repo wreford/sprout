@@ -58,3 +58,19 @@ test('selected city UI shows true district art and precise actual changes, inclu
  const html=fn(state.cities[0],v.get(state.cities[0]),true);
  assert.match(html,/Scholars’ quarter/);assert.match(html,/science \+3/);assert.match(html,/Governor/);assert.match(html,/data-key="science" aria-pressed="true"/);assert.match(html,/policy-delta/);assert(existsSync(new URL('art/map-districts-v58.webp',import.meta.url)));
 });
+
+test('balanced governors use actual local economies, keep a good specialization, and respect explicit focus',async()=>{
+ const {s,map,c}=fixture(),settings={...DEFAULT_AUTO,production:true,scouts:false,builders:false,focus:'balanced'};
+ c.pop=6;c.pinnedTiles=[];c.buildings=['granary','workshop','market','library'];
+ for(const k of G.adjacent(c.tile)){map[k].terrain='forest';s.improvements[k]='timber'}
+ const industrial=planAutomation(E,s,map,settings);assert.equal(industrial.state.cities[0].workPolicy,'industry');
+ assert(!automationReadiness(E,industrial.state,map,settings).canRun);
+ const farm=G.clone(s);for(const k of G.adjacent(c.tile)){map[k].terrain='grass';farm.improvements[k]='farm'}
+ const agricultural=planAutomation(E,farm,map,settings);assert.equal(agricultural.state.cities[0].workPolicy,'growth');
+ const requested=planAutomation(E,farm,map,{...settings,focus:'science'});assert.equal(requested.state.cities[0].workPolicy,'science');
+ const manual=G.transition(E,farm,map,{type:'work-policy',city:c.id,key:'commerce'}).state;assert(!automationReadiness(E,manual,map,settings).canRun);
+ const legacy=await createEngine(src);legacy.replaceSource(src.split('-- Balanced governors compare')[0]);
+ assert.deepEqual(planAutomation(legacy,farm,map,settings).steps,agricultural.steps);
+ const e=await createEngine(src);e.replaceSource(src.replace('food-value + prod + (gold * 0.75) + science','food-value + prod + (gold * 0.75) + (science * 30)'));
+ assert.equal(planAutomation(e,farm,map,settings).state.cities[0].workPolicy,'science');
+});

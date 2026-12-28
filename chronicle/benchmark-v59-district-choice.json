@@ -1,0 +1,206 @@
+{
+  "snapshots": 18,
+  "campaigns": [
+    {
+      "seed": 825190,
+      "region": "mekong",
+      "focus": "balanced",
+      "turn": 44,
+      "cities": 5,
+      "techs": 27,
+      "roles": [
+        {
+          "city": "Northstar",
+          "pop": 12,
+          "heritage": "east",
+          "role": "Craft quarter"
+        },
+        {
+          "city": "Meridian",
+          "pop": 12,
+          "heritage": "east",
+          "role": "Craft quarter"
+        },
+        {
+          "city": "Solstice",
+          "pop": 10,
+          "heritage": "east",
+          "role": "Scholars’ quarter"
+        },
+        {
+          "city": "Haven",
+          "pop": 8,
+          "heritage": "east",
+          "role": "Scholars’ quarter"
+        },
+        {
+          "city": "Alder",
+          "pop": 11,
+          "heritage": "east",
+          "role": "Agricultural quarter"
+        }
+      ],
+      "score": 573
+    },
+    {
+      "seed": 23151,
+      "region": "andes",
+      "focus": "balanced",
+      "turn": 44,
+      "cities": 5,
+      "techs": 27,
+      "roles": [
+        {
+          "city": "Northstar",
+          "pop": 12,
+          "heritage": "andean",
+          "role": "Scholars’ quarter"
+        },
+        {
+          "city": "Meridian",
+          "pop": 12,
+          "heritage": "andean",
+          "role": "Craft quarter"
+        },
+        {
+          "city": "Solstice",
+          "pop": 12,
+          "heritage": "andean",
+          "role": "Agricultural quarter"
+        },
+        {
+          "city": "Haven",
+          "pop": 9,
+          "heritage": "andean",
+          "role": "Scholars’ quarter"
+        },
+        {
+          "city": "Alder",
+          "pop": 8,
+          "heritage": "andean",
+          "role": "Scholars’ quarter"
+        }
+      ],
+      "score": 573
+    },
+    {
+      "seed": 43611,
+      "region": "nile",
+      "focus": "balanced",
+      "turn": 44,
+      "cities": 5,
+      "techs": 27,
+      "roles": [
+        {
+          "city": "Northstar",
+          "pop": 12,
+          "heritage": "river",
+          "role": "Craft quarter"
+        },
+        {
+          "city": "Meridian",
+          "pop": 12,
+          "heritage": "river",
+          "role": "Craft quarter"
+        },
+        {
+          "city": "Solstice",
+          "pop": 9,
+          "heritage": "river",
+          "role": "Agricultural quarter"
+        },
+        {
+          "city": "Haven",
+          "pop": 7,
+          "heritage": "river",
+          "role": "Scholars’ quarter"
+        },
+        {
+          "city": "Alder",
+          "pop": 6,
+          "heritage": "river",
+          "role": "Agricultural quarter"
+        }
+      ],
+      "score": 519
+    }
+  ],
+  "samples": [
+    {
+      "independent": 40.70636399999967,
+      "shared": 48.75158499999998,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    },
+    {
+      "independent": 48.798493000000235,
+      "shared": 31.532530999999835,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    },
+    {
+      "independent": 42.21774199999982,
+      "shared": 32.149247999999716,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    },
+    {
+      "independent": 47.74002500000006,
+      "shared": 53.38904399999956,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    },
+    {
+      "independent": 48.39448900000025,
+      "shared": 42.66015800000059,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    },
+    {
+      "independent": 63.761373999999705,
+      "shared": 40.92678100000012,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    },
+    {
+      "independent": 76.05580499999996,
+      "shared": 37.67802599999959,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    },
+    {
+      "independent": 48.607420000000275,
+      "shared": 35.68481400000019,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    },
+    {
+      "independent": 70.65470699999969,
+      "shared": 50.43926900000042,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    },
+    {
+      "independent": 46.14180800000031,
+      "shared": 30.90559899999971,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    },
+    {
+      "independent": 42.95734799999991,
+      "shared": 36.97225100000014,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    },
+    {
+      "independent": 46.74355699999978,
+      "shared": 57.529625000000124,
+      "hash": "540b764f6f38eeb78ff529195b623f069fe6c5ac7d5c60de917c3f97345f5d6d",
+      "queries": 340
+    }
+  ],
+  "median": {
+    "independent": 48.067257000000154,
+    "shared": 39.302403499999855
+  }
+}

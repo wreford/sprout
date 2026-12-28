@@ -1,13 +1,14 @@
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=58-city-quarters-20261228';
+import {cityHeritage} from './map-options.js?v=59-founding-cultures-20261228';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=59-founding-cultures-20261228';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=58-city-quarters-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=59-founding-cultures-20261228';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=58-city-quarters-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=58-city-quarters-20261228';
+import {recordChapter} from './atlas-scenes.js?v=59-founding-cultures-20261228';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions} from './dimensions.js?v=59-founding-cultures-20261228';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=58-city-quarters-20261228';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=59-founding-cultures-20261228';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=58-city-quarters-20261228';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=59-founding-cultures-20261228';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -273,7 +274,7 @@ export function attackPreview(s,map,u,target,engine=null){
  const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,a.defense*.35+allyFormation.strength]):Math.max(5,Math.round(d.attack*(hp-damage)/100-a.defense*.35-allyFormation.strength)))):0;
  return {damage,counter,hp,attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
-function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn}}
+function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn,...(s.leaderId||s.arrival?.region?{heritage:cityHeritage(s.leaderId,s.arrival?.region)}:{})}}
 function reveal(s,tile,r){const seen=new Set(s.explored);for(const x of around(tile,r))seen.add(x);s.explored=[...seen].sort((a,b)=>a-b)}
 function log(s,text){s.log=[{turn:s.turn,text},...s.log].slice(0,40)}
 export function newWorld(seed=824199){let s={seed,turn:1,nextId:1,cities:[],units:[],improvements:{},explored:[],sites:[],techs:[],research:'irrigation',science:0,gold:20,rivals:RIVALS.map((r,i)=>({name:r.name,cities:[{tile:[id(3,3),id(11,5),id(11,15)][i],pop:2}],tier:0,gold:10,treaty:false})),log:[],victory:'',score:14};let start=id(7,9);s.cities.push(city(s,start,'Northstar'));s.units.push(unit(s,'scout',start),unit(s,'builder',start),unit(s,'settler',id(8,9)));s.traveler={anchor:s.units[0].id,charge:6,max:6,used:0};reveal(s,start,3);log(s,'The traveler is stranded in the ancient world. Northstar becomes home.');for(let j=0;j<s.rivals.length;j++)migrateRival(s,j);return freeze(s)}
@@ -285,7 +286,7 @@ export function newLanding(seed=824199,options=null){
  s.units.push(settler,hero);
  // Historical rulers pulled into the same age by the fictional gateway.
  const roster=Object.keys(LEADERS).sort((a,b)=>rnd(seed+Object.keys(LEADERS).indexOf(a)*1019)-rnd(seed+Object.keys(LEADERS).indexOf(b)*1019));
- for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
+ for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
  if(options){
   const config=scenarioSettings(options,REGIONS.map(r=>r.key)),era=START_ERAS[config.era],level=DIFFICULTIES[config.difficulty];
   s.scenario=config;s.rivals=s.rivals.slice(0,config.rivals);
@@ -674,7 +675,7 @@ function migrateRival(s,j){
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
  return {...r,seed:s.seed,turn:s.turn,nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
- factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true}))]};
+ factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true}))]};
 }
 function advanceRival(engine,s,map,j,motions,battles){
  migrateRival(s,j);const r=s.rivals[j];if(!r.cities.length||r.defeated)return;
@@ -793,7 +794,7 @@ case 'attack':{
    // Capture a city without changing object IDs; its saved ownership and infrastructure survive.
    r.units=r.units.filter(x=>x.tile!==t.tile);
    if(r.cities.length===1&&s.factionName&&t.rival===0){r.defeated=true;target.hp=1}
-   else {r.cities=r.cities.filter(x=>x.id!==t.id);target.hp=50;target.project=null;delete target.queue;delete target.pinnedTiles;target.production=0;s.cities.push(target);const from=u.tile;u.tile=target.tile;if(from!==u.tile)motion={unit:u.id,tiles:[from,u.tile]};reveal(s,target.tile,3);if(!r.cities.length){r.defeated=true;r.war=false;r.units=[];r.treaty=false}}
+   else {r.cities=r.cities.filter(x=>x.id!==t.id);target.hp=50;target.project=null;delete target.queue;delete target.pinnedTiles;target.production=0;target.heritage??=cityHeritage(r.leaderId,r.arrival?.region);s.cities.push(target);const from=u.tile;u.tile=target.tile;if(from!==u.tile)motion={unit:u.id,tiles:[from,u.tile]};reveal(s,target.tile,3);if(!r.cities.length){r.defeated=true;r.war=false;r.units=[];r.treaty=false}}
    battle.capture={id:target.id,city:target.name,from:r.name,to:s.factionName||'Northstar',tile:t.tile};
    log(s,(s.factionName||'Northstar')+' captures '+t.name+'.');
  }else target.hp=1;

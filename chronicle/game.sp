@@ -327,3 +327,11 @@ district-yield : [role farms industry trade academy press |
 ]
 -- At the city size cap, food is a reserve, never fictitious population 13.
 mature-food : [food stock | (stock + food - 24 max 0) min 68]
+
+-- Balanced governors compare the complete local city economy, not merely
+-- the printed district bonus. Stable existing priorities get a small margin.
+district-choice-value : [food prod gold science pop current |
+  upkeep : (pop * 2)
+  food-value : ((food min upkeep) * 3 + ((food - upkeep max 0) * (if (pop >= 12) [0.25, 1.25])))
+  food-value + prod + (gold * 0.75) + science + (if current [1.5, 0])
+]

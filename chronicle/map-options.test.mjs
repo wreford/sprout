@@ -28,3 +28,26 @@ test('city map architecture follows actual infrastructure and technology, not di
  assert.deepEqual(cityLandmarks({buildings:['pyramid']},1),['pyramid']);
  assert.deepEqual(cityLandmarks({buildings:['monument','workshop']}),[]);
 });
+
+import {cityHeritage,cityHeritageArt} from './map-options.js';
+test('culture follows founder rather than current faction; industry keeps actual physical skyline',()=>{
+ const town={pop:4,buildings:['library']};
+ assert.equal(cityHeritageArt(town,'hatshepsut','andes'),0);
+ assert.equal(cityHeritageArt(town,'qin','nile'),1);
+ assert.equal(cityHeritageArt(town,'pachacuti','mekong'),2);
+ assert.equal(cityHeritageArt(town,'mansa','nile'),3);
+ assert.equal(cityHeritageArt(town,null,'mekong'),1);
+ assert.equal(cityHeritageArt(town,null,'aegean'),-1);
+ assert.equal(cityHeritageArt({...town,heritage:'andean'},'qin','nile'),2);
+ assert.equal(cityHeritageArt({...town,pop:1},'qin','nile'),-1);
+ assert.equal(cityHeritageArt({...town,buildings:['steelworks']},'qin','nile'),-1);
+ assert.equal(cityHeritage('boudica','andes'),'local');
+});
+test('newly settled city records the selected historical region and rival founders from actual campaign',async()=>{
+ const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),
+ s=G.newLanding(825190,{region:'andes',rivals:3}),map=G.makeMap(s.seed,s.arrival.region);
+ const settled=G.transition(E,s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});
+ assert.equal(settled.error,'');assert.equal(settled.state.cities[0].heritage,'andean');
+ for(const r of settled.state.rivals)assert.equal(r.cities[0].heritage,cityHeritage(r.leaderId));
+ assert.equal(JSON.parse(JSON.stringify(settled.state)).cities[0].heritage,'andean');
+});
