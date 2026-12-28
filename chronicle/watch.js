@@ -1,7 +1,7 @@
 import {portraitAtlas} from './leaders.js?v=80-pantheons';
 import {HOME_SCENES} from './home-art.js?v=80-pantheons';
 import * as G from './game-model.js?v=80-pantheons';
-import {mountMap} from './map-view.js?v=80-pantheons';
+import {mountMap} from './map-view.js?v=81-ground';
 import {ATLAS_SCENES} from './atlas-scenes.js?v=80-pantheons';
 import {sceneRecipe} from './watch-model.js?v=80-pantheons';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
@@ -50,7 +50,7 @@ function finishScene(){
 }
 function displayFrame(frame){
  const before=state;state=frame.state;if(frame.initial||!map)map=G.campaignMap(state);
- view.clearMotion();renderMap();if(frame.initial)view.center(G.originTile(state));else if(!document.hidden){if(frame.motions?.length)view.animateFriendlies(frame.motions,before||state);if(frame.rivalMotions?.length)view.animateRivals(frame.rivalMotions);if(frame.battles?.length)view.animateBattles(frame.battles);view.draw()}
+ view.clearMotion();renderMap();if(frame.initial)view.center(G.originTile(state));else if(!document.hidden){if(frame.motions?.length)view.animateFriendlies(frame.motions,before||state);if(frame.rivalMotions?.length)view.animateRivals(frame.rivalMotions,before||state);if(frame.battles?.length)view.animateBattles(frame.battles);view.draw()}
  $('watch-turn').textContent=String(state.turn).padStart(2,'0');$('watch-gold').textContent=state.gold;$('watch-science').textContent=state.science;$('watch-score').textContent=state.score;
  $('watch-location').textContent=G.formatYear(G.campaignYear(state))+' · '+state.arrival.name;
  $('watch-status').textContent=state.victory||state.cities.length+' cities · '+state.techs.length+' discoveries · '+(state.expeditions||[]).length+' other worlds';

@@ -23,8 +23,8 @@ test('full figure hit target includes head and feet at every scale, including mo
   for(const z of [26,56,100]){
    const mounted=n===14||n===31,rect=figureHitRect(b,100,100,z,mounted)
    assert(rect.x<100&&rect.x+rect.w>100)
-   assert(rect.y<100+z*.17-figureLayout(b,z,mounted).height)
-   assert(rect.y+rect.h>100+z*.17)
+   assert(rect.y<100-figureLayout(b,z,mounted).height)
+   assert(rect.y+rect.h>100)
   }
  }
 })

@@ -13,8 +13,12 @@ const MINI_W=190,MINI_H=234;
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;
 // One miniature placement for both animation endpoints and settled groups.
 export function unitStackOffset(index,count,isCity){
- const columns=Math.min(count,3),spread=count>1?.67:.93;
- return [(index%3-(columns-1)/2)*spread,(isCity?.68:.15)+Math.floor(index/3)*.52];
+ // Coordinates are the actual ground contact, not the centre of a sprite.
+ // City units stand in the foreground without crossing the southern edge.
+ const rows=Math.ceil(count/3),row=Math.floor(index/3),columns=Math.min(3,count-row*3);
+ const x=(index%3-(columns-1)/2)*.48;
+ const y=rows===1?(isCity?.32:.11):(isCity?.10:-.24)+(row/(rows-1))*(isCity?.24:.48);
+ return [x,y];
 }
 export function unitMapSize(radius,count,isCity,active){
  const scale=(count>1?1.25:1.47)*(isCity&&!active?.81:1);
@@ -33,7 +37,7 @@ export function figureLayout(bounds,size,mounted=false){
 // In the illustrated view the actual silhouette is the touch target, from
 // head to feet, rather than a tiny letter coin next to it.
 export function figureHitRect(bounds,x,y,size,mounted=false,padding=5){
- const layout=figureLayout(bounds,size,mounted),width=bounds.w*layout.scale,foot=y+size*.17
+ const layout=figureLayout(bounds,size,mounted),width=bounds.w*layout.scale,foot=y
  return {x:x-width/2-padding,y:foot-layout.height-padding,w:width+padding*2,h:layout.height+padding*2}
 }
 // Keep map labels visible around floating controls without changing their world
@@ -186,7 +190,7 @@ export function mountMap(canvas,callbacks,mini){
  function prop(n,x,y,size,alpha=1){if(!scenery.complete||!scenery.naturalWidth)return false;const sw=scenery.naturalWidth/4,sh=scenery.naturalHeight/3;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(scenery,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size*.78,size,size);ctx.restore();return true}
  function unitOffset(s,id,tile){
   const seen=new Set(s.explored),peers=[...s.units,...s.rivals.flatMap(q=>(q.units||[]).filter(u=>seen.has(u.tile)))].filter(u=>u.tile===tile),ix=peers.findIndex(u=>u.id===id);
-  if(ix<0)return [0,.15];return unitStackOffset(ix,peers.length,s.cities.some(c=>c.tile===tile)||s.rivals.some(q=>q.cities.some(c=>c.tile===tile)));
+  if(ix<0)return [0,.11];return unitStackOffset(ix,peers.length,s.cities.some(c=>c.tile===tile)||s.rivals.some(q=>q.cities.some(c=>c.tile===tile)));
  }
  function friendlyRoute(id,tiles,before,start,follow=false){
   const destination=tiles.at(-1),[tx,ty]=xy(destination);
@@ -220,10 +224,10 @@ export function mountMap(canvas,callbacks,mini){
   eventFX=[...eventFX,...visible].slice(-3);if(eventFX.length)schedule()
  }
  function animateWork(tile){if(!reduced.matches){work={tile,start:performance.now(),duration:850};schedule()}}
- function animateRivals(traces){
+ function animateRivals(traces,before=world.state){
   if(reduced.matches)return;
   const routes=visibleMotionRoutes(traces,world.state.rivals.flatMap(r=>r.units||[]),world.seen),start=performance.now();
-  for(const [id,tiles] of routes)rivalMotion.set(id,{tiles,start,duration:Math.min(1100,Math.max(350,(tiles.length-1)*220))});
+  for(const [id,tiles] of routes)rivalMotion.set(id,{id,tiles,offset:unitOffset(before,id,tiles[0]),start,duration:Math.min(1100,Math.max(350,(tiles.length-1)*220))});
   if(rivalMotion.size)schedule()
  }
  function clearMotion(){motion=null;work=null;battleFX=[];eventFX=[];friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
@@ -239,7 +243,7 @@ export function mountMap(canvas,callbacks,mini){
    if(t>=1)motion=null;else{friends.set(motion.id,friendlyPosition(motion,t));schedule()}
   }
   for(const [id,m] of friendMotion){const t=Math.min(1,(now-m.start)/m.duration);if(t>=1){friendMotion.delete(id);continue}friends.set(id,friendlyPosition(m,t));schedule()}
-  for(const [id,m] of rivalMotion){const t=Math.min(1,(now-m.start)/m.duration);if(t>=1){rivalMotion.delete(id);continue}const z=t*(m.tiles.length-1),i=Math.floor(z),a=pos(m.tiles[i]),b=pos(m.tiles[i+1]),v=z-i;rivals.set(id,{x:a[0]+(b[0]-a[0])*v,y:a[1]+(b[1]-a[1])*v+view.r*.15,flip:b[0]<a[0],gait:Math.sin(z*Math.PI*8)*.025,tile:m.tiles[i+(v>=.5?1:0)]});schedule()}
+  for(const [id,m] of rivalMotion){const t=Math.min(1,(now-m.start)/m.duration);if(t>=1){rivalMotion.delete(id);continue}rivals.set(id,friendlyPosition(m,t));schedule()}
   let build=1;if(work){build=Math.min(1,(now-work.start)/work.duration);if(build>=1)work=null;else schedule()}
   return {friends,build,rivals}
  }
@@ -266,7 +270,7 @@ export function mountMap(canvas,callbacks,mini){
    ctx.fillStyle=grad;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
  function unitShadow(x,y,size,n,flip){
-   const foot=y+size*.17;
+   const foot=y;
    ellipseShade(x+size*.045,foot,size*.40,size*.13,.78);
    ellipseShade(x+size*.21,foot-size*.04,size*.33,size*.11,.24);
  }
@@ -274,7 +278,7 @@ export function mountMap(canvas,callbacks,mini){
    const cell=MAP_ART[n];if(!cell||!unitSheet.complete||!unitSheet.naturalWidth)return false;
    const b=figureLayout(cell,size,mountedFigure(n)),side=MAP_ART_SIZE*b.scale;
    if(!Number.isFinite(side)||side<=0)return false;
-   ctx.save();ctx.translate(x,y+size*.17);if(gait)ctx.rotate(gait);if(flip)ctx.scale(-1,1);
+   ctx.save();ctx.translate(x,y);if(gait)ctx.rotate(gait);if(flip)ctx.scale(-1,1);
    // Spent figures stay opaque. The inspector and next-action control show readiness.
    ctx.drawImage(unitSheet,(cell.i%4)*MAP_ART_SIZE,Math.floor(cell.i/4)*MAP_ART_SIZE,MAP_ART_SIZE,MAP_ART_SIZE,b.left,b.top,side,side);
    ctx.restore();return true
@@ -474,7 +478,7 @@ export function mountMap(canvas,callbacks,mini){
  for(const {u,active,x,y,cx,cy,rr,size,traveling,flip,n,ready,gait,embarked} of figures){
  // No miniature pedestal: feet and wheels rest directly on the map. Only the
  // selected piece gets a very thin ground ring, painted under the figure art.
- const foot=y+size*.17;
+ const foot=y;
  if(u.warded||(u.rallied&&u.type!=='traveler')){ctx.strokeStyle=u.warded?'#8af1dd':'#f9cf72';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,foot,rr*1.35,rr*.52,0,0,Math.PI*2);ctx.stroke()}
  if(active){ctx.strokeStyle='#392b17b0';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,foot,rr*1.23,rr*.43,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ffdf86';ctx.lineWidth=2;ctx.stroke()}
  let body=null;
@@ -483,11 +487,11 @@ export function mountMap(canvas,callbacks,mini){
   // Rival ownership is a restrained colour at the feet, not a letter plaque.
   if(u.faction&&!active){ctx.save();ctx.strokeStyle=rivalLook(u.faction-1).color;ctx.lineWidth=Math.max(2,r*.045);ctx.lineCap='round';ctx.globalAlpha=.86;ctx.beginPath();ctx.moveTo(x-rr*.58,foot+2);ctx.lineTo(x+rr*.58,foot+2);ctx.stroke();ctx.restore()}
   const drawn=embarked?maritime((u.faction?world.state.rivals[u.faction-1].techs:world.state.techs)?.includes('navigation')?3:2,x,y,size*.9):drawUnitArt(n,x,y,size,flip,ready||active,gait);
-  if(!drawn)label(u.type==='traveler'?'AT':unitGlyph[u.type],x,y-rr*.4,Math.max(18,rr*1.5),active?'#ffefb6':'#e5f2df');
+  if(!drawn)label(u.type==='traveler'?'AT':unitGlyph[u.type],x,y,Math.max(18,rr*1.5),active?'#ffefb6':'#e5f2df');
   else if(!embarked&&MAP_ART[n]){body=figureHitRect(MAP_ART[n],x,y,size,mountedFigure(n));badgeBoxes.push(body)}
  }
  if(isMilitary(u)&&(tactical||active||health(u)<100)){const bw=Math.max(19,r*.56),hh=4,px=x-bw/2,py=tactical?y-rr-8:foot-size*(mountedFigure(n)?1.05:.84)-7;ctx.fillStyle='#081522';ctx.fillRect(px-1,py-1,bw+2,hh+2);ctx.fillStyle=u.faction?'#ed7d68':'#93e4aa';ctx.fillRect(px,py,bw*health(u)/100,hh);const rank=veteranRank(u);if(rank&&r>=28&&(active||tactical)){ctx.fillStyle='#ffdf88';for(let k=0;k<rank;k++){const cx=x+(k-(rank-1)/2)*5;ctx.beginPath();ctx.moveTo(cx-2.5,py-3);ctx.lineTo(cx,py-6.5);ctx.lineTo(cx+2.5,py-3);ctx.closePath();ctx.fill()}}badgeBoxes.push({x:px,y:py-(rank&&r>=28&&(active||tactical)?7:0),w:bw,h:hh+(rank&&r>=28&&(active||tactical)?7:0)})}
- unitTargets.push({id:u.id,faction:u.faction||0,tile:u.tile,x,y:tactical?y:y-size*.10,r:tactical?Math.max(14,rr):Math.max(15,size*.44),body});
+ unitTargets.push({id:u.id,faction:u.faction||0,tile:u.tile,x,y:tactical?y:y-size*.42,r:tactical?Math.max(14,rr):Math.max(15,size*.44),body});
  }
  // The numbers are actual Sprout path costs, not distance estimates.
  if(!phase&&reachable instanceof Map&&r>=25){for(const [k,cost] of reachable){if(!tactical&&cost===1)continue;if(cityTiles.has(k)||unitGroups.has(k))continue;const [cx,cy]=pos(k);if(cx<-r||cx>w+r||cy<-r||cy>h+r)continue;const spot=openBadgeSlot(cx,cy,r,Math.min(10,Math.max(7,r*.16)),cx,cy-r*.32,badgeBoxes);if(!spot)continue;const {x,y,br}=spot,value=movementCostLabel(reachable,k);if(!value)continue;ctx.beginPath();ctx.arc(x,y,br,0,2*Math.PI);ctx.fillStyle='#102c3be8';ctx.fill();ctx.strokeStyle='#b9e4e8';ctx.lineWidth=1;ctx.stroke();ctx.font='750 '+Math.max(9,br)+'px system-ui';ctx.fillStyle='#d6f4f0';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(value,x,y);badgeBoxes.push({x:x-br,y:y-br,w:br*2,h:br*2})}}

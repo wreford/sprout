@@ -143,7 +143,15 @@ test('phone map draws only selected-city routes or the opt-in network, not fog o
 
 import {unitStackOffset,unitMapSize} from './map-view.js'
 test('settled and traveling units share one stacking layout, city garrisons are smaller but selection remains full size',()=>{
- assert.deepEqual(unitStackOffset(0,2,true),[-.335,.68]);assert.deepEqual(unitStackOffset(3,4,false),[-.67,.67]);
+ assert.deepEqual(unitStackOffset(0,1,true),[0,.32]);
+ assert.deepEqual(unitStackOffset(0,2,true),[-.24,.32]);
+ assert.deepEqual(unitStackOffset(3,4,false),[0,.24]);
+ // No ground point can cross the selected hex at any zoom, even a dense stack.
+ for(const city of [false,true])for(let count=1;count<=24;count++)for(let i=0;i<count;i++){
+  const [x,y]=unitStackOffset(i,count,city);
+  assert(Math.abs(x)<Math.sqrt(3)*.95/2);
+  assert(Math.abs(y)/.8+Math.abs(x)/Math.sqrt(3)<.95);
+ }
  assert(unitMapSize(58,2,true,false)<unitMapSize(58,2,false,false));
  assert.equal(unitMapSize(58,2,true,true),unitMapSize(58,2,false,true));
  assert(unitMapSize(22,4,true,false)>=26);
@@ -173,5 +181,36 @@ test('phone renderer uses actual port and lighthouse quadrants and an optional s
   s.techs=['sailing'];view.update(s,map,scout.tile,scout.id);draws.length=0;view.draw();assert(draws.some(d=>d[0]===0&&d[1]===320));
   scout.tile=a.tile;view.update(s,map,-1,null);draws.length=0;view.draw();assert(!draws.some(d=>d[1]===320));
   view.setMode('tactical');view.setRoutes(true);draws.length=0;view.draw();assert.equal(draws.length,0);
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});
+
+test('selected city garrison actually draws its feet and selection ring inside the highlighted hex at every zoom',()=>{
+ const feet=[],rings=[],transforms=[];let origin=[0,0];
+ const ctx=new Proxy({
+  save(){transforms.push(origin.slice())},restore(){origin=transforms.pop()||[0,0]},
+  translate(x,y){origin=[origin[0]+x,origin[1]+y]},
+  ellipse(x,y,rx,ry){if(ctx.strokeStyle==='#392b17b0')rings.push([x,y,rx,ry])},
+  drawImage(im,...coords){if(im.url?.includes('map-units-v77'))feet.push({origin:origin.slice(),coords})},
+  measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})
+ },{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
+ class ImageFixture{set src(url){this.url=url;this.complete=url.includes('map-units-v77');this.naturalWidth=this.complete?1024:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const s=G.clone(G.newWorld()),map=G.makeMap(s.seed).map(t=>({...t,terrain:'grass'})),view=mountMap(canvas,{},null),city=s.cities[0];
+  s.rivals=[];s.explored=map.map(t=>t.i);s.units=[{id:907,type:'warrior',tile:city.tile,hp:100,mp:0}];
+  view.update(s,map,city.tile,907);
+  for(const scale of [1,1.4,1.3,.4]){
+   view.zoom(scale);view.center(city.tile);feet.length=rings.length=0;origin=[0,0];view.draw();
+   assert.equal(feet.length,1);assert.equal(rings.length,1);
+   const [fx,fy]=feet[0].origin,[rx,ry,rw,rh]=rings[0];
+   assert.equal(fx,rx);assert.equal(fy,ry);
+   assert.equal(fx,box.width/2);const radius=rw/1.23/.34;
+   // r can be clamped by minimum badge size; that only loosens this test at tiny zoom.
+   assert(fy-box.height*.46<=radius*.40);
+   assert(fy+rh-box.height*.46<radius*.8*.95);
+  }
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
