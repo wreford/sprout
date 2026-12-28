@@ -49,7 +49,7 @@ test('new gateway campaign has twelve land-reachable sites, two visible close ga
   assert(s.gateSites.every(k=>reachable.has(k)&&G.distance(k,start)>=2));assert(s.gateSites.filter(k=>G.distance(k,start)<=3).length>=2);
   assert.deepEqual(G.campaignMap(JSON.parse(JSON.stringify(s))),map);
   const legacy=G.clone(s);delete legacy.gateSites;assert.deepEqual(G.campaignMap(legacy),G.makeMap(seed,region));
-  const random=G.newLanding(seed,{id:'random',region});assert.deepEqual(G.campaignMap(random),G.makeMap(seed,region))
+  const random=G.newLanding(seed,{id:'random',region});assert(G.makeMap(seed,region).filter(t=>t.site).every(t=>G.campaignMap(random)[t.i].site));const oldRandom=G.clone(random);delete oldRandom.gateSites;assert.deepEqual(G.campaignMap(oldRandom),G.makeMap(seed,region))
  }
 })
 test('gateway scenario requires two cities, five discoveries and six worlds while old goal unchanged; continue may explore all twelve',()=>{

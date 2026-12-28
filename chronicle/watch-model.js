@@ -1,8 +1,8 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=66-companion-mastery-20261228';
-import * as G from './game-model.js?v=66-companion-mastery-20261228';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=66-companion-mastery-20261228';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=67-first-fifty-20261228';
+import * as G from './game-model.js?v=67-first-fifty-20261228';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=67-first-fifty-20261228';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -33,8 +33,9 @@ export function watchStep(engine,initial,map,focus='balanced'){
  if(initial.victory)return {state:initial,events:[],motions:[],rivalMotions:[],battles:[]};
  const style=WATCH_FOCI.includes(focus)?focus:'balanced',motions=[],battles=[];let s=initial;
  for(let n=0;n<3;n++){const order=heroOrder(engine,s,map,style);if(!order)break;const r=G.transition(engine,s,map,order);if(r.error||r.state===s)break;s=r.state;if(r.motion)motions.push(r.motion);if(r.battle)battles.push(r.battle)}
+ const found=G.findOrder(engine,s,style,G.PROJECTS);if(found){const out=G.transition(engine,s,map,found);if(!out.error)s=out.state}
  const plan=planAutomation(engine,s,map,settings(style),new Set(),{},96);
- s=plan.state;motions.push(...plan.motions);battles.push(...plan.battles);
+ s=plan.state;if(!found){const next=G.findOrder(engine,s,style,G.PROJECTS);if(next){const out=G.transition(engine,s,map,next);if(!out.error)s=out.state}}motions.push(...plan.motions);battles.push(...plan.battles);
  // The spectator also makes diplomatic choices instead of fighting forever.
  // This is independent of the player's manual campaign and settings.
  if(style!=='military')for(let j=0;j<s.rivals.length;j++){
@@ -62,6 +63,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  for(const [id,next] of newCities){const old=oldCities.get(id);
   if(old&&old.owner!==next.owner&&!captured.has(id))capture({id,city:next.c.name,from:old.name,to:next.name,tile:next.c.tile},next.leader||old.leader);
  }
+ for(const q of G.allFinds(after))if(q.resolved!==undefined&&!G.allFinds(before).some(v=>v.key===q.key&&v.resolved!==undefined)){const f=G.OPENING_FINDS[q.kind];if(f)add('opening-find',f.title,f.choices[q.choice].name+' · '+q.detail+'.',q.tile,92,{turn:q.resolved,find:q.kind})}
  for(const m of after.commandMoments||[])if(!(before.commandMoments||[]).some(q=>q.mode===m.mode))add('hero-command',m.title,m.detail+'.',m.tile,96,{turn:m.turn});
  for(const m of after.companionMoments||[])if(!(before.companionMoments||[]).some(q=>q.unit===m.unit))add('companion-mastery',m.title,m.detail+'.',m.tile,95,{companion:m.companion,turn:m.turn});
  if(after.victory&&!before.victory)add('legacy',after.victory,'The journey reaches a defining moment.',capital,100);
@@ -102,7 +104,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
 // Render-only composition data: these combinations are derived, never random claims.
 export function sceneRecipe(event,state){
  const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=['peace','golden-age','resource-accord','domestic-commerce','domestic-rail','maritime-commerce','hero-command'].includes(event.kind)?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
- const art=event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
+ const art=event.kind==='opening-find'?{file:G.OPENING_FINDS[event.find].art,index:0,cols:1,rows:1}:event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
  ['rival','battle','capture','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
  return {art,variant:event.relicFamily||event.boonType||event.companion?3:variant,companion:G.COMPANIONS[event.companion]?.art??null,leader:event.leader||null,boon:event.boonType?['food','production','heal','survey'].indexOf(event.boonType):null,relic:event.relicFamily?G.RELIC_FAMILIES.findIndex(f=>f.id===event.relicFamily):null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','capture','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
 }

@@ -1,14 +1,16 @@
-import {cityHeritage} from './map-options.js?v=66-companion-mastery-20261228';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=66-companion-mastery-20261228';
+import {cityHeritage} from './map-options.js?v=67-first-fifty-20261228';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=67-first-fifty-20261228';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=66-companion-mastery-20261228';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=67-first-fifty-20261228';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=66-companion-mastery-20261228';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=66-companion-mastery-20261228';
+import {recordChapter} from './atlas-scenes.js?v=67-first-fifty-20261228';
+import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=67-first-fifty-20261228';
 export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=66-companion-mastery-20261228';
+import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=67-first-fifty-20261228';
 export {LEADERS,leader,unitVariant};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=66-companion-mastery-20261228';
+import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=67-first-fifty-20261228';
+export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder};
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=67-first-fifty-20261228';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 export const W=15,H=19, N=W*H;
 export const TERRAIN={grass:['Meadow','#527858'],forest:['Woodland','#285b4c'],hill:['Highlands','#8c8270'],desert:['Dunes','#b49a5b'],water:['Sea','#254e69'],tundra:['Tundra','#a8b7b2'],mountain:['Peak','#747f86']};
@@ -162,6 +164,15 @@ export function gatewaySiteLayout(seed,map){
   let best=null;for(const k of far)if(best===null||nearest.get(k)>nearest.get(best)||(nearest.get(k)===nearest.get(best)&&(Number(map[k].site)>Number(map[best].site)||(map[k].site===map[best].site&&order(k,best)<0))))best=k;
   sites.push(best);far.delete(best);for(const k of far)nearest.set(k,Math.min(nearest.get(k),distance(k,best)))
  }
+ return sites.sort((a,b)=>a-b)
+}
+// New campaigns persist nearby reachable ruins; existing maps are never regenerated.
+export function openingSiteLayout(s,map){
+ const start=originTile(s),seen=new Set([start]),queue=[start],dry=k=>!['water','mountain'].includes(map[k].terrain);
+ for(let i=0;i<queue.length;i++)for(const k of adjacent(queue[i]))if(!seen.has(k)&&dry(k)&&distance(start,k)<=4){seen.add(k);queue.push(k)}
+ const sites=map.filter(t=>t.site).map(t=>t.i),near=queue.filter(k=>distance(start,k)>=2&&distance(start,k)<=3&&s.rivals.every(r=>r.cities.every(c=>distance(k,c.tile)>1)));
+ const local=near.filter(k=>sites.includes(k));const candidates=near.filter(k=>!sites.includes(k)).sort((a,b)=>distance(start,a)-distance(start,b)||rnd(s.seed+a*37)-rnd(s.seed+b*37)||a-b);
+ while(local.length<2&&candidates.length){const k=candidates.shift();if(local.some(q=>distance(k,q)<2)&&candidates.some(q=>local.every(v=>distance(q,v)>=2)))continue;local.push(k);sites.push(k)}
  return sites.sort((a,b)=>a-b)
 }
 export function campaignMap(s){
@@ -413,6 +424,7 @@ export function newLanding(seed=824199,options=null){
 
   for(const r of s.rivals){r.techs=[...s.techs];r.tier=r.techs.length;r.research=null;r.gold=level.rivalGold}
  }
+ if(!s.gateSites)s.gateSites=openingSiteLayout(s,makeMap(seed,s.arrival.region));
  s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');return freeze(s)
 }
 export function ensureHero(old){
@@ -747,7 +759,7 @@ const campaignFacts=(s,map)=>({
  cities:s.cities.length,totalRivals:s.rivals.length,rivalsLeft:s.rivals.filter(r=>!r.defeated).length,
  celestial:s.cities.some(c=>c.buildings.includes('celestial')),wonders:new Set(s.cities.flatMap(c=>c.buildings).filter(k=>PROJECTS[k]?.type==='megaproject')).size,
  techs:s.techs.length,prestige:s.score||0,treaties:s.rivals.filter(r=>r.treaty&&!r.defeated&&!r.war).length,gold:s.gold,navigation:s.techs.includes('navigation'),
- worlds:new Set((s.expeditions||[]).map(e=>e.world)).size,gateTarget:Math.min(Array.isArray(s.gateSites)?6:3,map.filter(t=>t.site).length),gatewayScenario:Array.isArray(s.gateSites)
+ worlds:new Set((s.expeditions||[]).map(e=>e.world)).size,gateTarget:Math.min((s.scenario?.id==='gateway'&&Array.isArray(s.gateSites))?6:3,map.filter(t=>t.site).length),gatewayScenario:s.scenario?.id==='gateway'&&Array.isArray(s.gateSites)
 });
 function campaignFlags(engine,f){
  const flags=engine.runPolicy('campaign-goals',[f.cities,f.rivalsLeft,f.celestial,f.wonders,f.techs,f.prestige,f.treaties+Math.max(0,3-f.totalRivals),f.gold,f.navigation,f.worlds,f.gateTarget]);
@@ -921,7 +933,15 @@ case 'examine':{const b=society(s);if(!b.claim||b.claim.tested||s.science<3)retu
 case 'discard-claim':{s.society={...society(s),claim:null};break;}
 case 'upgrade-throne':{const b=society(s);if(!s.cities.length||b.throne>=throneLevel(s))return bad('Reach the next milestone first');s.society={...b,throne:b.throne+1,cohesion:Math.min(100,b.cohesion+3)};log(s,'The throne room becomes '+THRONES[b.throne+1][0]+'.');break;}
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
-case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length;for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
+case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length;for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;if(discoverFind(s,k,rnd(s.seed+k*71)))log(s,'A discovery awaits your decision.');const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
+case 'opening-find':{
+ const q=pendingFinds(s).find(v=>v.key===action.key),p=q&&Number.isInteger(action.choice)&&OPENING_FINDS[q.kind].choices[action.choice];
+ if(!p)return bad('Choose one available discovery reward');
+ const capital=s.cities[0];s.gold+=p.gold||0;s.science+=p.science||0;capital.food+=p.food||0;capital.production+=p.production||0;
+ if(p.recruit)s.units.push(unit(s,p.recruit,capital.tile,capital.id));
+ const detail=findRewardText(p,PROJECTS);s.fieldFinds=s.fieldFinds.map(v=>v===q?{...v,resolved:s.turn,choice:action.choice,detail}:v);
+ log(s,OPENING_FINDS[q.kind].title+': '+p.name+' · '+detail+'.');break;
+}
 case 'rally':case 'ward':{
  if(!u||u.type!=='traveler')return bad('Select Atlas');
  const offer=heroCommandOffers(engine,s,u).find(q=>q.mode===action.type&&q.ready);
@@ -995,7 +1015,7 @@ case 'attack':{
  }else target.hp=1;
  }
  break;}
-case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>distance(q.tile,u.tile)<3))return bad('Settle at least 3 hexes from other cities');if(owners(s)[u.tile]>0)return bad('This land belongs to a rival');let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units)q.home=founded.id;}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
+case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>distance(q.tile,u.tile)<3))return bad('Settle at least 3 hexes from other cities');if(owners(s)[u.tile]>0)return bad('This land belongs to a rival');let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){s.openingTechBase=s.techs.length;addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units)q.home=founded.id;}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
 case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');
  const [,food,craft]=companionStats(u,engine),home=s.cities.find(c=>c.id===u.home)||s.cities[0];
  if(home&&(food||craft)){home.food+=food;home.production+=craft;log(s,unitTitle(u)+' shares knowledge with '+home.name+' · '+companionPerk(u,engine)+'.')}companionAdvance(engine,s,u,'improve',1);break;}
@@ -1037,7 +1057,7 @@ if(['turn','settle','trade','attack','expedition'].includes(action.type))awardGo
 if(action.type==='trade'&&!s.factionName){
  const j=action.rival,p=rivalPerspective(s,j);awardGoldenAge(engine,p,goldenFacts(rivalPerspective(old,j)));if(p.goldenAge)s.rivals[j].goldenAge=p.goldenAge;
 }
-const quest=arrivalQuest(s,map);if(quest?.complete&&!quest.claimed){s.arrivalQuestRewarded=true;s.gold+=6;s.science+=3;log(s,'Arrival milestone: '+quest.title+' · +6 gold, +3 science.');}s.score=score(engine,s);return {state:freeze(s),error:'',...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{})};
+openingMilestones(s,PROJECTS);const quest=arrivalQuest(s,map);if(quest?.complete&&!quest.claimed){s.arrivalQuestRewarded=true;s.gold+=6;s.science+=3;log(s,'Arrival milestone: '+quest.title+' · +6 gold, +3 science.');}s.score=score(engine,s);return {state:freeze(s),error:'',...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{})};
 }
 export function newArchive(seed,landing=false,options=null){let state=landing?newLanding(seed,options):newWorld(seed);return {version:1,active:0,branches:[{name:'Origin',history:[state]}]}}
 export function current(a){return a.branches[a.active].history.at(-1)}

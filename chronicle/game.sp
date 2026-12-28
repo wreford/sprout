@@ -412,3 +412,14 @@ companion-goal : [kind |
 companion-mastery : [kind |
  kind match ["eloi", [0, 4, 0, 0], "plateau", [1, 0, 0, 0], "barsoom", [0, 0, 5, 0], "roc", [0, 0, 0, 6], any, [0, 0, 0, 0]]
 ]
+
+-- Early narrative choices use actual city stock and unit rewards, not a scripted AI story.
+opening-find-value : [food production gold science recruit cost count focus |
+ food-weight : (if (focus = "growth") [3, 1])
+ prod-weight : (if ((focus = "industry") or (focus = "wonders")) [3, 1])
+ gold-weight : (if (focus = "commerce") [2, 0.7])
+ science-weight : (if (focus = "science") [3, 1])
+ prefer : (focus match ["military", "warrior", "growth", "builder", "industry", "builder", "expansion", "settler", any, "none"])
+ recruit-value : (if (cost > 0) [(cost * 1.5) + (if (count = 0) [6, 0]) + (if (recruit = prefer) [22, 0]), 0])
+ (food * food-weight) + (production * prod-weight) + (gold * gold-weight) + (science * science-weight) + recruit-value
+]

@@ -1,0 +1,803 @@
+{
+  "results": [
+    {
+      "seed": 824201,
+      "focus": "industry",
+      "region": "aegean",
+      "id": "random",
+      "ms": 3945.482536,
+      "hash": "8dcb2bb3487bfab56e5bb4fa516880104e7b9d525ea3b7d1f3751e89b7e05ff5",
+      "stats": [
+        {
+          "turn": 5,
+          "cities": 1,
+          "techs": 3,
+          "units": 4,
+          "sites": 1,
+          "worlds": 2,
+          "finds": 1,
+          "resolved": 1
+        },
+        {
+          "turn": 10,
+          "cities": 2,
+          "techs": 8,
+          "units": 8,
+          "sites": 4,
+          "worlds": 6,
+          "finds": 5,
+          "resolved": 5
+        },
+        {
+          "turn": 20,
+          "cities": 5,
+          "techs": 18,
+          "units": 9,
+          "sites": 8,
+          "worlds": 8,
+          "finds": 7,
+          "resolved": 7
+        },
+        {
+          "turn": 30,
+          "cities": 5,
+          "techs": 27,
+          "units": 15,
+          "sites": 8,
+          "worlds": 10,
+          "finds": 8,
+          "resolved": 8
+        },
+        {
+          "turn": 40,
+          "cities": 5,
+          "techs": 27,
+          "units": 16,
+          "sites": 8,
+          "worlds": 10,
+          "finds": 9,
+          "resolved": 9
+        },
+        {
+          "turn": 50,
+          "cities": 5,
+          "techs": 27,
+          "units": 16,
+          "sites": 8,
+          "worlds": 10,
+          "finds": 9,
+          "resolved": 9
+        }
+      ],
+      "finds": [
+        {
+          "key": "council",
+          "kind": "council",
+          "tile": 142,
+          "turn": 1,
+          "resolved": 1,
+          "choice": 0,
+          "detail": "Builder joins · +8 production"
+        },
+        {
+          "key": "crossroads",
+          "kind": "crossroads",
+          "tile": 142,
+          "turn": 6,
+          "resolved": 6,
+          "choice": 1,
+          "detail": "+28 production"
+        },
+        {
+          "key": "ruin:200",
+          "kind": "caravan",
+          "tile": 200,
+          "turn": 6,
+          "resolved": 7,
+          "choice": 2,
+          "detail": "Builder joins · +6 production"
+        },
+        {
+          "key": "ruin:215",
+          "kind": "archive",
+          "tile": 215,
+          "turn": 7,
+          "resolved": 8,
+          "choice": 1,
+          "detail": "+18 production · +6 science"
+        },
+        {
+          "key": "ruin:213",
+          "kind": "workshop",
+          "tile": 213,
+          "turn": 9,
+          "resolved": 9,
+          "choice": 0,
+          "detail": "+24 production"
+        },
+        {
+          "key": "ruin:156",
+          "kind": "observatory",
+          "tile": 156,
+          "turn": 10,
+          "resolved": 10,
+          "choice": 1,
+          "detail": "+20 production · +8 science"
+        },
+        {
+          "key": "horizon",
+          "kind": "horizon",
+          "tile": 142,
+          "turn": 15,
+          "resolved": 15,
+          "choice": 0,
+          "detail": "+38 production"
+        },
+        {
+          "key": "exchange",
+          "kind": "exchange",
+          "tile": 142,
+          "turn": 25,
+          "resolved": 25,
+          "choice": 0,
+          "detail": "+48 production"
+        },
+        {
+          "key": "testament",
+          "kind": "testament",
+          "tile": 142,
+          "turn": 38,
+          "resolved": 38,
+          "choice": 0,
+          "detail": "+65 production"
+        }
+      ],
+      "scenes": [
+        {
+          "turn": 6,
+          "kind": "opening-find",
+          "title": "A civilization takes root"
+        },
+        {
+          "turn": 7,
+          "kind": "opening-find",
+          "title": "The wandering caravan"
+        },
+        {
+          "turn": 8,
+          "kind": "opening-find",
+          "title": "The buried archive"
+        },
+        {
+          "turn": 9,
+          "kind": "opening-find",
+          "title": "The abandoned workshop"
+        },
+        {
+          "turn": 10,
+          "kind": "opening-find",
+          "title": "The silent observatory"
+        },
+        {
+          "turn": 15,
+          "kind": "opening-find",
+          "title": "The next horizon"
+        },
+        {
+          "turn": 25,
+          "kind": "opening-find",
+          "title": "A gathering of cultures"
+        },
+        {
+          "turn": 38,
+          "kind": "opening-find",
+          "title": "The first chapter of history"
+        }
+      ],
+      "accord": {
+        "turn": 12,
+        "title": "Resource accord with Joseon",
+        "network": [
+          2,
+          0,
+          2,
+          0
+        ],
+        "cities": 2
+      },
+      "sceneCount": 59,
+      "turn": 51,
+      "victory": "",
+      "noAotMs": 3900.3912630000004
+    },
+    {
+      "seed": 23151,
+      "focus": "science",
+      "region": "andes",
+      "id": "random",
+      "ms": 3193.802275,
+      "hash": "b5ed3d81b7b3149e778d655fa21423a9949c1042e2dbd55c144dcad4b02fa812",
+      "stats": [
+        {
+          "turn": 5,
+          "cities": 1,
+          "techs": 4,
+          "units": 3,
+          "sites": 3,
+          "worlds": 3,
+          "finds": 2,
+          "resolved": 2
+        },
+        {
+          "turn": 10,
+          "cities": 2,
+          "techs": 9,
+          "units": 3,
+          "sites": 4,
+          "worlds": 5,
+          "finds": 3,
+          "resolved": 3
+        },
+        {
+          "turn": 20,
+          "cities": 3,
+          "techs": 19,
+          "units": 7,
+          "sites": 5,
+          "worlds": 6,
+          "finds": 5,
+          "resolved": 5
+        },
+        {
+          "turn": 30,
+          "cities": 5,
+          "techs": 27,
+          "units": 8,
+          "sites": 5,
+          "worlds": 6,
+          "finds": 6,
+          "resolved": 6
+        },
+        {
+          "turn": 40,
+          "cities": 5,
+          "techs": 27,
+          "units": 11,
+          "sites": 6,
+          "worlds": 7,
+          "finds": 7,
+          "resolved": 7
+        },
+        {
+          "turn": 50,
+          "cities": 5,
+          "techs": 27,
+          "units": 18,
+          "sites": 8,
+          "worlds": 9,
+          "finds": 9,
+          "resolved": 9
+        }
+      ],
+      "finds": [
+        {
+          "key": "council",
+          "kind": "council",
+          "tile": 142,
+          "turn": 1,
+          "resolved": 1,
+          "choice": 2,
+          "detail": "+16 gold · +14 science"
+        },
+        {
+          "key": "ruin:159",
+          "kind": "observatory",
+          "tile": 159,
+          "turn": 3,
+          "resolved": 3,
+          "choice": 0,
+          "detail": "+8 gold · +18 science"
+        },
+        {
+          "key": "crossroads",
+          "kind": "crossroads",
+          "tile": 142,
+          "turn": 6,
+          "resolved": 6,
+          "choice": 2,
+          "detail": "+14 gold · +22 science"
+        },
+        {
+          "key": "ruin:190",
+          "kind": "caravan",
+          "tile": 190,
+          "turn": 13,
+          "resolved": 13,
+          "choice": 0,
+          "detail": "Scout joins · +6 science"
+        },
+        {
+          "key": "horizon",
+          "kind": "horizon",
+          "tile": 142,
+          "turn": 15,
+          "resolved": 15,
+          "choice": 2,
+          "detail": "+20 gold · +30 science"
+        },
+        {
+          "key": "exchange",
+          "kind": "exchange",
+          "tile": 142,
+          "turn": 25,
+          "resolved": 25,
+          "choice": 1,
+          "detail": "+18 gold · +40 science"
+        },
+        {
+          "key": "testament",
+          "kind": "testament",
+          "tile": 142,
+          "turn": 38,
+          "resolved": 38,
+          "choice": 1,
+          "detail": "+20 gold · +55 science"
+        },
+        {
+          "key": "ruin:113",
+          "kind": "archive",
+          "tile": 113,
+          "turn": 41,
+          "resolved": 41,
+          "choice": 0,
+          "detail": "+24 science"
+        },
+        {
+          "key": "ruin:28",
+          "kind": "workshop",
+          "tile": 28,
+          "turn": 48,
+          "resolved": 48,
+          "choice": 1,
+          "detail": "Infantry joins · +8 gold"
+        }
+      ],
+      "scenes": [
+        {
+          "turn": 3,
+          "kind": "opening-find",
+          "title": "The silent observatory"
+        },
+        {
+          "turn": 6,
+          "kind": "opening-find",
+          "title": "A civilization takes root"
+        },
+        {
+          "turn": 13,
+          "kind": "opening-find",
+          "title": "The wandering caravan"
+        },
+        {
+          "turn": 15,
+          "kind": "opening-find",
+          "title": "The next horizon"
+        },
+        {
+          "turn": 25,
+          "kind": "opening-find",
+          "title": "A gathering of cultures"
+        },
+        {
+          "turn": 38,
+          "kind": "opening-find",
+          "title": "The first chapter of history"
+        },
+        {
+          "turn": 41,
+          "kind": "opening-find",
+          "title": "The buried archive"
+        },
+        {
+          "turn": 48,
+          "kind": "opening-find",
+          "title": "The abandoned workshop"
+        }
+      ],
+      "accord": null,
+      "sceneCount": 69,
+      "turn": 51,
+      "victory": "",
+      "noAotMs": 2555.387746999999
+    },
+    {
+      "seed": 825190,
+      "focus": "commerce",
+      "region": "mekong",
+      "id": "industry",
+      "ms": 3803.0607560000026,
+      "hash": "7ac37dfa6e6e6efde9634b7d5415360619a18cc12f59c750f80c488e7cdb907c",
+      "stats": [
+        {
+          "turn": 5,
+          "cities": 1,
+          "techs": 22,
+          "units": 3,
+          "sites": 2,
+          "worlds": 3,
+          "finds": 2,
+          "resolved": 2
+        },
+        {
+          "turn": 10,
+          "cities": 2,
+          "techs": 23,
+          "units": 5,
+          "sites": 4,
+          "worlds": 5,
+          "finds": 3,
+          "resolved": 3
+        },
+        {
+          "turn": 20,
+          "cities": 5,
+          "techs": 27,
+          "units": 7,
+          "sites": 6,
+          "worlds": 6,
+          "finds": 4,
+          "resolved": 4
+        },
+        {
+          "turn": 30,
+          "cities": 6,
+          "techs": 27,
+          "units": 9,
+          "sites": 6,
+          "worlds": 6,
+          "finds": 5,
+          "resolved": 5
+        },
+        {
+          "turn": 40,
+          "cities": 6,
+          "techs": 27,
+          "units": 11,
+          "sites": 6,
+          "worlds": 9,
+          "finds": 6,
+          "resolved": 6
+        },
+        {
+          "turn": 50,
+          "cities": 6,
+          "techs": 27,
+          "units": 19,
+          "sites": 7,
+          "worlds": 10,
+          "finds": 7,
+          "resolved": 7
+        }
+      ],
+      "finds": [
+        {
+          "key": "council",
+          "kind": "council",
+          "tile": 142,
+          "turn": 1,
+          "resolved": 1,
+          "choice": 2,
+          "detail": "+16 gold · +14 science"
+        },
+        {
+          "key": "ruin:110",
+          "kind": "caravan",
+          "tile": 110,
+          "turn": 4,
+          "resolved": 4,
+          "choice": 1,
+          "detail": "+16 food · +22 gold"
+        },
+        {
+          "key": "crossroads",
+          "kind": "crossroads",
+          "tile": 142,
+          "turn": 6,
+          "resolved": 6,
+          "choice": 0,
+          "detail": "Settler joins · +12 food"
+        },
+        {
+          "key": "horizon",
+          "kind": "horizon",
+          "tile": 142,
+          "turn": 15,
+          "resolved": 15,
+          "choice": 1,
+          "detail": "Settler joins · +25 gold"
+        },
+        {
+          "key": "exchange",
+          "kind": "exchange",
+          "tile": 142,
+          "turn": 25,
+          "resolved": 25,
+          "choice": 2,
+          "detail": "Settler joins · +35 food · +15 gold"
+        },
+        {
+          "key": "testament",
+          "kind": "testament",
+          "tile": 142,
+          "turn": 38,
+          "resolved": 38,
+          "choice": 2,
+          "detail": "+35 food · +75 gold"
+        },
+        {
+          "key": "ruin:266",
+          "kind": "workshop",
+          "tile": 266,
+          "turn": 45,
+          "resolved": 45,
+          "choice": 2,
+          "detail": "+14 food · +24 gold"
+        }
+      ],
+      "scenes": [
+        {
+          "turn": 4,
+          "kind": "opening-find",
+          "title": "The wandering caravan"
+        },
+        {
+          "turn": 6,
+          "kind": "opening-find",
+          "title": "A civilization takes root"
+        },
+        {
+          "turn": 15,
+          "kind": "opening-find",
+          "title": "The next horizon"
+        },
+        {
+          "turn": 25,
+          "kind": "opening-find",
+          "title": "A gathering of cultures"
+        },
+        {
+          "turn": 38,
+          "kind": "opening-find",
+          "title": "The first chapter of history"
+        },
+        {
+          "turn": 45,
+          "kind": "opening-find",
+          "title": "The abandoned workshop"
+        }
+      ],
+      "accord": {
+        "turn": 12,
+        "title": "Resource accord with Zhou",
+        "network": [
+          0,
+          3,
+          3,
+          0
+        ],
+        "cities": 3
+      },
+      "sceneCount": 52,
+      "turn": 51,
+      "victory": "",
+      "noAotMs": 7557.85353
+    },
+    {
+      "seed": 19681,
+      "focus": "military",
+      "region": "nile",
+      "id": "frontier",
+      "ms": 11680.373476,
+      "hash": "6a3e978da56b9f1b1febe1bb9192ed4056cc4da84b26bfa10dd91f6c427456d3",
+      "stats": [
+        {
+          "turn": 5,
+          "cities": 1,
+          "techs": 3,
+          "units": 7,
+          "sites": 3,
+          "worlds": 2,
+          "finds": 3,
+          "resolved": 3
+        },
+        {
+          "turn": 10,
+          "cities": 2,
+          "techs": 7,
+          "units": 8,
+          "sites": 5,
+          "worlds": 4,
+          "finds": 5,
+          "resolved": 5
+        },
+        {
+          "turn": 20,
+          "cities": 4,
+          "techs": 13,
+          "units": 15,
+          "sites": 8,
+          "worlds": 4,
+          "finds": 7,
+          "resolved": 7
+        },
+        {
+          "turn": 30,
+          "cities": 6,
+          "techs": 23,
+          "units": 15,
+          "sites": 8,
+          "worlds": 4,
+          "finds": 8,
+          "resolved": 8
+        },
+        {
+          "turn": 40,
+          "cities": 6,
+          "techs": 27,
+          "units": 18,
+          "sites": 9,
+          "worlds": 4,
+          "finds": 9,
+          "resolved": 9
+        },
+        {
+          "turn": 50,
+          "cities": 6,
+          "techs": 27,
+          "units": 16,
+          "sites": 9,
+          "worlds": 4,
+          "finds": 9,
+          "resolved": 9
+        }
+      ],
+      "finds": [
+        {
+          "key": "council",
+          "kind": "council",
+          "tile": 142,
+          "turn": 1,
+          "resolved": 1,
+          "choice": 1,
+          "detail": "Infantry joins · +6 gold"
+        },
+        {
+          "key": "ruin:114",
+          "kind": "archive",
+          "tile": 114,
+          "turn": 3,
+          "resolved": 3,
+          "choice": 2,
+          "detail": "+8 food · +30 gold"
+        },
+        {
+          "key": "ruin:243",
+          "kind": "caravan",
+          "tile": 243,
+          "turn": 4,
+          "resolved": 4,
+          "choice": 2,
+          "detail": "Builder joins · +6 production"
+        },
+        {
+          "key": "crossroads",
+          "kind": "crossroads",
+          "tile": 142,
+          "turn": 6,
+          "resolved": 6,
+          "choice": 0,
+          "detail": "Settler joins · +12 food"
+        },
+        {
+          "key": "ruin:84",
+          "kind": "workshop",
+          "tile": 84,
+          "turn": 9,
+          "resolved": 9,
+          "choice": 1,
+          "detail": "Infantry joins · +8 gold"
+        },
+        {
+          "key": "horizon",
+          "kind": "horizon",
+          "tile": 142,
+          "turn": 15,
+          "resolved": 15,
+          "choice": 1,
+          "detail": "Settler joins · +25 gold"
+        },
+        {
+          "key": "ruin:38",
+          "kind": "observatory",
+          "tile": 38,
+          "turn": 17,
+          "resolved": 17,
+          "choice": 1,
+          "detail": "+20 production · +8 science"
+        },
+        {
+          "key": "exchange",
+          "kind": "exchange",
+          "tile": 142,
+          "turn": 25,
+          "resolved": 25,
+          "choice": 2,
+          "detail": "Settler joins · +35 food · +15 gold"
+        },
+        {
+          "key": "testament",
+          "kind": "testament",
+          "tile": 142,
+          "turn": 38,
+          "resolved": 38,
+          "choice": 2,
+          "detail": "+35 food · +75 gold"
+        }
+      ],
+      "scenes": [
+        {
+          "turn": 1,
+          "kind": "opening-find",
+          "title": "The first council"
+        },
+        {
+          "turn": 3,
+          "kind": "opening-find",
+          "title": "The buried archive"
+        },
+        {
+          "turn": 4,
+          "kind": "opening-find",
+          "title": "The wandering caravan"
+        },
+        {
+          "turn": 6,
+          "kind": "opening-find",
+          "title": "A civilization takes root"
+        },
+        {
+          "turn": 9,
+          "kind": "opening-find",
+          "title": "The abandoned workshop"
+        },
+        {
+          "turn": 15,
+          "kind": "opening-find",
+          "title": "The next horizon"
+        },
+        {
+          "turn": 17,
+          "kind": "opening-find",
+          "title": "The silent observatory"
+        },
+        {
+          "turn": 25,
+          "kind": "opening-find",
+          "title": "A gathering of cultures"
+        },
+        {
+          "turn": 38,
+          "kind": "opening-find",
+          "title": "The first chapter of history"
+        }
+      ],
+      "accord": null,
+      "sceneCount": 87,
+      "turn": 51,
+      "victory": "",
+      "noAotMs": 7842.417841000002
+    }
+  ],
+  "totalAotMs": 22622.719043000005,
+  "totalNoAotMs": 21856.050381
+}

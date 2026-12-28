@@ -485,3 +485,16 @@ dialog .production-choice .production-cost small{white-space:normal;overflow-wra
 .expedition-boon-art{display:block;width:44px;height:44px;background:url(art/expedition-boons-v63.webp) var(--bx) var(--by)/200% 200% no-repeat;flex-shrink:0}
 
 .companion-art.picture-card,.companion-art.expedition-boon-art{background:#121b21 url(art/companions-v64.webp) var(--cx) var(--cy)/200% 200% no-repeat;border:1px solid #846d46;border-radius:5px;flex-shrink:0}
+
+/* Discoveries are quiet optional map actions, never part of the turn checklist. */
+#map-info{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center}
+#map-label:not(:empty){flex-basis:auto;max-width:100%}
+#finds{max-width:100%;min-height:28px;padding:4px 9px;border:1px solid #967e48;background:#171713f2;color:#f1d491;border-radius:4px;font-size:11px;line-height:1.25;font-weight:700;pointer-events:auto}
+#finds[hidden]{display:none}
+.opening-art{display:block;width:100%;max-height:220px;aspect-ratio:3/2;object-fit:cover;border-radius:5px;border:1px solid #575046;margin-bottom:12px}
+.opening-copy>small{color:#d8bd85;letter-spacing:.1em;font-size:10px}
+.opening-copy h2{margin:5px 0 7px}
+.opening-choice{white-space:normal;text-align:left;align-items:center;min-height:65px}
+.opening-choice>span:first-child{display:grid;gap:3px}
+.opening-choice small{font-weight:400;line-height:1.3}
+.opening-choice .opening-reward{color:#edd18d;font-weight:650}
