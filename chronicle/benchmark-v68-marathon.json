@@ -1,0 +1,4459 @@
+{
+  "results": [
+    {
+      "seed": 824201,
+      "focus": "industry",
+      "region": "aegean",
+      "standard": {
+        "ms": 9996.429352,
+        "hash": "cf216c4b85645b10d9bd97ece4bf88f5ff132922f9de5a5b5303b0ce5347e143",
+        "turn": 51,
+        "victory": "",
+        "stats": [
+          {
+            "turn": 10,
+            "techs": 8,
+            "cities": 2,
+            "units": 8,
+            "worlds": 6,
+            "finds": 5,
+            "pop": 5,
+            "score": 102
+          },
+          {
+            "turn": 20,
+            "techs": 18,
+            "cities": 4,
+            "units": 9,
+            "worlds": 8,
+            "finds": 7,
+            "pop": 18,
+            "score": 377
+          },
+          {
+            "turn": 30,
+            "techs": 27,
+            "cities": 5,
+            "units": 15,
+            "worlds": 10,
+            "finds": 8,
+            "pop": 35,
+            "score": 537
+          },
+          {
+            "turn": 40,
+            "techs": 27,
+            "cities": 5,
+            "units": 16,
+            "worlds": 10,
+            "finds": 9,
+            "pop": 51,
+            "score": 569
+          },
+          {
+            "turn": 50,
+            "techs": 27,
+            "cities": 5,
+            "units": 16,
+            "worlds": 10,
+            "finds": 9,
+            "pop": 56,
+            "score": 579
+          }
+        ],
+        "techTurns": [
+          {
+            "id": "masonry",
+            "turn": 2
+          },
+          {
+            "id": "irrigation",
+            "turn": 3
+          },
+          {
+            "id": "sailing",
+            "turn": 4
+          },
+          {
+            "id": "writing",
+            "turn": 5
+          },
+          {
+            "id": "currency",
+            "turn": 7
+          },
+          {
+            "id": "metallurgy",
+            "turn": 8
+          },
+          {
+            "id": "steam",
+            "turn": 9
+          },
+          {
+            "id": "pottery",
+            "turn": 10
+          },
+          {
+            "id": "architecture",
+            "turn": 11
+          },
+          {
+            "id": "electricity",
+            "turn": 12
+          },
+          {
+            "id": "astronomy",
+            "turn": 13
+          },
+          {
+            "id": "bronze",
+            "turn": 14
+          },
+          {
+            "id": "mathematics",
+            "turn": 15
+          },
+          {
+            "id": "banking",
+            "turn": 16
+          },
+          {
+            "id": "medicine",
+            "turn": 17
+          },
+          {
+            "id": "steel",
+            "turn": 18
+          },
+          {
+            "id": "machinery",
+            "turn": 19
+          },
+          {
+            "id": "navigation",
+            "turn": 20
+          },
+          {
+            "id": "radio",
+            "turn": 21
+          },
+          {
+            "id": "sanitation",
+            "turn": 22
+          },
+          {
+            "id": "printing",
+            "turn": 23
+          },
+          {
+            "id": "iron",
+            "turn": 24
+          },
+          {
+            "id": "gunpowder",
+            "turn": 25
+          },
+          {
+            "id": "ballistics",
+            "turn": 26
+          },
+          {
+            "id": "chivalry",
+            "turn": 27
+          },
+          {
+            "id": "siegecraft",
+            "turn": 28
+          },
+          {
+            "id": "rifling",
+            "turn": 29
+          }
+        ],
+        "worldTurns": [
+          {
+            "world": "atlantis",
+            "turn": 1
+          },
+          {
+            "world": "eloi",
+            "turn": 3
+          },
+          {
+            "world": "selenite",
+            "turn": 5
+          },
+          {
+            "world": "wonderland",
+            "turn": 6
+          },
+          {
+            "world": "emerald",
+            "turn": 8
+          },
+          {
+            "world": "hollow",
+            "turn": 9
+          },
+          {
+            "world": "circe",
+            "turn": 11
+          },
+          {
+            "world": "plateau",
+            "turn": 17
+          },
+          {
+            "world": "laputa",
+            "turn": 21
+          },
+          {
+            "world": "erewhon",
+            "turn": 26
+          }
+        ],
+        "findTurns": [
+          {
+            "kind": "council",
+            "turn": 1,
+            "choice": 0
+          },
+          {
+            "kind": "crossroads",
+            "turn": 6,
+            "choice": 1
+          },
+          {
+            "kind": "caravan",
+            "turn": 7,
+            "choice": 2
+          },
+          {
+            "kind": "archive",
+            "turn": 8,
+            "choice": 1
+          },
+          {
+            "kind": "workshop",
+            "turn": 9,
+            "choice": 0
+          },
+          {
+            "kind": "observatory",
+            "turn": 10,
+            "choice": 1
+          },
+          {
+            "kind": "horizon",
+            "turn": 15,
+            "choice": 0
+          },
+          {
+            "kind": "exchange",
+            "turn": 25,
+            "choice": 0
+          },
+          {
+            "kind": "testament",
+            "turn": 38,
+            "choice": 0
+          }
+        ],
+        "insights": {
+          "irrigation": {
+            "turn": 1,
+            "tile": 142,
+            "saving": 4
+          },
+          "astronomy": {
+            "turn": 2,
+            "tile": 188,
+            "saving": 12
+          },
+          "sailing": {
+            "turn": 3,
+            "tile": 3,
+            "saving": 4
+          },
+          "pottery": {
+            "turn": 4,
+            "tile": 142,
+            "saving": 4
+          },
+          "metallurgy": {
+            "turn": 7,
+            "tile": 142,
+            "saving": 7
+          },
+          "medicine": {
+            "turn": 9,
+            "tile": 142,
+            "saving": 9
+          },
+          "bronze": {
+            "turn": 11,
+            "tile": 125,
+            "saving": 4
+          },
+          "banking": {
+            "turn": 11,
+            "tile": 65,
+            "saving": 9
+          },
+          "sanitation": {
+            "turn": 12,
+            "tile": 142,
+            "saving": 9
+          },
+          "steel": {
+            "turn": 17,
+            "tile": 95,
+            "saving": 12
+          },
+          "machinery": {
+            "turn": 17,
+            "tile": 95,
+            "saving": 9
+          },
+          "printing": {
+            "turn": 23,
+            "tile": 95,
+            "saving": 9
+          }
+        },
+        "rivalInsights": [
+          {
+            "pottery": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "sailing": {
+              "turn": 2,
+              "tile": 6,
+              "saving": 4
+            },
+            "irrigation": {
+              "turn": 3,
+              "tile": 78,
+              "saving": 4
+            },
+            "currency": {
+              "turn": 3,
+              "tile": 20,
+              "saving": 7
+            },
+            "writing": {
+              "turn": 5,
+              "tile": 71,
+              "saving": 7
+            },
+            "bronze": {
+              "turn": 5,
+              "tile": 77,
+              "saving": 4
+            },
+            "medicine": {
+              "turn": 11,
+              "tile": 48,
+              "saving": 9
+            },
+            "sanitation": {
+              "turn": 13,
+              "tile": 48,
+              "saving": 9
+            }
+          }
+        ],
+        "events": [
+          {
+            "kind": "opening-find",
+            "title": "The first council",
+            "turn": 1
+          },
+          {
+            "kind": "research-insight",
+            "title": "Irrigation inspired",
+            "turn": 1
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 3
+          },
+          {
+            "kind": "research",
+            "title": "Irrigation discovered",
+            "turn": 3
+          },
+          {
+            "kind": "dimension",
+            "title": "The Gardens of 802,701",
+            "turn": 4
+          },
+          {
+            "kind": "research",
+            "title": "Seafaring discovered",
+            "turn": 4
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 5
+          },
+          {
+            "kind": "research",
+            "title": "Writing discovered",
+            "turn": 5
+          },
+          {
+            "kind": "dimension",
+            "title": "The City Under the Moon",
+            "turn": 6
+          },
+          {
+            "kind": "dimension",
+            "title": "The Garden of Impossible Doors",
+            "turn": 7
+          },
+          {
+            "kind": "opening-find",
+            "title": "A civilization takes root",
+            "turn": 6
+          },
+          {
+            "kind": "opening-find",
+            "title": "The wandering caravan",
+            "turn": 7
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 8
+          },
+          {
+            "kind": "dimension",
+            "title": "The Emerald Road",
+            "turn": 9
+          },
+          {
+            "kind": "opening-find",
+            "title": "The buried archive",
+            "turn": 8
+          },
+          {
+            "kind": "dimension",
+            "title": "The Sea Beneath",
+            "turn": 10
+          },
+          {
+            "kind": "opening-find",
+            "title": "The abandoned workshop",
+            "turn": 9
+          },
+          {
+            "kind": "domestic-rail",
+            "title": "A railway joins two cities",
+            "turn": 11
+          },
+          {
+            "kind": "opening-find",
+            "title": "The silent observatory",
+            "turn": 10
+          },
+          {
+            "kind": "dimension",
+            "title": "The Island of Circe",
+            "turn": 12
+          },
+          {
+            "kind": "resource-accord",
+            "title": "Resource accord with Joseon",
+            "turn": 12
+          },
+          {
+            "kind": "foundation",
+            "title": "Solstice founded",
+            "turn": 13
+          },
+          {
+            "kind": "research",
+            "title": "Astronomy discovered",
+            "turn": 13
+          },
+          {
+            "kind": "research",
+            "title": "Bronze Working discovered",
+            "turn": 14
+          },
+          {
+            "kind": "chapter",
+            "title": "The Great Library",
+            "turn": 15
+          },
+          {
+            "kind": "research",
+            "title": "Mathematics discovered",
+            "turn": 15
+          },
+          {
+            "kind": "opening-find",
+            "title": "The next horizon",
+            "turn": 15
+          },
+          {
+            "kind": "wonder",
+            "title": "National Power Grid completed",
+            "turn": 16
+          },
+          {
+            "kind": "chapter",
+            "title": "From earth to iron",
+            "turn": 17
+          },
+          {
+            "kind": "wonder",
+            "title": "National Mint completed",
+            "turn": 17
+          },
+          {
+            "kind": "dimension",
+            "title": "The Lost Plateau",
+            "turn": 18
+          },
+          {
+            "kind": "foundation",
+            "title": "Haven founded",
+            "turn": 18
+          },
+          {
+            "kind": "wonder",
+            "title": "Grand Canal completed",
+            "turn": 19
+          },
+          {
+            "kind": "wonder",
+            "title": "Aqueduct Network completed",
+            "turn": 19
+          },
+          {
+            "kind": "research",
+            "title": "Navigation discovered",
+            "turn": 20
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 21
+          },
+          {
+            "kind": "research",
+            "title": "Radio discovered",
+            "turn": 21
+          },
+          {
+            "kind": "dimension",
+            "title": "The Island Above the Clouds",
+            "turn": 22
+          },
+          {
+            "kind": "chapter",
+            "title": "Hanging Gardens",
+            "turn": 22
+          },
+          {
+            "kind": "wonder",
+            "title": "National Broadcast Network completed",
+            "turn": 23
+          },
+          {
+            "kind": "research",
+            "title": "Printing discovered",
+            "turn": 23
+          },
+          {
+            "kind": "research",
+            "title": "Iron Working discovered",
+            "turn": 24
+          },
+          {
+            "kind": "rival",
+            "title": "Joseon founds Joseon 5",
+            "turn": 24
+          },
+          {
+            "kind": "chapter",
+            "title": "What history remembers",
+            "turn": 25
+          },
+          {
+            "kind": "research",
+            "title": "Gunpowder discovered",
+            "turn": 25
+          },
+          {
+            "kind": "opening-find",
+            "title": "A gathering of cultures",
+            "turn": 25
+          },
+          {
+            "kind": "chapter",
+            "title": "A thousand voices",
+            "turn": 26
+          },
+          {
+            "kind": "dimension",
+            "title": "Beyond the Range",
+            "turn": 27
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 27
+          },
+          {
+            "kind": "research",
+            "title": "Siegecraft discovered",
+            "turn": 28
+          },
+          {
+            "kind": "research",
+            "title": "Rifling discovered",
+            "turn": 29
+          },
+          {
+            "kind": "chapter",
+            "title": "Water for a city",
+            "turn": 30
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 33",
+            "turn": 33
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 36",
+            "turn": 36
+          },
+          {
+            "kind": "opening-find",
+            "title": "The first chapter of history",
+            "turn": 38
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 42",
+            "turn": 42
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 45",
+            "turn": 45
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 48",
+            "turn": 48
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 51",
+            "turn": 51
+          }
+        ],
+        "eventCount": 59,
+        "noAotMs": 7750.805790000002
+      },
+      "marathon": {
+        "ms": 1856.9130700000023,
+        "hash": "f7323ac55e98b224193005000d7e3496fe426ee7fc2f0cf05df5c5ee0b50829c",
+        "turn": 51,
+        "victory": "",
+        "stats": [
+          {
+            "turn": 10,
+            "techs": 0,
+            "cities": 1,
+            "units": 4,
+            "worlds": 1,
+            "finds": 1,
+            "pop": 2,
+            "score": 16
+          },
+          {
+            "turn": 20,
+            "techs": 1,
+            "cities": 2,
+            "units": 5,
+            "worlds": 3,
+            "finds": 2,
+            "pop": 5,
+            "score": 40
+          },
+          {
+            "turn": 30,
+            "techs": 3,
+            "cities": 3,
+            "units": 7,
+            "worlds": 4,
+            "finds": 3,
+            "pop": 9,
+            "score": 72
+          },
+          {
+            "turn": 40,
+            "techs": 6,
+            "cities": 5,
+            "units": 9,
+            "worlds": 5,
+            "finds": 3,
+            "pop": 16,
+            "score": 128
+          },
+          {
+            "turn": 50,
+            "techs": 8,
+            "cities": 5,
+            "units": 12,
+            "worlds": 6,
+            "finds": 4,
+            "pop": 24,
+            "score": 221
+          }
+        ],
+        "techTurns": [
+          {
+            "id": "masonry",
+            "turn": 11
+          },
+          {
+            "id": "metallurgy",
+            "turn": 21
+          },
+          {
+            "id": "irrigation",
+            "turn": 27
+          },
+          {
+            "id": "writing",
+            "turn": 33
+          },
+          {
+            "id": "sailing",
+            "turn": 36
+          },
+          {
+            "id": "currency",
+            "turn": 40
+          },
+          {
+            "id": "steam",
+            "turn": 44
+          },
+          {
+            "id": "architecture",
+            "turn": 48
+          }
+        ],
+        "worldTurns": [
+          {
+            "world": "atlantis",
+            "turn": 1
+          },
+          {
+            "world": "eloi",
+            "turn": 11
+          },
+          {
+            "world": "selenite",
+            "turn": 19
+          },
+          {
+            "world": "wonderland",
+            "turn": 27
+          },
+          {
+            "world": "hollow",
+            "turn": 35
+          },
+          {
+            "world": "circe",
+            "turn": 43
+          }
+        ],
+        "findTurns": [
+          {
+            "kind": "council",
+            "turn": 1,
+            "choice": 0
+          },
+          {
+            "kind": "crossroads",
+            "turn": 12,
+            "choice": 0
+          },
+          {
+            "kind": "horizon",
+            "turn": 30,
+            "choice": 1
+          },
+          {
+            "kind": "workshop",
+            "turn": 44,
+            "choice": 1
+          }
+        ],
+        "insights": {
+          "irrigation": {
+            "turn": 1,
+            "tile": 142,
+            "saving": 4
+          },
+          "writing": {
+            "turn": 2,
+            "tile": 188,
+            "saving": 7
+          },
+          "sailing": {
+            "turn": 3,
+            "tile": 3,
+            "saving": 4
+          },
+          "astronomy": {
+            "turn": 6,
+            "tile": 252,
+            "saving": 12
+          },
+          "pottery": {
+            "turn": 8,
+            "tile": 142,
+            "saving": 4
+          },
+          "currency": {
+            "turn": 14,
+            "tile": 95,
+            "saving": 7
+          },
+          "bronze": {
+            "turn": 18,
+            "tile": 125,
+            "saving": 4
+          },
+          "medicine": {
+            "turn": 20,
+            "tile": 142,
+            "saving": 9
+          },
+          "sanitation": {
+            "turn": 28,
+            "tile": 142,
+            "saving": 9
+          },
+          "steam": {
+            "turn": 33,
+            "tile": 142,
+            "saving": 9
+          },
+          "architecture": {
+            "turn": 35,
+            "tile": 142,
+            "saving": 9
+          },
+          "steel": {
+            "turn": 39,
+            "tile": 142,
+            "saving": 12
+          },
+          "machinery": {
+            "turn": 39,
+            "tile": 142,
+            "saving": 9
+          },
+          "banking": {
+            "turn": 41,
+            "tile": 142,
+            "saving": 9
+          },
+          "mathematics": {
+            "turn": 51,
+            "tile": 139,
+            "saving": 7
+          }
+        },
+        "rivalInsights": [
+          {
+            "pottery": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "sailing": {
+              "turn": 2,
+              "tile": 6,
+              "saving": 4
+            },
+            "irrigation": {
+              "turn": 3,
+              "tile": 78,
+              "saving": 4
+            },
+            "currency": {
+              "turn": 3,
+              "tile": 20,
+              "saving": 7
+            },
+            "writing": {
+              "turn": 5,
+              "tile": 71,
+              "saving": 7
+            },
+            "masonry": {
+              "turn": 5,
+              "tile": 77,
+              "saving": 4
+            },
+            "bronze": {
+              "turn": 5,
+              "tile": 77,
+              "saving": 4
+            },
+            "medicine": {
+              "turn": 19,
+              "tile": 48,
+              "saving": 9
+            },
+            "sanitation": {
+              "turn": 23,
+              "tile": 48,
+              "saving": 9
+            },
+            "mathematics": {
+              "turn": 35,
+              "tile": 20,
+              "saving": 7
+            },
+            "architecture": {
+              "turn": 37,
+              "tile": 48,
+              "saving": 9
+            },
+            "banking": {
+              "turn": 41,
+              "tile": 64,
+              "saving": 9
+            },
+            "metallurgy": {
+              "turn": 43,
+              "tile": 48,
+              "saving": 7
+            },
+            "astronomy": {
+              "turn": 45,
+              "tile": 20,
+              "saving": 12
+            },
+            "printing": {
+              "turn": 45,
+              "tile": 20,
+              "saving": 9
+            }
+          }
+        ],
+        "events": [
+          {
+            "kind": "opening-find",
+            "title": "The first council",
+            "turn": 1
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 7
+          },
+          {
+            "kind": "research",
+            "title": "Masonry discovered",
+            "turn": 11
+          },
+          {
+            "kind": "dimension",
+            "title": "The Gardens of 802,701",
+            "turn": 12
+          },
+          {
+            "kind": "opening-find",
+            "title": "A civilization takes root",
+            "turn": 12
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 14
+          },
+          {
+            "kind": "golden-age",
+            "title": "A golden age begins",
+            "turn": 15
+          },
+          {
+            "kind": "dimension",
+            "title": "The City Under the Moon",
+            "turn": 20
+          },
+          {
+            "kind": "research",
+            "title": "Metallurgy discovered",
+            "turn": 21
+          },
+          {
+            "kind": "foundation",
+            "title": "Solstice founded",
+            "turn": 24
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 26
+          },
+          {
+            "kind": "research",
+            "title": "Irrigation discovered",
+            "turn": 27
+          },
+          {
+            "kind": "dimension",
+            "title": "The Garden of Impossible Doors",
+            "turn": 28
+          },
+          {
+            "kind": "rival",
+            "title": "Joseon completes Hanging Gardens",
+            "turn": 29
+          },
+          {
+            "kind": "companion-mastery",
+            "title": "The living garden",
+            "turn": 30
+          },
+          {
+            "kind": "research",
+            "title": "Writing discovered",
+            "turn": 33
+          },
+          {
+            "kind": "foundation",
+            "title": "Haven founded",
+            "turn": 34
+          },
+          {
+            "kind": "research",
+            "title": "Seafaring discovered",
+            "turn": 36
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 37
+          },
+          {
+            "kind": "chapter",
+            "title": "From earth to iron",
+            "turn": 39
+          },
+          {
+            "kind": "research",
+            "title": "Currency discovered",
+            "turn": 40
+          },
+          {
+            "kind": "chapter",
+            "title": "The Great Pyramid",
+            "turn": 41
+          },
+          {
+            "kind": "research",
+            "title": "Steam power discovered",
+            "turn": 44
+          },
+          {
+            "kind": "opening-find",
+            "title": "The abandoned workshop",
+            "turn": 44
+          },
+          {
+            "kind": "research",
+            "title": "Engineering discovered",
+            "turn": 48
+          },
+          {
+            "kind": "chapter",
+            "title": "A road across mountains",
+            "turn": 51
+          }
+        ],
+        "eventCount": 26,
+        "noAotMs": 1013.3359390000005
+      }
+    },
+    {
+      "seed": 23151,
+      "focus": "science",
+      "region": "andes",
+      "standard": {
+        "ms": 3045.7760119999984,
+        "hash": "81453f8dcc4779ccea773d500d0d26c114f4cc1931dc7314d189325359bc3804",
+        "turn": 51,
+        "victory": "",
+        "stats": [
+          {
+            "turn": 10,
+            "techs": 9,
+            "cities": 2,
+            "units": 3,
+            "worlds": 5,
+            "finds": 3,
+            "pop": 5,
+            "score": 88
+          },
+          {
+            "turn": 20,
+            "techs": 19,
+            "cities": 3,
+            "units": 7,
+            "worlds": 6,
+            "finds": 5,
+            "pop": 13,
+            "score": 221
+          },
+          {
+            "turn": 30,
+            "techs": 27,
+            "cities": 5,
+            "units": 8,
+            "worlds": 6,
+            "finds": 6,
+            "pop": 25,
+            "score": 357
+          },
+          {
+            "turn": 40,
+            "techs": 27,
+            "cities": 5,
+            "units": 11,
+            "worlds": 7,
+            "finds": 7,
+            "pop": 37,
+            "score": 521
+          },
+          {
+            "turn": 50,
+            "techs": 27,
+            "cities": 5,
+            "units": 18,
+            "worlds": 9,
+            "finds": 9,
+            "pop": 53,
+            "score": 553
+          }
+        ],
+        "techTurns": [
+          {
+            "id": "masonry",
+            "turn": 2
+          },
+          {
+            "id": "irrigation",
+            "turn": 3
+          },
+          {
+            "id": "writing",
+            "turn": 4
+          },
+          {
+            "id": "sailing",
+            "turn": 5
+          },
+          {
+            "id": "mathematics",
+            "turn": 6
+          },
+          {
+            "id": "architecture",
+            "turn": 7
+          },
+          {
+            "id": "pottery",
+            "turn": 8
+          },
+          {
+            "id": "metallurgy",
+            "turn": 9
+          },
+          {
+            "id": "astronomy",
+            "turn": 10
+          },
+          {
+            "id": "currency",
+            "turn": 11
+          },
+          {
+            "id": "bronze",
+            "turn": 12
+          },
+          {
+            "id": "printing",
+            "turn": 13
+          },
+          {
+            "id": "steam",
+            "turn": 14
+          },
+          {
+            "id": "iron",
+            "turn": 15
+          },
+          {
+            "id": "medicine",
+            "turn": 16
+          },
+          {
+            "id": "banking",
+            "turn": 17
+          },
+          {
+            "id": "electricity",
+            "turn": 18
+          },
+          {
+            "id": "radio",
+            "turn": 19
+          },
+          {
+            "id": "machinery",
+            "turn": 20
+          },
+          {
+            "id": "sanitation",
+            "turn": 21
+          },
+          {
+            "id": "navigation",
+            "turn": 22
+          },
+          {
+            "id": "gunpowder",
+            "turn": 23
+          },
+          {
+            "id": "ballistics",
+            "turn": 24
+          },
+          {
+            "id": "steel",
+            "turn": 25
+          },
+          {
+            "id": "chivalry",
+            "turn": 26
+          },
+          {
+            "id": "siegecraft",
+            "turn": 27
+          },
+          {
+            "id": "rifling",
+            "turn": 28
+          }
+        ],
+        "worldTurns": [
+          {
+            "world": "wonderland",
+            "turn": 1
+          },
+          {
+            "world": "barsoom",
+            "turn": 2
+          },
+          {
+            "world": "selenite",
+            "turn": 4
+          },
+          {
+            "world": "emerald",
+            "turn": 7
+          },
+          {
+            "world": "atlantis",
+            "turn": 8
+          },
+          {
+            "world": "plateau",
+            "turn": 10
+          },
+          {
+            "world": "roc",
+            "turn": 38
+          },
+          {
+            "world": "eloi",
+            "turn": 43
+          },
+          {
+            "world": "circe",
+            "turn": 47
+          }
+        ],
+        "findTurns": [
+          {
+            "kind": "council",
+            "turn": 1,
+            "choice": 2
+          },
+          {
+            "kind": "observatory",
+            "turn": 3,
+            "choice": 0
+          },
+          {
+            "kind": "crossroads",
+            "turn": 6,
+            "choice": 2
+          },
+          {
+            "kind": "caravan",
+            "turn": 13,
+            "choice": 0
+          },
+          {
+            "kind": "horizon",
+            "turn": 15,
+            "choice": 2
+          },
+          {
+            "kind": "exchange",
+            "turn": 25,
+            "choice": 1
+          },
+          {
+            "kind": "testament",
+            "turn": 38,
+            "choice": 1
+          },
+          {
+            "kind": "archive",
+            "turn": 42,
+            "choice": 0
+          },
+          {
+            "kind": "workshop",
+            "turn": 48,
+            "choice": 1
+          }
+        ],
+        "insights": {
+          "astronomy": {
+            "turn": 2,
+            "tile": 113,
+            "saving": 12
+          },
+          "writing": {
+            "turn": 3,
+            "tile": 159,
+            "saving": 7
+          },
+          "sailing": {
+            "turn": 3,
+            "tile": 277,
+            "saving": 4
+          },
+          "pottery": {
+            "turn": 4,
+            "tile": 142,
+            "saving": 4
+          },
+          "medicine": {
+            "turn": 9,
+            "tile": 142,
+            "saving": 9
+          },
+          "currency": {
+            "turn": 9,
+            "tile": 174,
+            "saving": 7
+          },
+          "bronze": {
+            "turn": 10,
+            "tile": 173,
+            "saving": 4
+          },
+          "sanitation": {
+            "turn": 12,
+            "tile": 142,
+            "saving": 9
+          },
+          "banking": {
+            "turn": 16,
+            "tile": 142,
+            "saving": 9
+          }
+        },
+        "rivalInsights": [
+          {
+            "pottery": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "irrigation": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "writing": {
+              "turn": 3,
+              "tile": 66,
+              "saving": 7
+            },
+            "sailing": {
+              "turn": 4,
+              "tile": 75,
+              "saving": 4
+            },
+            "bronze": {
+              "turn": 5,
+              "tile": 18,
+              "saving": 4
+            },
+            "medicine": {
+              "turn": 8,
+              "tile": 48,
+              "saving": 9
+            },
+            "sanitation": {
+              "turn": 10,
+              "tile": 48,
+              "saving": 9
+            },
+            "banking": {
+              "turn": 16,
+              "tile": 111,
+              "saving": 9
+            }
+          }
+        ],
+        "events": [
+          {
+            "kind": "opening-find",
+            "title": "The first council",
+            "turn": 1
+          },
+          {
+            "kind": "dimension",
+            "title": "The Garden of Impossible Doors",
+            "turn": 2
+          },
+          {
+            "kind": "research-insight",
+            "title": "Astronomy inspired",
+            "turn": 2
+          },
+          {
+            "kind": "dimension",
+            "title": "The Red Canals of Barsoom",
+            "turn": 3
+          },
+          {
+            "kind": "opening-find",
+            "title": "The silent observatory",
+            "turn": 3
+          },
+          {
+            "kind": "research",
+            "title": "Writing discovered",
+            "turn": 4
+          },
+          {
+            "kind": "dimension",
+            "title": "The City Under the Moon",
+            "turn": 5
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 5
+          },
+          {
+            "kind": "research",
+            "title": "Mathematics discovered",
+            "turn": 6
+          },
+          {
+            "kind": "opening-find",
+            "title": "A civilization takes root",
+            "turn": 6
+          },
+          {
+            "kind": "research",
+            "title": "Engineering discovered",
+            "turn": 7
+          },
+          {
+            "kind": "dimension",
+            "title": "The Emerald Road",
+            "turn": 8
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 8
+          },
+          {
+            "kind": "dimension",
+            "title": "The Rings of Atlantis",
+            "turn": 9
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 9
+          },
+          {
+            "kind": "foundation",
+            "title": "Meridian founded",
+            "turn": 10
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 10
+          },
+          {
+            "kind": "dimension",
+            "title": "The Lost Plateau",
+            "turn": 11
+          },
+          {
+            "kind": "research",
+            "title": "Currency discovered",
+            "turn": 11
+          },
+          {
+            "kind": "research",
+            "title": "Bronze Working discovered",
+            "turn": 12
+          },
+          {
+            "kind": "research-insight",
+            "title": "Public sanitation inspired",
+            "turn": 12
+          },
+          {
+            "kind": "research",
+            "title": "Printing discovered",
+            "turn": 13
+          },
+          {
+            "kind": "opening-find",
+            "title": "The wandering caravan",
+            "turn": 13
+          },
+          {
+            "kind": "research",
+            "title": "Steam power discovered",
+            "turn": 14
+          },
+          {
+            "kind": "chapter",
+            "title": "The sky remembers",
+            "turn": 15
+          },
+          {
+            "kind": "research",
+            "title": "Iron Working discovered",
+            "turn": 15
+          },
+          {
+            "kind": "opening-find",
+            "title": "The next horizon",
+            "turn": 15
+          },
+          {
+            "kind": "trade",
+            "title": "Grain compact with Mali",
+            "turn": 16
+          },
+          {
+            "kind": "research",
+            "title": "Banking discovered",
+            "turn": 17
+          },
+          {
+            "kind": "foundation",
+            "title": "Solstice founded",
+            "turn": 18
+          },
+          {
+            "kind": "chapter",
+            "title": "The Great Library",
+            "turn": 18
+          },
+          {
+            "kind": "research",
+            "title": "Radio discovered",
+            "turn": 19
+          },
+          {
+            "kind": "research",
+            "title": "Mechanical Engineering discovered",
+            "turn": 20
+          },
+          {
+            "kind": "foundation",
+            "title": "Haven founded",
+            "turn": 21
+          },
+          {
+            "kind": "research",
+            "title": "Public sanitation discovered",
+            "turn": 21
+          },
+          {
+            "kind": "research",
+            "title": "Navigation discovered",
+            "turn": 22
+          },
+          {
+            "kind": "research",
+            "title": "Gunpowder discovered",
+            "turn": 23
+          },
+          {
+            "kind": "research",
+            "title": "Ballistics discovered",
+            "turn": 24
+          },
+          {
+            "kind": "wonder",
+            "title": "National Broadcast Network completed",
+            "turn": 25
+          },
+          {
+            "kind": "research",
+            "title": "Steelmaking discovered",
+            "turn": 25
+          },
+          {
+            "kind": "opening-find",
+            "title": "A gathering of cultures",
+            "turn": 25
+          },
+          {
+            "kind": "research",
+            "title": "Chivalry discovered",
+            "turn": 26
+          },
+          {
+            "kind": "wonder",
+            "title": "Celestial Atlas completed",
+            "turn": 27
+          },
+          {
+            "kind": "research",
+            "title": "Siegecraft discovered",
+            "turn": 27
+          },
+          {
+            "kind": "foundation",
+            "title": "Alder founded",
+            "turn": 28
+          },
+          {
+            "kind": "research",
+            "title": "Rifling discovered",
+            "turn": 28
+          },
+          {
+            "kind": "rival",
+            "title": "Mali completes Hanging Gardens",
+            "turn": 29
+          },
+          {
+            "kind": "chapter",
+            "title": "A thousand voices",
+            "turn": 29
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 30",
+            "turn": 30
+          },
+          {
+            "kind": "chapter",
+            "title": "What history remembers",
+            "turn": 31
+          },
+          {
+            "kind": "wonder",
+            "title": "Grand Canal completed",
+            "turn": 33
+          },
+          {
+            "kind": "wonder",
+            "title": "Aqueduct Network completed",
+            "turn": 33
+          },
+          {
+            "kind": "chapter",
+            "title": "The Great Pyramid",
+            "turn": 36
+          },
+          {
+            "kind": "domestic-rail",
+            "title": "A railway joins two cities",
+            "turn": 37
+          },
+          {
+            "kind": "chapter",
+            "title": "From earth to iron",
+            "turn": 37
+          },
+          {
+            "kind": "wonder",
+            "title": "National Mint completed",
+            "turn": 38
+          },
+          {
+            "kind": "dimension",
+            "title": "The Valley of the Roc",
+            "turn": 39
+          },
+          {
+            "kind": "opening-find",
+            "title": "The first chapter of history",
+            "turn": 38
+          },
+          {
+            "kind": "chapter",
+            "title": "Water for a city",
+            "turn": 42
+          },
+          {
+            "kind": "opening-find",
+            "title": "The buried archive",
+            "turn": 42
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 43
+          },
+          {
+            "kind": "dimension",
+            "title": "The Gardens of 802,701",
+            "turn": 44
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 45",
+            "turn": 45
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 47
+          },
+          {
+            "kind": "dimension",
+            "title": "The Island of Circe",
+            "turn": 48
+          },
+          {
+            "kind": "opening-find",
+            "title": "The abandoned workshop",
+            "turn": 48
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 51",
+            "turn": 51
+          }
+        ],
+        "eventCount": 67,
+        "noAotMs": 2824.841489000002
+      },
+      "marathon": {
+        "ms": 916.5323530000023,
+        "hash": "4aa59101b5c860894be15b066a8ab76feda99f9488ca2ae8829e3e8d4ab3c37b",
+        "turn": 51,
+        "victory": "",
+        "stats": [
+          {
+            "turn": 10,
+            "techs": 0,
+            "cities": 1,
+            "units": 3,
+            "worlds": 1,
+            "finds": 1,
+            "pop": 2,
+            "score": 16
+          },
+          {
+            "turn": 20,
+            "techs": 1,
+            "cities": 2,
+            "units": 7,
+            "worlds": 3,
+            "finds": 2,
+            "pop": 4,
+            "score": 38
+          },
+          {
+            "turn": 30,
+            "techs": 3,
+            "cities": 3,
+            "units": 9,
+            "worlds": 4,
+            "finds": 3,
+            "pop": 11,
+            "score": 76
+          },
+          {
+            "turn": 40,
+            "techs": 7,
+            "cities": 5,
+            "units": 10,
+            "worlds": 5,
+            "finds": 3,
+            "pop": 19,
+            "score": 160
+          },
+          {
+            "turn": 50,
+            "techs": 11,
+            "cities": 5,
+            "units": 10,
+            "worlds": 6,
+            "finds": 4,
+            "pop": 27,
+            "score": 245
+          }
+        ],
+        "techTurns": [
+          {
+            "id": "irrigation",
+            "turn": 13
+          },
+          {
+            "id": "writing",
+            "turn": 23
+          },
+          {
+            "id": "masonry",
+            "turn": 27
+          },
+          {
+            "id": "pottery",
+            "turn": 31
+          },
+          {
+            "id": "mathematics",
+            "turn": 35
+          },
+          {
+            "id": "currency",
+            "turn": 38
+          },
+          {
+            "id": "sailing",
+            "turn": 39
+          },
+          {
+            "id": "architecture",
+            "turn": 43
+          },
+          {
+            "id": "astronomy",
+            "turn": 47
+          },
+          {
+            "id": "printing",
+            "turn": 49
+          },
+          {
+            "id": "metallurgy",
+            "turn": 50
+          },
+          {
+            "id": "bronze",
+            "turn": 51
+          }
+        ],
+        "worldTurns": [
+          {
+            "world": "wonderland",
+            "turn": 1
+          },
+          {
+            "world": "barsoom",
+            "turn": 10
+          },
+          {
+            "world": "selenite",
+            "turn": 18
+          },
+          {
+            "world": "emerald",
+            "turn": 26
+          },
+          {
+            "world": "atlantis",
+            "turn": 37
+          },
+          {
+            "world": "plateau",
+            "turn": 45
+          }
+        ],
+        "findTurns": [
+          {
+            "kind": "council",
+            "turn": 1,
+            "choice": 1
+          },
+          {
+            "kind": "crossroads",
+            "turn": 12,
+            "choice": 0
+          },
+          {
+            "kind": "horizon",
+            "turn": 30,
+            "choice": 1
+          },
+          {
+            "kind": "archive",
+            "turn": 49,
+            "choice": 0
+          }
+        ],
+        "insights": {
+          "sailing": {
+            "turn": 3,
+            "tile": 277,
+            "saving": 4
+          },
+          "writing": {
+            "turn": 7,
+            "tile": 178,
+            "saving": 7
+          },
+          "pottery": {
+            "turn": 9,
+            "tile": 142,
+            "saving": 4
+          },
+          "astronomy": {
+            "turn": 9,
+            "tile": 113,
+            "saving": 12
+          },
+          "irrigation": {
+            "turn": 11,
+            "tile": 142,
+            "saving": 4
+          },
+          "currency": {
+            "turn": 13,
+            "tile": 174,
+            "saving": 7
+          },
+          "masonry": {
+            "turn": 15,
+            "tile": 173,
+            "saving": 4
+          },
+          "bronze": {
+            "turn": 15,
+            "tile": 173,
+            "saving": 4
+          },
+          "medicine": {
+            "turn": 21,
+            "tile": 142,
+            "saving": 9
+          },
+          "sanitation": {
+            "turn": 25,
+            "tile": 142,
+            "saving": 9
+          },
+          "mathematics": {
+            "turn": 30,
+            "tile": 174,
+            "saving": 7
+          },
+          "architecture": {
+            "turn": 30,
+            "tile": 142,
+            "saving": 9
+          },
+          "printing": {
+            "turn": 42,
+            "tile": 174,
+            "saving": 9
+          },
+          "metallurgy": {
+            "turn": 44,
+            "tile": 232,
+            "saving": 7
+          },
+          "banking": {
+            "turn": 49,
+            "tile": 50,
+            "saving": 9
+          }
+        },
+        "rivalInsights": [
+          {
+            "pottery": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "irrigation": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "writing": {
+              "turn": 3,
+              "tile": 66,
+              "saving": 7
+            },
+            "sailing": {
+              "turn": 5,
+              "tile": 9,
+              "saving": 4
+            },
+            "masonry": {
+              "turn": 5,
+              "tile": 18,
+              "saving": 4
+            },
+            "bronze": {
+              "turn": 5,
+              "tile": 18,
+              "saving": 4
+            },
+            "medicine": {
+              "turn": 18,
+              "tile": 48,
+              "saving": 9
+            },
+            "sanitation": {
+              "turn": 22,
+              "tile": 48,
+              "saving": 9
+            }
+          }
+        ],
+        "events": [
+          {
+            "kind": "opening-find",
+            "title": "The first council",
+            "turn": 1
+          },
+          {
+            "kind": "research-insight",
+            "title": "Seafaring inspired",
+            "turn": 3
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 10
+          },
+          {
+            "kind": "dimension",
+            "title": "The Red Canals of Barsoom",
+            "turn": 11
+          },
+          {
+            "kind": "research",
+            "title": "Irrigation discovered",
+            "turn": 13
+          },
+          {
+            "kind": "golden-age",
+            "title": "A golden age begins",
+            "turn": 14
+          },
+          {
+            "kind": "companion-mastery",
+            "title": "The master engineer",
+            "turn": 16
+          },
+          {
+            "kind": "dimension",
+            "title": "The City Under the Moon",
+            "turn": 19
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 22
+          },
+          {
+            "kind": "research",
+            "title": "Writing discovered",
+            "turn": 23
+          },
+          {
+            "kind": "research",
+            "title": "Masonry discovered",
+            "turn": 27
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 28
+          },
+          {
+            "kind": "research",
+            "title": "Pottery discovered",
+            "turn": 31
+          },
+          {
+            "kind": "golden-age",
+            "title": "A golden age begins",
+            "turn": 33
+          },
+          {
+            "kind": "research",
+            "title": "Mathematics discovered",
+            "turn": 35
+          },
+          {
+            "kind": "foundation",
+            "title": "Alder founded",
+            "turn": 36
+          },
+          {
+            "kind": "wonder",
+            "title": "Aqueduct Network completed",
+            "turn": 37
+          },
+          {
+            "kind": "research",
+            "title": "Currency discovered",
+            "turn": 38
+          },
+          {
+            "kind": "research",
+            "title": "Seafaring discovered",
+            "turn": 39
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 41
+          },
+          {
+            "kind": "research",
+            "title": "Engineering discovered",
+            "turn": 43
+          },
+          {
+            "kind": "dimension",
+            "title": "The Lost Plateau",
+            "turn": 46
+          },
+          {
+            "kind": "research",
+            "title": "Astronomy discovered",
+            "turn": 47
+          },
+          {
+            "kind": "research",
+            "title": "Printing discovered",
+            "turn": 49
+          },
+          {
+            "kind": "research",
+            "title": "Metallurgy discovered",
+            "turn": 50
+          },
+          {
+            "kind": "research",
+            "title": "Bronze Working discovered",
+            "turn": 51
+          }
+        ],
+        "eventCount": 26,
+        "noAotMs": 1507.3008009999976
+      }
+    },
+    {
+      "seed": 825190,
+      "focus": "commerce",
+      "region": "mekong",
+      "standard": {
+        "ms": 5808.887825999998,
+        "hash": "d89ee3f291d60202b66b563dbb05bcefe29b37966a18a3bd906d1ec352935f9e",
+        "turn": 51,
+        "victory": "",
+        "stats": [
+          {
+            "turn": 10,
+            "techs": 7,
+            "cities": 2,
+            "units": 5,
+            "worlds": 5,
+            "finds": 3,
+            "pop": 7,
+            "score": 80
+          },
+          {
+            "turn": 20,
+            "techs": 15,
+            "cities": 5,
+            "units": 7,
+            "worlds": 6,
+            "finds": 4,
+            "pop": 26,
+            "score": 267
+          },
+          {
+            "turn": 30,
+            "techs": 25,
+            "cities": 6,
+            "units": 10,
+            "worlds": 8,
+            "finds": 5,
+            "pop": 45,
+            "score": 477
+          },
+          {
+            "turn": 40,
+            "techs": 27,
+            "cities": 6,
+            "units": 13,
+            "worlds": 10,
+            "finds": 8,
+            "pop": 61,
+            "score": 601
+          },
+          {
+            "turn": 50,
+            "techs": 27,
+            "cities": 6,
+            "units": 19,
+            "worlds": 10,
+            "finds": 8,
+            "pop": 68,
+            "score": 615
+          }
+        ],
+        "techTurns": [
+          {
+            "id": "masonry",
+            "turn": 2
+          },
+          {
+            "id": "irrigation",
+            "turn": 3
+          },
+          {
+            "id": "currency",
+            "turn": 5
+          },
+          {
+            "id": "writing",
+            "turn": 6
+          },
+          {
+            "id": "sailing",
+            "turn": 7
+          },
+          {
+            "id": "pottery",
+            "turn": 8
+          },
+          {
+            "id": "metallurgy",
+            "turn": 10
+          },
+          {
+            "id": "bronze",
+            "turn": 11
+          },
+          {
+            "id": "steam",
+            "turn": 12
+          },
+          {
+            "id": "navigation",
+            "turn": 14
+          },
+          {
+            "id": "architecture",
+            "turn": 16
+          },
+          {
+            "id": "astronomy",
+            "turn": 17
+          },
+          {
+            "id": "banking",
+            "turn": 18
+          },
+          {
+            "id": "electricity",
+            "turn": 19
+          },
+          {
+            "id": "sanitation",
+            "turn": 20
+          },
+          {
+            "id": "mathematics",
+            "turn": 21
+          },
+          {
+            "id": "medicine",
+            "turn": 22
+          },
+          {
+            "id": "machinery",
+            "turn": 23
+          },
+          {
+            "id": "iron",
+            "turn": 24
+          },
+          {
+            "id": "printing",
+            "turn": 25
+          },
+          {
+            "id": "gunpowder",
+            "turn": 26
+          },
+          {
+            "id": "ballistics",
+            "turn": 27
+          },
+          {
+            "id": "radio",
+            "turn": 28
+          },
+          {
+            "id": "steel",
+            "turn": 29
+          },
+          {
+            "id": "chivalry",
+            "turn": 30
+          },
+          {
+            "id": "siegecraft",
+            "turn": 31
+          },
+          {
+            "id": "rifling",
+            "turn": 32
+          }
+        ],
+        "worldTurns": [
+          {
+            "world": "erewhon",
+            "turn": 1
+          },
+          {
+            "world": "circe",
+            "turn": 3
+          },
+          {
+            "world": "barsoom",
+            "turn": 4
+          },
+          {
+            "world": "hollow",
+            "turn": 7
+          },
+          {
+            "world": "wonderland",
+            "turn": 8
+          },
+          {
+            "world": "atlantis",
+            "turn": 10
+          },
+          {
+            "world": "roc",
+            "turn": 23
+          },
+          {
+            "world": "emerald",
+            "turn": 25
+          },
+          {
+            "world": "laputa",
+            "turn": 30
+          },
+          {
+            "world": "plateau",
+            "turn": 35
+          }
+        ],
+        "findTurns": [
+          {
+            "kind": "council",
+            "turn": 1,
+            "choice": 2
+          },
+          {
+            "kind": "caravan",
+            "turn": 4,
+            "choice": 1
+          },
+          {
+            "kind": "crossroads",
+            "turn": 6,
+            "choice": 0
+          },
+          {
+            "kind": "horizon",
+            "turn": 15,
+            "choice": 1
+          },
+          {
+            "kind": "exchange",
+            "turn": 25,
+            "choice": 2
+          },
+          {
+            "kind": "workshop",
+            "turn": 36,
+            "choice": 2
+          },
+          {
+            "kind": "testament",
+            "turn": 38,
+            "choice": 2
+          },
+          {
+            "kind": "archive",
+            "turn": 39,
+            "choice": 2
+          }
+        ],
+        "insights": {
+          "sailing": {
+            "turn": 3,
+            "tile": 107,
+            "saving": 4
+          },
+          "astronomy": {
+            "turn": 3,
+            "tile": 110,
+            "saving": 12
+          },
+          "pottery": {
+            "turn": 4,
+            "tile": 142,
+            "saving": 4
+          },
+          "writing": {
+            "turn": 4,
+            "tile": 110,
+            "saving": 7
+          },
+          "medicine": {
+            "turn": 7,
+            "tile": 142,
+            "saving": 9
+          },
+          "sanitation": {
+            "turn": 9,
+            "tile": 142,
+            "saving": 9
+          },
+          "banking": {
+            "turn": 11,
+            "tile": 96,
+            "saving": 9
+          }
+        },
+        "rivalInsights": [
+          {
+            "pottery": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "irrigation": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "currency": {
+              "turn": 4,
+              "tile": 66,
+              "saving": 7
+            },
+            "sailing": {
+              "turn": 4,
+              "tile": 15,
+              "saving": 4
+            },
+            "writing": {
+              "turn": 5,
+              "tile": 172,
+              "saving": 7
+            },
+            "medicine": {
+              "turn": 7,
+              "tile": 48,
+              "saving": 9
+            },
+            "sanitation": {
+              "turn": 8,
+              "tile": 48,
+              "saving": 9
+            },
+            "bronze": {
+              "turn": 10,
+              "tile": 77,
+              "saving": 4
+            },
+            "radio": {
+              "turn": 22,
+              "tile": 66,
+              "saving": 14
+            }
+          }
+        ],
+        "events": [
+          {
+            "kind": "opening-find",
+            "title": "The first council",
+            "turn": 1
+          },
+          {
+            "kind": "dimension",
+            "title": "Beyond the Range",
+            "turn": 2
+          },
+          {
+            "kind": "research",
+            "title": "Irrigation discovered",
+            "turn": 3
+          },
+          {
+            "kind": "research-insight",
+            "title": "Seafaring inspired",
+            "turn": 3
+          },
+          {
+            "kind": "dimension",
+            "title": "The Island of Circe",
+            "turn": 4
+          },
+          {
+            "kind": "dimension",
+            "title": "The Red Canals of Barsoom",
+            "turn": 5
+          },
+          {
+            "kind": "opening-find",
+            "title": "The wandering caravan",
+            "turn": 4
+          },
+          {
+            "kind": "research",
+            "title": "Writing discovered",
+            "turn": 6
+          },
+          {
+            "kind": "opening-find",
+            "title": "A civilization takes root",
+            "turn": 6
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 7
+          },
+          {
+            "kind": "dimension",
+            "title": "The Sea Beneath",
+            "turn": 8
+          },
+          {
+            "kind": "research",
+            "title": "Pottery discovered",
+            "turn": 8
+          },
+          {
+            "kind": "dimension",
+            "title": "The Garden of Impossible Doors",
+            "turn": 9
+          },
+          {
+            "kind": "foundation",
+            "title": "Meridian founded",
+            "turn": 9
+          },
+          {
+            "kind": "research",
+            "title": "Metallurgy discovered",
+            "turn": 10
+          },
+          {
+            "kind": "dimension",
+            "title": "The Rings of Atlantis",
+            "turn": 11
+          },
+          {
+            "kind": "foundation",
+            "title": "Solstice founded",
+            "turn": 11
+          },
+          {
+            "kind": "domestic-commerce",
+            "title": "The road home",
+            "turn": 12
+          },
+          {
+            "kind": "resource-accord",
+            "title": "Resource accord with Zhou",
+            "turn": 12
+          },
+          {
+            "kind": "research",
+            "title": "Navigation discovered",
+            "turn": 14
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 15",
+            "turn": 15
+          },
+          {
+            "kind": "opening-find",
+            "title": "The next horizon",
+            "turn": 15
+          },
+          {
+            "kind": "chapter",
+            "title": "Hanging Gardens",
+            "turn": 16
+          },
+          {
+            "kind": "foundation",
+            "title": "Alder founded",
+            "turn": 17
+          },
+          {
+            "kind": "research",
+            "title": "Astronomy discovered",
+            "turn": 17
+          },
+          {
+            "kind": "research",
+            "title": "Banking discovered",
+            "turn": 18
+          },
+          {
+            "kind": "research",
+            "title": "Electricity discovered",
+            "turn": 19
+          },
+          {
+            "kind": "research",
+            "title": "Public sanitation discovered",
+            "turn": 20
+          },
+          {
+            "kind": "research",
+            "title": "Mathematics discovered",
+            "turn": 21
+          },
+          {
+            "kind": "rival",
+            "title": "Zhou founds Zhou 5",
+            "turn": 21
+          },
+          {
+            "kind": "chapter",
+            "title": "The Great Pyramid",
+            "turn": 22
+          },
+          {
+            "kind": "wonder",
+            "title": "National Mint completed",
+            "turn": 22
+          },
+          {
+            "kind": "research",
+            "title": "Mechanical Engineering discovered",
+            "turn": 23
+          },
+          {
+            "kind": "dimension",
+            "title": "The Valley of the Roc",
+            "turn": 24
+          },
+          {
+            "kind": "chapter",
+            "title": "Water for a city",
+            "turn": 24
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 25
+          },
+          {
+            "kind": "research",
+            "title": "Printing discovered",
+            "turn": 25
+          },
+          {
+            "kind": "dimension",
+            "title": "The Emerald Road",
+            "turn": 26
+          },
+          {
+            "kind": "opening-find",
+            "title": "A gathering of cultures",
+            "turn": 25
+          },
+          {
+            "kind": "wonder",
+            "title": "National Power Grid completed",
+            "turn": 27
+          },
+          {
+            "kind": "research",
+            "title": "Ballistics discovered",
+            "turn": 27
+          },
+          {
+            "kind": "golden-age",
+            "title": "A golden age begins",
+            "turn": 28
+          },
+          {
+            "kind": "foundation",
+            "title": "Cairn founded",
+            "turn": 28
+          },
+          {
+            "kind": "research",
+            "title": "Steelmaking discovered",
+            "turn": 29
+          },
+          {
+            "kind": "chapter",
+            "title": "What history remembers",
+            "turn": 30
+          },
+          {
+            "kind": "research",
+            "title": "Chivalry discovered",
+            "turn": 30
+          },
+          {
+            "kind": "dimension",
+            "title": "The Island Above the Clouds",
+            "turn": 31
+          },
+          {
+            "kind": "chapter",
+            "title": "From earth to iron",
+            "turn": 31
+          },
+          {
+            "kind": "wonder",
+            "title": "Celestial Atlas completed",
+            "turn": 32
+          },
+          {
+            "kind": "chapter",
+            "title": "The Great Library",
+            "turn": 32
+          },
+          {
+            "kind": "wonder",
+            "title": "National Broadcast Network completed",
+            "turn": 33
+          },
+          {
+            "kind": "chapter",
+            "title": "The sky remembers",
+            "turn": 34
+          },
+          {
+            "kind": "dimension",
+            "title": "The Lost Plateau",
+            "turn": 36
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 36
+          },
+          {
+            "kind": "opening-find",
+            "title": "The abandoned workshop",
+            "turn": 36
+          },
+          {
+            "kind": "chapter",
+            "title": "A thousand voices",
+            "turn": 37
+          },
+          {
+            "kind": "opening-find",
+            "title": "The first chapter of history",
+            "turn": 38
+          },
+          {
+            "kind": "opening-find",
+            "title": "The buried archive",
+            "turn": 39
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 42",
+            "turn": 42
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 45",
+            "turn": 45
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 48",
+            "turn": 48
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 51",
+            "turn": 51
+          }
+        ],
+        "eventCount": 62,
+        "noAotMs": 6113.580267000005
+      },
+      "marathon": {
+        "ms": 1631.732763,
+        "hash": "0e17e4031085292d4418b466db52c0d7169ec2a3854d6ff71347975559817cb2",
+        "turn": 51,
+        "victory": "",
+        "stats": [
+          {
+            "turn": 10,
+            "techs": 0,
+            "cities": 1,
+            "units": 3,
+            "worlds": 1,
+            "finds": 1,
+            "pop": 2,
+            "score": 16
+          },
+          {
+            "turn": 20,
+            "techs": 1,
+            "cities": 1,
+            "units": 5,
+            "worlds": 2,
+            "finds": 2,
+            "pop": 4,
+            "score": 26
+          },
+          {
+            "turn": 30,
+            "techs": 3,
+            "cities": 3,
+            "units": 7,
+            "worlds": 4,
+            "finds": 3,
+            "pop": 9,
+            "score": 72
+          },
+          {
+            "turn": 40,
+            "techs": 5,
+            "cities": 5,
+            "units": 10,
+            "worlds": 5,
+            "finds": 4,
+            "pop": 20,
+            "score": 130
+          },
+          {
+            "turn": 50,
+            "techs": 8,
+            "cities": 5,
+            "units": 12,
+            "worlds": 6,
+            "finds": 5,
+            "pop": 32,
+            "score": 197
+          }
+        ],
+        "techTurns": [
+          {
+            "id": "irrigation",
+            "turn": 12
+          },
+          {
+            "id": "pottery",
+            "turn": 25
+          },
+          {
+            "id": "masonry",
+            "turn": 29
+          },
+          {
+            "id": "writing",
+            "turn": 35
+          },
+          {
+            "id": "currency",
+            "turn": 39
+          },
+          {
+            "id": "sailing",
+            "turn": 41
+          },
+          {
+            "id": "metallurgy",
+            "turn": 45
+          },
+          {
+            "id": "navigation",
+            "turn": 48
+          }
+        ],
+        "worldTurns": [
+          {
+            "world": "erewhon",
+            "turn": 1
+          },
+          {
+            "world": "circe",
+            "turn": 10
+          },
+          {
+            "world": "barsoom",
+            "turn": 21
+          },
+          {
+            "world": "wonderland",
+            "turn": 29
+          },
+          {
+            "world": "atlantis",
+            "turn": 37
+          },
+          {
+            "world": "roc",
+            "turn": 45
+          }
+        ],
+        "findTurns": [
+          {
+            "kind": "council",
+            "turn": 1,
+            "choice": 1
+          },
+          {
+            "kind": "caravan",
+            "turn": 11,
+            "choice": 2
+          },
+          {
+            "kind": "crossroads",
+            "turn": 21,
+            "choice": 0
+          },
+          {
+            "kind": "horizon",
+            "turn": 31,
+            "choice": 1
+          },
+          {
+            "kind": "exchange",
+            "turn": 50,
+            "choice": 2
+          }
+        ],
+        "insights": {
+          "sailing": {
+            "turn": 3,
+            "tile": 2,
+            "saving": 4
+          },
+          "writing": {
+            "turn": 5,
+            "tile": 86,
+            "saving": 7
+          },
+          "astronomy": {
+            "turn": 6,
+            "tile": 73,
+            "saving": 12
+          },
+          "pottery": {
+            "turn": 9,
+            "tile": 142,
+            "saving": 4
+          },
+          "irrigation": {
+            "turn": 11,
+            "tile": 142,
+            "saving": 4
+          },
+          "medicine": {
+            "turn": 20,
+            "tile": 142,
+            "saving": 9
+          },
+          "currency": {
+            "turn": 23,
+            "tile": 174,
+            "saving": 7
+          },
+          "sanitation": {
+            "turn": 25,
+            "tile": 142,
+            "saving": 9
+          },
+          "masonry": {
+            "turn": 28,
+            "tile": 190,
+            "saving": 4
+          },
+          "bronze": {
+            "turn": 28,
+            "tile": 190,
+            "saving": 4
+          },
+          "architecture": {
+            "turn": 36,
+            "tile": 142,
+            "saving": 9
+          },
+          "metallurgy": {
+            "turn": 41,
+            "tile": 142,
+            "saving": 7
+          },
+          "steam": {
+            "turn": 43,
+            "tile": 142,
+            "saving": 9
+          },
+          "banking": {
+            "turn": 45,
+            "tile": 142,
+            "saving": 9
+          }
+        },
+        "rivalInsights": [
+          {
+            "pottery": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "irrigation": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "currency": {
+              "turn": 4,
+              "tile": 66,
+              "saving": 7
+            },
+            "writing": {
+              "turn": 5,
+              "tile": 172,
+              "saving": 7
+            },
+            "sailing": {
+              "turn": 7,
+              "tile": 197,
+              "saving": 4
+            },
+            "masonry": {
+              "turn": 9,
+              "tile": 77,
+              "saving": 4
+            },
+            "bronze": {
+              "turn": 9,
+              "tile": 77,
+              "saving": 4
+            },
+            "medicine": {
+              "turn": 18,
+              "tile": 48,
+              "saving": 9
+            },
+            "sanitation": {
+              "turn": 23,
+              "tile": 48,
+              "saving": 9
+            },
+            "metallurgy": {
+              "turn": 32,
+              "tile": 21,
+              "saving": 7
+            },
+            "architecture": {
+              "turn": 35,
+              "tile": 48,
+              "saving": 9
+            },
+            "mathematics": {
+              "turn": 40,
+              "tile": 66,
+              "saving": 7
+            },
+            "banking": {
+              "turn": 45,
+              "tile": 111,
+              "saving": 9
+            },
+            "astronomy": {
+              "turn": 48,
+              "tile": 21,
+              "saving": 12
+            },
+            "printing": {
+              "turn": 48,
+              "tile": 21,
+              "saving": 9
+            }
+          }
+        ],
+        "events": [
+          {
+            "kind": "opening-find",
+            "title": "The first council",
+            "turn": 1
+          },
+          {
+            "kind": "research-insight",
+            "title": "Seafaring inspired",
+            "turn": 3
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 7
+          },
+          {
+            "kind": "dimension",
+            "title": "The Island of Circe",
+            "turn": 11
+          },
+          {
+            "kind": "research",
+            "title": "Irrigation discovered",
+            "turn": 12
+          },
+          {
+            "kind": "dimension",
+            "title": "The Red Canals of Barsoom",
+            "turn": 22
+          },
+          {
+            "kind": "golden-age",
+            "title": "A golden age begins",
+            "turn": 24
+          },
+          {
+            "kind": "research",
+            "title": "Pottery discovered",
+            "turn": 25
+          },
+          {
+            "kind": "foundation",
+            "title": "Solstice founded",
+            "turn": 26
+          },
+          {
+            "kind": "research",
+            "title": "Masonry discovered",
+            "turn": 29
+          },
+          {
+            "kind": "dimension",
+            "title": "The Garden of Impossible Doors",
+            "turn": 30
+          },
+          {
+            "kind": "opening-find",
+            "title": "The next horizon",
+            "turn": 31
+          },
+          {
+            "kind": "rival",
+            "title": "Zhou completes Hanging Gardens",
+            "turn": 33
+          },
+          {
+            "kind": "golden-age",
+            "title": "A golden age begins",
+            "turn": 34
+          },
+          {
+            "kind": "research",
+            "title": "Writing discovered",
+            "turn": 35
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 37
+          },
+          {
+            "kind": "dimension",
+            "title": "The Rings of Atlantis",
+            "turn": 38
+          },
+          {
+            "kind": "research",
+            "title": "Currency discovered",
+            "turn": 39
+          },
+          {
+            "kind": "research",
+            "title": "Seafaring discovered",
+            "turn": 41
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 43
+          },
+          {
+            "kind": "research",
+            "title": "Metallurgy discovered",
+            "turn": 45
+          },
+          {
+            "kind": "dimension",
+            "title": "The Valley of the Roc",
+            "turn": 46
+          },
+          {
+            "kind": "research",
+            "title": "Navigation discovered",
+            "turn": 48
+          },
+          {
+            "kind": "wonder",
+            "title": "Aqueduct Network completed",
+            "turn": 50
+          },
+          {
+            "kind": "opening-find",
+            "title": "A gathering of cultures",
+            "turn": 50
+          }
+        ],
+        "eventCount": 25,
+        "noAotMs": 1963.506444999999
+      }
+    },
+    {
+      "seed": 19681,
+      "focus": "military",
+      "region": "nile",
+      "standard": {
+        "ms": 5745.0693360000005,
+        "hash": "1b4c12cb3dc2f245021cffa31987c88c3298bb550f5c4ad7be9dce7d2931c1dd",
+        "turn": 51,
+        "victory": "",
+        "stats": [
+          {
+            "turn": 10,
+            "techs": 8,
+            "cities": 3,
+            "units": 5,
+            "worlds": 4,
+            "finds": 4,
+            "pop": 7,
+            "score": 98
+          },
+          {
+            "turn": 20,
+            "techs": 18,
+            "cities": 5,
+            "units": 12,
+            "worlds": 7,
+            "finds": 6,
+            "pop": 22,
+            "score": 317
+          },
+          {
+            "turn": 30,
+            "techs": 27,
+            "cities": 6,
+            "units": 16,
+            "worlds": 9,
+            "finds": 8,
+            "pop": 42,
+            "score": 543
+          },
+          {
+            "turn": 40,
+            "techs": 27,
+            "cities": 6,
+            "units": 19,
+            "worlds": 9,
+            "finds": 9,
+            "pop": 65,
+            "score": 589
+          },
+          {
+            "turn": 50,
+            "techs": 27,
+            "cities": 6,
+            "units": 19,
+            "worlds": 9,
+            "finds": 9,
+            "pop": 72,
+            "score": 603
+          }
+        ],
+        "techTurns": [
+          {
+            "id": "masonry",
+            "turn": 3
+          },
+          {
+            "id": "irrigation",
+            "turn": 4
+          },
+          {
+            "id": "writing",
+            "turn": 5
+          },
+          {
+            "id": "sailing",
+            "turn": 6
+          },
+          {
+            "id": "bronze",
+            "turn": 7
+          },
+          {
+            "id": "metallurgy",
+            "turn": 8
+          },
+          {
+            "id": "iron",
+            "turn": 9
+          },
+          {
+            "id": "currency",
+            "turn": 10
+          },
+          {
+            "id": "steam",
+            "turn": 11
+          },
+          {
+            "id": "machinery",
+            "turn": 12
+          },
+          {
+            "id": "pottery",
+            "turn": 13
+          },
+          {
+            "id": "gunpowder",
+            "turn": 14
+          },
+          {
+            "id": "ballistics",
+            "turn": 15
+          },
+          {
+            "id": "banking",
+            "turn": 16
+          },
+          {
+            "id": "electricity",
+            "turn": 17
+          },
+          {
+            "id": "chivalry",
+            "turn": 18
+          },
+          {
+            "id": "architecture",
+            "turn": 19
+          },
+          {
+            "id": "astronomy",
+            "turn": 20
+          },
+          {
+            "id": "sanitation",
+            "turn": 21
+          },
+          {
+            "id": "mathematics",
+            "turn": 22
+          },
+          {
+            "id": "steel",
+            "turn": 23
+          },
+          {
+            "id": "medicine",
+            "turn": 24
+          },
+          {
+            "id": "navigation",
+            "turn": 25
+          },
+          {
+            "id": "printing",
+            "turn": 26
+          },
+          {
+            "id": "siegecraft",
+            "turn": 27
+          },
+          {
+            "id": "radio",
+            "turn": 28
+          },
+          {
+            "id": "rifling",
+            "turn": 29
+          }
+        ],
+        "worldTurns": [
+          {
+            "world": "hollow",
+            "turn": 2
+          },
+          {
+            "world": "erewhon",
+            "turn": 4
+          },
+          {
+            "world": "laputa",
+            "turn": 6
+          },
+          {
+            "world": "plateau",
+            "turn": 8
+          },
+          {
+            "world": "roc",
+            "turn": 11
+          },
+          {
+            "world": "selenite",
+            "turn": 14
+          },
+          {
+            "world": "wonderland",
+            "turn": 17
+          },
+          {
+            "world": "eloi",
+            "turn": 20
+          },
+          {
+            "world": "atlantis",
+            "turn": 26
+          }
+        ],
+        "findTurns": [
+          {
+            "kind": "council",
+            "turn": 1,
+            "choice": 1
+          },
+          {
+            "kind": "archive",
+            "turn": 3,
+            "choice": 2
+          },
+          {
+            "kind": "crossroads",
+            "turn": 6,
+            "choice": 0
+          },
+          {
+            "kind": "caravan",
+            "turn": 7,
+            "choice": 1
+          },
+          {
+            "kind": "observatory",
+            "turn": 13,
+            "choice": 1
+          },
+          {
+            "kind": "horizon",
+            "turn": 15,
+            "choice": 1
+          },
+          {
+            "kind": "exchange",
+            "turn": 25,
+            "choice": 2
+          },
+          {
+            "kind": "workshop",
+            "turn": 27,
+            "choice": 1
+          },
+          {
+            "kind": "testament",
+            "turn": 38,
+            "choice": 2
+          }
+        ],
+        "insights": {
+          "sailing": {
+            "turn": 2,
+            "tile": 107,
+            "saving": 4
+          },
+          "writing": {
+            "turn": 3,
+            "tile": 114,
+            "saving": 7
+          },
+          "astronomy": {
+            "turn": 3,
+            "tile": 84,
+            "saving": 12
+          },
+          "pottery": {
+            "turn": 4,
+            "tile": 142,
+            "saving": 4
+          },
+          "medicine": {
+            "turn": 7,
+            "tile": 142,
+            "saving": 9
+          },
+          "iron": {
+            "turn": 7,
+            "tile": 142,
+            "saving": 7
+          },
+          "currency": {
+            "turn": 8,
+            "tile": 130,
+            "saving": 7
+          },
+          "sanitation": {
+            "turn": 9,
+            "tile": 142,
+            "saving": 9
+          },
+          "banking": {
+            "turn": 13,
+            "tile": 156,
+            "saving": 9
+          },
+          "architecture": {
+            "turn": 18,
+            "tile": 142,
+            "saving": 9
+          },
+          "steel": {
+            "turn": 22,
+            "tile": 142,
+            "saving": 12
+          },
+          "printing": {
+            "turn": 25,
+            "tile": 142,
+            "saving": 9
+          },
+          "radio": {
+            "turn": 27,
+            "tile": 130,
+            "saving": 14
+          }
+        },
+        "rivalInsights": [
+          {
+            "pottery": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "sailing": {
+              "turn": 3,
+              "tile": 8,
+              "saving": 4
+            },
+            "writing": {
+              "turn": 4,
+              "tile": 84,
+              "saving": 7
+            },
+            "currency": {
+              "turn": 4,
+              "tile": 36,
+              "saving": 7
+            },
+            "bronze": {
+              "turn": 6,
+              "tile": 36,
+              "saving": 4
+            },
+            "irrigation": {
+              "turn": 7,
+              "tile": 20,
+              "saving": 4
+            },
+            "metallurgy": {
+              "turn": 9,
+              "tile": 48,
+              "saving": 7
+            },
+            "architecture": {
+              "turn": 11,
+              "tile": 48,
+              "saving": 9
+            },
+            "steam": {
+              "turn": 11,
+              "tile": 48,
+              "saving": 9
+            },
+            "medicine": {
+              "turn": 12,
+              "tile": 36,
+              "saving": 9
+            },
+            "sanitation": {
+              "turn": 14,
+              "tile": 36,
+              "saving": 9
+            },
+            "steel": {
+              "turn": 14,
+              "tile": 36,
+              "saving": 12
+            },
+            "machinery": {
+              "turn": 14,
+              "tile": 36,
+              "saving": 9
+            },
+            "astronomy": {
+              "turn": 22,
+              "tile": 186,
+              "saving": 12
+            },
+            "printing": {
+              "turn": 22,
+              "tile": 186,
+              "saving": 9
+            },
+            "radio": {
+              "turn": 24,
+              "tile": 36,
+              "saving": 14
+            },
+            "iron": {
+              "turn": 25,
+              "tile": 48,
+              "saving": 7
+            }
+          }
+        ],
+        "events": [
+          {
+            "kind": "opening-find",
+            "title": "The first council",
+            "turn": 1
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 2
+          },
+          {
+            "kind": "research-insight",
+            "title": "Seafaring inspired",
+            "turn": 2
+          },
+          {
+            "kind": "dimension",
+            "title": "The Sea Beneath",
+            "turn": 3
+          },
+          {
+            "kind": "opening-find",
+            "title": "The buried archive",
+            "turn": 3
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 4
+          },
+          {
+            "kind": "dimension",
+            "title": "Beyond the Range",
+            "turn": 5
+          },
+          {
+            "kind": "research",
+            "title": "Writing discovered",
+            "turn": 5
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 6
+          },
+          {
+            "kind": "research",
+            "title": "Seafaring discovered",
+            "turn": 6
+          },
+          {
+            "kind": "dimension",
+            "title": "The Island Above the Clouds",
+            "turn": 7
+          },
+          {
+            "kind": "opening-find",
+            "title": "A civilization takes root",
+            "turn": 6
+          },
+          {
+            "kind": "opening-find",
+            "title": "The wandering caravan",
+            "turn": 7
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 8
+          },
+          {
+            "kind": "dimension",
+            "title": "The Lost Plateau",
+            "turn": 9
+          },
+          {
+            "kind": "foundation",
+            "title": "Meridian founded",
+            "turn": 9
+          },
+          {
+            "kind": "foundation",
+            "title": "Solstice founded",
+            "turn": 10
+          },
+          {
+            "kind": "rival",
+            "title": "Qin completes Great Pyramid",
+            "turn": 10
+          },
+          {
+            "kind": "research",
+            "title": "Steam power discovered",
+            "turn": 11
+          },
+          {
+            "kind": "dimension",
+            "title": "The Valley of the Roc",
+            "turn": 12
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 12
+          },
+          {
+            "kind": "research",
+            "title": "Pottery discovered",
+            "turn": 13
+          },
+          {
+            "kind": "opening-find",
+            "title": "The silent observatory",
+            "turn": 13
+          },
+          {
+            "kind": "resource-accord",
+            "title": "Resource accord with Qin",
+            "turn": 14
+          },
+          {
+            "kind": "dimension",
+            "title": "The City Under the Moon",
+            "turn": 15
+          },
+          {
+            "kind": "domestic-rail",
+            "title": "A railway joins two cities",
+            "turn": 15
+          },
+          {
+            "kind": "opening-find",
+            "title": "The next horizon",
+            "turn": 15
+          },
+          {
+            "kind": "chapter",
+            "title": "The Great Library",
+            "turn": 16
+          },
+          {
+            "kind": "wonder",
+            "title": "Aqueduct Network completed",
+            "turn": 17
+          },
+          {
+            "kind": "research",
+            "title": "Electricity discovered",
+            "turn": 17
+          },
+          {
+            "kind": "dimension",
+            "title": "The Garden of Impossible Doors",
+            "turn": 18
+          },
+          {
+            "kind": "foundation",
+            "title": "Alder founded",
+            "turn": 18
+          },
+          {
+            "kind": "chapter",
+            "title": "Hanging Gardens",
+            "turn": 19
+          },
+          {
+            "kind": "research",
+            "title": "Engineering discovered",
+            "turn": 19
+          },
+          {
+            "kind": "wonder",
+            "title": "Grand Canal completed",
+            "turn": 20
+          },
+          {
+            "kind": "research",
+            "title": "Astronomy discovered",
+            "turn": 20
+          },
+          {
+            "kind": "dimension",
+            "title": "The Gardens of 802,701",
+            "turn": 21
+          },
+          {
+            "kind": "wonder",
+            "title": "National Power Grid completed",
+            "turn": 21
+          },
+          {
+            "kind": "wonder",
+            "title": "Celestial Atlas completed",
+            "turn": 22
+          },
+          {
+            "kind": "chapter",
+            "title": "From earth to iron",
+            "turn": 22
+          },
+          {
+            "kind": "research",
+            "title": "Steelmaking discovered",
+            "turn": 23
+          },
+          {
+            "kind": "wonder",
+            "title": "National Mint completed",
+            "turn": 24
+          },
+          {
+            "kind": "research",
+            "title": "Medicine discovered",
+            "turn": 24
+          },
+          {
+            "kind": "research",
+            "title": "Navigation discovered",
+            "turn": 25
+          },
+          {
+            "kind": "research-insight",
+            "title": "Printing inspired",
+            "turn": 25
+          },
+          {
+            "kind": "opening-find",
+            "title": "A gathering of cultures",
+            "turn": 25
+          },
+          {
+            "kind": "chapter",
+            "title": "Water for a city",
+            "turn": 26
+          },
+          {
+            "kind": "dimension",
+            "title": "The Rings of Atlantis",
+            "turn": 27
+          },
+          {
+            "kind": "foundation",
+            "title": "Cairn founded",
+            "turn": 27
+          },
+          {
+            "kind": "golden-age",
+            "title": "A golden age begins",
+            "turn": 28
+          },
+          {
+            "kind": "opening-find",
+            "title": "The abandoned workshop",
+            "turn": 27
+          },
+          {
+            "kind": "research",
+            "title": "Rifling discovered",
+            "turn": 29
+          },
+          {
+            "kind": "wonder",
+            "title": "National Broadcast Network completed",
+            "turn": 30
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 33",
+            "turn": 33
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 36",
+            "turn": 36
+          },
+          {
+            "kind": "opening-find",
+            "title": "The first chapter of history",
+            "turn": 38
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 42",
+            "turn": 42
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 45",
+            "turn": 45
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 48",
+            "turn": 48
+          },
+          {
+            "kind": "survey",
+            "title": "The world at turn 51",
+            "turn": 51
+          }
+        ],
+        "eventCount": 60,
+        "noAotMs": 4758.151441999995
+      },
+      "marathon": {
+        "ms": 1692.0436709999922,
+        "hash": "ecf4835e5360d69d47a5e9e10eb5ee6e4714849a794bb4171c3c107539c47e5b",
+        "turn": 51,
+        "victory": "",
+        "stats": [
+          {
+            "turn": 10,
+            "techs": 0,
+            "cities": 1,
+            "units": 3,
+            "worlds": 1,
+            "finds": 1,
+            "pop": 2,
+            "score": 16
+          },
+          {
+            "turn": 20,
+            "techs": 1,
+            "cities": 2,
+            "units": 6,
+            "worlds": 2,
+            "finds": 2,
+            "pop": 4,
+            "score": 38
+          },
+          {
+            "turn": 30,
+            "techs": 3,
+            "cities": 3,
+            "units": 9,
+            "worlds": 4,
+            "finds": 3,
+            "pop": 9,
+            "score": 77
+          },
+          {
+            "turn": 40,
+            "techs": 5,
+            "cities": 5,
+            "units": 14,
+            "worlds": 5,
+            "finds": 3,
+            "pop": 19,
+            "score": 153
+          },
+          {
+            "turn": 50,
+            "techs": 8,
+            "cities": 5,
+            "units": 16,
+            "worlds": 6,
+            "finds": 4,
+            "pop": 31,
+            "score": 215
+          }
+        ],
+        "techTurns": [
+          {
+            "id": "masonry",
+            "turn": 12
+          },
+          {
+            "id": "bronze",
+            "turn": 21
+          },
+          {
+            "id": "irrigation",
+            "turn": 27
+          },
+          {
+            "id": "iron",
+            "turn": 33
+          },
+          {
+            "id": "writing",
+            "turn": 38
+          },
+          {
+            "id": "metallurgy",
+            "turn": 41
+          },
+          {
+            "id": "currency",
+            "turn": 45
+          },
+          {
+            "id": "steam",
+            "turn": 48
+          },
+          {
+            "id": "machinery",
+            "turn": 51
+          }
+        ],
+        "worldTurns": [
+          {
+            "world": "hollow",
+            "turn": 2
+          },
+          {
+            "world": "erewhon",
+            "turn": 11
+          },
+          {
+            "world": "laputa",
+            "turn": 21
+          },
+          {
+            "world": "roc",
+            "turn": 29
+          },
+          {
+            "world": "selenite",
+            "turn": 37
+          },
+          {
+            "world": "wonderland",
+            "turn": 45
+          }
+        ],
+        "findTurns": [
+          {
+            "kind": "council",
+            "turn": 1,
+            "choice": 1
+          },
+          {
+            "kind": "crossroads",
+            "turn": 12,
+            "choice": 0
+          },
+          {
+            "kind": "horizon",
+            "turn": 30,
+            "choice": 1
+          },
+          {
+            "kind": "exchange",
+            "turn": 50,
+            "choice": 2
+          }
+        ],
+        "insights": {
+          "sailing": {
+            "turn": 2,
+            "tile": 107,
+            "saving": 4
+          },
+          "writing": {
+            "turn": 7,
+            "tile": 106,
+            "saving": 7
+          },
+          "astronomy": {
+            "turn": 8,
+            "tile": 102,
+            "saving": 12
+          },
+          "pottery": {
+            "turn": 9,
+            "tile": 142,
+            "saving": 4
+          },
+          "irrigation": {
+            "turn": 11,
+            "tile": 142,
+            "saving": 4
+          },
+          "currency": {
+            "turn": 14,
+            "tile": 130,
+            "saving": 7
+          },
+          "iron": {
+            "turn": 21,
+            "tile": 142,
+            "saving": 7
+          },
+          "medicine": {
+            "turn": 25,
+            "tile": 142,
+            "saving": 9
+          },
+          "metallurgy": {
+            "turn": 26,
+            "tile": 142,
+            "saving": 7
+          },
+          "banking": {
+            "turn": 28,
+            "tile": 142,
+            "saving": 9
+          },
+          "sanitation": {
+            "turn": 33,
+            "tile": 142,
+            "saving": 9
+          },
+          "architecture": {
+            "turn": 38,
+            "tile": 142,
+            "saving": 9
+          },
+          "steam": {
+            "turn": 38,
+            "tile": 142,
+            "saving": 9
+          },
+          "steel": {
+            "turn": 45,
+            "tile": 130,
+            "saving": 12
+          },
+          "machinery": {
+            "turn": 45,
+            "tile": 130,
+            "saving": 9
+          },
+          "mathematics": {
+            "turn": 50,
+            "tile": 186,
+            "saving": 7
+          }
+        },
+        "rivalInsights": [
+          {
+            "pottery": {
+              "turn": 2,
+              "tile": 48,
+              "saving": 4
+            },
+            "sailing": {
+              "turn": 3,
+              "tile": 8,
+              "saving": 4
+            },
+            "writing": {
+              "turn": 4,
+              "tile": 84,
+              "saving": 7
+            },
+            "currency": {
+              "turn": 4,
+              "tile": 36,
+              "saving": 7
+            },
+            "masonry": {
+              "turn": 7,
+              "tile": 36,
+              "saving": 4
+            },
+            "bronze": {
+              "turn": 7,
+              "tile": 36,
+              "saving": 4
+            },
+            "irrigation": {
+              "turn": 8,
+              "tile": 20,
+              "saving": 4
+            },
+            "metallurgy": {
+              "turn": 20,
+              "tile": 48,
+              "saving": 7
+            },
+            "architecture": {
+              "turn": 20,
+              "tile": 48,
+              "saving": 9
+            },
+            "medicine": {
+              "turn": 21,
+              "tile": 36,
+              "saving": 9
+            },
+            "steam": {
+              "turn": 24,
+              "tile": 48,
+              "saving": 9
+            },
+            "sanitation": {
+              "turn": 25,
+              "tile": 36,
+              "saving": 9
+            },
+            "banking": {
+              "turn": 28,
+              "tile": 99,
+              "saving": 9
+            },
+            "mathematics": {
+              "turn": 38,
+              "tile": 23,
+              "saving": 7
+            },
+            "steel": {
+              "turn": 41,
+              "tile": 23,
+              "saving": 12
+            },
+            "machinery": {
+              "turn": 41,
+              "tile": 23,
+              "saving": 9
+            },
+            "astronomy": {
+              "turn": 47,
+              "tile": 23,
+              "saving": 12
+            },
+            "printing": {
+              "turn": 47,
+              "tile": 23,
+              "saving": 9
+            }
+          }
+        ],
+        "events": [
+          {
+            "kind": "opening-find",
+            "title": "The first council",
+            "turn": 1
+          },
+          {
+            "kind": "dimension",
+            "title": "The Sea Beneath",
+            "turn": 3
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 9
+          },
+          {
+            "kind": "research",
+            "title": "Masonry discovered",
+            "turn": 12
+          },
+          {
+            "kind": "opening-find",
+            "title": "A civilization takes root",
+            "turn": 12
+          },
+          {
+            "kind": "golden-age",
+            "title": "A golden age begins",
+            "turn": 15
+          },
+          {
+            "kind": "research",
+            "title": "Bronze Working discovered",
+            "turn": 21
+          },
+          {
+            "kind": "dimension",
+            "title": "The Island Above the Clouds",
+            "turn": 22
+          },
+          {
+            "kind": "foundation",
+            "title": "Solstice founded",
+            "turn": 23
+          },
+          {
+            "kind": "research",
+            "title": "Irrigation discovered",
+            "turn": 27
+          },
+          {
+            "kind": "golden-age",
+            "title": "A golden age begins",
+            "turn": 28
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 29
+          },
+          {
+            "kind": "dimension",
+            "title": "The Valley of the Roc",
+            "turn": 30
+          },
+          {
+            "kind": "opening-find",
+            "title": "The next horizon",
+            "turn": 30
+          },
+          {
+            "kind": "foundation",
+            "title": "Haven founded",
+            "turn": 32
+          },
+          {
+            "kind": "research",
+            "title": "Iron Working discovered",
+            "turn": 33
+          },
+          {
+            "kind": "wonder",
+            "title": "Aqueduct Network completed",
+            "turn": 35
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 36
+          },
+          {
+            "kind": "research",
+            "title": "Writing discovered",
+            "turn": 38
+          },
+          {
+            "kind": "research",
+            "title": "Metallurgy discovered",
+            "turn": 41
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 42
+          },
+          {
+            "kind": "research",
+            "title": "Currency discovered",
+            "turn": 45
+          },
+          {
+            "kind": "dimension",
+            "title": "The Garden of Impossible Doors",
+            "turn": 46
+          },
+          {
+            "kind": "research",
+            "title": "Steam power discovered",
+            "turn": 48
+          },
+          {
+            "kind": "domestic-commerce",
+            "title": "The road home",
+            "turn": 49
+          },
+          {
+            "kind": "gate",
+            "title": "An ancient gate awakens",
+            "turn": 50
+          },
+          {
+            "kind": "research",
+            "title": "Mechanical Engineering discovered",
+            "turn": 51
+          }
+        ],
+        "eventCount": 27,
+        "noAotMs": 1626.7362030000077
+      }
+    }
+  ]
+}

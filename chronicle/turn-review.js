@@ -1,4 +1,4 @@
-import {availableProject,availableTech,TECHS,distance,isMilitary,standingFortified,fortifiedThreat,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate} from './game-model.js?v=67-first-fifty-20261228'
+import {availableProject,availableTech,TECHS,distance,isMilitary,standingFortified,fortifiedThreat,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost} from './game-model.js?v=68-marathon-20261228'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
@@ -35,8 +35,8 @@ export function goldOptions(engine,state,map){
  const options=[];
  for(const c of state.cities){
   const p=PROJECTS[c.project];if(!p||!availableProject(state,c,c.project,map))continue;
-  const cost=Math.max(0,(p.cost-c.production)*2);if(!cost||cost>state.gold)continue;
-  const rate=economy(engine,state,map,c).prod,eta=projectEstimate(engine,c.production,rate,p.cost);
+  const target=projectCost(engine,state,c.project),cost=Math.max(0,(target-c.production)*2);if(!cost||cost>state.gold)continue;
+  const rate=economy(engine,state,map,c).prod,eta=projectEstimate(engine,c.production,rate,target);
   if(eta.turns===1)continue;
   options.push({kind:'rush',id:c.id,cost,title:'Rush '+p.name+' in '+c.name,detail:eta.turns?'Save '+Math.max(1,eta.turns-1)+' turns':'Finish next turn'});
  }

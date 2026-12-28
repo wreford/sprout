@@ -1,6 +1,7 @@
+import {gameStorageKey} from './game-storage.js?v=68-marathon-20261228';
 // Original, dependency-free game audio. Nothing is fetched except the local score.
 // Music starts only on a user gesture, and pauses while the page is hidden.
-const STORE='chronicle-audio-v1';
+const STORE=gameStorageKey('chronicle-audio-v1');
 let settings={music:true,sfx:true,musicVolume:.38,sfxVolume:.55};
 try{const x=JSON.parse(localStorage.getItem(STORE));if(x){for(const k of ['music','sfx'])if(typeof x[k]==='boolean')settings[k]=x[k];for(const k of ['musicVolume','sfxVolume'])if(Number.isFinite(x[k]))settings[k]=Math.min(1,Math.max(0,x[k]));}}catch{}
 const track=document.getElementById('score');track.loop=true;track.preload='none';track.volume=settings.musicVolume;

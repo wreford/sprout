@@ -1,5 +1,6 @@
 // Each original illustration is independent; only the one needed is loaded.
 export const ATLAS_SCENES=Object.freeze({
+ 'research-insight':{title:'The wisdom of experience',file:'atlas-insight-v68.webp',caption:'The knowledge Atlas finds in this world changes what her civilization is able to discover. Each inspiration reduces the science needed for a real technology.'},
  'companion-mastery':{title:'The work of many hands',file:'atlas-companion-mastery-v66.webp',caption:'The people Atlas rescued have found their own place in this new history. Their skills grow through the work they choose to do.'},
  'hero-command':{title:'Those who stand together',file:'atlas-rally-v65.webp',caption:'Atlas discovers that courage can be carried from one world into another.'},
  railway:{title:'A road across mountains',file:'atlas-railway-v56.webp',caption:'The first great railway crosses the valley. Every city gains two production, and land travel becomes easier.'},
@@ -41,6 +42,7 @@ export function projectChapters(s){
 export function atlasMoments(s){
  const moments=[];
  if(s.cities.length)moments.push('foundation');
+ if(Object.keys(s.researchInsights||{}).length)moments.push('research-insight');
  if(s.companionMoments?.length)moments.push('companion-mastery');
  if(s.commandMoments?.length)moments.push('hero-command');
  if(s.goldenAge?.earned?.some(x=>x.turn!==null))moments.push('golden-age');

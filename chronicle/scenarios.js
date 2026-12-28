@@ -1,3 +1,4 @@
+import {PACES} from './pace.js?v=68-marathon-20261228';
 // Scenario presets are data, not alternative engines. All use the same game rules.
 export const START_ERAS=Object.freeze({
  random:{name:'Random age',year:null,step:25},
@@ -26,7 +27,7 @@ export const SCENARIOS=Object.freeze([
 export function scenarioSettings(input={},regions=[]){
  const preset=SCENARIOS.find(s=>s.id===input.id)||SCENARIOS[0];
  const x={...preset,...input};
- return {id:preset.id,region:regions.includes(x.region)?x.region:'random',
+ return {id:preset.id,pace:Object.hasOwn(PACES,x.pace)?x.pace:'standard',region:regions.includes(x.region)?x.region:'random',
   era:Object.hasOwn(START_ERAS,x.era)?x.era:preset.era,
   difficulty:Object.hasOwn(DIFFICULTIES,x.difficulty)?x.difficulty:preset.difficulty,
   rivals:[1,2,3].includes(Number(x.rivals))?Number(x.rivals):preset.rivals,

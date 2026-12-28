@@ -1,12 +1,12 @@
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
-import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=67-first-fifty-20261228';
-import * as G from './game-model.js?v=67-first-fifty-20261228';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=67-first-fifty-20261228';
+import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=68-marathon-20261228';
+import * as G from './game-model.js?v=68-marathon-20261228';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=68-marathon-20261228';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
- const initial=G.newLanding(seed,scenario),landing=story?G.freeze({...initial,campaign:{...initial.campaign,rivalGrace:40}}):initial,map=G.campaignMap(landing),settler=landing.units.find(u=>u.type==='settler');
+ const initial=G.newLanding(seed,scenario),landing=story?G.freeze({...initial,campaign:{...initial.campaign,rivalGrace:Math.max(initial.campaign.rivalGrace||0,40*G.gamePace(initial).turnScale)}}):initial,map=G.campaignMap(landing),settler=landing.units.find(u=>u.type==='settler');
  const out=G.transition(engine,landing,map,{type:'settle',unit:settler.id});if(out.error)throw Error(out.error);
  return {state:out.state,map,events:collectWatchEvents(landing,out.state,map,[])}
 }
@@ -18,7 +18,7 @@ function heroOrder(engine,s,map,focus){
   let best=null,score=-Infinity;
   for(const g of routes)for(let i=0;i<g.world.choices.length;i++){
    const p=G.expeditionChoice(engine,s,g.world,i,g.tile);if(!p.affordable||p.requiresCity||G.health(hero)<=p.hp+20)continue;
-   const value=engine.runPolicy('expedition-value',[p.science,p.gold,p.hp,p.legacy||'',focus])+engine.runPolicy('relic-family-value',[p.family.count,p.family.id,focus])+engine.runPolicy('expedition-boon-value',[p.food,p.production,p.heal,p.revealed,p.recruit?G.PROJECTS[p.recruit].cost:0,p.recruit?s.units.filter(u=>u.type===p.recruit).length:0,p.recruit||'',p.charge,focus])+(p.companion?engine.runPolicy('companion-value',[...G.companionStats({companion:p.companion},engine),focus]):0);
+   const value=engine.runPolicy('expedition-value',[p.science,p.gold,p.hp,p.legacy||'',focus])+engine.runPolicy('relic-family-value',[p.family.count,p.family.id,focus])+engine.runPolicy('expedition-boon-value',[p.food,p.production,p.heal,p.revealed,p.recruit?G.projectCost(engine,s,p.recruit):0,p.recruit?s.units.filter(u=>u.type===p.recruit).length:0,p.recruit||'',p.charge,focus])+(p.companion?engine.runPolicy('companion-value',[...G.companionStats({companion:p.companion},engine),focus]):0);
    if(value>score){score=value;best={type:'expedition',tile:g.tile,choice:i,unit:hero.id}}
   }
   if(best)return best
@@ -63,7 +63,11 @@ export function collectWatchEvents(before,after,map,battles=[]){
  for(const [id,next] of newCities){const old=oldCities.get(id);
   if(old&&old.owner!==next.owner&&!captured.has(id))capture({id,city:next.c.name,from:old.name,to:next.name,tile:next.c.tile},next.leader||old.leader);
  }
- for(const q of G.allFinds(after))if(q.resolved!==undefined&&!G.allFinds(before).some(v=>v.key===q.key&&v.resolved!==undefined)){const f=G.OPENING_FINDS[q.kind];if(f)add('opening-find',f.title,f.choices[q.choice].name+' · '+q.detail+'.',q.tile,92,{turn:q.resolved,find:q.kind})}
+ for(const q of G.allFinds(after))if(q.resolved!==undefined&&!G.allFinds(before).some(v=>v.key===q.key&&v.resolved!==undefined)){const f=G.OPENING_FINDS[q.kind];if(f)add('opening-find',f.title,f.choices[q.choice].name+' · '+q.detail+'.',q.tile,q.kind==='council'?99:92,{turn:q.resolved,find:q.kind})}
+ const earned=Object.entries(after.researchInsights||{}).filter(([id])=>!before.researchInsights?.[id]);
+ // Show the very first inspiration as a cinematic milestone. Later research
+ // inspirations remain in the ordinary event flow, without dominating cutscenes.
+ for(const [i,[id,q]] of earned.entries()){const t=G.TECHS.find(t=>t.id===id);if(t)add('research-insight',t.name+' inspired',G.INSIGHT_EVIDENCE[id]+' · '+q.saving+' science saved on this discovery.',q.tile,!i&&!Object.keys(before.researchInsights||{}).length?(G.paceKey(after)==='marathon'?90:97):72,{turn:q.turn,tech:id})}
  for(const m of after.commandMoments||[])if(!(before.commandMoments||[]).some(q=>q.mode===m.mode))add('hero-command',m.title,m.detail+'.',m.tile,96,{turn:m.turn});
  for(const m of after.companionMoments||[])if(!(before.companionMoments||[]).some(q=>q.unit===m.unit))add('companion-mastery',m.title,m.detail+'.',m.tile,95,{companion:m.companion,turn:m.turn});
  if(after.victory&&!before.victory)add('legacy',after.victory,'The journey reaches a defining moment.',capital,100);
@@ -74,7 +78,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
   const world=G.DIMENSIONS.find(w=>w.id===e.world),moment=(after.relicMoments||[]).find(m=>m.world===e.world&&m.turn===e.turn),family=G.RELIC_FAMILIES.find(f=>f.id===moment?.family);if(world)add('dimension',world.name,e.artifact+' recovered by Atlas.'+(e.boon&&G.expeditionBoonText(e.boon,true)?' '+G.expeditionBoonText(e.boon,true)+'.':'')+(family?' '+family.name+' resonance awakened. '+family.effect+'.':'')+(world.choices[e.choice]?.legacy?' '+G.LEGACY_LABELS[world.choices[e.choice].legacy]+' each turn in the capital.':''),e.tile,94,{world:e.world,...(family?{relicFamily:family.id}:{}),...(e.boon?{boonType:world.choices[e.choice]?.boon||null,companion:e.boon.companion||null}:{})})
  }
  for(const gate of after.attunedGates||[])if(!(before.attunedGates||[]).includes(gate))add('gate','An ancient gate awakens','Atlas has opened a doorway beyond history.',gate,87)
- for(const t of after.techs)if(!before.techs.includes(t)){const tech=G.TECHS.find(x=>x.id===t);if(tech)add('research',tech.name+' discovered',tech.desc,capital,74,{tech:t})}
+ for(const t of after.techs)if(!before.techs.includes(t)){const tech=G.TECHS.find(x=>x.id===t);if(tech)add('research',tech.name+' discovered',tech.desc,capital,G.paceKey(after)==='marathon'?95:74,{tech:t})}
  if(after.domesticTrade&&!before.domesticTrade&&after.domesticTrade.turn!==null){const q=after.domesticTrade,kind=q.kind==='rail'?'domestic-rail':'domestic-commerce';add(kind,ATLAS_SCENES[kind].title,q.from+' and '+q.to+' are connected. The first domestic link enriches both cities.',q.tile,93)}
  if(after.maritimeTrade&&!before.maritimeTrade&&after.maritimeTrade.turn!==null){const q=after.maritimeTrade;add('maritime-commerce',ATLAS_SCENES['maritime-commerce'].title,q.from+' and '+q.to+' open their first sea lane. Trade enriches both coastal cities.',q.tile,94)}
  const previousChapters=new Set(projectChapters(before).map(q=>q.key));
@@ -99,12 +103,12 @@ export function collectWatchEvents(before,after,map,battles=[]){
  }
  if(battles.length&&!captured.size){const b=battles.at(-1);add('battle',b.attacker&&b.defender?b.attacker+' attacks '+b.defender:'Clash of civilizations',(b.attackerFaction&&b.defenderFaction?b.attackerFaction+' vs '+b.defenderFaction+' · ':'')+b.damage+' damage · '+b.counter+' counterattack.'+(b.command?.rally?' Rally +'+b.command.rally+'.':'')+(b.command?.ward?' Ward +'+b.command.ward+'.':'')+(b.command?.enemyWard?' Defender ward +'+b.command.enemyWard+'.':''),b.to,79)}
  if(!events.length&&after.turn%3===0)add('survey','The world at turn '+after.turn,after.cities.length+' cities · '+after.techs.length+' discoveries · '+after.score+' prestige.',capital,30)
- return events.sort((a,b)=>b.priority-a.priority||a.tile-b.tile||a.title.localeCompare(b.title)).slice(0,2)
+ const marathon=G.paceKey(after)==='marathon';return events.filter(e=>!marathon||e.priority>=85).sort((a,b)=>b.priority-a.priority||a.tile-b.tile||a.title.localeCompare(b.title)).slice(0,marathon?1:2)
 }
 // Render-only composition data: these combinations are derived, never random claims.
 export function sceneRecipe(event,state){
  const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=['peace','golden-age','resource-accord','domestic-commerce','domestic-rail','maritime-commerce','hero-command'].includes(event.kind)?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
- const art=event.kind==='opening-find'?{file:G.OPENING_FINDS[event.find].art,index:0,cols:1,rows:1}:event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
+ const art=event.kind==='research-insight'?{file:'atlas-insight-v68.webp',index:0,cols:1,rows:1}:event.kind==='opening-find'?{file:G.OPENING_FINDS[event.find].art,index:0,cols:1,rows:1}:event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
  ['rival','battle','capture','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
  return {art,variant:event.relicFamily||event.boonType||event.companion?3:variant,companion:G.COMPANIONS[event.companion]?.art??null,leader:event.leader||null,boon:event.boonType?['food','production','heal','survey'].indexOf(event.boonType):null,relic:event.relicFamily?G.RELIC_FAMILIES.findIndex(f=>f.id===event.relicFamily):null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','capture','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
 }

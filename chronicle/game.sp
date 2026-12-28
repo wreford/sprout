@@ -13,9 +13,11 @@ city-yield : [food prod gold pop granary workshop market library trade |
   [food + (granary * 2), prod + (workshop * 3), gold + (market * 3) + trade, pop + (library * 3)]
 ]
 
+growth-needed : [pop | pop * 5 + 8]
+growth-stock : [food stock pop | stock + food - (pop * 2) max 0]
 growth : [food stock pop |
-  needed : (pop * 5 + 8)
-  available : (stock + food - (pop * 2) max 0)
+  needed : (growth-needed pop)
+  available : (growth-stock [food, stock, pop])
   if (available >= needed) [[pop + 1, available - needed], [pop, available]]
 ]
 
@@ -422,4 +424,17 @@ opening-find-value : [food production gold science recruit cost count focus |
  prefer : (focus match ["military", "warrior", "growth", "builder", "industry", "builder", "expansion", "settler", any, "none"])
  recruit-value : (if (cost > 0) [(cost * 1.5) + (if (count = 0) [6, 0]) + (if (recruit = prefer) [22, 0]), 0])
  (food * food-weight) + (production * prod-weight) + (gold * gold-weight) + (science * science-weight) + recruit-value
+]
+
+-- Inspiration grants earned knowledge, proportionate to the actual research cost.
+research-insight-saving : [base | (base * 0.30) floor]
+-- A real cheaper discovery gets a modest priority boost before exact forecasting.
+research-insight-priority : [saving | saving * 1.5]
+
+-- Campaign pace changes actual research and construction effort, not movement.
+campaign-paced-cost : [base factor | base * factor]
+campaign-paced-growth : [food stock pop factor |
+  needed : ((growth-needed pop) * factor)
+  available : (growth-stock [food, stock, pop])
+  if (available >= needed) [[pop + 1, available - needed], [pop, available]]
 ]
