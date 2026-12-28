@@ -87,3 +87,5 @@ Your urgent note is done, on top of the research screen.
 Files: rules in `game-model.js` (`hold`, `wake`) and `automation.js` (a resting unit is never automatic); new `turn-flow.js`, the whole of one Next turn as one function; plus `turn-review.js`, `map-options.js`, `map-view.js` and `game.js`. No Sprout rule changed.
 
 Checked: 11 new tests in `orders.test.mjs`, 269 in all. In a headless browser with the real buttons, in Practice: Standard and Marathon on Compact and Marathon on Large, three turns with one tap each, quick taps while units still move, a builder working by itself, Wait over three turns, a reload and a branch, Wake, a new campaign on the same seed, Governor, a manual army, an old saved wait and a city under threat. Not tried on a real phone.
+
+map-view.js has two small edits for this: a waiting unit is drawn as resting, and automatic moves don't move the view. The rest of that file is yours.
