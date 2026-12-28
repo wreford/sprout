@@ -1,5 +1,5 @@
 {
- "bytes": 9951363,
+ "bytes": 10096551,
  "files": [
   "2/apps/actions.html",
   "2/apps/app.html",
@@ -179,6 +179,7 @@
   "2/apps/permits.html",
   "2/apps/personal-todo-model.js",
   "2/apps/personal-todo-store.js",
+  "2/apps/personal-todo-wekan.test.mjs",
   "2/apps/personal-todo.css",
   "2/apps/personal-todo.html",
   "2/apps/personal-todo.js",
@@ -186,6 +187,10 @@
   "2/apps/pipeline.html",
   "2/apps/portfolio.html",
   "2/apps/portfolio.sp",
+  "2/apps/private-board-advanced.js",
+  "2/apps/private-board-advanced.test.mjs",
+  "2/apps/private-board-export.js",
+  "2/apps/private-board-markdown.js",
   "2/apps/pulse-field.css",
   "2/apps/pulse-path-model.js",
   "2/apps/pulse-path.css",
@@ -593,7 +598,6 @@
   "icons/pmp-field-drill-512.png",
   "icons/procs.svg",
   "icons/pulse-mark.svg",
-  "icons/rounds.svg",
   "icons/scope.svg",
   "icons/site.svg",
   "icons/stock.svg",
