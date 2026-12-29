@@ -137,3 +137,6 @@ test('mastery tree and CTA reveal earned points, provisional marks, real effects
  assert.match(html,/Specialization|specialization/);assert.equal((html.match(/class="mastery-path mastery-/g)||[]).length,5)
  assert.deepEqual(masteryBenefitText(b.saga.mastery),['Reveal radius 4'])
 })
+test('the mastery page always has a way back, also before the first parallel journey',()=>{
+ for(const a of [G.newArchive(824201,true,opts),newSaga(false),newSaga()])assert.match(masteryHtml(a),/data-do="codex-close"/)
+})
