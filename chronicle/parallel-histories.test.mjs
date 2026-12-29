@@ -19,7 +19,7 @@ test('all optional worlds are real deterministic starts with valid technology an
   const options={...base,parallel:h.id},s=G.newLanding(824201,options),a=settle(s);
   assert.deepEqual(s,G.newLanding(824201,options));
   assert.deepEqual(s,G.newLanding(824201,{...s.scenario,culture:true}));
-  assert.deepEqual(G.campaignMap(s),G.campaignMap(ordinary));
+  if(h.region){assert.equal(s.scenario.region,h.region);assert.equal(s.arrival.region,h.region);assert.notDeepEqual(G.campaignMap(s),G.campaignMap(ordinary));}else assert.deepEqual(G.campaignMap(s),G.campaignMap(ordinary));
   assert.equal(parallelSummary(s),h);assert(existsSync(new URL('art/'+h.art,import.meta.url)));
   assert(h.techs.every(t=>s.techs.includes(t)));
   for(const tech of G.TECHS.filter(t=>s.techs.includes(t.id)))if(tech.req)assert(s.techs.includes(tech.req));
@@ -27,7 +27,7 @@ test('all optional worlds are real deterministic starts with valid technology an
   assert.equal(s.gold,Math.max(0,ordinary.gold+h.gold));assert.equal(s.science,h.science);
   if(h.unit)assert(s.units.some(u=>u.type===h.unit));
   assert.equal(s.culture.points,h.culture||0);
-  assert(s.rivals.every(r=>r.focus===h.focus&&r.cities[0].buildings.includes(h.building)&&r.gold===ordinary.rivals[0].gold+h.rivalGold));
+  assert(s.rivals.every((r,i)=>r.focus===(h.id==='roman-crossroads'?['commerce','science','industry'][i%3]:h.focus)&&r.cities[0].buildings.includes(h.building)&&r.gold===ordinary.rivals[0].gold+h.rivalGold));
   assert(a.cities[0].buildings.includes(h.building));assert.equal(a.cities[0].buildings.filter(b=>b===h.building).length,1);
   assert.deepEqual(a,watchStart(E,824201,{scenario:options}).state);
   const map=G.campaignMap(a),e=G.economy(E,a,map,a.cities[0]);const b=G.clone(a);b.cities[0].buildings=[];

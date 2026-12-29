@@ -104,3 +104,16 @@ Each milestone ships behind a verified immutable release graph, with tests for
 normal play, edge cases, old saves and automated play. Browser-test the changed
 screen at portrait widths and a small desktop. Record measured performance,
 document limitations, and show the new feature in the release folio.
+
+### 1.04 — first persistent authored historical consequence
+A new 476 CE Italian Earth lands on the shared scenario engine. The road
+compact and records policy compete for actual treasury funds and change the
+same Sprout economy that drives human play, forecasts, Watch, and CPU rivals.
+The 12-turn trade disruption expires; the policy continues to grant building
+benefits. A resolved policy travels only once, on the next crossing, in the
+form of gold or science. The completion receipt identifies the source and
+old chapter remains unchanged. New expedition route profile 2 places this
+authored Earth in a guaranteed early authored slot without eliminating
+procedural Earths; previous profile 1 routes remain unchanged. See
+roman-crisis.test.mjs for branch, save, forecast, and crossing assertions.
+Next: make gate repairs a real consequence of earned discoveries (2A–2C).

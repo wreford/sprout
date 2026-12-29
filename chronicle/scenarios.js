@@ -33,7 +33,7 @@ export function scenarioSettings(input={},regions=[]){
  const x={...preset,...input},size=Object.hasOwn(WORLD_SIZES,x.size)?x.size:'compact',room=worldSize(size),asked=Number(x.rivals);
  // A bigger world that names no rivals is filled to its own usual number.
  const rivals=size!=='compact'&&input.rivals===undefined?room.rivals:Number.isInteger(asked)&&asked>=1&&asked<=room.maxRivals?asked:size==='compact'?preset.rivals:room.rivals;
- return {id:preset.id,pace:Object.hasOwn(PACES,x.pace)?x.pace:'standard',region:regions.includes(x.region)?x.region:'random',
+ return {id:preset.id,pace:Object.hasOwn(PACES,x.pace)?x.pace:'standard',region:parallelHistory(x.parallel)?.region||(regions.includes(x.region)?x.region:'random'),
   era:parallelHistory(x.parallel)?.era||(Object.hasOwn(START_ERAS,x.era)?x.era:preset.era),
   difficulty:Object.hasOwn(DIFFICULTIES,x.difficulty)?x.difficulty:preset.difficulty,
   // Current journeys opt into expanded real content; legacy fixtures preserve the original roster and gate order.

@@ -1,3 +1,4 @@
+import {romanLegacy} from './roman-crisis.js?v=104-rome';
 import {bankUnfinished} from './legacy-profile.js?v=99-harvest'
 import {chooseChronoJump,chronoDuration,jumpDiscoveryGoal,jumpBonusMarks} from './chrono-jumps.js?v=99-harvest';
 import {masteryStatus,applyMasteryLanding} from './atlas-mastery.js?v=99-harvest';
@@ -42,7 +43,7 @@ export function beginSaga(G,archive,{parallel=false,duration=null}={}){
 // regenerates the world or wipes an earlier branch. Existing classic chapters
 // retain their receipts; only actual stored chapter heads can earn old marks.
 export function unifyRogueCampaign(G,archive,duration='marathon'){
- if(!archive)return archive;if(archive.saga?.parallel)return archive.saga.jumpProfileVersion===1?archive:{...archive,saga:{...archive.saga,jumpProfileVersion:1}};
+ if(!archive)return archive;if(archive.saga?.parallel)return [1,2].includes(archive.saga.jumpProfileVersion)?archive:{...archive,saga:{...archive.saga,jumpProfileVersion:1}};
  const s=G.current(archive);if(!s)return archive;
  if(!archive.saga){
   const begun=beginSaga(G,archive,{parallel:true,duration});
@@ -98,7 +99,8 @@ export function advanceSaga(G,engine,archive,choice={}){
  // A failed parallel world becomes a remembered timeline. The gate carries
  // fragments, not the defeated empire; a fallen Atlas cannot bring a bodyguard.
  const carried=carryoverPreview(G,s,escaped&&!p.atlasAlive?{...choice,companions:[]}:choice)
- const entry={memory:journeyMemories(s),carried,turn:s.turn,...(escaped?{lost:true}:{}),...(archive.saga.parallel?{parallelMarks:[...parallelMarks(s,key),...(!escaped?jumpBonusMarks(s,key):[])]}:{})}
+ const legacyMark=archive.saga.parallel?romanLegacy(s):null;
+ const entry={memory:journeyMemories(s),carried,turn:s.turn,...(legacyMark?{historicalLegacy:legacyMark}:{}),...(escaped?{lost:true}:{}),...(archive.saga.parallel?{parallelMarks:[...parallelMarks(s,key),...(!escaped?jumpBonusMarks(s,key):[])]}:{})}
  const completed={...archive.saga.completed,[key]:entry}
  if(!p.next)return {archive:{...archive,saga:{...archive.saga,completed}},error:''}
  const next=p.next.id,baseSeed=sagaSeed(archive.saga.rootSeed,next),jump=archive.saga.parallel&&(choice.jump||choice.duration||archive.saga.duration)?chooseChronoJump(archive.saga.rootSeed,next,choice.jump,baseSeed,choice.duration||archive.saga.duration,archive.saga.jumpProfileVersion):null,seed=jump?.seed??baseSeed
@@ -110,6 +112,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  if(s.ruleKey!==undefined)n.ruleKey=s.ruleKey
  if(archive.saga.parallel){const legacy=parallelLegacy(completed);n.gold+=legacy.gold;n.science+=legacy.science;}
  for(const a of carried.artifacts){n.science+=a.science;n.gold+=a.gold}
+ if(legacyMark){n.gold+=legacyMark.gold;n.science+=legacyMark.science;n.historicalArrival={world:'roman-crossroads',...legacyMark}}
  const at=G.originTile(n),comp=carried.companions[0],meta=G.COMPANIONS[comp?.id]
  if(meta){
   const u={id:n.nextId++,type:meta.unit,tile:at,companion:comp.id,xp:Math.min(12,Math.max(0,comp.xp||0)),mp:G.movement({type:meta.unit})}
@@ -141,7 +144,7 @@ export function restartParallelSaga(G,archive,newBook,{duration='marathon'}={}){
  if(!fresh?.landing||fresh.turn!==1)return reject(archive,'A new journey must begin at its landing.');
  const result=beginSaga(G,{...newBook,legacyProfile:profile},{parallel:true,duration});
  if(result.error)return result;
- let next=result.archive;const n=G.clone(G.current(next));
+ let next={...result.archive,saga:{...result.archive.saga,jumpProfileVersion:2}};const n=G.clone(G.current(next));
  const mastery=masteryStatus(next).mastery;applyMasteryLanding(G,n,mastery);
  next=G.commit({...next,saga:{...next.saga,mastery}},G.freeze(n));
  return {archive:next,error:''};

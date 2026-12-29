@@ -1,3 +1,4 @@
+import {ROME_ART,ROME_FACT,ROME_FICTION,newRomanCrisis,romanLegacy} from './roman-crisis.js?v=104-rome';
 import {HARVEST_ART,HARVEST_FACT,HARVEST_FICTION,newHarvest} from './harvest-crisis.js?v=99-harvest';
 // Optional divergent Earths. These are fictional counterfactuals, not claims
 // about actual history. Every mechanical effect is a normal game asset/order.
@@ -8,6 +9,7 @@ const worlds=[
  {id:'green-covenant',name:'Rainkeepers’ Earth',art:'home-nile-v26.webp',cause:'An ancient drought made water conservation the first shared law. Stored harvests and practical irrigation became the basis of civilization.',effect:'All capitals inherit a Granary and know Irrigation and Pottery. Atlas gains a Builder but starts with 5 less gold; rivals prioritize population and food.',techs:['irrigation','pottery'],building:'granary',science:0,gold:-5,unit:'builder',focus:'growth',rivalGold:0},
  {id:'commons',name:'The Civic Commons',art:'saga-roads-v88.webp',cause:'Local assemblies survived the rise of dynasties. Public works, ceremonies and negotiated connections mattered more than hereditary treasuries.',effect:'All capitals inherit a Monument and know Masonry. Atlas begins with a Scout and +6 culture (when enabled); rivals prioritize expansion.',techs:['masonry'],building:'monument',science:0,gold:0,unit:'scout',culture:6,focus:'expansion',rivalGold:0},
  {id:'failed-summer',name:'The Summer That Failed',art:HARVEST_ART,cause:HARVEST_FACT+' '+HARVEST_FICTION,effect:'1816 · All capitals inherit a Granary. For 12 turns cities lose 3 food; invest in shared reserves or grain exchange. Rivals face the same shortage and make their own choice.',techs:['irrigation','pottery'],building:'granary',science:0,gold:0,unit:'envoy',focus:'growth',rivalGold:4,era:'industrial',year:1816},
+ {id:'roman-crossroads',name:'After the Empire',art:ROME_ART,cause:ROME_FACT+' '+ROME_FICTION,effect:'476 CE · 12 turns of disrupted trade. Invest in roads or records for permanent benefits and a small legacy for the next world.',techs:['masonry','currency','writing'],building:'market',science:0,gold:0,unit:'envoy',focus:'commerce',rivalGold:6,era:'classical',year:476,region:'italy'},
  {id:'quiet-atom',name:'The Quiet Atomic Age',art:'atlas-observatory-v56.webp',cause:'At the close of the Second World War, this Earth’s scientific institutions chose an international compact for peaceful atomic research. Laboratories and civilian knowledge became the measure of prestige.',effect:'The year is 1945. All capitals inherit an Academy and know Mathematics and Writing; Atlas gains +18 science and scientific rivals compete through knowledge. This world introduces no weapon mechanics.',techs:['mathematics','writing'],building:'academy',science:18,gold:0,unit:null,focus:'science',rivalGold:0,era:'modern',year:1945}
 ];
 export const PARALLEL_HISTORIES=Object.freeze(worlds.map(h=>Object.freeze({...h,techs:Object.freeze(h.techs)})));
@@ -36,7 +38,7 @@ export const parallelHistory=id=>PARALLEL_HISTORIES.find(x=>x.id===id)||procedur
 export const parallelChoice=value=>value==='random'||parallelHistory(value)?value:null;
 const mix=(seed,key)=>{let n=(Number(seed)>>>0)^0x6c8e9cf5;for(const c of String(key))n=Math.imul(n^c.charCodeAt(0),0x45d9f3b)>>>0;n=Math.imul(n^(n>>>16),0x45d9f3b)>>>0;return (n^(n>>>16))>>>0};
 export function chooseParallel(seed,choice,era){
- const known=parallelHistory(choice),eligible=PARALLEL_HISTORIES.filter(h=>!h.era||h.era===era);
+ const known=parallelHistory(choice),eligible=PARALLEL_HISTORIES.filter(h=>h.id!=='roman-crossroads'&&(!h.era||h.era===era));
  return known||(choice==='random'?eligible[mix(seed,'landing')%eligible.length]:null)
 }
 // Each of the five later chapters sees a different Earth, but the same root
@@ -51,9 +53,10 @@ function authoredForChapter(seed,chapter){
 // Versioned new expeditions guarantee a mixture without changing any stored
 // world. Fixed dated turning points stay authored. Other chapters may be wild.
 export function parallelForChapter(seed,chapter,profile=0){
- const authored=authoredForChapter(seed,chapter);if(profile!==1||['failed-summer','quiet-atom'].includes(authored))return authored;
+ const authored=authoredForChapter(seed,chapter);if(![1,2].includes(profile)||['failed-summer','quiet-atom'].includes(authored))return authored;
  const i=CHAPTERS.indexOf(chapter),slot=mix(seed,'wild-slot')%3;
  const wild=chapter==='stranded'?mix(seed,'wild-arrival')%2===0:i===slot||i!==(slot+1)%3&&mix(seed,chapter+'-wild')%3===0;
+ if(profile===2&&!wild&&i===(slot+1)%3)return 'roman-crossroads';
  return wild?'wild-'+(mix(seed,chapter+'-world')%2147483647):authored;
 }
 function grantTechs(s,ids,techs){
@@ -68,9 +71,10 @@ export function prepareParallelLanding(s,techs,makeUnit,tile){
  const h=chooseParallel(s.seed,s.scenario?.parallel,s.scenario?.era);if(!h)return null;
  s.scenario={...s.scenario,parallel:h.id};if(h.year&&s.arrival)s.arrival={...s.arrival,year:h.year};grantTechs(s,h.techs,techs);s.gold=Math.max(0,s.gold+h.gold);s.science=(s.science||0)+h.science;
  if(h.unit)s.units.push(makeUnit(s,h.unit,tile));
+ if(h.id==='roman-crossroads'){s.romanCrisis=newRomanCrisis();for(const r of s.rivals)r.romanCrisis=newRomanCrisis();}
  if(h.id==='failed-summer'){s.harvestCrisis=newHarvest();for(const r of s.rivals)r.harvestCrisis=newHarvest();}
  if(h.culture&&s.culture)s.culture={...s.culture,points:(s.culture.points||0)+h.culture};
- for(const r of s.rivals){grantTechs(r,h.techs,techs);r.tier=r.techs.length;r.gold=Math.max(0,(r.gold||0)+h.rivalGold);r.focus=h.focus;const city=r.cities[0];if(city&&!city.buildings.includes(h.building))city.buildings.push(h.building)}
+ for(const r of s.rivals){grantTechs(r,h.techs,techs);r.tier=r.techs.length;r.gold=Math.max(0,(r.gold||0)+h.rivalGold);r.focus=h.id==='roman-crossroads'?(['commerce','science','industry'][s.rivals.indexOf(r)%3]):h.focus;const city=r.cities[0];if(city&&!city.buildings.includes(h.building))city.buildings.push(h.building)}
  return h
 }
 export function grantParallelCapital(s,city){
@@ -88,6 +92,7 @@ export function parallelMarks(s,chapter){
  add('pact',(s.rivals||[]).filter(r=>r.treaty&&!r.war&&!r.defeated).map(r=>r.leaderId||r.name));
  add('mastery',(s.units||[]).filter(u=>u.companion&&u.mastered).map(u=>u.companion));
  add('project',(s.chapters||[]).map(x=>x.key));
+ const legacy=romanLegacy(s);if(legacy)add('project',['rome-'+legacy.key]);
  if(s.harvestCrisis?.choice&&s.turn>s.harvestCrisis.ends)add('project',['summer-'+s.harvestCrisis.choice]);
  return [...seen].sort()
 }

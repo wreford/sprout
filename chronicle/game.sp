@@ -588,3 +588,15 @@ harvest-food : [food choice granary market provision |
   food - 3 + relief max 0
 ]
 harvest-choice-value : [relief turns cost | relief * turns - cost * 0.5]
+
+-- 476: choose trade continuity or preservation of civic knowledge.
+roman-crossroads-yield : [food prod gold science choice active market library |
+  road : if (choice = "roads") [(if (active = 1) [1 + market, market]), 0]
+  record : if (choice = "records") [(if (active = 1) [1 + library, library]), 0]
+  [food, prod, (gold - (active * 2) + road max 0), science + record]
+]
+roman-crossroads-choice : [gold science turns cost focus |
+  trade-weight : if (focus = "commerce") [2, 1]
+  learn-weight : if (focus = "science") [2, 1]
+  ((gold * trade-weight) + (science * learn-weight)) * turns - cost * 0.5
+]

@@ -40,7 +40,7 @@ function showScene(event){
 function intro(){
  const panel=$('watch-scene'),art=$('scene-image');
  const places={nile:['nile'],andes:['andes'],aegean:['aegean'],anatolia:['aegean','valley'],indus:['valley'],mesopotamia:['valley'],mekong:['forest','valley'],'yellow-river':['valley','forest'],'great-lakes':['forest','winter'],baltic:['forest','winter'],rift:['valley'],sahel:['valley']};
- const choices=(state.harvestCrisis?['failed-summer']:(places[state.arrival.region]||['valley'])).map(id=>HOME_SCENES.findIndex(s=>s.id===id));const fresh=choices.filter(i=>i!==introIndex);const eligible=fresh.length?fresh:choices;introIndex=eligible[Math.floor(Math.random()*eligible.length)];
+ const choices=(state.romanCrisis?['roman-crossroads']:state.harvestCrisis?['failed-summer']:(places[state.arrival.region]||['valley'])).map(id=>HOME_SCENES.findIndex(s=>s.id===id));const fresh=choices.filter(i=>i!==introIndex);const eligible=fresh.length?fresh:choices;introIndex=eligible[Math.floor(Math.random()*eligible.length)];
  const scene=HOME_SCENES[introIndex];panel.classList.add('watch-intro');panel.dataset.variant='intro';
  art.style.backgroundImage='url("art/'+scene.file+'")';art.style.backgroundSize='cover';art.style.backgroundPosition='center';
  $('scene-portrait').hidden=true;$('scene-time').textContent='A NEW WORLD · '+G.formatYear(G.campaignYear(state));
