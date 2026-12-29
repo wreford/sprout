@@ -1,13 +1,17 @@
+import {shorelineWavelets,waterGlints,createWaterLayer} from './map-atmosphere.js?v=96-journeys';
 import {EVENT_DURATION,mapEventFrame} from './map-events.js?v=92-culture';
 import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture} from './terrain-style.js?v=92-culture';
-import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=92-culture';
+import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
 import {ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
-import {EXTRA_LEADERS,ORIGINAL_LEADERS} from './leaders.js?v=92-culture';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=92-culture';
+import {LEGACY_LEADERS,NEW_LEADERS} from './leaders.js?v=96-journeys';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
 import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=92-culture';
-import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork} from './game-model.js?v=92-culture';
+import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork} from './game-model.js?v=96-journeys';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
+// Old signature IDs remain 16–27; advanced units stay 28–35.
+const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map((k,i)=>[k,16+i]),...NEW_LEADERS.map((k,i)=>[k,36+i])]));
+export const unitMapArtIndex=u=>Object.hasOwn(signatureArtIndex,u.variant)?signatureArtIndex[u.variant]:unitArtIndex[u.type];
 const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
 const MINI_W=190,MINI_H=234;
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;
@@ -42,7 +46,7 @@ export function figureHitRect(bounds,x,y,size,mounted=false,padding=5){
 }
 // The label solver reserves these actual projected figure silhouettes before
 // placing city banners or resource markers. Keep draw and hit geometry aligned.
-const mountedFigure=n=>n===14||n===23||n===31;
+const mountedFigure=n=>n===14||n===23||n===31||n===37;
 export function figureScreenBoxes(f,r,tactical=false){
  const {u,x,y,size,rr,n,active,embarked}=f;
  const br=Math.max(10,rr*.92);
@@ -184,8 +188,9 @@ export function mountMap(canvas,callbacks,mini){
  let maritimeArt=new Image(),maritimeRequested=false;maritimeArt.onload=()=>schedule();
  function maritime(i,x,y,size){if(!maritimeRequested){maritimeRequested=true;maritimeArt.src='./art/map-maritime-v61.webp'}if(!maritimeArt.complete||!maritimeArt.naturalWidth)return false;const n=maritimeArt.naturalWidth/2;ctx.drawImage(maritimeArt,(i%2)*n,Math.floor(i/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],reachable=new Set(),waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');let motion=null,work=null,battleFX=[],eventFX=[],friendMotion=new Map(),rivalMotion=new Map();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas);let motion=null,work=null,battleFX=[],eventFX=[],friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+ reduced.addEventListener?.('change',()=>{waterLayer.hide();schedule()});
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
  function landProp(kind,tile,x,y,size,alpha=1){
   const n=landUseArt(kind,tile,world.state.arrival?.region);
@@ -246,7 +251,7 @@ export function mountMap(canvas,callbacks,mini){
   for(const [id,tiles] of routes)rivalMotion.set(id,{id,tiles,offset:unitOffset(before,id,tiles[0]),start,duration:Math.min(1100,Math.max(350,(tiles.length-1)*220))});
   if(rivalMotion.size)schedule()
  }
- function clearMotion(){motion=null;work=null;battleFX=[];eventFX=[];friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
+ function clearMotion(){waterLayer.hide();motion=null;work=null;battleFX=[];eventFX=[];friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
  function friendlyPosition(m,t){
   const f=t*t*(3-2*t),z=t*(m.tiles.length-1),i=Math.floor(z),p=pos(m.tiles[i]),q=pos(m.tiles[i+1]),v=z-i;
   const end=unitOffset(world.state,m.id,m.tiles.at(-1)),sx=m.offset[0]+(end[0]-m.offset[0])*f,sy=m.offset[1]+(end[1]-m.offset[1])*f;
@@ -278,7 +283,13 @@ export function mountMap(canvas,callbacks,mini){
  unitSheet.onload=()=>schedule();
  unitSheet.onerror=()=>schedule();
  unitSheet.src='./art/map-units-v77.webp';
- const signatureIds=[...ORIGINAL_LEADERS,...EXTRA_LEADERS];
+ let signatureSheet=null;
+ function spriteSheet(n){
+   if(n<36)return unitSheet;
+   // Don't download the added art until a new signature actually enters view.
+   if(!signatureSheet){signatureSheet=new Image();signatureSheet.onload=()=>schedule();signatureSheet.onerror=()=>schedule();signatureSheet.src='./art/map-signatures-v96.webp'}
+   return signatureSheet
+ }
  function ellipseShade(x,y,rx,ry,alpha){
    ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);const grad=ctx.createRadialGradient(0,0,.13,0,0,1);
    grad.addColorStop(0,'rgba(5,15,20,'+alpha+')');grad.addColorStop(.58,'rgba(5,15,20,'+(alpha*.63)+')');grad.addColorStop(1,'rgba(5,15,20,0)');
@@ -290,12 +301,12 @@ export function mountMap(canvas,callbacks,mini){
    ellipseShade(x+size*.21,foot-size*.04,size*.33,size*.11,.24);
  }
  function drawUnitArt(n,x,y,size,flip,ready,gait=0){
-   const cell=MAP_ART[n];if(!cell||!unitSheet.complete||!unitSheet.naturalWidth)return false;
+   const cell=MAP_ART[n],sheet=spriteSheet(n);if(!cell||!sheet.complete||!sheet.naturalWidth)return false;
    const b=figureLayout(cell,size,mountedFigure(n)),side=MAP_ART_SIZE*b.scale;
    if(!Number.isFinite(side)||side<=0)return false;
    ctx.save();ctx.translate(x,y);if(gait)ctx.rotate(gait);if(flip)ctx.scale(-1,1);
    // Spent figures stay opaque. The inspector and next-action control show readiness.
-   ctx.drawImage(unitSheet,(cell.i%4)*MAP_ART_SIZE,Math.floor(cell.i/4)*MAP_ART_SIZE,MAP_ART_SIZE,MAP_ART_SIZE,b.left,b.top,side,side);
+   const i=n>=36?cell.i-28:cell.i;ctx.drawImage(sheet,(i%4)*MAP_ART_SIZE,Math.floor(i/4)*MAP_ART_SIZE,MAP_ART_SIZE,MAP_ART_SIZE,b.left,b.top,side,side);
    ctx.restore();return true
  }
  const fogTiles=[];
@@ -337,8 +348,16 @@ export function mountMap(canvas,callbacks,mini){
    paintMaterial(g,mt,wx,wy);
    for(let j=0;j<6;j++){const a=adj[j];if(a<0)continue;const angle=(j*60-60)*Math.PI/180,nx=Math.cos(angle),ny=Math.sin(angle),outerX=TR+nx*AP,outerY=TR+ny*AP,inX=TR+nx*(AP-TR*.33),inY=TR+ny*(AP-TR*.33);
      if(a!==mt&&seaMaterial(a)===seaMaterial(mt)){edgeCtx.clearRect(0,0,TEX,TEX);paintMaterial(edgeCtx,a,wx,wy);edgeCtx.globalCompositeOperation='destination-in';let grad=edgeCtx.createLinearGradient(inX,inY,outerX,outerY);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(.45,'rgba(0,0,0,.17)');grad.addColorStop(1,'rgba(0,0,0,.50)');edgeCtx.fillStyle=grad;edgeCtx.fillRect(0,0,TEX,TEX);edgeCtx.globalCompositeOperation='source-over';g.drawImage(edgeLayer,0,0)}
-     if(seaMaterial(a)!==seaMaterial(mt)){let coast=g.createLinearGradient(inX,inY,outerX,outerY);if(seaMaterial(mt)){coast.addColorStop(0,'#126f8200');coast.addColorStop(.65,'#448b8130');coast.addColorStop(1,'#7db6a977')}else{coast.addColorStop(0,'#dcbe8300');coast.addColorStop(.65,'#c6ae7c40');coast.addColorStop(1,'#d9c49b96')}g.fillStyle=coast;g.fillRect(0,0,TEX,TEX)}
+     if(seaMaterial(a)!==seaMaterial(mt)){let coast=g.createLinearGradient(inX,inY,outerX,outerY);if(seaMaterial(mt)){coast.addColorStop(0,'#126f8200');coast.addColorStop(.58,'#448b8140');coast.addColorStop(1,'#91c9b78e')}else{coast.addColorStop(0,'#dcbe8300');coast.addColorStop(.65,'#c6ae7c40');coast.addColorStop(1,'#d9c49b96')}g.fillStyle=coast;g.fillRect(0,0,TEX,TEX)}
      const delta=height-heights[j],light=-(nx+ny)*.707;if(Math.abs(delta)>.15){let amount=Math.min(.17,Math.abs(delta)*.20),bright=delta*light>0,shade=g.createLinearGradient(inX,inY,outerX,outerY);shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(1,bright?'rgba(255,241,195,'+amount+')':'rgba(0,9,20,'+amount+')');g.fillStyle=shade;g.fillRect(0,0,TEX,TEX)}
+   }
+   // Physical coast contour: small, irregular foam strokes lie on the sea
+   // side, not a uniform outline. Cache them with the existing material.
+   // adj=-1 means hidden or absent; absolutely no foam from unknown land.
+   if(seaMaterial(mt))for(const wave of shorelineWavelets(k,adj.map(a=>a>=0&&!seaMaterial(a)),TR)){
+    const {p,q,s,alpha}=wave;
+    g.beginPath();g.moveTo(TR+p[0],TR+p[1]);g.quadraticCurveTo(TR+q[0],TR+q[1],TR+s[0],TR+s[1]);
+    g.lineCap='round';g.strokeStyle='rgba(212,236,205,'+(alpha*.72)+')';g.lineWidth=1.55;g.stroke()
    }
    if(small){const full=c;c=makeCanvas(64);c.getContext('2d').drawImage(full,0,0,64,64)}
    terrainCache.set(name,c);if(terrainCache.size>(small?3000:world.geo.compact?144:420))terrainCache.delete(terrainCache.keys().next().value);return c
@@ -431,11 +450,12 @@ export function mountMap(canvas,callbacks,mini){
  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=4.2;ctx.strokeStyle='#193928bb';for(const path of frontiers.values())ctx.stroke(path);
  ctx.lineWidth=2.2;for(const [country,path] of frontiers.entries()){ctx.strokeStyle=country===0?'#a9eb91':rivalLook(country-1).color;ctx.stroke(path)}ctx.restore();
  // Trade roads only appear for a selected city (or opt-in Watch overview).
- const routeCity=selectedUnit===null?world.state.cities.find(c=>c.tile===selection):null;
+ const routeCity=selectedUnit===null?world.state.cities.find(c=>c.tile===selection):null,ambientRoutes=new Set();
  if(showRoutes||routeCity){
   const network=world.network??=domesticNetwork(world.state,world.map,own);
   for(const route of network.routes){
    if(!showRoutes&&route.from!==routeCity?.id&&route.to!==routeCity?.id||!route.tiles.every(k=>seen.has(k)))continue;
+   for(const k of route.tiles)ambientRoutes.add(k);
    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
    for(const [j,k] of route.tiles.entries()){const [x,y]=pos(k);if(j)ctx.lineTo(x,y);else ctx.moveTo(x,y)}
    ctx.strokeStyle='#14252cbb';ctx.lineWidth=Math.max(3,r*.09);ctx.stroke();ctx.strokeStyle=route.kind==='sea'?'#8ce8ec':route.kind==='rail'?'#d5e5ec':'#edc77a';ctx.lineWidth=Math.max(1.5,r*.044);ctx.setLineDash(route.kind==='sea'?[4,5]:route.kind==='rail'?[2,4]:[8,5]);ctx.stroke();ctx.restore();
@@ -454,7 +474,7 @@ export function mountMap(canvas,callbacks,mini){
  const crowded=peers.length>1,[ox,oy]=unitStackOffset(ix,peers.length,isCity);let x=cx+ox*r,y=cy+oy*r,rr=Math.max(9,r*(crowded?.29:.34)),size=unitMapSize(r,peers.length,isCity,active);
  const travel=friends.get(u.id)||rivals.get(u.id),traveling=!!travel;if(traveling){x=travel.x;y=travel.y}
  const embarked=world.map[travel?.tile??tile].terrain==='water';
- figures.push({u,active,x,y,cx,cy,rr,size,traveling,embarked,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!u.standingFortify&&!u.held&&!waiting.has(u.id),n:signatureIds.includes(u.variant)?16+signatureIds.indexOf(u.variant):unitArtIndex[u.type]});
+ figures.push({u,active,x,y,cx,cy,rr,size,traveling,embarked,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!u.standingFortify&&!u.held&&!waiting.has(u.id),n:unitMapArtIndex(u)});
  }}
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
  const figureBoxes=figures.flatMap(f=>figureScreenBoxes(f,r,tactical));
@@ -540,6 +560,16 @@ export function mountMap(canvas,callbacks,mini){
   ctx.fillStyle='#081b28';ctx.strokeStyle=RESOURCES[kind]?.color||'#fff0b6';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fill();ctx.stroke();resourceGlyph(kind,bx,by,br*.96);
   resourceTargets.push({tile,x:bx,y:by,r:Math.max(8,br),mandatory,exact:br+1})
  }
+ // Living water is composited independently from map frames. Reserve
+ // actual occupied tiles and all annotation hitboxes; hide during motion or
+ // in tactical mode. Cities can have a harbor in the neighboring sea.
+ if(tactical||reduced.matches||r<26||motion||friends.size||rivals.size||work||battleFX.length||eventFX.length||drag?.moved||pin)waterLayer.hide();
+ else{
+  const excluded=new Set([...ambientRoutes,...reachable.keys(),...previewPath,...unitGroups.keys(),selection]);
+  for(const k of cityTiles)if(seen.has(k)){excluded.add(k);for(const n of adjacent(k))excluded.add(n)}
+  for(const t of combatTargets(world.state,activeUnit))excluded.add(t.tile)
+  waterLayer.show(waterGlints({visible:onScreen(1),seen,map:world.map,pos,r,w,h,excluded,obstacles:[...figureBoxes,...badgeBoxes]}),w,h,dpr)
+ }
  let vg=ctx.createLinearGradient(0,0,0,h);vg.addColorStop(0,'#081e2933');vg.addColorStop(.16,'#081e2900');vg.addColorStop(.84,'#081e2900');vg.addColorStop(1,'#081e2940');ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
  }
  function zoom(f,x=w/2,y=h/2){if(!world)return;if(motion)motion.follow=false;let nr=Math.max(world&&!world.geo.compact?15:22,Math.min(78,view.r*f)),rat=nr/view.r;view.x=x-(x-view.x)*rat;view.y=y-(y-view.y)*rat;view.r=nr;clampView();schedule()}
@@ -563,7 +593,7 @@ export function mountMap(canvas,callbacks,mini){
  canvas.addEventListener('contextmenu',e=>{e.preventDefault();cancelHold();if(drag)drag.moved=true;contextAt(local(e),e)});
  canvas.addEventListener('pointerdown',e=>{if(e.button&&e.button!==0)return;canvas.setPointerCapture(e.pointerId);let p=local(e);pointers.set(e.pointerId,p);if(pointers.size===1){hoverPreview(p);drag={start:p,last:p,moved:false};if(e.pointerType==='touch'||e.pointerType==='pen'||e.pointerType==='mouse'){cancelHold();holdTimer=setTimeout(()=>{if(drag&&!drag.moved&&pointers.size===1){drag.moved=true;contextAt(p,e)}},520)}}if(pointers.size===2){clearPreview();cancelHold();let [a,b]=pointers.values();pin={distance:Math.hypot(a.x-b.x,a.y-b.y),x:(a.x+b.x)/2,y:(a.y+b.y)/2};drag=null}});
  canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId)){if(e.pointerType==='mouse')hoverPreview(local(e));return}let p=local(e);pointers.set(e.pointerId,p);if(pointers.size===2&&pin){let [a,b]=pointers.values(),d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;if(pin.distance>0){view.x+=cx-pin.x;view.y+=cy-pin.y;zoom(d/pin.distance,cx,cy)}pin={distance:d,x:cx,y:cy};return}if(drag&&pointers.size===1){let dx=p.x-drag.last.x,dy=p.y-drag.last.y;if(Math.hypot(p.x-drag.start.x,p.y-drag.start.y)>4){drag.moved=true;clearPreview();cancelHold()}if(drag.moved){if(motion)motion.follow=false;view.x+=dx;view.y+=dy;clampView();schedule()}drag.last=p}});
- function end(e,cancel=false){cancelHold();clearPreview();let p=local(e);if(!cancel&&drag&&!drag.moved&&pointers.size===1)pick(p.x,p.y);pointers.delete(e.pointerId);if(pointers.size===0){drag=null;pin=null}else if(pointers.size===1){let a=pointers.values().next().value;drag={start:a,last:a,moved:true};pin=null}}
+ function end(e,cancel=false){cancelHold();clearPreview();let p=local(e);if(!cancel&&drag&&!drag.moved&&pointers.size===1)pick(p.x,p.y);pointers.delete(e.pointerId);if(pointers.size===0){const moved=drag?.moved||pin;drag=null;pin=null;if(moved)schedule()}else if(pointers.size===1){let a=pointers.values().next().value;drag={start:a,last:a,moved:true};pin=null}}
  canvas.addEventListener('pointerleave',clearPreview);canvas.addEventListener('pointerup',e=>end(e));canvas.addEventListener('pointercancel',e=>end(e,true));canvas.addEventListener('wheel',e=>{e.preventDefault();let p=local(e);zoom(Math.exp(-e.deltaY/400),p.x,p.y)},{passive:false});
  // The overview fits any world into the same small panel.
  function miniScale(){const {w:W,h:H}=world.geo;return Math.min(6.2,(MINI_W-16)/(SQ*(W+.5)),(MINI_H-12)/(1.5*TILT*(H+.4)))}

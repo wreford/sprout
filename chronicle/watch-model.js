@@ -1,10 +1,10 @@
 import {TECH_ART} from './research-view.js?v=94-research';
-import {CIVIC_BY_ID} from './civics.js?v=92-culture';
+import {CIVIC_BY_ID} from './civics.js?v=96-journeys';
 // The spectator runs the actual immutable campaign, not a canned story.
 // No storage, timers, DOM or rendering in this module.
 import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=92-culture';
-import * as G from './game-model.js?v=92-culture';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=92-culture';
+import * as G from './game-model.js?v=96-journeys';
+import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=96-journeys';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){

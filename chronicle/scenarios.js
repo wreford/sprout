@@ -1,3 +1,4 @@
+import {parallelChoice,parallelHistory} from './parallel-histories.js?v=96-journeys';
 import {normalizeCityStateDensity,normalizeCityStateStrength} from './city-states.js?v=92-culture';
 import {normalizePantheonStrength} from './pantheons.js?v=92-culture';
 import {WORLD_SIZES,worldSize} from './world-geometry.js?v=92-culture';
@@ -33,9 +34,10 @@ export function scenarioSettings(input={},regions=[]){
  // A bigger world that names no rivals is filled to its own usual number.
  const rivals=size!=='compact'&&input.rivals===undefined?room.rivals:Number.isInteger(asked)&&asked>=1&&asked<=room.maxRivals?asked:size==='compact'?preset.rivals:room.rivals;
  return {id:preset.id,pace:Object.hasOwn(PACES,x.pace)?x.pace:'standard',region:regions.includes(x.region)?x.region:'random',
-  era:Object.hasOwn(START_ERAS,x.era)?x.era:preset.era,
+  era:parallelHistory(x.parallel)?.era||(Object.hasOwn(START_ERAS,x.era)?x.era:preset.era),
   difficulty:Object.hasOwn(DIFFICULTIES,x.difficulty)?x.difficulty:preset.difficulty,
-  rivals,...(size==='compact'?{}:{size}),...(input.pantheonStrength!==undefined?{pantheonStrength:normalizePantheonStrength(input.pantheonStrength)}:{}),
+  // Current journeys opt into expanded real content; legacy fixtures preserve the original roster and gate order.
+  rivals,...(parallelChoice(x.parallel)?{parallel:parallelChoice(x.parallel)}:{}),...(size==='compact'?{}:{size}),...(input.expandedRoster===true||input.expandedRoster===undefined&&input.culture===true?{expandedRoster:true}:{}),...(input.expandedWorlds===true||input.expandedWorlds===undefined&&input.culture===true?{expandedWorlds:true}:{}),...(input.pantheonStrength!==undefined?{pantheonStrength:normalizePantheonStrength(input.pantheonStrength)}:{}),
   ...(input.cityStateDensity!==undefined?{cityStateDensity:normalizeCityStateDensity(input.cityStateDensity),cityStateStrength:normalizeCityStateStrength(input.cityStateStrength)}:{}),
   victory:Object.hasOwn(VICTORIES,x.victory)?x.victory:preset.victory,
   turnLimit:[80,100,120,150,200].includes(Number(x.turnLimit))?Number(x.turnLimit):preset.turnLimit}

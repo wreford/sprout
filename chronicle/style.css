@@ -599,3 +599,8 @@ dialog.scenario-workspace #dialog-content{display:flex;flex-direction:column;max
 .gate-stage{display:flex;gap:9px;align-items:center;margin:7px 0 4px;opacity:.6}.gate-stage.done,.gate-stage.open{opacity:1}.gate-stage img{width:84px;height:50px;object-fit:cover;border-radius:4px;border:1px solid #81b89680}.gate-stage b{display:block;font-size:13px;color:#e7d6a8}.gate-stage.done b{color:#a5d6b7}.gate-stage small{display:block;color:#aebdc5;font-size:12px;line-height:1.35}
 
 .scenario-review-image{object-position:center 20%}
+
+.picture-card.historicNew{width:56px;height:56px;aspect-ratio:1}.picture-card.large-card.historicNew{width:100%;height:auto;aspect-ratio:1}.picture-card.signatureNew{width:55px;height:55px;background-color:#17191b}.signature-detail .picture-card.signatureNew{width:43px;height:43px}
+.atlas-thought-link small{font:italic 13px/1.35 Georgia,serif;color:#e2d8c1}.atlas-journal-entry{border-bottom:1px solid #3c4650;padding:12px 5px;display:flex;gap:12px;align-items:flex-start}.atlas-journal-entry img{width:86px;height:86px;object-fit:cover;border:1px solid #8c754c;border-radius:5px}.atlas-journal-entry small{color:#aeb9c3;font-size:11px}.atlas-journal-entry h3{margin:3px 0;font:600 17px Georgia,serif;color:#ead8ae}.atlas-journal-entry blockquote{margin:4px 0;color:#ddd5c4;font:italic 15px/1.45 Georgia,serif}.atlas-journal-entry div{min-width:0}
+
+#save-warning{color:#f4d3a0;background:#512e25;border:1px solid #ba8c64;font-size:12px}#save-warning[hidden]{display:none!important}#campaign-backup input{width:100%;max-width:100%;margin:7px 0;color:#d1dbe0}#campaign-backup button{margin:6px 0;width:100%}

@@ -28,3 +28,13 @@ test('review truthfully summarizes sandbox, region, distinct benefits, practice 
  assert.equal(Object.fromEntries(scenarioSummary(regular))['City-state benefits'],'Disabled');
  assert.notEqual(Object.fromEntries(scenarioSummary(regular))['Turn limit'],'No deadline');
 });
+
+test('new journey exposes a direct opt-in parallel mode and preview describes the actual selected divergence',()=>{
+ const html=scenarioSetupHtml(config,824201,regions,false);
+ assert.match(html,/id="scenario-parallel"/);assert.match(html,/value="off" selected/);assert.match(html,/Random divergence/);
+ const h=scenarioSettings({...config,parallel:'quiet-atom'});
+ const review=scenarioReviewHtml(h,824201,true,regions);
+ assert.match(review,/The Quiet Atomic Age/);assert.match(review,/1945/);assert.match(review,/Academy/);assert.match(review,/This replaces only your practice save/);
+ const r=scenarioSettings({...config,parallel:'random'});
+ assert.match(scenarioReviewHtml(r,824201,false,regions),/All capitals inherit/);
+});

@@ -2,10 +2,10 @@
 // saved world record, so a saved game always rebuilds exactly the same map.
 // Compact keeps its original generator in game-model.js and never comes here.
 import {geometryFor,worldSize} from './world-geometry.js?v=92-culture';
-import {rnd,freeze,REGIONS} from './game-model.js?v=92-culture';
+import {rnd,freeze,REGIONS} from './game-model.js?v=96-journeys';
 export const GENERATOR=1;
 // The land each historical people starts on: an inspiration, not a real atlas.
-export const HOMELANDS=Object.freeze({hatshepsut:'nile',ashoka:'indus',mansa:'sahel',sejong:'great-lakes',pachacuti:'andes',qin:'yellow-river',boudica:'baltic',cyrus:'mesopotamia',wu:'mekong',suleiman:'anatolia',nzinga:'rift',kamehameha:'aegean'});
+export const HOMELANDS=Object.freeze({hatshepsut:'nile',ashoka:'indus',mansa:'sahel',sejong:'great-lakes',pachacuti:'andes',qin:'yellow-river',boudica:'baltic',cyrus:'mesopotamia',wu:'mekong',suleiman:'anatolia',nzinga:'rift',kamehameha:'aegean',tokugawa:'great-lakes',saladin:'anatolia',ahuizotl:'great-lakes',eleanor:'baltic'});
 const SPACING={large:7,grand:9,huge:14},TRIES=16;
 const regionOf=key=>REGIONS.find(r=>r.key===key)||REGIONS[0];
 const roll=(seed,i,salt)=>rnd((Math.imul(seed^Math.imul(salt,0x9e3779b1),0x27d4eb2f)+Math.imul(i+1,0x165667b1))|0);

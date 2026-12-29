@@ -35,7 +35,7 @@ export function landUseArt(kind,tile,region=''){
 // suitable art exists. Captured cities retain the founding tradition.
 const HERITAGE_INDEX=Object.freeze({river:0,east:1,andean:2,sahel:3});
 export function cityHeritage(leader,region){
- const leaders={hatshepsut:'river',ashoka:'river',cyrus:'river',suleiman:'river',qin:'east',wu:'east',sejong:'east',pachacuti:'andean',mansa:'sahel',nzinga:'sahel'};
+ const leaders={hatshepsut:'river',ashoka:'river',cyrus:'river',suleiman:'river',qin:'east',wu:'east',sejong:'east',pachacuti:'andean',mansa:'sahel',nzinga:'sahel',tokugawa:'east',saladin:'river'};
  const regions={nile:'river',indus:'river',anatolia:'river',mekong:'east','yellow-river':'east',andes:'andean',sahel:'sahel'};
  return leader?(leaders[leader]||'local'):(regions[region]||'local');
 }

@@ -1,4 +1,5 @@
-import {initialCulture,applyCivicBonuses,advanceCulture,civicAction} from './civics.js?v=92-culture';
+import {prepareParallelLanding,grantParallelCapital} from './parallel-histories.js?v=96-journeys';
+import {initialCulture,applyCivicBonuses,advanceCulture,civicAction} from './civics.js?v=96-journeys';
 import {planCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,knownCityStates} from './city-states.js?v=92-culture';
 export {CITY_STATE_TYPES,CITY_STATE_DENSITIES,cityStateStrength,cityStates,knownCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,cityStateOrder,hasCityStatePact} from './city-states.js?v=92-culture';
 import {PANTHEONS,pantheonBonus,normalizePantheonStrength,pantheonRuleText,yieldText} from './pantheons.js?v=92-culture';
@@ -8,17 +9,17 @@ export {relation,rivalsAtWar,rivalTies} from './relations.js?v=92-culture';
 import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=92-culture';
 export {PACES,paceKey,gamePace,expeditionCooldown,gateCooldown};
 import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=92-culture';
-import {planWorld,buildWorld} from './world-maps.js?v=92-culture';
+import {planWorld,buildWorld} from './world-maps.js?v=96-journeys';
 import {factionVisual} from './faction-visuals.js?v=92-culture';
-import {cityHeritage} from './map-options.js?v=92-culture';
+import {cityHeritage} from './map-options.js?v=96-journeys';
 import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=92-culture';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=92-culture';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=96-journeys';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
 import {recordChapter} from './atlas-scenes.js?v=92-culture';
-import {DIMENSIONS,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=92-culture';
-export {DIMENSIONS,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,projectTitle as historicProjectTitle} from './leaders.js?v=92-culture';
+import {DIMENSIONS,gatewayWorldCount,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=96-journeys';
+export {DIMENSIONS,gatewayWorldCount,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
+import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
 export {LEADERS,leader,unitVariant};
 import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=92-culture';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
@@ -30,7 +31,7 @@ import {GATE_STAGES,staged,stagesDone,restoredGates,gatewayPlan,restoreCost,stag
 export {GATE_STAGES,staged,stagesDone,restoredGates,restoreCost};
 import {victoryRule,settleClaims,claimedVictory,claimWins,claimant,pathName,PATHS} from './victory-claims.js?v=92-culture';
 export {victoryRule,claimWins,claimant,pathName};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=92-culture';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=96-journeys';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 // Everything below asks the campaign for its geometry. These exports describe
 // Compact only, for older tools and saves; never use them for another world.
@@ -467,12 +468,13 @@ function log(s,text){s.log=[{turn:s.turn,text},...s.log].slice(0,40)}
 export function newWorld(seed=824199,world=null){const [start,...homes]=world?.starts||COMPACT_STARTS,names=world?homes.map((_,i)=>({name:'Rival '+(i+1)})):RIVALS;let s={seed,turn:1,nextId:1,cities:[],units:[],improvements:{},explored:[],sites:[],techs:[],research:'irrigation',science:0,gold:20,...(world?{world}:{}),rivals:names.map((r,i)=>({name:r.name,cities:[{tile:homes[i],pop:2}],tier:0,gold:10,treaty:false})),log:[],victory:'',score:14};s.cities.push(city(s,start,'Northstar'));s.units.push(unit(s,'scout',start),unit(s,'builder',start),unit(s,'settler',world?start:id(8,9)));s.traveler={anchor:s.units[0].id,charge:6,max:6,used:0};reveal(s,start,3);log(s,'The traveler is stranded in the ancient world. Northstar becomes home.');for(let j=0;j<s.rivals.length;j++)migrateRival(s,j);return freeze(s)}
 // New games begin before the first settlement; old timelines retain their original history.
 export const originTile=s=>s.cities[0]?.tile??s.units.find(u=>u.type==='settler')?.tile??s.units[0]?.tile??s.world?.starts[0]??id(7,9)
-// With twelve rivals every ruler is already on the map, so any may also advise you.
-export const patronAvailable=(s,key)=>Object.hasOwn(LEADERS,key)&&(!s.rivals.some(r=>r.leaderId===key)||s.rivals.filter(r=>r.leaderId).length>=Object.keys(LEADERS).length);
+// A legacy full roster had no spare patrons. Keep its original exception;
+// a sixteen-ruler roster always has at least four independent patrons.
+export const patronAvailable=(s,key)=>Object.hasOwn(LEADERS,key)&&(!s.rivals.some(r=>r.leaderId===key)||!s.scenario?.expandedRoster&&s.rivals.filter(r=>r.leaderId).length>=LEGACY_LEADERS.length);
 export function newLanding(seed=824199,options=null){
  // Historical rulers pulled into the same age by the fictional gateway.
- const roster=Object.keys(LEADERS).sort((a,b)=>rnd(seed+Object.keys(LEADERS).indexOf(a)*1019)-rnd(seed+Object.keys(LEADERS).indexOf(b)*1019));
  const config=options?scenarioSettings(options,REGIONS.map(r=>r.key)):null,arrival=arrivalForSeed(seed);
+ const roster=historicalRoster(seed,!!config?.expandedRoster,rnd);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
  const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
@@ -508,7 +510,7 @@ export function newLanding(seed=824199,options=null){
  if(!s.gateSites)s.gateSites=openingSiteLayout(s,campaignMap(s));
  if(config?.cityStateDensity&&config.cityStateDensity!=='off'){s.cityStates=planCityStates(s,campaignMap(s),geometryOf(s),rnd);s.cityStatePacts=[];}
  if(config&&config.id!=='gateway')s.campaign.gate=1;
- if(options?.culture===true)s.culture=initialCulture(true);s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');return freeze(s)
+ if(options?.culture===true)s.culture=initialCulture(true);const divergence=prepareParallelLanding(s,TECHS,unit,settler.tile);s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);return freeze(s)
 }
 export function ensureHero(old){
  if(old.units.some(u=>u.type==='traveler')||old.heroIntroduced||old.landing)return old;
@@ -587,13 +589,34 @@ export function owners(s){
  if(!Object.isFrozen(s))return readOwners(s);
  let own=ownerMaps.get(s);if(!own)ownerMaps.set(s,own=readOwners(s));return own
 }
-// Most orders move a unit and leave every border alone. The last few border maps
-// are kept and matched on what draws them: each city's tile, pull and ruler.
-const recentOwners=[];
+// Most orders move a unit and leave every border alone. A signature also
+// remembers the exact grid dimensions: equal tile counts do not imply equal
+// geography. Frozen city lists (especially other rulers during planning)
+// reuse their part of the signature instead of walking every rival again.
+const recentOwners=new Map(),frozenBorderGroups=new WeakMap();
+function borderGroup(cities){
+ let key=frozenBorderGroups.get(cities);if(key!==undefined)return key;
+ let stable=Object.isFrozen(cities);key='';
+ for(let i=0;i<cities.length;i++){
+  const c=cities[i],buildings=c.buildings;
+  const pull=c.pop*3+(buildings?.includes('monument')?4:0);
+  if(!Number.isInteger(c.tile)||!Number.isFinite(c.pop)||!Number.isFinite(pull))return null;
+  key+=c.tile+','+pull+';';
+  // Do not identity-cache shallow-frozen drafts or dynamic getters; only
+  // immutable own data used by border pull is relevant.
+  if(stable){
+   const fixed=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);return d&&Object.hasOwn(d,'value')};
+   stable=!!(fixed(cities,i)&&Object.isFrozen(c)&&fixed(c,'tile')&&fixed(c,'pop')&&fixed(c,'buildings')&&Array.isArray(buildings)&&Object.isFrozen(buildings));
+   if(stable)for(let j=0;j<buildings.length;j++)if(!fixed(buildings,j)){stable=false;break}
+  }
+ }
+ if(stable)frozenBorderGroups.set(cities,key);return key
+}
 function readOwners(s){
- const {n,around,distance}=geometryOf(s),groups=[s.cities,...s.rivals.map(r=>r.cities)],order=s.factionOrder,facts=[n];
- for(let g=0;g<groups.length;g++){facts.push(-1-(order?order[g]:g));for(const c of groups[g])facts.push(c.tile,c.pop*3+(c.buildings?.includes('monument')?4:0))}
- for(let i=recentOwners.length-1;i>=0;i--){const q=recentOwners[i].facts;if(q.length!==facts.length)continue;let k=0;while(k<q.length&&q[k]===facts[k])k++;if(k===q.length)return recentOwners[i].own}
+ const {w,h,n,around,distance}=geometryOf(s),groups=[s.cities,...s.rivals.map(r=>r.cities)],order=s.factionOrder;
+ const facts=groups.map(borderGroup),valid=facts.every(x=>x!==null)&&(!order||(Array.isArray(order)&&order.length===groups.length&&order.every(Number.isFinite)));
+ const key=valid?w+'x'+h+'|'+JSON.stringify(order??null)+'|'+facts.join('|'):null,cached=recentOwners.get(key);
+ if(cached!==undefined)return cached;
  const own=new Array(n).fill(-1),best=new Float64Array(n).fill(-Infinity),rank=g=>order?order[g]:g;
  for(let g=0;g<groups.length;g++)for(const c of groups[g]){
   const pull=c.pop*3+(c.buildings?.includes('monument')?4:0);
@@ -601,8 +624,8 @@ function readOwners(s){
  }
  // Growth often changes the pull but not one border. Hand back the same map then,
  // so whatever was worked out from it still counts.
- let kept=null;for(const q of recentOwners)if(q.own.length===n&&q.own!==kept){let k=0;while(k<n&&q.own[k]===own[k])k++;if(k===n){kept=q.own;break}}
- kept??=Object.freeze(own);recentOwners.push({facts,own:kept});if(recentOwners.length>24)recentOwners.shift();return kept
+ let kept=null;for(const q of recentOwners.values())if(q.length===n&&q!==kept){let k=0;while(k<n&&q[k]===own[k])k++;if(k===n){kept=q;break}}
+ kept??=Object.freeze(own);if(key!==null){recentOwners.set(key,kept);if(recentOwners.size>24)recentOwners.delete(recentOwners.keys().next().value)}return kept
 }
 // Does this known tile still look out on unknown land? Answered one tile at a time,
 // and remembered for as long as the explored land stays the same.
@@ -1122,7 +1145,7 @@ export function vowRoom(s,map){
  const own=owners(s),{around}=geometryOf(s),dry=t=>!['water','mountain'].includes(t.terrain),near=new Set([...s.cities,...s.rivals.flatMap(r=>r.cities)].flatMap(c=>around(c.tile,2)));let doors=0;
  for(const t of map)if(dry(t)&&own[t.i]<=0&&!near.has(t.i)){doors++;for(const k of around(t.i,2))near.add(k)}
  return {soil:map.filter(t=>own[t.i]===0&&dry(t)&&!s.improvements[t.i]).length,beams:s.cities.reduce((n,c)=>n+Object.keys(PROJECTS).filter(k=>PROJECTS[k].type!=='unit'&&availableProject(s,c,k,map)).length,0),
-  kin:s.cities.reduce((n,c)=>n+12-c.pop,0),doors,edge:map.length-s.explored.length,stones:Math.min(DIMENSIONS.length,map.filter(t=>t.site).length)-(s.expeditions||[]).length,
+  kin:s.cities.reduce((n,c)=>n+12-c.pop,0),doors,edge:map.length-s.explored.length,stones:Math.min(gatewayWorldCount(s),map.filter(t=>t.site).length)-(s.expeditions||[]).length,
   learn:TECHS.length-s.techs.length,roads:s.techs.includes('currency')||s.units.some(u=>u.type==='envoy')?vowPartners(s).filter(j=>!s.rivals[j].treaty).length:0,
   lamp:s.cities.length,drill:Infinity,watch:Infinity,hand:vowPartners(s).length?s.gold:0}
 }
@@ -1371,7 +1394,7 @@ case 'attack':{
  }else target.hp=1;
  }
  break;}
-case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>distance(q.tile,u.tile)<3))return bad('Settle at least 3 hexes from other cities');if(!cityStateSettlementClear(s,u.tile,geometryOf(s)))return bad('Settle at least 3 hexes from an independent city');if(owners(s)[u.tile]>0)return bad('This land belongs to a rival');let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){s.openingTechBase=s.techs.length;addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units)q.home=founded.id;}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
+case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>distance(q.tile,u.tile)<3))return bad('Settle at least 3 hexes from other cities');if(!cityStateSettlementClear(s,u.tile,geometryOf(s)))return bad('Settle at least 3 hexes from an independent city');if(owners(s)[u.tile]>0)return bad('This land belongs to a rival');let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){grantParallelCapital(s,founded);s.openingTechBase=s.techs.length;addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units)q.home=founded.id;}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
 case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');
  const [,food,craft]=companionStats(u,engine),home=s.cities.find(c=>c.id===u.home)||s.cities[0];
  if(home&&(food||craft)){home.food+=food;home.production+=craft;log(s,unitTitle(u)+' shares knowledge with '+home.name+' · '+companionPerk(u,engine)+'.')}companionAdvance(engine,s,u,'improve',1);break;}

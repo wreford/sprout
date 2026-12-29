@@ -36,7 +36,7 @@ test('watch story pacing delays only non-military rival victories, preserving de
  s.turn=40;assert.equal(G.campaignOutcome(e,s,a.map),'A rival claims the era');
 });
 
-test('all twelve expedition scene recipes use existing original assets and real relic choices',()=>{
+test('all sixteen expedition scene recipes use existing original assets and real relic choices',()=>{
  for(const w of G.DIMENSIONS){const e={kind:'dimension',world:w.id,turn:3,tile:5};const recipe=sceneRecipe(e,G.newLanding(72));
   assert(recipe.art);assert(existsSync(new URL('art/'+recipe.art.file,import.meta.url)));
   if(w.choices[0].legacy){assert.equal(recipe.art.cols,1);assert.equal(recipe.art.rows,1)}

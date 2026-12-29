@@ -7,6 +7,7 @@ import {binding} from './sprout/read.js'
 export {binding}
 const now=()=>performance.now()
 const has=(x,k)=>Object.prototype.hasOwnProperty.call(x,k)
+const NEGATIVE_ZERO=Symbol('negative zero')
 function digest(s){
   let a=2166136261,b=0x9e3779b9;
   for(let i=0;i<s.length;i++){let c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822519)}
@@ -53,27 +54,35 @@ export class Arena{
       const arr=Array.isArray(x)
       if(!arr&&Object.getPrototypeOf(x)!==Object.prototype&&Object.getPrototypeOf(x)!==null)throw Error('Only plain data in snapshots')
       if(arr&&Object.keys(x).length!==x.length)throw Error('Sparse or custom array fields')
-      const ks=arr?Array.from({length:x.length},(_,i)=>String(i)):Object.keys(x).sort()
-      if(ks.some(k=>['__proto__','constructor','prototype'].includes(k)))throw Error('Reserved object key')
-      const cs=ks.map(k=>this.node(x[k],seen,depth+1))
+      const ks=arr?null:Object.keys(x).sort()
+      if(ks?.some(k=>k==='__proto__'||k==='constructor'||k==='prototype'))throw Error('Reserved object key')
+      const length=arr?x.length:ks.length,cs=new Array(length)
+      for(let i=0;i<length;i++)cs[i]=this.node(x[arr?i:ks[i]],seen,depth+1)
       seen.delete(x)
-      const shape=JSON.stringify([arr?'array':'object',arr?ks.length:ks])
+      const shape=arr?'["array",'+length+']':JSON.stringify(['object',ks])
       if(!this.shapes.get(shape))this.shapes.set(shape,{id:++this.serial,hash:digest(shape)})
-      const sig=JSON.stringify([shape,cs.map(n=>n.id)])
+      // Internal identity uses the closed JSON shape, followed by decimal IDs
+      // separated by commas. Public content fingerprints retain their original
+      // canonical JSON encoding (old saves and rule versions depend on that).
+      let sig=shape
+      for(let i=0;i<length;i++)sig+=','+cs[i].id
       old=this.nodes.get(sig)
       if(old){this.reused++;return old}
       const value=arr?cs.map(n=>n.value):Object.fromEntries(ks.map((k,i)=>[k,cs[i].value]))
       Object.freeze(value)
-      const n={id:++this.serial,value,children:cs,keys:ks,arr,hash:digest(JSON.stringify([shape,cs.map(c=>c.hash)])),sprout:undefined}
+      const n={id:++this.serial,value,children:cs,keys:ks??Array.from({length},(_,i)=>String(i)),arr,hash:digest(JSON.stringify([shape,cs.map(c=>c.hash)])),sprout:undefined}
       this.owned.set(value,n);this.nodes.set(sig,n);this.created++;return n
     }
     if(x===undefined)throw Error('Undefined is not a snapshot value')
     if(typeof x==='number'&&!Number.isFinite(x))throw Error('Non-finite number in snapshot')
     if(x!==null&&!['number','string','boolean'].includes(typeof x))throw Error('Unsupported snapshot value')
-    const sig=JSON.stringify([typeof x,Object.is(x,-0)?'-0':x])
+    // Primitive Map keys avoid serializing numbers and booleans; strings have
+    // a tag to stay disjoint from structural signatures. Negative zero is
+    // distinct even though JavaScript Map treats +0 and -0 as equal.
+    const negativeZero=Object.is(x,-0),type=typeof x,sig=negativeZero?NEGATIVE_ZERO:type==='string'?'s'+x:x
     let n=this.nodes.get(sig)
     if(n){this.reused++;return n}
-    n={id:++this.serial,value:x,hash:digest(sig),sprout:x===null?false:x,primitive:true}
+    n={id:++this.serial,value:x,hash:digest(JSON.stringify([type,negativeZero?'-0':x])),sprout:x===null?false:x,primitive:true}
     this.nodes.set(sig,n);this.created++;return n
   }
   // Host marshaling shares the actual compiled Sprout Fields for identical data subtrees.
@@ -111,7 +120,7 @@ async function ringTexts(){
 }
 export async function createEngine(source,options={}){
   const E=options.reference?S:C
-  const [texts,aot]=await Promise.all([options.texts||ringTexts(),E===C&&options.aot!==false?import('./game-aot.js?v=92-culture'):null])
+  const [texts,aot]=await Promise.all([options.texts||ringTexts(),E===C&&options.aot!==false?import('./game-aot.js?v=96-journeys'):null])
   if(aot)C.registerAot(aot.default)
   const startAot={...C.aotStats}
   const rings=library(E,f=>texts[f])
@@ -172,10 +181,21 @@ export async function createEngine(source,options={}){
   let flatHits=0,structuralHits=0
   const scalar=x=>x===null||typeof x==='string'||typeof x==='boolean'||typeof x==='number'&&Number.isFinite(x)&&!Object.is(x,-0)
   function tupleKey(x){
-    if(scalar(x))return 's'+JSON.stringify(x)
+    if(scalar(x))return 's'+(typeof x==='string'?JSON.stringify(x):x)
     if(!Array.isArray(x)||Object.getPrototypeOf(x)!==Array.prototype||'toJSON' in x||x.length>32||Object.keys(x).length!==x.length)return null
-    for(let i=0;i<x.length;i++)if(!has(x,i)||!scalar(x[i]))return null
-    return 'a'+JSON.stringify(x)
+    // Most economy and combat rules take small signed integer tuples.
+    // One UTF-16 code unit per integer is an exact, variable-length key;
+    // 65536 possible values cannot collide with the JSON fallback.
+    let packed='i'
+    for(let i=0;i<x.length;i++){
+      const v=x[i]
+      if(!has(x,i)||!scalar(v))return null
+      if(packed!==null){
+        if(Number.isInteger(v)&&v>=-32768&&v<=32767)packed+=String.fromCharCode(v<0?32767-v:v)
+        else packed=null
+      }
+    }
+    return packed??('a'+JSON.stringify(x))
   }
   function run(word,args,module=current){
     if(typeof word!=='string')throw Error('Rule name required')

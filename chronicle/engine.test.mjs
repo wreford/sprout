@@ -105,3 +105,33 @@ test('numeric cache keys distinguish length, edges, and nonnumeric lookalikes',a
  for(const [name,input] of cases)assert.deepEqual(fast.run(name,input),direct.run(name,input));
  assert.equal(fast.stats.hits-before,cases.length);
 });
+
+test('compact cache and arena preserve stable saved content fingerprints across numeric and string boundaries',()=>{
+ const a=new Arena()
+ const fixtures=[
+  [null,'42690c47e1caab7f'],[false,'59369aa4bd2ad064'],[true,'e25d6b1159398835'],
+  [0,'345f5a68717a886c'],[-0,'96ddb46711bdd6c7'],[1,'f85cbd5d21fb7299'],
+  ['1','47e68587dd79571b'],['\u0000','79447205aa21d285'],[[],'2c44e436400bf96a'],
+  [[1,2],'edcbd20e016ac616'],[{a:[1,'x'],z:0},'fff64bc61850df16'],
+  [[0,false,'0',1.3,-0,null],'b8a24137f4c70637']
+ ]
+ for(const [v,hash] of fixtures)assert.equal(a.node(v).hash,hash)
+ assert.notEqual(a.node({k:'x',v:'y'}),a.node({'k\",[\"v':',xy]'}))
+ const k=['x,1','],2','[','\ud800','["array",1]']
+ for(const x of k)assert.notEqual(a.node(x),a.node([x]))
+ assert.equal(a.node({v:1,b:['[1,2]']}),a.node({b:['[1,2]'],v:1}))
+})
+
+test('packed UTF-16 tuple cache is exact on signed boundaries, surrogates and fallback',async()=>{
+ const source='pair : [a b | [a,b]]'
+ const fast=await mk(source),direct=await mk(source,{cache:false})
+ const cases=[[-32768,32767],[-32769,32768],[-1,0],[0,-1],[-0,0],[0,0],[22528,23552],[22528,23553],['\ud800','\udc00'],[null,false],[false,null],[1.25,1],[1,1.25],[1e21,-1e-7],['1,2',3],[1,'2,3']]
+ for(const args of cases)assert.deepEqual(fast.run('pair',args),direct.run('pair',args))
+ const hits=fast.stats.hits
+ for(const args of cases)assert.deepEqual(fast.run('pair',args),direct.run('pair',args))
+ assert.equal(fast.stats.hits-hits,cases.length)
+ const sparse=Array(2);sparse[0]=1
+ assert.throws(()=>fast.run('pair',sparse),/sparse/i)
+ const custom=[1,2];custom.extra=3
+ assert.throws(()=>fast.run('pair',custom),/custom/i)
+})

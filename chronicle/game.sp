@@ -567,3 +567,15 @@ civic-bonus : [food prod gold sci a b c d |
 civic-priority : [preferred tier benefit cost |
   preferred * 10 + (benefit * 2) + (tier * 2) - (cost / 20)
 ]
+
+-- Four more rulers share the same pure economy path, but old saved rule books
+-- can fall back to this newer word without changing their twelve existing rulers.
+expanded-leader-yield : [leader treaties war pop hills water library monument |
+  leader match [
+    "tokugawa", [0, if war [0, 2], if (treaties = 0) [1, 0], 0],
+    "saladin", [0, 0, hills min 2, if library [2, 0]],
+    "ahuizotl", [water min 3, if (water >= 2) [1, 0], 0, 0],
+    "eleanor", [0, 0, if war [0, if monument [2, 0]], treaties min 2],
+    any, [0, 0, 0, 0]
+  ]
+]

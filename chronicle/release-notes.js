@@ -1,7 +1,13 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.95',
+ version:'0.96',
  cards:Object.freeze([
+  {kind:'New way to play',title:'Parallel Earths · 4X roguelike',detail:'Six divergent histories, earned legacy ranks, and memories that survive a lost chapter.',art:'art/saga-roads-v88.webp',layout:'landscape'},
+  {kind:'New civilizations',title:'Four rulers, four signature units',detail:'Edo Japan, Ayyubids, Mexica and Aquitaine. Distinct abilities and real CPU opponents.',art:'art/historical-leaders-v96.webp',layout:'figures'},
+  {kind:'New gateways',title:'Four worlds beyond history',detail:'Twelve new expedition choices, unique relics and illustrations inspired by old books.',art:'art/world-borderland-v96.webp',layout:'landscape'},
+  {kind:'New strategy',title:'Plan a city’s future',detail:'Compare real 12- or 24-turn strategies; choose one, or let the governor handle it.',art:'art/atlas-library-v49.webp',layout:'landscape'},
+  {kind:'Campaign reliability',title:'Keep your entire recorded journey',detail:'Full-history storage, local portable backups and explicit restore.',art:'art/saga-archive-v88.webp',layout:'landscape'},
+  {kind:'Atlas’s thoughts',title:'A traveller’s private journal',detail:'Original thoughts at meaningful moments, in your own timeline and Watch.',art:'art/saga-stranded-v88.webp',layout:'landscape'},
   {kind:'Saga refinements',title:'The journey is yours to earn',detail:'Earn new discoveries, make peace with surviving rivals, and carry veteran companions.',art:'art/saga-roads-v88.webp',layout:'landscape'},
   {kind:'Illustrated discoveries',title:'Discoveries that change the world',detail:'Nine new paintings, clearer requirements and illustrated Watch discoveries.',art:'art/tech-steam-v94.webp',layout:'landscape'},
   {kind:'New diplomacy',title:'Nine independent city specialties',detail:'Track requests, collect free favours and compete for closest friendship.',art:'art/city-gate-v93.webp',layout:'landscape'},

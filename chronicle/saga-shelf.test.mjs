@@ -1,0 +1,152 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createSagaShelf,indexedShelfBackend,shelfArchiveOK} from './saga-shelf.js'
+import {readSave,packValue} from './world-saves.js'
+import * as G from './game-model.js'
+import {beginSaga,advanceSaga,openSagaChapter} from './saga-engine.js'
+import {createEngine} from './engine.js'
+import {readFileSync} from 'node:fs'
+
+const KEY='chronicle-v1-save',PRACTICE='chrono-practice:'+KEY
+function local(room=Infinity){
+ const values=new Map()
+ return {values,blocked:false,writes:0,getItem(k){if(this.blocked)throw Error('Storage refused');return values.get(k)??null},setItem(k,v){if(this.blocked||v.length>room)throw Error('QuotaExceededError');this.writes++;values.set(k,v)}}
+}
+function server(){
+ const entries=new Map()
+ return {entries,refuse:false,refuseWrite:false,uncertain:false,abort:false,latency:0,afterCommit:null,async read(key){if(this.refuse)throw Error('IndexedDB refused');return structuredClone(entries.get(key)??null)},async write(key,r,expected){
+  if(this.latency)await new Promise(resolve=>setTimeout(resolve,this.latency))
+  if(this.refuse||this.refuseWrite)throw Error('QuotaExceededError')
+  if((entries.get(key)?.id??null)!==expected)throw Object.assign(Error('Concurrent writer'),{code:'conflict'})
+  // Abort after staging a full copy, before the commit point.
+  const staged=structuredClone(r);if(this.abort)throw Error('Transaction aborted')
+  entries.set(key,staged);this.afterCommit?.(key,r)
+  if(this.uncertain)throw Object.assign(Error('Uncertain commit'),{code:'uncertain'})
+  return staged.id
+ }}
+}
+const shelf=(storage,backend,opts={})=>createSagaShelf({key:KEY,storage,backend,...opts})
+function book(label,turns){
+ return {active:0,branches:Array.from({length:2},(_,b)=>({name:'Fork '+b,history:Array.from({length:turns},(_,n)=>({seed:42+b,turn:n+1,landing:false,cities:[{name:label+' '+b}],journal:Array.from({length:20},(_,i)=>label+' '+b+' '+n+' '+i+' x'.repeat(35)),world:{width:10,height:10}}))}))}
+}
+function large(turns=40){
+ const names=['stranded','first-gate','roads','archive','far-shore','home']
+ return {version:1,...book('home',turns),rules:{source:'a, b, c'},saga:{version:1,active:'home',worlds:Object.fromEntries(names.slice(0,-1).map(n=>[n,book(n,turns)])),completed:{stranded:{finished:true}}}}
+}
+const allBooks=a=>[a,...Object.values(a.saga?.worlds||{})]
+const heads=a=>allBooks(a).map(b=>b.branches.map(q=>q.history.at(-1)))
+
+test('lossless archive of every chapter/branch reloads while local copy is explicitly compact and compatible',async()=>{
+ const storage=local(),db=server(),a=large(),s=shelf(storage,db,{room:900000})
+ assert(shelfArchiveOK(a));assert.equal((await s.load()).archive,null)
+ const result=await s.save(a);assert(result.ok);assert.equal(result.source,'indexeddb');assert.equal(result.fallback,'compact');assert(!result.trimmed)
+ const emergency=readSave(storage.getItem(KEY));assert.deepEqual(heads(emergency),heads(a));assert(allBooks(emergency).every(b=>b.branches.every(q=>q.history.length<=8)))
+ const opened=await shelf(storage,db).load();assert.equal(opened.source,'indexeddb');assert.deepEqual(opened.archive,a)
+})
+test('legacy raw local archive migrates without changing unrelated storage or practice key',async()=>{
+ const storage=local(),db=server(),a={version:1,...book('original',2)}
+ storage.setItem(KEY,JSON.stringify(a));storage.setItem(PRACTICE,'practice stays');storage.setItem('sound','off')
+ const s=shelf(storage,db);assert.deepEqual((await s.load()).archive,a);assert((await s.save(a)).ok)
+ const p=await createSagaShelf({key:PRACTICE,storage,backend:db}).load();assert.equal(p.archive,null);assert(p.blocked)
+ assert.equal(storage.getItem('sound'),'off');assert.equal(storage.getItem(PRACTICE),'practice stays')
+ assert.deepEqual((await shelf(storage,db).load()).archive,a)
+})
+test('save transaction abort and quota refusal retain old primary and local fallback, no trimmed replacement',async()=>{
+ const db=server(),storage=local(),s=shelf(storage,db,{room:900000}),a=large(),next=large(100)
+ assert((await s.save(a)).ok);const old=storage.getItem(KEY),record=db.entries.get(KEY)
+ db.abort=true
+ const failed=await s.save(next);assert(!failed.ok);assert.match(failed.warning,/previous saved campaign remains intact/)
+ assert.equal(storage.getItem(KEY),old);assert.equal(db.entries.get(KEY),record)
+ db.abort=false;db.refuseWrite=true
+ assert(!(await s.save(next)).ok);assert.equal(storage.getItem(KEY),old)
+ const recovered=await shelf(storage,db).load();assert.deepEqual(recovered.archive,a)
+})
+test('an unavailable full shelf loads an explicit read-only emergency copy and cannot overwrite it',async()=>{
+ const db=server(),storage=local(),a=large()
+ assert((await shelf(storage,db).save(a)).ok);const prev=storage.getItem(KEY),r=db.entries.get(KEY)
+ db.refuse=true;const s=shelf(storage,db),loaded=await s.load()
+ assert.equal(loaded.source,'fallback');assert(loaded.trimmed&&loaded.blocked);assert.match(loaded.warning,/recent turns only/)
+ assert(!(await s.save(loaded.archive)).ok);assert.equal(storage.getItem(KEY),prev);assert.equal(db.entries.get(KEY),r)
+ db.refuse=false;assert.deepEqual((await s.load()).archive,a);assert((await s.save(a)).ok)
+})
+test('a definite IndexedDB failure can save ALL small history locally and recovery prefers that newer save',async()=>{
+ const db=server(),storage=local(),s=shelf(storage,db),a={version:1,...book('old',2)},b={version:1,...book('new',4)}
+ assert((await s.save(a)).ok);db.refuseWrite=true;const fallback=await s.save(b)
+ assert(fallback.ok);assert.equal(fallback.source,'local');assert.deepEqual(readSave(storage.getItem(KEY)),b)
+ db.refuseWrite=false;const reload=shelf(storage,db),loaded=await reload.load();assert.equal(loaded.source,'local');assert.deepEqual(loaded.archive,b)
+ assert((await reload.save(b)).ok);assert.deepEqual((await shelf(storage,db).load()).archive,b)
+})
+test('a crash just after IDB commit, before refreshing local copy, cannot resurrect the previous campaign',async()=>{
+ const db=server(),storage=local(),s=shelf(storage,db),a=large(),b=large(45)
+ assert((await s.save(a)).ok);const old=storage.getItem(KEY)
+ db.afterCommit=()=>{storage.blocked=true}
+ const saved=await s.save(b);assert(saved.ok);assert.equal(saved.fallback,'unavailable')
+ storage.blocked=false;assert.equal(storage.getItem(KEY),old)
+ assert.deepEqual((await shelf(storage,db).load()).archive,b)
+})
+test('same-instance saves are serialized and a stale tab fails without changing the newer copy',async()=>{
+ const db=server(),storage=local(),a={version:1,...book('first',1)},b={version:1,...book('second',2)},c={version:1,...book('third',3)}
+ const s=shelf(storage,db),other=shelf(storage,db)
+ await Promise.all([s.load(),other.load()]);db.latency=10
+ const [r1,r2]=await Promise.all([s.save(a),s.save(b)])
+ assert(r1.ok&&r2.ok);assert.deepEqual(db.entries.get(KEY).archive,b)
+ const stale=await other.save(c);assert.equal(stale.code,'conflict');assert.deepEqual(readSave(storage.getItem(KEY)),b)
+ assert.deepEqual((await shelf(storage,db).load()).archive,b)
+})
+test('uncertain transaction outcome never writes a local fallback; a reload determines committed record',async()=>{
+ const db=server(),storage=local(),s=shelf(storage,db),a={version:1,...book('old',2)},b={version:1,...book('new',3)}
+ assert((await s.save(a)).ok);const old=storage.getItem(KEY);db.uncertain=true
+ const failed=await s.save(b);assert.equal(failed.code,'uncertain');assert.equal(storage.getItem(KEY),old);assert(!(await s.save(a)).ok)
+ db.uncertain=false;assert.deepEqual((await s.load()).archive,b)
+})
+test('storage refusal still saves full IDB, and both stores refused preserves old data',async()=>{
+ const db=server(),storage=local(),s=shelf(storage,db),a=large(),b=large(20)
+ assert((await s.save(a)).ok);storage.blocked=true
+ assert((await s.save(b)).ok);assert.deepEqual((await shelf(storage,db).load()).archive,b)
+ db.refuse=true;assert(!(await s.save(a)).ok);assert.deepEqual(db.entries.get(KEY).archive,b)
+})
+test('new campaign replacement and practice slot never resurrect the older active saga',async()=>{
+ const db=server(),storage=local(),a=large(),b={version:1,...book('new',1)},p={version:1,...book('practice',2)}
+ const s=shelf(storage,db),practice=createSagaShelf({key:PRACTICE,storage,backend:db})
+ assert((await s.save(a)).ok);assert((await practice.save(p)).ok);assert((await s.save(b)).ok)
+ assert.deepEqual((await shelf(storage,db).load()).archive,b)
+ assert.deepEqual((await createSagaShelf({key:PRACTICE,storage,backend:db}).load()).archive,p)
+})
+test('real saga crossing and reopening preserves all earlier snapshots, not only current heads',async()=>{
+ const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'))
+ let a=beginSaga(G,G.newArchive(824201,true,{id:'random',pace:'marathon'})).archive
+ // Construct legitimate milestones at the boundary, then exercise real chapter transition.
+ const old=G.clone(G.current(a)),tile=G.originTile(old);old.landing=false
+ old.cities=[{id:1234,name:'First',tile,buildings:[]},{id:1235,name:'Second',tile:tile+1,buildings:[]}]
+ old.techs=['writing','pottery','masonry','irrigation'];old.expeditions=[{world:'eloi',choice:2,artifact:'Eloi token',turn:20}]
+ for(let i=1;i<=36;i++)a=G.commit(a,G.freeze({...old,turn:30+i}),true)
+ const result=advanceSaga(G,E,a);assert.equal(result.error,'')
+ const db=server(),storage=local(),s=shelf(storage,db)
+ assert((await s.save(a)).ok);assert((await s.save(result.archive)).ok)
+ const loaded=await shelf(storage,db).load(),back=openSagaChapter(G,loaded.archive,'stranded')
+ assert.equal(back.error,'');assert.deepEqual(back.archive.branches,a.branches)
+ assert.equal(G.current(back.archive).turn,66)
+})
+
+// A deliberately asynchronous IndexedDB protocol stub: get/put success occurs
+// before commit; abort after successful put must reject and retain old record.
+function fakeIDB(){
+ let storeCreated=false,committed=new Map(),abortAfterPut=false
+ const db={objectStoreNames:{contains:()=>storeCreated},createObjectStore(){storeCreated=true},close(){},
+  transaction(_name,mode){
+   const pending=new Map(),tx={error:null,aborted:false,objectStore(){return {
+    get(key){const req={};queueMicrotask(()=>{if(tx.aborted)return;req.result=structuredClone(committed.get(key));req.onsuccess?.();if(mode==='readonly')queueMicrotask(()=>{if(!tx.aborted)tx.oncomplete?.()})});return req},
+    put(value,key){const req={};queueMicrotask(()=>{if(tx.aborted)return;pending.set(key,structuredClone(value));req.onsuccess?.();queueMicrotask(()=>{if(tx.aborted)return;if(abortAfterPut){tx.error=Error('Disk full');tx.abort();return}for(const [k,v]of pending)committed.set(k,v);tx.oncomplete?.()})});return req}
+   }},abort(){if(this.aborted)return;this.aborted=true;queueMicrotask(()=>this.onabort?.())}}
+   return tx
+  }
+ }
+ return {committed,abortOnPut(v){abortAfterPut=v},open(){const req={result:db};queueMicrotask(()=>{if(!storeCreated)req.onupgradeneeded?.();req.onsuccess?.()});return req}}
+}
+test('native-style IDB adapter awaits commit and rejects aborted put/compare-and-swap',async()=>{
+ const factory=fakeIDB(),db=indexedShelfBackend(factory),r={id:'a',archive:large(1)}
+ assert.equal(await db.read(KEY),null);await db.write(KEY,r,null);assert.deepEqual(await db.read(KEY),r)
+ await assert.rejects(db.write(KEY,{id:'wrong'},null),e=>e.code==='conflict')
+ factory.abortOnPut(true)
+ await assert.rejects(db.write(KEY,{id:'b'},'a'),/Disk full/);assert.deepEqual(await db.read(KEY),r)
+})

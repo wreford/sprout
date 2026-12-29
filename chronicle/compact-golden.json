@@ -1,5 +1,5 @@
 {
- "from": "v0.68, 8b1fe494; games: the same with vows",
+ "from": "v0.68, 8b1fe494; starts and maps unchanged; games re-recorded after shared tactical planner v0.96",
  "legacy": "02bd0dc6268a044af51b",
  "starts": [
   [
@@ -116,7 +116,7 @@
    "commerce",
    24,
    24,
-   "d56082b626fa730d60c6"
+   "cd384563d46130693bfd"
   ],
   [
    19681,
@@ -125,7 +125,7 @@
    "military",
    30,
    30,
-   "ad44ff89a196e3eecc5e"
+   "c0937fb688a26dc2b465"
   ],
   [
    825190,

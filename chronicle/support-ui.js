@@ -1,8 +1,8 @@
-import {gameStorageKey} from './game-storage.js?v=92-culture'
+import {gameStorageKey} from './game-storage.js?v=96-journeys'
 import {readSave} from './world-saves.js?v=92-culture'
-import {DIMENSIONS} from './dimensions.js?v=92-culture'
-import {TRACE_LIMIT,createGameReport,reportName,reportText,storeTrace,safeError} from './game-report.js?v=92-culture'
-import {fieldNote,visitedNotes,JOURNAL_OPENING} from './field-notes.js?v=92-culture'
+import {DIMENSIONS} from './dimensions.js?v=96-journeys'
+import {TRACE_LIMIT,createGameReport,reportName,reportText,storeTrace,safeError} from './game-report.js?v=96-journeys'
+import {fieldNote,visitedNotes,JOURNAL_OPENING} from './field-notes.js?v=96-journeys'
 const $=id=>document.getElementById(id)
 const key=gameStorageKey('chronicle-report-trace-v1'),dialog=$('dialog'),content=$('dialog-content')
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))

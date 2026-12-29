@@ -1,17 +1,19 @@
-import {playSound,changeAudio,audioSettings} from './audio.js?v=92-culture';
+import {parallelSummary} from './parallel-histories.js?v=96-journeys';
+import {eventThought,voiceLine} from './atlas-dialogue.js?v=96-journeys';
+import {playSound,changeAudio,audioSettings} from './audio.js?v=96-journeys';
 import {sceneCue} from './sound-policy.js?v=92-culture';
-import {portraitAtlas} from './leaders.js?v=92-culture';
+import {portraitAtlas} from './leaders.js?v=96-journeys';
 import {HOME_SCENES} from './home-art.js?v=92-culture';
-import * as G from './game-model.js?v=92-culture';
-import {mountMap} from './map-view.js?v=92-culture';
+import * as G from './game-model.js?v=96-journeys';
+import {mountMap} from './map-view.js?v=96-journeys';
 import {ATLAS_SCENES} from './atlas-scenes.js?v=92-culture';
-import {sceneRecipe} from './watch-model.js?v=94-research';
+import {sceneRecipe} from './watch-model.js?v=96-journeys';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
-let scenario=G.scenarioSettings({id:params.get('scenario')||'random',pace:params.get('pace')==='standard'?'standard':'marathon',...Object.fromEntries(['size','region','era','difficulty','rivals','victory','turnLimit','pantheonStrength','cityStateDensity','cityStateStrength'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))},G.REGIONS.map(r=>r.key));
+let scenario=G.scenarioSettings({id:params.get('scenario')||'random',pace:params.get('pace')==='standard'?'standard':'marathon',...Object.fromEntries(['size','region','era','difficulty','rivals','victory','turnLimit','pantheonStrength','cityStateDensity','cityStateStrength','parallel'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))},G.REGIONS.map(r=>r.key));
 const seedValue=x=>{const n=Number(x);return x!==null&&String(x).trim()!==''&&Number.isInteger(n)&&n>=0&&n<2147483647?n:null};
-let worker=null,state=null,map=null,playing=true,busy=false,timer=null,sceneTimer=null,animationTimer=null,sequence=0,queue=[],latest=null,seed=0,introIndex=-1;
+let voiceSeen=new Set(),voiceTurn=-Infinity;let worker=null,state=null,map=null,playing=true,busy=false,timer=null,sceneTimer=null,animationTimer=null,sequence=0,queue=[],latest=null,seed=0,introIndex=-1;
 const speed=()=>Number($('watch-speed').value)||1,randomSeed=()=>Math.floor(Math.random()*2147483647);
 function clearTimers(){clearTimeout(timer);clearTimeout(sceneTimer);timer=sceneTimer=null}
 function viewState(){return $('watch-reveal').checked?{...state,explored:map.map(t=>t.i)}:state}
@@ -32,7 +34,7 @@ function showScene(event){
  portrait.hidden=true;portrait.classList.toggle('relic-portrait',Number.isInteger(recipe.companion)||(Number.isInteger(recipe.relic)&&recipe.relic>=0)||(Number.isInteger(recipe.boon)&&recipe.boon>=0));if(Number.isInteger(recipe.companion)){portrait.hidden=false;portrait.style.backgroundImage='url(art/companions-v64.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.companion%2)*100+'% '+Math.floor(recipe.companion/2)*100+'%'}else if(Number.isInteger(recipe.relic)&&recipe.relic>=0){portrait.hidden=false;portrait.style.backgroundImage='url(art/relic-resonance-v62.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.relic%2)*100+'% '+Math.floor(recipe.relic/2)*100+'%'}else if(Number.isInteger(recipe.boon)&&recipe.boon>=0){portrait.hidden=false;portrait.style.backgroundImage='url(art/expedition-boons-v63.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.boon%2)*100+'% '+Math.floor(recipe.boon/2)*100+'%'}else if(recipe.leader){const p=portraitAtlas(recipe.leader);if(p){portrait.hidden=false;portrait.style.backgroundImage='url("art/'+p.file+'")';portrait.style.backgroundSize='200% '+(p.rows*100)+'%';portrait.style.backgroundPosition=(p.index%2)*100+'% '+Math.floor(p.index/2)*(100/(p.rows-1))+'%'}}
  if(Number.isInteger(event.tile)&&map[event.tile]&&($('watch-reveal').checked||state.explored.includes(event.tile)))view.center(event.tile);
  try{$('scene-map').src=canvas.toDataURL('image/webp',.68)}catch{$('scene-map').removeAttribute('src')}
- panel.dataset.variant=String(recipe.variant);$('scene-title').textContent=event.title;$('scene-detail').textContent=event.detail;$('scene-time').textContent='TURN '+event.turn+' · '+G.formatYear(G.campaignYear({...state,turn:event.turn}));panel.hidden=false;latest=event;playSound(sceneCue(event));
+ panel.dataset.variant=String(recipe.variant);$('scene-title').textContent=event.title;$('scene-detail').textContent=event.detail;$('scene-time').textContent='TURN '+event.turn+' · '+G.formatYear(G.campaignYear({...state,turn:event.turn}));const thought=$('scene-thought'),line=$('watch-thoughts').checked?eventThought(event,state,voiceSeen,voiceTurn):null;thought.hidden=!line;thought.textContent=line?'“'+line.text+'”':'';if(line){voiceSeen.add(line.key);voiceTurn=event.turn}panel.hidden=false;latest=event;playSound(sceneCue(event));
  sceneClock()
 }
 function intro(){
@@ -42,7 +44,7 @@ function intro(){
  const scene=HOME_SCENES[introIndex];panel.classList.add('watch-intro');panel.dataset.variant='intro';
  art.style.backgroundImage='url("art/'+scene.file+'")';art.style.backgroundSize='cover';art.style.backgroundPosition='center';
  $('scene-portrait').hidden=true;$('scene-time').textContent='A NEW WORLD · '+G.formatYear(G.campaignYear(state));
- $('scene-title').textContent='CHRONO TRAVELLER';$('scene-detail').textContent=state.arrival.name+' · Atlas Jackson arrives in a new age.';
+ $('scene-thought').hidden=!$('watch-thoughts').checked;$('scene-thought').textContent='“'+voiceLine(state.seed,'arrival','arrival')+'”';$('scene-title').textContent='CHRONO TRAVELLER';$('scene-detail').textContent=state.arrival.name+' · '+(parallelSummary(state)?.name||'Atlas Jackson arrives in a new age.');
  panel.hidden=false;sceneClock();
 }
 function finishScene(){
@@ -72,8 +74,8 @@ function displayFrame(frame){
  present()
 }
 function start(nextSeed){
- clearTimers();clearTimeout(animationTimer);animationTimer=null;queue=[];latest=null;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
- const token=++sequence;worker=new Worker('watch-worker.js?v=94-research',{type:'module'});
+ clearTimers();clearTimeout(animationTimer);animationTimer=null;queue=[];latest=null;voiceSeen=new Set();voiceTurn=-Infinity;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
+ const token=++sequence;worker=new Worker('watch-worker.js?v=96-journeys',{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
  scenario={...scenario,pace:$('watch-pace').value,culture:true};worker.postMessage({type:'start',seed,story:$('watch-story').checked,scenario})
@@ -85,6 +87,7 @@ $('watch-replay').onclick=()=>{const s=seedValue($('watch-seed').value);if(s===n
 $('skip-scene').onclick=()=>finishScene();
 $('watch-speed').onchange=()=>{if(playing){if($('watch-scene').hidden)schedule(turnDelay());else sceneClock()}};
 $('watch-settings').onclick=()=>{const a=audioSettings();$('watch-music').checked=a.music;$('watch-sfx').checked=a.sfx;$('watch-dialog').showModal()};$('watch-music').onchange=()=>changeAudio('music',$('watch-music').checked);$('watch-sfx').onchange=()=>changeAudio('sfx',$('watch-sfx').checked);$('watch-dialog-close').onclick=()=>$('watch-dialog').close();
+$('watch-thoughts').onchange=()=>{try{localStorage.setItem('chrono-watch-thoughts',$('watch-thoughts').checked?'on':'off')}catch{}if(!$('watch-thoughts').checked)$('scene-thought').hidden=true};try{$('watch-thoughts').checked=localStorage.getItem('chrono-watch-thoughts')!=='off'}catch{}
 $('watch-scenes').onchange=()=>{if(!$('watch-scenes').checked){queue=[];finishScene()}};
 $('watch-routes').onchange=()=>view.setRoutes($('watch-routes').checked);$('watch-reveal').onchange=()=>renderMap();$('watch-tactical').onchange=()=>view.setMode($('watch-tactical').checked?'tactical':'landscape');
 $('watch-center').onclick=()=>{if(state)view.center(G.originTile(state))};$('watch-zoom-in').onclick=()=>view.zoom(1.22);$('watch-zoom-out').onclick=()=>view.zoom(.82);

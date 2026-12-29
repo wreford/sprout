@@ -1,13 +1,13 @@
 // A reference catalog, not a second roster or rules table. The live rules supply
 // costs, unlocks, movement, combat and variants; the browser never commits orders.
 import {UPGRADES,ARMS} from './military.js?v=92-culture'
-import {ORIGINAL_LEADERS,EXTRA_LEADERS} from './leaders.js?v=92-culture'
+import {signatureAtlas} from './leaders.js?v=96-journeys'
 const base=['warrior','archer','cavalry','scout','builder','settler','envoy','traveler']
 const role={warrior:'Melee',archer:'Ranged',cavalry:'Mounted',scout:'Civilian',builder:'Civilian',settler:'Civilian',envoy:'Civilian',traveler:'Hero'}
 const filters=[['all','All'],['army','Combat'],['civilian','Civilian'],['signature','Unique'],['companion','Companions'],['owned','Owned']]
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const unitArt=(row,large=false)=>{
- if(row.variant){const extra=EXTRA_LEADERS.includes(row.variant),keys=extra?EXTRA_LEADERS:ORIGINAL_LEADERS,i=keys.indexOf(row.variant);return atlas(extra?'signature-units-v42':'signature-units-v22',i,2,keys.length/2)}
+ if(row.variant){const a=signatureAtlas(row.variant);if(a)return atlas(a.file.replace(/\.webp$/,''),a.index,2,a.rows)}
  if(row.companion)return atlas('companions-v64',row.art,2,2)
  if(base.includes(row.type))return '<img class="codex-portrait" src="art/codex-'+row.type+'-v86.webp" alt="" loading="lazy" decoding="async">'
  return atlas('unit-roles-v77',8+Object.keys(ARMS).indexOf(row.type),4,4)

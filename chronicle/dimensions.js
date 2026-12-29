@@ -35,7 +35,19 @@ const BASE_DIMENSIONS=[
   {name:'Study the abandoned workshops',detail:'Recover a clever tool without disturbing the valley',science:5,gold:8,hp:6,artifact:'Silent clockwork',legacy:'production'}]},
  {id:'circe',name:'The Island of Circe',source:'The Odyssey · Homer',url:'https://www.gutenberg.org/ebooks/1727',text:'A courtyard of olive trees overlooks a turquoise sea. The gate hums beside a garden filled with unfamiliar herbs.',choices:[
   {name:'Learn the secrets of the garden',detail:'Return with medicinal and edible plants',science:8,gold:2,hp:0,artifact:'Circe’s herbarium',legacy:'food'},
-  {name:'Study the island’s trade routes',detail:'Recover the knowledge of ancient sailors',science:6,gold:14,hp:0,artifact:'Aegean merchant seal',legacy:'gold'}]}
+  {name:'Study the island’s trade routes',detail:'Recover the knowledge of ancient sailors',science:6,gold:14,hp:0,artifact:'Aegean merchant seal',legacy:'gold'}]},
+ {id:'flatland',name:'The Plane Beyond Perspective',source:'Flatland · Edwin A. Abbott, 1884',url:'https://www.gutenberg.org/ebooks/97',text:'Atlas steps out of the gate and sees an entire city from above and beside it at once. Its inhabitants are geometric outlines, with doors that open along directions she cannot name.',choices:[
+  {name:'Translate the geometric library',detail:'Learn the mathematics of unfamiliar directions',science:18,gold:0,hp:0,artifact:'Book of the unseen axis',legacy:'science'},
+  {name:'Trade models with the architects',detail:'Exchange instruments for a structural pattern',science:4,gold:16,hp:0,artifact:'Folded plane model',legacy:'production'}]},
+ {id:'blazing',name:'The Polar Kingdom',source:'The Blazing World · Margaret Cavendish, 1666',url:'https://www.gutenberg.org/ebooks/51783',text:'Beyond a narrow passage of ice, a luminous river runs through a warm kingdom. Foxlike scholars offer Atlas a place at their council and a cup of unfamiliar tea.',choices:[
+  {name:'Learn the polar gardens’ secret',detail:'Bring hardy seeds to the capital',science:5,gold:3,hp:0,artifact:'Northern greenhouse seeds',legacy:'food'},
+  {name:'Visit the scholars’ exchange',detail:'Make peaceful trade with the new kingdom',science:6,gold:17,hp:0,artifact:'Blazing kingdom seal',legacy:'gold'}]},
+ {id:'borderland',name:'The House Between Hours',source:'The House on the Borderland · William Hope Hodgson, 1908',url:'https://www.gutenberg.org/ebooks/10002',text:'An old circular house overlooks a ravine where the sky appears to split into other skies. Every window looks out on a different hour. Atlas hears a ticking that never repeats.',choices:[
+  {name:'Read the astronomer’s notebook',detail:'Observe the changing sky from the safest window',science:19,gold:0,hp:0,artifact:'Chronicle of passing stars',legacy:'science'},
+  {name:'Investigate the deeper chamber',detail:'Risk the dark stair to recover a metallic pivot',science:6,gold:24,hp:14,artifact:'Hourglass bearing'}]},
+ {id:'purple',name:'The Last Observatory',source:'The Purple Cloud · M. P. Shiel, 1901',url:'https://www.gutenberg.org/ebooks/11229',text:'A violet haze drifts above deserted avenues and an isolated observatory. The lamps still burn. Behind a sealed door, instruments measure a sky that no one is watching.',choices:[
+  {name:'Copy the observatory’s readings',detail:'Study records of the extraordinary atmosphere',science:16,gold:0,hp:4,artifact:'Violet spectroscope',legacy:'science'},
+  {name:'Recover the abandoned stores',detail:'Salvage provisions from a damaged outer building',science:3,gold:23,hp:10,artifact:'Last expedition manifest',legacy:'food'}]}
 ];
 // The adventurous route costs a second charge. Unlike the first two choices,
 // it brings something material back to the campaign, not just points.
@@ -57,10 +69,17 @@ const DEEP_ROUTES={
  roc:{name:'Aid a shipwrecked guardian',detail:'A rescued fighter pledges service at the capital.',science:2,gold:5,hp:16,artifact:'Guardian’s bronze clasp',recruit:'warrior',family:'guardian'},
  emerald:{name:'Restore the abandoned orchard',detail:'Return with seeds and a rich harvest for your capital.',science:3,gold:2,hp:5,artifact:'Golden orchard seed',boon:'food',amount:28,family:'guardian'},
  erewhon:{name:'Chart the forgotten mountain passes',detail:'The ancient charts resonate with your own world.',science:8,gold:0,hp:6,artifact:'Mountain-pass chart',boon:'survey',amount:5,family:'wayfinder'},
- circe:{name:'Learn the restorative rites',detail:'Bring back a remedy for Atlas’s accumulated injuries.',science:4,gold:0,hp:0,artifact:'Bronze healing bowl',boon:'heal',amount:50,family:'guardian'}
+ circe:{name:'Learn the restorative rites',detail:'Bring back a remedy for Atlas’s accumulated injuries.',science:4,gold:0,hp:0,artifact:'Bronze healing bowl',boon:'heal',amount:50,family:'guardian'},
+ flatland:{name:'Map the direction outside the map',detail:'Project a wide geometric survey back through this gate.',science:6,gold:0,hp:6,artifact:'Tesseract surveying tablet',boon:'survey',amount:6,family:'wayfinder'},
+ blazing:{name:'Bring the polar harvest home',detail:'Escort a shipment of resilient crops through the opening.',science:4,gold:0,hp:8,artifact:'Polar harvest chest',boon:'food',amount:36,family:'guardian'},
+ borderland:{name:'Recover the chamber of still time',detail:'Rest in an unusual pocket of time; return restored if the hazardous crossing is survivable.',science:7,gold:0,hp:16,artifact:'Still-hour chronometer',boon:'heal',amount:56,family:'guardian'},
+ purple:{name:'Save the observatory workshop',detail:'Bring its precision machinery home to accelerate capital construction.',science:4,gold:0,hp:11,artifact:'Isolated workshop instruments',boon:'production',amount:36,family:'artificer'}
 };
 export const DIMENSIONS=Object.freeze(BASE_DIMENSIONS.map(w=>Object.freeze({...w,choices:Object.freeze([...w.choices,Object.freeze({...DEEP_ROUTES[w.id],charge:2})])})));
-const ORIGINAL_COUNT=6;
+const ORIGINAL_COUNT=6,CLASSIC_COUNT=12;
+const CLASSIC_WORLDS=Object.freeze(DIMENSIONS.slice(0,CLASSIC_COUNT));
+export const gatewayWorldCount=s=>s?.scenario?.expandedWorlds?DIMENSIONS.length:CLASSIC_COUNT;
+export const gatewayWorldPool=s=>s?.scenario?.expandedWorlds?DIMENSIONS:CLASSIC_WORLDS;
 const mod=(n,d)=>((n%d)+d)%d;
 export const LEGACY_LABELS={food:'+1 food',production:'+1 production',gold:'+1 gold',science:'+1 science'};
 export function dimensionFor(s,tile){
@@ -70,17 +89,26 @@ export function dimensionFor(s,tile){
 }
 export function nextGatewayWorld(s){
  const seen=new Set((s.attunedGates||[]).map(tile=>dimensionFor(s,tile)?.id));
- const candidates=DIMENSIONS.filter(w=>!seen.has(w.id));
+ const candidates=gatewayWorldPool(s).filter(w=>!seen.has(w.id));
  if(!candidates.length)return null;
  const idx=(s.attunedGates||[]).length;
- // A saved world from before this version receives a new destination first.
+ if(s.scenario?.expandedWorlds){
+  // Four new literary worlds share the same physical gate network. Every third
+  // awakening, starting at the second gate, is an expanded destination while
+  // available. A twelve-gate scenario can therefore discover all four without
+  // losing its familiar first gate or creating extra sites on existing maps.
+  const expanded=candidates.filter(w=>DIMENSIONS.indexOf(w)>=CLASSIC_COUNT),classic=candidates.filter(w=>DIMENSIONS.indexOf(w)<CLASSIC_COUNT);
+  const preferred=idx%3===1?expanded:classic,pool=preferred.length?preferred:candidates;
+  return pool[mod(s.seed+idx*7,pool.length)];
+ }
+ // Preserve the exact historic sequence for all saves lacking the opt-in marker.
  const newWorlds=candidates.filter(w=>DIMENSIONS.indexOf(w)>=ORIGINAL_COUNT);
  const pool=idx&&!s.gatewayLinks&&newWorlds.length?newWorlds:candidates;
  return pool[mod(s.seed+idx*7,pool.length)];
 }
 export function dimensionImage(world){
  const index=DIMENSIONS.indexOf(world);
- return index>=ORIGINAL_COUNT?{file:'world-'+world.id+'-v44.webp',index:0,cols:1,rows:1}:{file:'gateway-worlds-v25.webp',index,cols:2,rows:3};
+ return index>=CLASSIC_COUNT?{file:'world-'+world.id+'-v96.webp',index:0,cols:1,rows:1}:index>=ORIGINAL_COUNT?{file:'world-'+world.id+'-v44.webp',index:0,cols:1,rows:1}:{file:'gateway-worlds-v25.webp',index,cols:2,rows:3};
 }
 export function expeditionLegacy(s){
  const a=[0,0,0,0],keys=Object.keys(LEGACY_LABELS),seen=new Set();
@@ -105,7 +133,8 @@ const FAMILY_CHOICES=Object.freeze({
  eloi:['artificer','guardian'],hollow:['wayfinder','artificer'],plateau:['scholar','guardian'],
  wonderland:['wayfinder','artificer'],barsoom:['wayfinder','guardian'],atlantis:['scholar','artificer'],
  laputa:['scholar','artificer'],selenite:['scholar','artificer'],roc:['wayfinder','guardian'],
- emerald:['scholar','guardian'],erewhon:['scholar','artificer'],circe:['guardian','wayfinder']
+ emerald:['scholar','guardian'],erewhon:['scholar','artificer'],circe:['guardian','wayfinder'],
+ flatland:['scholar','artificer'],blazing:['guardian','wayfinder'],borderland:['scholar','artificer'],purple:['scholar','guardian']
 });
 export function relicFamily(world,choice){return choice===2?DEEP_ROUTES[world]?.family??null:FAMILY_CHOICES[world]?.[choice]??null}
 const collectionCache=new WeakMap();

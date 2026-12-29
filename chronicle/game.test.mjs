@@ -263,7 +263,7 @@ test('literary gateway expeditions require real proximity, one charge and moveme
  let s=G.clone(G.newLanding()),hero=s.units.find(u=>u.type==='traveler'),site=world.find(t=>t.site);
  hero.tile=site.i;s.explored.push(site.i);s.traveler.charge=5;
  assert.equal(G.expeditionOptions(s,world).length,0);
- s=go(E,s,{type:'attune-gate',unit:hero.id,tile:site.i});const g=G.expeditionOptions(s,world)[0];assert(g);assert.equal(G.DIMENSIONS.length,12);
+ s=go(E,s,{type:'attune-gate',unit:hero.id,tile:site.i});const g=G.expeditionOptions(s,world)[0];assert(g);assert.equal(G.DIMENSIONS.length,16);
  const pre=G.clone(s),p=g.world.choices[0];const r=go(E,s,{type:'expedition',tile:g.tile,choice:0});
  assert.equal(r.science,pre.science+p.science);assert.equal(r.gold,pre.gold+p.gold);assert.equal(r.traveler.charge,pre.traveler.charge-1);assert.equal(r.units.find(u=>u.id===hero.id).mp,0);assert.equal(r.units.find(u=>u.id===hero.id).tile,site.i);assert.equal(r.expeditions[0].artifact,p.artifact);assert.equal(pre.expeditions,undefined);assert.doesNotThrow(()=>E.intern(r));
  const retry=G.clone(r);retry.units.find(u=>u.id===hero.id).mp=3;assert(G.transition(E,retry,world,{type:'expedition',tile:g.tile,choice:1}).error);

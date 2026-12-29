@@ -1,4 +1,5 @@
-import {relicFamily} from './dimensions.js?v=92-culture'
+import {parallelForChapter,parallelMarks,parallelLegacy} from './parallel-histories.js?v=96-journeys';
+import {relicFamily} from './dimensions.js?v=96-journeys'
 // A saga contains several independent playable timelines. The active chapter
 // uses the original archive shape; inactive chapters retain their own forks.
 // Never copy the entire archive into itself, or reuse a previous world's IDs.
@@ -19,14 +20,14 @@ export function keepSagaOpen(G,archive){
  if(s.victory&&!G.canContinueCampaign(s))return archive;
  return G.commit(archive,G.freeze({...s,campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:"sandbox",...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:"",sagaChapter:archive.saga.active}));
 }
-export function beginSaga(G,archive){
+export function beginSaga(G,archive,{parallel=false}={}){
  if(archive.saga)return reject(archive,'A saga already exists.')
  const s=G.current(archive)
  if(!s.units.some(u=>u.type==='traveler'))return reject(archive,'Atlas must be alive. Rewind to a surviving timeline first.')
  if(s.victory&&!G.canContinueCampaign(s))return reject(archive,'Rewind to a surviving civilization first.')
  // Leave all earlier snapshots and alternate forks intact.
  const next=G.freeze({...s,campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:'sandbox',...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:'',sagaChapter:'stranded'})
- return {archive:{...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{}}},error:''}
+ return {archive:{...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},...(parallel||s.scenario?.parallel?{parallel:true}:{})}},error:''}
 }
 export function sagaSeed(root,chapter){
  let n=(root>>>0)^0x65b9a911
@@ -62,18 +63,22 @@ export function advanceSaga(G,engine,archive,choice={}){
  if(archive.saga.completed[key]){
   return p.next?openSagaChapter(G,archive,p.next.id):{archive,error:''}
  }
- if(!p.complete||s.victory?.startsWith('Defeat'))return reject(archive,'Finish this chapter’s goals with Atlas alive.')
- const carried=carryoverPreview(G,s,choice)
- const entry={memory:journeyMemories(s),carried,turn:s.turn}
+ const escaped=!!choice.evacuate&&!!archive.saga.parallel&&!!p.next&&(!p.atlasAlive||s.victory?.startsWith('Defeat'))
+ if(!escaped&&(!p.complete||s.victory?.startsWith('Defeat')))return reject(archive,'Finish this chapter’s goals with Atlas alive.')
+ // A failed parallel world becomes a remembered timeline. The gate carries
+ // fragments, not the defeated empire; a fallen Atlas cannot bring a bodyguard.
+ const carried=carryoverPreview(G,s,escaped&&!p.atlasAlive?{...choice,companions:[]}:choice)
+ const entry={memory:journeyMemories(s),carried,turn:s.turn,...(escaped?{lost:true}:{}),...(archive.saga.parallel?{parallelMarks:parallelMarks(s,key)}:{})}
  const completed={...archive.saga.completed,[key]:entry}
  if(!p.next)return {archive:{...archive,saga:{...archive.saga,completed}},error:''}
  const next=p.next.id,seed=sagaSeed(archive.saga.rootSeed,next)
  // Use the chapter's own specific region, era, world size and rivals. Preserve
  // the player's bonus choices, difficulty, and editable Sprout rule version.
- const settings=chapterSettings(next,{culture:true,difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1})
+ const settings=chapterSettings(next,{culture:true,difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next)}:{})})
  const newBook=G.newArchive(seed,true,settings),n=G.clone(G.current(newBook))
- n.sagaChapter=next;n.sagaDiscoveryGoal=discoveryGoal(p.next,settings.era,G.TECHS,G.ERAS);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
+ n.sagaChapter=next;n.sagaDiscoveryGoal=Math.max(discoveryGoal(p.next,settings.era,G.TECHS,G.ERAS),archive.saga.parallel?Math.min(G.TECHS.length,n.techs.length+4):0);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
  n.ruleKey=s.ruleKey
+ if(archive.saga.parallel){const legacy=parallelLegacy(completed);n.gold+=legacy.gold;n.science+=legacy.science;}
  for(const a of carried.artifacts){n.science+=a.science;n.gold+=a.gold}
  const at=G.originTile(n),comp=carried.companions[0],meta=G.COMPANIONS[comp?.id]
  if(meta){
@@ -90,7 +95,7 @@ export function advanceSaga(G,engine,archive,choice={}){
    n.researchInsights={...n.researchInsights,[tech.id]:{turn:n.turn,tile:at,saving,source:'saga'}}
   }
  }
- n.log=[{turn:n.turn,text:'Atlas crosses into '+p.next.name.split(' · ').at(-1)+'. '+(meta?meta.name+' has travelled with her. ':'')+(carried.artifacts.length?'Portable relics recovered.':'')},...n.log].slice(0,80)
+ n.log=[{turn:n.turn,text:(escaped?'An echo of Atlas escapes into ':'Atlas crosses into ')+p.next.name.split(' · ').at(-1)+'. '+(meta?meta.name+' has travelled with her. ':'')+(carried.artifacts.length?'Portable relics recovered.':'')},...n.log].slice(0,80)
  const book=G.commit(newBook,G.freeze(n))
  const worlds={...archive.saga.worlds,[key]:activeBook(archive)}
  return {archive:{...archive,...activeBook(book),saga:{...archive.saga,active:next,worlds,completed}},error:''}
