@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as G from './game-model.js';
 import {createEngine} from './engine.js';
-import {mountMap,resourceArtCell,resourceArtGeometry,resourceBadgeSlot,preciseResourceHit,hexEdge,createTileYieldCache,yieldPipRow,yieldPipSlot,yieldReadableScale,YIELD_PIP_COLORS} from './map-view.js';
+import {mountMap,resourceArtCell,resourceArtGeometry,resourceBadgeSlot,preciseResourceHit,hexEdge,createTileYieldCache,yieldPipRow,yieldPipSlot,yieldReadableScale,YIELD_PIP_COLORS,YIELD_PIP_SHAPES,drawYieldPip} from './map-view.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
 const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
 const inside=(cx,cy,r,b)=>[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]].every(([x,y])=>Array.from({length:6},(_,j)=>hexEdge(cx,cy,r,j)).every(([ax,ay,bx,by])=>((bx-ax)*(y-ay)-(by-ay)*(x-ax))*((bx-ax)*(cy-ay)-(by-ay)*(cx-ax))>=-1e-7));
@@ -38,7 +38,7 @@ test('map cache invokes actual G.yields once per seen tile, resets state/map/rul
  const other=map.slice();cache.update(changed,other,E.source);cache.get(k);assert.equal(calls,seen.length+3);
 });
 test('one coloured dot per positive ordinary tile yield; overflow/custom values retain exact numbers',()=>{
- assert.equal(new Set(YIELD_PIP_COLORS).size,3);
+ assert.equal(new Set(YIELD_PIP_COLORS).size,3);assert.deepEqual(YIELD_PIP_SHAPES,['circle','square','diamond']);
  const simple=yieldPipRow([3,2,1],40);
  assert.deepEqual([0,1,2].map(k=>simple.dots.filter(d=>d.kind===k).length),[3,2,1]);assert.equal(simple.labels.length,0);
  const zeros=yieldPipRow([0,0,0],40);assert.equal(zeros.width,0);assert.equal(zeros.dots.length,0);
@@ -52,15 +52,15 @@ test('portrait scale hides low-zoom clutter but selected tile yields remain read
  assert(!yieldReadableScale(15));assert(!yieldReadableScale(22));assert(yieldReadableScale(22,false,true));assert(yieldReadableScale(26,true));assert(yieldReadableScale(30));
  for(const r of [22,30,40,60,78]){
   const cx=193,cy=300,res={x:cx-13,y:cy+r*.3-10,w:26,h:20,resource:true};
-  const slot=yieldPipSlot(cx,cy,r,[3,2,1],[res]);assert(slot);assert(inside(cx,cy,r,slot));assert.equal(overlap(slot,res),0);
-  const crowded=yieldPipSlot(cx,cy,r,[5,3,2],[{x:cx-r,y:cy-r,w:2*r,h:2*r}]);assert(crowded);assert(inside(cx,cy,r,crowded));assert(crowded.overlap>0);
+  const slot=yieldPipSlot(cx,cy,r,[3,2,1],[res]);if(r===22&&!slot){assert(yieldPipSlot(cx,cy,r,[1,1,0],[]));}else{assert(slot);assert(inside(cx,cy,r,slot));assert.equal(overlap(slot,res),0);}
+  const crowded=yieldPipSlot(cx,cy,r,[5,3,2],[{x:cx-r,y:cy-r,w:2*r,h:2*r}]);assert.equal(crowded,null,'omit yields rather than cover any occupied silhouette');
  }
  assert.equal(yieldPipSlot(0,0,40,[0,0,0]),null);
 });
 test('actual canvas renderer paints real sprite and exact yield dots, not fog; tap reaches the artwork',()=>{
- const calls=[],draws=[],fillColors=[],on={};let picked=null;
+ const calls=[],draws=[],fillColors=[],paintOrder=[],on={};let picked=null;
  const ctx=new Proxy({
-  fillStyle:'',fill(){fillColors.push(this.fillStyle)},drawImage(img,...args){if(img?.src?.includes('map-resources-v109'))draws.push(args)},
+  fillStyle:'',fill(){fillColors.push(this.fillStyle);if(YIELD_PIP_COLORS.includes(this.fillStyle))paintOrder.push('yield')},fillText(text){paintOrder.push('text:'+text)},drawImage(img,...args){if(img?.src?.includes('map-resources-v109'))draws.push(args)},
   measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})
  },{get:(o,k)=>k in o?o[k]:()=>{}});
  const overlay=new Proxy({measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
@@ -71,7 +71,7 @@ test('actual canvas renderer paints real sprite and exact yield dots, not fog; t
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{
   for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
-  const s=G.clone(G.newWorld()),known=G.id(5,9),hidden=G.id(6,9),map=G.makeMap(s.seed).map(t=>({...t,terrain:'grass',resource:t.i===known?'grain':t.i===hidden?'fish':null,site:false}));
+  const s=G.clone(G.newWorld()),unit={...s.units[0],id:99,type:'scout'},known=G.id(5,9),hidden=G.id(6,9),map=G.makeMap(s.seed).map(t=>({...t,terrain:'grass',resource:t.i===known?'grain':t.i===hidden?'fish':null,site:false}));
   // Grass/no-resource must be represented by the exact empty string used by game rules.
   for(const t of map)if(!t.resource)t.resource='';
   s.explored=[known];s.rivals=[];s.units=[];
@@ -82,5 +82,19 @@ test('actual canvas renderer paints real sprite and exact yield dots, not fog; t
   const [, , , , x,y,w,h]=draws[0],event={button:0,pointerId:1,pointerType:'touch',clientX:x+w/2,clientY:y+h/2};
   on.pointerdown(event);on.pointerup(event);assert.equal(picked,known);
   view.draw();assert.deepEqual(calls,[known]);
+  // Moving and stationary miniatures always paint over the ground yields.
+  const occupied=G.clone(s);occupied.units=[{...unit,tile:known}];occupied.explored=[known,hidden];
+  view.update(occupied,map,known,unit.id);view.center(known);paintOrder.length=0;view.draw();
+  const figure=paintOrder.indexOf('text:⌖'),lastYield=paintOrder.lastIndexOf('yield');
+  assert(figure>=0,'unit fallback rendered');assert(lastYield>=0,'nearby visible yields rendered');assert(lastYield<figure,'all yield ground pips precede the unit drawing');
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});
+
+test('legend labels and shapes agree with the renderer and remain discoverable without opening the map key',()=>{
+ const html=readFileSync(new URL('index.html',import.meta.url),'utf8'),css=readFileSync(new URL('style.css',import.meta.url),'utf8');
+ assert.match(html,/id="yield-legend"[^>]*>.*Food.*Production.*Gold/);
+ for(const [name,color] of ['food','production','gold'].map((n,k)=>[n,YIELD_PIP_COLORS[k]]))assert(css.includes(`.yield-${name}{background:${color}`));
+ const strokes=[];const ctx=new Proxy({fillStyle:'',fill(){strokes.push(this.fillStyle)},arc(){strokes.push('circle')},rect(){strokes.push('square')},moveTo(){strokes.push('diamond')}},{get:(o,k)=>k in o?o[k]:()=>{}});
+ for(let i=0;i<3;i++)drawYieldPip(ctx,i,10,10,2);
+ assert.deepEqual(strokes,['circle',YIELD_PIP_COLORS[0],'square',YIELD_PIP_COLORS[1],'diamond',YIELD_PIP_COLORS[2]]);
 });

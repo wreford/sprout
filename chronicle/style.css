@@ -895,3 +895,13 @@ dialog#dialog:not(.programming-workspace) .menu-tabs,dialog#dialog .production-t
 .brand h1{font-size:clamp(13px,4vw,20px);letter-spacing:.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-height:650px){.home-title h1{font-size:clamp(33px,9vw,54px)}}
 @media(max-width:359px){.brand h1{font-size:12px}.home-title h1 em{font-size:4.9vw}}
+
+/* A compact map key, not another control. Shape and color both identify yields. */
+#yield-legend{position:absolute;top:5px;left:7px;z-index:1;display:flex;align-items:center;gap:9px;padding:4px 6px;border:1px solid #675b43;border-radius:4px;background:#171712e8;color:#f5eed9;font-size:11px;font-weight:650;line-height:1;pointer-events:none;white-space:nowrap}
+#yield-legend span{display:flex;align-items:center;gap:4px}
+#yield-legend i{display:inline-block;width:7px;height:7px;box-shadow:0 0 0 1px #121610}
+#yield-legend .yield-food{background:#91ef93;border-radius:50%}
+#yield-legend .yield-production{background:#ff9c5e;border-radius:1px}
+#yield-legend .yield-gold{background:#ffe162;transform:rotate(45deg);width:6px;height:6px;margin-inline:1px}
+#app:not([data-screen=orders]) #yield-legend{display:none}
+@media(max-width:759px){#app[data-screen=orders] #map-info{top:calc(var(--chrome-bottom) + 27px)}}

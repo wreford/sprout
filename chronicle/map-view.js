@@ -206,18 +206,26 @@ export function createTileYieldCache(read){
   }
  };
 }
-export const YIELD_PIP_COLORS=Object.freeze(['#83dc8e','#d69a62','#f7d568']);
+export const YIELD_PIP_COLORS=Object.freeze(['#91ef93','#ff9c5e','#ffe162']);
+export const YIELD_PIP_SHAPES=Object.freeze(['circle','square','diamond']);
+export function drawYieldPip(ctx,kind,x,y,radius){
+ ctx.fillStyle=YIELD_PIP_COLORS[kind];ctx.beginPath();
+ if(kind===0)ctx.arc(x,y,radius,0,Math.PI*2);
+ else if(kind===1)ctx.rect(x-radius*.86,y-radius*.86,radius*1.72,radius*1.72);
+ else{ctx.moveTo(x,y-radius*1.13);ctx.lineTo(x+radius*1.13,y);ctx.lineTo(x,y+radius*1.13);ctx.lineTo(x-radius*1.13,y);ctx.closePath()}
+ ctx.fill();ctx.stroke();
+}
 export const yieldReadableScale=(r,tactical=false,selected=false)=>r>=(selected?22:tactical?26:30);
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 // One dot is one base tile yield. Unusually large or non-integer custom
 // Sprout outputs become a coloured dot followed by the exact numeric value,
 // rather than overflowing into an adjacent hex or misrepresenting the rule.
 export function yieldPipRow(values,r,compact=false){
- const radius=clamp(r*.045,1.25,2.35),gap=1.15,font=clamp(r*.18,7.5,11),height=Math.max(radius*2+1,compact?font+2:0);
+ const radius=clamp(r*.054,1.65,2.7),gap=1.3,font=clamp(r*.20,8.5,12),height=Math.max(radius*2+1,compact?font+2:0);
  let left=0;const dots=[],labels=[];
  for(let kind=0;kind<3;kind++){
   const value=values?.[kind];if(!Number.isFinite(value)||value===0)continue;
-  if(left)left+=1.7;
+  if(left)left+=3.0;
   const count=!compact&&Number.isInteger(value)&&value>0&&value<=6?value:1;
   for(let j=0;j<count;j++){dots.push({kind,x:left+radius});left+=2*radius+gap}
   if(count!==value){const text=String(value);labels.push({kind,x:left,text});left+=text.length*font*.64+gap}
@@ -234,7 +242,6 @@ export function yieldPipSlot(cx,cy,r,values,obstacles=[]){
  // Low in the tile by default. Try neighbouring interior sites before
  // resorting to a smaller exact-count row on densely occupied hexes.
  const spots=[[0,.48],[0,.37],[0,.57],[-.25,.44],[.25,.44],[0,.24],[-.38,.22],[.38,.22],[0,.08],[0,-.12],[-.24,-.20],[.24,-.20],[0,-.28],[0,-.36],[0,-.48],[-.24,-.35],[.24,-.35]];
- let fallback=null;
  for(const compact of [false,true]){
   const row=yieldPipRow(values,r,compact);if(!row.width)return null;
   for(const [i,[dx,dy]] of spots.entries()){
@@ -243,11 +250,11 @@ export function yieldPipSlot(cx,cy,r,values,obstacles=[]){
    let overlap=0;for(const o of obstacles)overlap+=overlapArea(box,o)*(o.resource?5:1);
    const candidate={...box,cx:x,cy:y,row,compact,overlap};
    if(!overlap)return candidate;
-   const score=overlap+i*.12+(compact?0:2);
-   if(!fallback||score<fallback.score)fallback={...candidate,score};
+
   }
  }
- return fallback;
+ // A crowded hex can be inspected when tapped; never paint yield pips over a figure.
+ return null;
 }
 export function mountMap(canvas,callbacks,mini){
  // Every tile question goes to the world on screen, whatever its size.
@@ -448,10 +455,10 @@ export function mountMap(canvas,callbacks,mini){
 
  function refreshChrome(){
    const bounds=canvas.getBoundingClientRect();chromeBoxes=[];
-   for(const el of document.querySelectorAll('.mast,.hud,.nav,.map-tools,.inspector,#turn-control,#overview,#attention,#map-label')){const q=el.getBoundingClientRect();if(q.width&&q.height&&q.right>bounds.left&&q.left<bounds.right&&q.bottom>bounds.top&&q.top<bounds.bottom)chromeBoxes.push({x:q.left-bounds.left,y:q.top-bounds.top,w:q.width,h:q.height})}
+   for(const el of document.querySelectorAll('.mast,.hud,.nav,.map-tools,.inspector,#turn-control,#overview,#attention,#map-label,#yield-legend')){const q=el.getBoundingClientRect();if(q.width&&q.height&&q.right>bounds.left&&q.left<bounds.right&&q.bottom>bounds.top&&q.top<bounds.bottom)chromeBoxes.push({x:q.left-bounds.left,y:q.top-bounds.top,w:q.width,h:q.height})}
  }
  function resize(){let rect=canvas.getBoundingClientRect(),ow=w,oh=h;if(rect.width<=1||rect.height<=1)return;w=rect.width;h=rect.height;dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);refreshChrome();if(world&&(lastCentre===null||ow<=1||oh<=1))center(lastCentre??originTile(world.state));else{if(ow>1&&oh>1){view.x+=(w-ow)/2;view.y+=(h-oh)/2}draw()}}
- resize();new ResizeObserver(resize).observe(canvas);const chromeObserver=new ResizeObserver(()=>{refreshChrome();schedule()});for(const el of document.querySelectorAll('.mast,.hud,.nav,.map-tools,.inspector,#turn-control,#overview,#attention,#map-label'))chromeObserver.observe(el);
+ resize();new ResizeObserver(resize).observe(canvas);const chromeObserver=new ResizeObserver(()=>{refreshChrome();schedule()});for(const el of document.querySelectorAll('.mast,.hud,.nav,.map-tools,.inspector,#turn-control,#overview,#attention,#map-label,#yield-legend'))chromeObserver.observe(el);
  function hexPath(c,r){ctx.beginPath();for(let j=0;j<6;j++){let a=(j*60-90)*Math.PI/180,x=c[0]+r*Math.cos(a),y=c[1]+r*TILT*Math.sin(a);j===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.closePath()}
  function pos(k){let [x,y]=xy(k);return [view.x+mapX(x,y,view.r),view.y+mapY(y,view.r)]}
  // Only the rows and columns on screen, however wide the world is. Order stays by tile.
@@ -594,9 +601,24 @@ export function mountMap(canvas,callbacks,mini){
  ctx.fillStyle=clr;ctx.beginPath();ctx.arc(bx+tw/2-height*.46,by,height*.36,0,2*Math.PI);ctx.fill();ctx.fillStyle='#183241';ctx.font='800 '+Math.max(10,fs*.8)+'px system-ui';ctx.fillText(c.neutral?'◇':c.pop,bx+tw/2-height*.46,by);}
  if(c.faction===0){const threat=world.state.rivals.some(r=>r.war&&(r.units||[]).some(u=>seen.has(u.tile)&&isMilitary(u)&&distance(u.tile,c.tile)<=2));if(!c.project||threat){ctx.fillStyle=threat?'#d6493b':'#f5ce82';ctx.beginPath();ctx.arc(bx+tw/2-2,by-height/2+2,7,0,2*Math.PI);ctx.fill();ctx.strokeStyle='#142030';ctx.lineWidth=1.5;ctx.stroke();ctx.font='800 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=threat?'#fff':'#182b34';ctx.fillText('!',bx+tw/2-2,by-height/2+2)}}});
  }
+ const badgeBoxes=[...cityTargets,...pinBoxes],resolvedPins=resourcePins;
+ // The base food/production/gold values come from the same rule as the tile
+ // inspector. Lay yields on the ground BEFORE shadows, unit art and labels.
+ // Reserve every projected figure including moving units and health bars.
+ if(callbacks.tileYields&&(yieldReadableScale(r,tactical)||yieldReadableScale(r,tactical,true))){
+  for(const k of onScreen(1)){
+   if(!seen.has(k)||!yieldReadableScale(r,tactical,k===selection))continue;
+   const [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;
+   const values=yieldCache.get(k);if(!values)continue;
+   const nearby=[...badgeBoxes,...figureBoxes].filter(o=>o.x<x+r&&o.x+o.w>x-r&&o.y<y+r&&o.y+o.h>y-r),slot=yieldPipSlot(x,y,r,values,nearby);if(!slot)continue;
+   const {row,cx,cy}=slot,left=cx-row.width/2;ctx.save();ctx.lineWidth=1.05;ctx.strokeStyle='#181c17';ctx.shadowColor='#0a0b08';ctx.shadowBlur=1;
+   for(const d of row.dots)drawYieldPip(ctx,d.kind,left+d.x,cy,row.radius);
+   if(row.labels.length){ctx.font='750 '+row.font+'px monospace';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=1.7;for(const q of row.labels){ctx.fillStyle=YIELD_PIP_COLORS[q.kind];ctx.strokeText(q.text,left+q.x,cy);ctx.fillText(q.text,left+q.x,cy)}}
+   ctx.restore();badgeBoxes.push(slot);
+  }
+ }
  for(const paint of leaderPainters)paint();
  if(!tactical)for(const f of figures)if(!f.embarked)unitShadow(f.x,f.y,f.size,f.n,f.flip);
- const badgeBoxes=[...cityTargets,...pinBoxes],resolvedPins=resourcePins;
 
  for(const {u,active,x,y,cx,cy,rr,size,traveling,flip,n,ready,gait,embarked} of figures){
  // No miniature pedestal: feet and wheels rest directly on the map. Only the
@@ -635,21 +657,6 @@ export function mountMap(canvas,callbacks,mini){
    else if(kind==='gems'){ctx.beginPath();ctx.moveTo(0,-.68);ctx.lineTo(.65,0);ctx.lineTo(0,.68);ctx.lineTo(-.65,0);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(-.64,0);ctx.lineTo(.64,0);ctx.moveTo(0,-.68);ctx.lineTo(0,.68);ctx.stroke()}
    else{ctx.beginPath();ctx.ellipse(-.1,0,.49,.31,0,0,Math.PI*2);ctx.moveTo(.38,0);ctx.lineTo(.75,-.32);ctx.lineTo(.75,.32);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.arc(-.36,-.05,.065,0,Math.PI*2);ctx.fill()}
    ctx.restore()
- }
- // The base food/production/gold values come from the same rule as the tile
- // inspector. Keep pips low on the land, respecting labels, units and resource
- // artwork. Exact counts at high zoom, a tighter row on a crowded tile.
- if(callbacks.tileYields&&(yieldReadableScale(r,tactical)||yieldReadableScale(r,tactical,true))){
-  for(const k of onScreen(1)){
-   if(!seen.has(k)||!yieldReadableScale(r,tactical,k===selection))continue;
-   const [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;
-   const values=yieldCache.get(k);if(!values)continue;
-   const nearby=badgeBoxes.filter(o=>o.x<x+r&&o.x+o.w>x-r&&o.y<y+r&&o.y+o.h>y-r),slot=yieldPipSlot(x,y,r,values,nearby);if(!slot)continue;
-   const {row,cx,cy}=slot,left=cx-row.width/2;ctx.save();ctx.lineWidth=.85;ctx.strokeStyle='#1b211a';ctx.globalAlpha=slot.overlap ? .92 : 1;
-   for(const d of row.dots){ctx.fillStyle=YIELD_PIP_COLORS[d.kind];ctx.beginPath();ctx.arc(left+d.x,cy,row.radius,0,Math.PI*2);ctx.fill();ctx.stroke()}
-   if(row.labels.length){ctx.font='750 '+row.font+'px monospace';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=1.7;for(const q of row.labels){ctx.fillStyle=YIELD_PIP_COLORS[q.kind];ctx.strokeText(q.text,left+q.x,cy);ctx.fillText(q.text,left+q.x,cy)}}
-   ctx.restore();badgeBoxes.push(slot);
-  }
  }
  // Resource artwork is reserved before labels, then painted above figures.
  for(const paint of labelPainters)paint();
