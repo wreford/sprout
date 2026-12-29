@@ -1,3 +1,4 @@
+import {cityEchoText} from './city-echo.js';
 // Read-only cartography of the actual expedition books. The game already stores
 // every real route, gate awakening, expedition and banked chapter receipt.
 // Never look ahead with nextGatewayWorld(), show hidden tiles, or create a reward.
@@ -48,7 +49,7 @@ export function impossibleAtlasModel(a){
    art:history?.art||SAGA_CHAPTERS.find(c=>c.id===chapter)?.art||'saga-stranded-v88.webp',
    status:current?(completion?.lost?'Current · Retreated world':completion?'Current · Completed world':'Current Earth'):completion?.lost?(completion.retreat?.kind==='voluntary'?'Retreated':'Lost'):completion?'Completed':'Saved Earth',
    ...(history?{cause:history.cause,effect:history.effect}:{}),
-   reached:sites.length,expeditions:new Set((s.expeditions||[]).map(x=>x.world).filter(id=>worldById.has(id))).size});
+   echo:cityEchoText(s.cityEcho),echoClaimed:s.cityEcho?.claimedTurn!=null,reached:sites.length,expeditions:new Set((s.expeditions||[]).map(x=>x.world).filter(id=>worldById.has(id))).size});
   for(const gate of sites){
    const [x,y]=geo.xy(gate.tile),ref={tile:gate.tile,coordinate:(x+1)+', '+(y+1),ready:ready.has(gate.tile)};
    // Never calculate the as-yet unrevealed destination for a dormant gate.
@@ -94,7 +95,7 @@ function dimensionArt(w){
 const revisit=chapter=>chapter?'<button class="choice" data-do="saga-open" data-key="'+e(chapter)+'">Open saved Earth <span aria-hidden="true">›</span></button>':'';
 const locate=tile=>'<button class="choice atlas-locate-gate" data-do="locate-gate" data-id="'+e(tile)+'">Locate gate <span aria-hidden="true">›</span></button>';
 function earthNode(b){
- return '<li class="atlas-earth-node'+(b.current?' here':'')+'"><details class="atlas-earth-card"><summary>'+img(b.art,'atlas-earth-art')+'<span class="atlas-earth-label"><small>'+e(b.label)+' · '+e(b.status)+'</small><strong>'+e(b.name)+'</strong><span>'+e([b.year,b.region!==b.name?b.region:'','Turn '+b.turn].filter(Boolean).join(' · '))+'</span></span><span class="atlas-chevron" aria-hidden="true">›</span></summary><div class="atlas-detail">'+(b.cause?'<p>'+e(b.cause)+'</p><p class="atlas-world-effect">'+e(b.effect)+'</p>':'')+'<small>'+countLabel(b.reached,'charted gate')+' · '+countLabel(b.expeditions,'expedition')+'</small>'+(b.current?'<p class="atlas-here">This is the Earth you are playing.</p>':revisit(b.chapter))+'</div></details></li>';
+ return '<li class="atlas-earth-node'+(b.current?' here':'')+'"><details class="atlas-earth-card"><summary>'+img(b.art,'atlas-earth-art')+'<span class="atlas-earth-label"><small>'+e(b.label)+' · '+e(b.status)+'</small><strong>'+e(b.name)+'</strong><span>'+e([b.year,b.region!==b.name?b.region:'','Turn '+b.turn].filter(Boolean).join(' · '))+'</span></span><span class="atlas-chevron" aria-hidden="true">›</span></summary><div class="atlas-detail">'+(b.cause?'<p>'+e(b.cause)+'</p><p class="atlas-world-effect">'+e(b.effect)+'</p>':'')+(b.echo?'<figure class="atlas-city-echo">'+(b.echoClaimed?'<img src="art/atlas-city-echo-v140.webp" alt="Illustrated memory of a city seen through a gate" loading="lazy" decoding="async">':'')+'<figcaption>'+e(b.echo)+'</figcaption></figure>':'')+'<small>'+countLabel(b.reached,'charted gate')+' · '+countLabel(b.expeditions,'expedition')+'</small>'+(b.current?'<p class="atlas-here">This is the Earth you are playing.</p>':revisit(b.chapter))+'</div></details></li>';
 }
 function portalRef(w,r){
  const record=r.record||r.memory,which=r.current?'Current Earth':r.earthName;

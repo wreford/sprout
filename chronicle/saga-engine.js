@@ -1,3 +1,4 @@
+import {cityEchoFrom} from './city-echo.js';
 import {applySanctuaryLanding} from './sanctuary.js?v=114-sanctuary';
 import {packTravelPlan,installTravelPack} from './atlas-pack.js?v=106-pack';
 import {journeyPack,lateFinds,withLateFinds,packReceipt} from './pack-carry.js?v=120-carry';
@@ -134,6 +135,8 @@ export function advanceSaga(G,engine,archive,choice={}){
  const settings=chapterSettings(next,{culture:true,...(s.expandedArms===1||choice.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1||choice.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingAdventure===1||choice.openingAdventure===1?{openingAdventure:1}:{}),...(s.openingPace===1||choice.openingPace===1?{openingPace:1}:{}),difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next,archive.saga.jumpProfileVersion)}:{}),...(jump?.settings??{})})
  const newBook=G.newArchive(seed,true,{...settings,...(s.tacticalRules===2||choice.tacticalRules===2?{tacticalRules:2}:{})}),n=G.clone(G.current(newBook))
  installTravelPack(n,travels.items,travels.stash,travels.gems,travels.layout,travels.autoSellDuplicates,travels.sanctuary,travels.craftSerials);
+ // The new-world rule is opt-in at a crossing, leaving existing saved worlds untouched.
+ if(archive.saga.parallel&&(choice.cityEcho===1||s.cityEcho)){const echo=cityEchoFrom(s,key);if(echo)n.cityEcho=echo;}
  n.sagaChapter=next;if(jump)n.chronoJump=jump.route;n.sagaDiscoveryGoal=jump?jumpDiscoveryGoal(G,p.next,n,jump.route):Math.max(discoveryGoal(p.next,settings.era,G.techCatalog(n),G.ERAS),archive.saga.parallel?Math.min(G.techCatalog(n).length,n.techs.length+4):0);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
  if(s.ruleKey!==undefined)n.ruleKey=s.ruleKey
  if(archive.saga.parallel){const legacy=parallelLegacy(completed);n.gold+=legacy.gold;n.science+=legacy.science;}

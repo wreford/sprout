@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.39',
+ version:'1.40',
  cards:Object.freeze([
+  {kind:'Echoes of cities',title:'A city remembers',detail:'Your old city’s development grants a small science reward at the first gate of the next Earth.',art:'art/atlas-city-echo-v140.webp',layout:'landscape'},
   {kind:'Clearer orders',title:'Know what Atlas will do',detail:'See Atlas’s next action by name. Automatic units no longer show manual move highlights.',art:'art/saga-stranded-v88.webp',layout:'landscape'},
   {kind:'Empire clarity',title:'See what you’re building',detail:'Cities name their active project. Research makes its current-rate estimates explicit.',art:'art/city-artisan-v93.webp',layout:'landscape'},
   {kind:'Impossible Atlas',title:'Every doorway you know',detail:'Chart saved Earths, awakened portals and earned clues, then revisit real playable worlds.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
