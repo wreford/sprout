@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.02',
+ version:'1.03',
  cards:Object.freeze([
+  {kind:'Different Earths',title:'Some jumps are wilder than others',detail:'Seeded civilizations join authored histories. Every Earth follows the same expedition rules.',art:'art/world-farther-v100.webp',layout:'landscape'},
   {kind:'One game',title:'A single roguelike expedition',detail:'Resume or begin a new expedition. Linked worlds and permanent mastery are the main campaign.',art:'art/saga-roads-v88.webp',layout:'landscape'},
   {kind:'Governor mandates',title:'Set a treasury reserve and city cap',detail:'Delegated purchases obey your reserve and each city’s spending cap, even after repeated orders.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'Undo the last order',detail:'Undo an in-turn mistake. Your research view and treasury reserve are remembered.',art:'art/mastery-gate-v97.webp',layout:'landscape'},

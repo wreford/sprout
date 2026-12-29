@@ -11,7 +11,28 @@ const worlds=[
  {id:'quiet-atom',name:'The Quiet Atomic Age',art:'atlas-observatory-v56.webp',cause:'At the close of the Second World War, this Earth’s scientific institutions chose an international compact for peaceful atomic research. Laboratories and civilian knowledge became the measure of prestige.',effect:'The year is 1945. All capitals inherit an Academy and know Mathematics and Writing; Atlas gains +18 science and scientific rivals compete through knowledge. This world introduces no weapon mechanics.',techs:['mathematics','writing'],building:'academy',science:18,gold:0,unit:null,focus:'science',rivalGold:0,era:'modern',year:1945}
 ];
 export const PARALLEL_HISTORIES=Object.freeze(worlds.map(h=>Object.freeze({...h,techs:Object.freeze(h.techs)})));
-export const parallelHistory=id=>PARALLEL_HISTORIES.find(x=>x.id===id)||null;
+// Procedural Earths use the exact same landing contract as authored worlds.
+// The ID encodes the immutable seed, so previews, saves and later returns
+// reconstruct the same culture, starting assets and pressure without rerolls.
+const wildThemes=[
+ {name:'River',building:'granary',techs:['irrigation','pottery'],unit:'builder',focus:'growth',art:'home-nile-v26.webp',cause:'River settlements mastered storage and water sharing before political unification.'},
+ {name:'Lantern',building:'library',techs:['writing','mathematics'],unit:null,focus:'science',art:'saga-archive-v88.webp',cause:'Networks of scribes carried practical knowledge across rival kingdoms.'},
+ {name:'Copper',building:'workshop',techs:['masonry'],unit:'warrior',focus:'industry',art:'atlas-rally-v65.webp',cause:'Independent craft towns traded tools and techniques instead of relying on a single imperial workshop.'},
+ {name:'Tidal',building:'market',techs:['sailing','currency'],unit:'envoy',focus:'commerce',art:'home-aegean-v26.webp',cause:'Harbours and market roads became the centres of power long before the largest cities.'},
+ {name:'Stone',building:'monument',techs:['masonry'],unit:'scout',focus:'expansion',art:'saga-roads-v88.webp',cause:'Travel between sacred sites created a network of settlements and public works.'}
+];
+const wildNames=['Republics','Confederacy','Cities','Kingdoms','Commonwealth'];
+const techNames={irrigation:'Irrigation',pottery:'Pottery',writing:'Writing',mathematics:'Mathematics',masonry:'Masonry',sailing:'Seafaring',currency:'Currency'};
+const cap=x=>x.charAt(0).toUpperCase()+x.slice(1);
+export function proceduralHistory(id){
+ if(typeof id!=='string'||!/^wild-[0-9]{1,10}$/.test(id))return null;
+ const seed=Number(id.slice(5));if(!Number.isSafeInteger(seed)||seed>2147483647)return null;
+ const t=wildThemes[mix(seed,'theme')%wildThemes.length],name='The '+t.name+' '+wildNames[mix(seed,'name')%wildNames.length];
+ const gold=[-5,0,6,10][mix(seed,'gold')%4],science=[0,5,10,15][mix(seed,'science')%4],rivalGold=[0,4,8][mix(seed,'rivals')%3];
+ const effect='All capitals inherit a '+cap(t.building)+' and learn '+t.techs.map(k=>techNames[k]).join(' and ')+'. Atlas '+[gold?((gold>0?'gains ':'loses ')+Math.abs(gold)+' gold'):'keeps starting gold',science?'gains '+science+' science':null,t.unit?'brings '+(t.unit==='warrior'?'Infantry':'a '+cap(t.unit)):null].filter(Boolean).join(', ')+'. Rivals prioritize '+t.focus+(rivalGold?' and gain '+rivalGold+' gold':'')+'.';
+ return Object.freeze({id,name,art:t.art,cause:t.cause,effect,techs:Object.freeze([...t.techs]),building:t.building,science,gold,unit:t.unit,focus:t.focus,rivalGold,procedural:true})
+}
+export const parallelHistory=id=>PARALLEL_HISTORIES.find(x=>x.id===id)||proceduralHistory(id);
 export const parallelChoice=value=>value==='random'||parallelHistory(value)?value:null;
 const mix=(seed,key)=>{let n=(Number(seed)>>>0)^0x6c8e9cf5;for(const c of String(key))n=Math.imul(n^c.charCodeAt(0),0x45d9f3b)>>>0;n=Math.imul(n^(n>>>16),0x45d9f3b)>>>0;return (n^(n>>>16))>>>0};
 export function chooseParallel(seed,choice,era){
@@ -21,11 +42,19 @@ export function chooseParallel(seed,choice,era){
 // Each of the five later chapters sees a different Earth, but the same root
 // seed will always choose the same order. Opening older books cannot reroll it.
 const CHAPTERS=['first-gate','roads','archive','far-shore','home'];
-export function parallelForChapter(seed,chapter){
+function authoredForChapter(seed,chapter){
  const i=CHAPTERS.indexOf(chapter);if(i<0)return chooseParallel(seed,'random').id;
  if(chapter==='home'&&mix(seed,'atomic-arrival')%2===0)return 'quiet-atom';
  if(chapter==='far-shore'&&mix(seed,'summer-arrival')%2===0)return 'failed-summer';
  return PARALLEL_HISTORIES.filter(h=>!h.era).sort((a,b)=>mix(seed,a.id)-mix(seed,b.id)||a.id.localeCompare(b.id))[i].id
+}
+// Versioned new expeditions guarantee a mixture without changing any stored
+// world. Fixed dated turning points stay authored. Other chapters may be wild.
+export function parallelForChapter(seed,chapter,profile=0){
+ const authored=authoredForChapter(seed,chapter);if(profile!==1||['failed-summer','quiet-atom'].includes(authored))return authored;
+ const i=CHAPTERS.indexOf(chapter),slot=mix(seed,'wild-slot')%3;
+ const wild=chapter==='stranded'?mix(seed,'wild-arrival')%2===0:i===slot||i!==(slot+1)%3&&mix(seed,chapter+'-wild')%3===0;
+ return wild?'wild-'+(mix(seed,chapter+'-world')%2147483647):authored;
 }
 function grantTechs(s,ids,techs){
  const held=new Set(s.techs||[]),by=new Map(techs.map(t=>[t.id,t])),visiting=new Set();

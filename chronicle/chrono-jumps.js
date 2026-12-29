@@ -45,17 +45,17 @@ function goalsFor(chapter,mode,rivals,size,duration){
  }
  return Object.freeze(goals)
 }
-export function chooseChronoJump(rootSeed,chapterId,id='steady',baseSeed=seedFor(rootSeed,chapterId),durationId='marathon'){
+export function chooseChronoJump(rootSeed,chapterId,id='steady',baseSeed=seedFor(rootSeed,chapterId),durationId='marathon',profile=0){
  const chapter=chapterOf(chapterId),mode=modeOf(id),duration=chronoDuration(durationId);
  const size=sizes[Math.max(0,Math.min(sizes.indexOf(duration.limit),sizes.indexOf(duration.size||chapter.size)+mode.shift))],room=worldSize(size),baseRivals=duration.rivals??chapter.rivals;
  const rivals=Math.max(1,Math.min(room.maxRivals,mode.shift<0?Math.ceil(baseRivals/2):baseRivals+2*mode.shift));
- const parallel=parallelForChapter(rootSeed,chapterId),history=parallelHistory(parallel),goals=goalsFor(chapter,mode,rivals,size,duration),fresh=duration.fresh[mode.shift+1];
+ const parallel=parallelForChapter(rootSeed,chapterId,profile),history=parallelHistory(parallel),goals=goalsFor(chapter,mode,rivals,size,duration),fresh=duration.fresh[mode.shift+1];
  const detail=mode.id==='shelter'?'More starting supplies, fewer opponents and shorter milestones.':mode.id==='peril'?'Scarcer supplies, wealthier rivals and longer milestones. Complete this chapter for three additional legacy marks.':'Ordinary starting supplies and the chosen journey length’s usual scale and milestones.';
  const route=Object.freeze({id:mode.id,duration:duration.id,goals}); // persisted data, no repeatable prize counter
- return {id:mode.id,name:mode.name,tone:mode.tone,detail,seed:routeSeed(baseSeed,mode.id),settings:{parallel,size,rivals,difficulty:mode.difficulty,pace:duration.pace,turnLimit:duration.turnLimit},history,goals,fresh,bonusMarks:mode.bonus,route,duration,summary:room.name+' · '+rivals+' rivals · '+fresh+' or more fresh discoveries (or all remaining)'}
+ return {id:mode.id,name:mode.name,tone:mode.tone,detail,seed:routeSeed(baseSeed,mode.id),settings:{parallel,size,rivals,difficulty:mode.difficulty,pace:duration.pace,turnLimit:duration.turnLimit,...(history?.procedural?{region:'random'}:{})},history,goals,fresh,bonusMarks:mode.bonus,route,duration,summary:room.name+' · '+rivals+' rivals · '+fresh+' or more fresh discoveries (or all remaining)'}
 }
-export function chronoJumpOptions(rootSeed,chapterId,baseSeed=seedFor(rootSeed,chapterId),duration='marathon'){
- return CHRONO_JUMPS.map(q=>chooseChronoJump(rootSeed,chapterId,q.id,baseSeed,duration))
+export function chronoJumpOptions(rootSeed,chapterId,baseSeed=seedFor(rootSeed,chapterId),duration='marathon',profile=0){
+ return CHRONO_JUMPS.map(q=>chooseChronoJump(rootSeed,chapterId,q.id,baseSeed,duration,profile))
 }
 // Actual initial technology count, not a guessed era floor. At the end of the
 // tech tree all remaining discoveries count, even if fewer than target fresh.

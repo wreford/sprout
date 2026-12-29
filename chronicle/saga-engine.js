@@ -42,14 +42,14 @@ export function beginSaga(G,archive,{parallel=false,duration=null}={}){
 // regenerates the world or wipes an earlier branch. Existing classic chapters
 // retain their receipts; only actual stored chapter heads can earn old marks.
 export function unifyRogueCampaign(G,archive,duration='marathon'){
- if(!archive||archive.saga?.parallel)return archive;
+ if(!archive)return archive;if(archive.saga?.parallel)return archive.saga.jumpProfileVersion===1?archive:{...archive,saga:{...archive.saga,jumpProfileVersion:1}};
  const s=G.current(archive);if(!s)return archive;
  if(!archive.saga){
   const begun=beginSaga(G,archive,{parallel:true,duration});
-  if(!begun.error)return begun.archive;
+  if(!begun.error)return {...begun.archive,saga:{...begun.archive.saga,jumpProfileVersion:1}};
   // A defeated older campaign can still bank real memories and escape. Do not
   // revive Atlas or clear defeat by migrating the save.
-  return {...G.commit(archive,G.freeze({...s,sagaChapter:'stranded'})),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},parallel:true,duration:chronoDuration(duration).id}}
+  return {...G.commit(archive,G.freeze({...s,sagaChapter:'stranded'})),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},parallel:true,duration:chronoDuration(duration).id,jumpProfileVersion:1}}
  }
  const saga=archive.saga,completed={...saga.completed};
  for(const [key,record] of Object.entries(completed)){
@@ -57,7 +57,7 @@ export function unifyRogueCampaign(G,archive,duration='marathon'){
   const book=key===saga.active?archive:saga.worlds?.[key],head=book?.branches?.[book.active]?.history?.findLast(q=>q.turn===record.turn);
   if(head)completed[key]={...record,parallelMarks:parallelMarks(head,key)}
  }
- return keepSagaOpen(G,{...archive,saga:{...saga,completed,parallel:true,duration:chronoDuration(duration).id}})
+ return keepSagaOpen(G,{...archive,saga:{...saga,completed,parallel:true,duration:chronoDuration(duration).id,jumpProfileVersion:1}})
 }
 export function sagaSeed(root,chapter){
  let n=(root>>>0)^0x65b9a911
@@ -101,13 +101,13 @@ export function advanceSaga(G,engine,archive,choice={}){
  const entry={memory:journeyMemories(s),carried,turn:s.turn,...(escaped?{lost:true}:{}),...(archive.saga.parallel?{parallelMarks:[...parallelMarks(s,key),...(!escaped?jumpBonusMarks(s,key):[])]}:{})}
  const completed={...archive.saga.completed,[key]:entry}
  if(!p.next)return {archive:{...archive,saga:{...archive.saga,completed}},error:''}
- const next=p.next.id,baseSeed=sagaSeed(archive.saga.rootSeed,next),jump=archive.saga.parallel&&(choice.jump||choice.duration||archive.saga.duration)?chooseChronoJump(archive.saga.rootSeed,next,choice.jump,baseSeed,choice.duration||archive.saga.duration):null,seed=jump?.seed??baseSeed
+ const next=p.next.id,baseSeed=sagaSeed(archive.saga.rootSeed,next),jump=archive.saga.parallel&&(choice.jump||choice.duration||archive.saga.duration)?chooseChronoJump(archive.saga.rootSeed,next,choice.jump,baseSeed,choice.duration||archive.saga.duration,archive.saga.jumpProfileVersion):null,seed=jump?.seed??baseSeed
  // Use the chapter's own specific region, era, world size and rivals. Preserve
  // the player's bonus choices, difficulty, and editable Sprout rule version.
- const settings=chapterSettings(next,{culture:true,difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next)}:{}),...(jump?.settings??{})})
+ const settings=chapterSettings(next,{culture:true,difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next,archive.saga.jumpProfileVersion)}:{}),...(jump?.settings??{})})
  const newBook=G.newArchive(seed,true,settings),n=G.clone(G.current(newBook))
  n.sagaChapter=next;if(jump)n.chronoJump=jump.route;n.sagaDiscoveryGoal=jump?jumpDiscoveryGoal(G,p.next,n,jump.route):Math.max(discoveryGoal(p.next,settings.era,G.TECHS,G.ERAS),archive.saga.parallel?Math.min(G.TECHS.length,n.techs.length+4):0);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
- n.ruleKey=s.ruleKey
+ if(s.ruleKey!==undefined)n.ruleKey=s.ruleKey
  if(archive.saga.parallel){const legacy=parallelLegacy(completed);n.gold+=legacy.gold;n.science+=legacy.science;}
  for(const a of carried.artifacts){n.science+=a.science;n.gold+=a.gold}
  const at=G.originTile(n),comp=carried.companions[0],meta=G.COMPANIONS[comp?.id]
