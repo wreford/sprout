@@ -17,12 +17,17 @@ It needs Playwright with Chromium. If they are somewhere else, name them with `P
 8. Atlas's gate: show on map, travel, stop. No relic charge and no gold is used.
 9. Through the gate: leaving costs nothing, a double tap makes one visit.
 10. The timeline, opened from the menu's advanced tools: look back, return, fork. The first history stays as it was. Then the Journal, Relics and Expedition pages.
-11. Every picture seen in 1 to 10 really loads.
+11. The pack: turn, move, pack for me, store, take back, and the sanctuary. No charge changes, stored gear is there once and after a reload too, and a double tap packs one.
+12. A ruin: search deeper, end the turn, take the gear the search promised. It comes once and costs no gold.
+13. At court: an exchange pays what it says, once. One tap starts no war; the second one does.
+14. The overview map opens. Permanent mastery can be left, Stories of the gateways opens, and a tap on an Automation tab shows its settings.
+15. Every picture seen in 1 to 14 really loads.
 
-Each of 1 to 10 also fails on an error in the console, on a missing script or style, and on anything that sticks out sideways. The gold, turns and orders are read from the saved campaign as well as from the screen.
+Each of 1 to 14 also fails on an error in the console, on a missing script or style, and on anything that sticks out sideways. The gold, turns and orders are read from the saved campaign as well as from the screen.
 
-## Result on 1.12 (db4ea7ff), Chromium 158
-All 44 checks pass, 11 on each of the four screens. Pictures load everywhere. Only check 10 had to change since 1.03, because the timeline moved out of the Journal in 1.06. The new pack, the ruin search and the direct court exchanges have no check here yet.
+## Result on 1.20 as staged (b9d53859), Chromium 158
+- **With the waiting fixes, `phone-1` to `phone-8` among them:** all 60 checks pass, 15 on each of the four screens.
+- **1.19 without them, at 320 only:** 1 to 12 pass, 13 and 14 fail. One tap started a war, and Permanent mastery had no way back.
 
 ## Result on 1.03 (700e3654), Chromium 158
 - **1.03 alone, at 390 only:** 1 to 10 pass, 11 fails. That is the fault of the black portraits.

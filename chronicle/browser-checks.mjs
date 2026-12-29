@@ -12,6 +12,7 @@ import {readFile,mkdtemp,rm,mkdir} from 'node:fs/promises';import {readFileSync}
 import {dirname,join,extname,resolve,sep} from 'node:path';import {fileURLToPath} from 'node:url';import {tmpdir} from 'node:os';
 import {buildRelease,prepareSwitch} from './build-release.mjs';import {createEngine} from './engine.js';import * as G from './game-model.js';
 import {watchStep} from './watch-model.js';import {packValue,readSave} from './world-saves.js';import {atlasJourneyStatus} from './atlas-journey.js';
+import * as P from './atlas-pack.js';
 
 const here=dirname(fileURLToPath(import.meta.url)),RELEASE='browser-checks',SHOTS=process.env.SHOTS||join(tmpdir(),'chronicle-browser-checks');
 const SCREENS=[['320',320,568],['390',390,844],['430',430,932],['wide',844,390]].filter(([n])=>!process.env.ONLY||n===process.env.ONLY);
@@ -50,10 +51,15 @@ test.after(async()=>{await browser?.close();server?.close();if(output)await rm(o
 let engine=null;const saves={};
 if(browser){
  engine=await createEngine(readFileSync(join(here,'game.sp'),'utf8'));
- for(let seed=7;seed<40&&!(saves.orders&&saves.gate&&saves.enter);seed++){
-  let a=G.newArchive(seed,true,{id:'gateway',size:'compact',rivals:4,pace:'standard',victory:'sandbox',turnLimit:200,culture:true,cityStateDensity:'normal'}),s=G.current(a);const map=G.campaignMap(s);
+ const WANTED=['orders','gate','enter','search','court'];
+ for(let seed=7;seed<60&&!WANTED.every(k=>saves[k]);seed++){
+  // The same rules as a journey begun today.
+  let a=G.newArchive(seed,true,{openingPace:1,tacticalRules:2,id:'gateway',size:'compact',rivals:4,pace:'standard',victory:'sandbox',turnLimit:200,culture:true,cityStateDensity:'normal'}),s=G.current(a);const map=G.campaignMap(s);
   if(s.landing)s=G.transition(engine,s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id}).state;a=G.commit(a,s);
   for(let i=0;i<26&&!s.victory;i++){
+   // A cache that Atlas can search deeper, and a court with something to exchange.
+   if(!saves.search&&G.pendingFinds(s).filter(q=>G.ruinAdventure(s,q)?.canSearch).length===1&&G.pendingFinds(s).length===1)saves.search=packValue(a);
+   if(!saves.court&&s.rivals.some((r,j)=>!r.war&&G.courtOptions(engine,s,j).length))saves.court=packValue(a);
    s=watchStep(engine,s,map,'balanced').state;a=G.commit(a,s,true);
    const count=kind=>G.bulkOrderPlan(engine,s,map,kind,0).eligible.length,atlas=atlasJourneyStatus(engine,s,map);
    // The treasury is filled for the check; everything else was played.
@@ -66,7 +72,7 @@ if(browser){
      const r=next&&G.transition(engine,q,map,next),done=r&&!r.error?r.state:G.transition(engine,q,map,{type:'turn'}).state;if(!done||done.victory)break;q=done;b=G.commit(b,q,true)
     }
    }
-   if(saves.orders&&saves.gate&&saves.enter)break
+   if(WANTED.every(k=>saves[k]))break
   }
  }
 }
@@ -207,6 +213,48 @@ check('the timeline: look back, return, fork; the present stays','orders',async 
  await timeline(p);await p.locator('#timeline-slider').evaluate(e=>{e.value='2';e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))});await p.locator('[data-do=fork]').first().click();await wait(p,400);
  const after=await saved(p);assert.equal(after.a.branches.length,before.a.branches.length+1);assert.deepEqual(after.a.branches[0].history.at(-1),before.a.branches[0].history.at(-1),'the first history is untouched');
  for(const mode of ['journal','kit','saga']){await tab(p,'history');const b=p.locator('#sheet [data-do=history-pane][data-mode='+mode+']');if(await b.count()){await b.first().click();await wait(p,200)}await fits(p,'History · '+mode);await pictures(p,'History · '+mode)}
+});
+
+// Atlas herself, chosen in the roster.
+const atlas=async p=>{const hero=(await saved(p)).s.units.find(u=>u.type==='traveler').id;await menu(p,'manage','unit-list');await p.click('dialog[open] [data-do=unit-filter][data-mode=all]');await p.click('dialog[open] .unit-roster-row[data-id="'+hero+'"]');await wait(p,300);await close(p)};
+const gear=s=>P.packItems(s).map(x=>x.id+':'+x.charges).sort();
+check('the pack: turn, move, pack for me, store, take back; charges stay','orders',async p=>{
+ const before=(await saved(p)).s,start=gear(before),opened=async()=>{await atlas(p);await p.click('[data-do=atlas-pack]:visible');await wait(p,200)},now=async()=>(await saved(p)).s;
+ assert(start.length>0,'Atlas carries gear');await opened();await fits(p,'the pack');await pictures(p,'the pack');
+ const turnable=p.locator('dialog[open] [data-do=pack-rotate]:not([disabled])');if(await turnable.count()){const was=JSON.stringify(P.packLayout(await now()));await turnable.first().click();await wait(p,250);assert.notEqual(JSON.stringify(P.packLayout(await now())),was,'the item turns')}
+ await p.locator('dialog[open] [data-do=pack-move-mode]').first().click();await wait(p,200);const spot=p.locator('dialog[open] [data-do=pack-place]');if(await spot.count()){await spot.last().click();await wait(p,250)}
+ await p.click('dialog[open] [data-do=pack-auto]');await wait(p,250);assert.deepEqual(gear(await now()),start,'moving gear changes no charge');
+ const item=p.locator('dialog[open] [data-do=gear-leave]:not([disabled])').first(),id=await item.getAttribute('data-key');await item.click();await wait(p,300);
+ let s=await now();assert(!P.packItems(s).some(x=>x.id===id));assert.equal([...P.stashItems(s),...P.packLoot(s)].filter(x=>x.id===id).length,1,'stored gear is kept once');
+ await p.reload();await p.waitForSelector('#home-play:not([disabled])');await enter(p);s=await now();assert.equal([...P.stashItems(s),...P.packLoot(s)].filter(x=>x.id===id).length,1,'also after a reload');
+ await opened();const finds=p.locator('dialog[open] [data-do=gear-take]:not([disabled])');if(await finds.count()){const key=await finds.first().getAttribute('data-key');await finds.first().dblclick().catch(()=>{});await wait(p,300);s=await now();assert.equal(P.packItems(s).filter(x=>x.id===key).length,1,'a double tap packs one')}
+ assert(P.slotsUsed(P.packItems(s))<=P.PACK_CAPACITY);assert.equal(s.gold,before.gold);await fits(p,'the pack after changes');
+ await p.click('dialog[open] [data-do=sanctuary]');await wait(p,250);await fits(p,'the sanctuary');await pictures(p,'the sanctuary')
+});
+check('a ruin: search deeper, wait a turn, take the promised gear once','search',async p=>{
+ const s0=(await saved(p)).s,find=G.pendingFinds(s0)[0],better=G.ruinAdventure(s0,find).better,open=async()=>{await menu(p,'atlas','opening-menu');if(!await p.locator('dialog[open] .opening-copy').count())await p.click('dialog[open] [data-do=opening-detail]');await wait(p,200)};
+ await open();await fits(p,'the ruin');await pictures(p,'the ruin');await p.locator('dialog[open] [data-do=ruin-search]').dblclick().catch(()=>{});await wait(p,300);
+ let s=(await saved(p)).s;assert(G.ruinAdventure(s,G.pendingFinds(s).find(q=>q.key===find.key)).waiting,'the search has begun');assert.equal(s.gold,s0.gold,'searching costs no gold');assert.deepEqual(gear(s),gear(s0));
+ await open();assert.equal(await p.locator('dialog[open] [data-do=opening-choose]').count(),0,'nothing to take before the next turn');
+ await menu(p,'manage','review-turn');await p.click('dialog[open] [data-do=end-anyway]');await p.waitForFunction(t=>Number(document.getElementById('turn').textContent)===t,s0.turn+1);await wait(p,500);
+ await open();const shown=await p.textContent('dialog[open] .ruin-loot strong');await p.click('dialog[open] label:has(input[name=find-loot-mode][value=pack])');await p.locator('dialog[open] [data-do=opening-choose]').first().dblclick().catch(()=>{});await wait(p,400);
+ s=(await saved(p)).s;const got=[...P.packItems(s),...P.packLoot(s)].filter(x=>x.id===better.id);assert.equal(got.length,1,'the gear comes once');assert.equal(P.gearStats(got[0]).name,shown);assert.equal(P.gearStats(got[0]).affix,P.gearStats(better).affix,'as good as the search promised');
+ assert.equal(G.allFinds(s).filter(q=>q.key===find.key&&q.resolved!==undefined).length,1)
+});
+check('at court: an exchange pays once; war asks first','court',async p=>{
+ const s0=(await saved(p)).s,j=s0.rivals.findIndex((r,j)=>!r.war&&G.courtOptions(engine,s0,j).length),offers=G.courtOptions(engine,s0,j),deal=offers[0],court=async()=>{await tab(p,'intel');await p.click('#sheet [data-do=diplomacy][data-id="'+j+'"]');await wait(p,250)};
+ await court();await fits(p,'the court');await pictures(p,'the court');await p.locator('dialog[open] [data-do=court-exchange][data-kind="'+deal.kind+'"]').dblclick().catch(()=>{});await wait(p,350);
+ let s=(await saved(p)).s;assert.equal(s.gold,s0.gold+(deal.gold||0));assert.equal(s.science,s0.science+(deal.science||0),'the promised science, once');assert(!G.courtOptions(engine,s,j).some(o=>o.kind===deal.kind),'the same exchange is over');
+ await court();assert.equal(await p.locator('dialog[open] [data-do=court-exchange][data-kind="'+deal.kind+'"]').count(),0);
+ const war=async()=>(await saved(p)).s.rivals[j].war;await p.click('dialog[open] [data-do=declare-war]');await wait(p,250);assert(!await war(),'one tap starts no war');await fits(p,'the question before a war');
+ await p.click('dialog[open] [data-do=diplomacy]');await wait(p,200);await p.click('dialog[open] [data-do=declare-war]');await wait(p,200);await p.click('dialog[open] [data-do=declare-war][data-mode=sure]');await wait(p,300);assert(await war(),'a second tap does')
+});
+check('every page has a way back, and no tap goes astray','orders',async p=>{
+ await tab(p,'orders');if(await p.locator('#map-tools-toggle').isVisible())await p.click('#map-tools-toggle');const map=await p.locator('#mini-toggle').boundingBox();await p.touchscreen.tap(map.x+map.width/2,map.y+map.height/2);await wait(p,250);assert.equal(await p.getAttribute('#mini-toggle','aria-pressed'),'true','the overview map opens, and nothing lies over its button');
+ await menu(p,'atlas','saga-mastery');await fits(p,'Permanent mastery');assert(await p.locator('dialog[open] button:visible').count()>0,'Permanent mastery can be left');await p.locator('dialog[open] button:visible').first().click();await wait(p,150);assert.equal(await p.locator('dialog[open]').count(),0);
+ await tab(p,'history');await p.click('#sheet [data-support=journal]');await wait(p,200);assert.equal(await p.locator('dialog[open]').count(),1,'Stories of the gateways opens');await fits(p,'Stories of the gateways');
+ await menu(p,'manage','automation');
+ for(const [mode,id] of [['units','auto-scouts'],['military','auto-military'],['economy','auto-reserve']]){await p.click('dialog[open] [data-do=auto-tab][data-mode='+mode+']');await wait(p,200);const seen=await p.locator('#'+id).evaluate(e=>{const r=e.getBoundingClientRect(),q=document.elementFromPoint(r.left+r.width/2,r.top+Math.min(9,r.height/2));return q===e||!!q?.contains(e)});assert(seen,'the first setting of '+mode+' is in view')}
 });
 
 for(const screen of SCREENS)test(screen[0]+' · '+screen[1]+' × '+screen[2],{skip:browser?false:why+' See the top of this file.',concurrency:Number(process.env.PAGES)||4},async t=>{
