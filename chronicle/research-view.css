@@ -106,3 +106,42 @@
    Every other queued action, planner navigation, and special state retain the normal control. */
 #app[data-screen=research]:has(#next[data-redundant=true]) #turn-control{display:none}
 #app[data-screen=research]:has(#next[data-redundant=true]) .inspector{bottom:0}
+
+/* Atlas's observatory chart. A small, navigable graph uses genuine prerequisite
+   edges. No giant horizontal canvas, decorative fake connections or tiny taps. */
+.discovery-chart{margin:5px 0 9px;padding:9px 8px;border:1px solid #785f35;border-radius:8px;background:radial-gradient(ellipse at 50% 34%,#33291a 0,#181612 53%,#10100f 100%)}
+.discovery-chart-head{display:grid;grid-template-columns:1fr minmax(0,1.5fr);align-items:center;gap:8px;border-bottom:1px solid #bca27332;padding-bottom:7px;font-size:12px;color:#cbbb9e}
+.discovery-chart-head select{background:#1d1911;color:#e9d3a6;border:1px solid #806844;border-radius:5px;padding:8px 5px;min-height:44px;min-width:0;font:inherit;width:100%}
+.discovery-diagram{position:relative;padding:7px 0 5px;isolation:isolate}
+#app .discovery-caption{font-size:10px;text-align:center;letter-spacing:.12em;text-transform:uppercase;color:#c2a977;margin:3px 0}
+.discovery-nodes{display:grid;grid-template-columns:repeat(var(--node-count),minmax(0,1fr));gap:0;justify-items:center}
+#app .discovery-node{min-width:0;width:100%;max-width:150px;min-height:80px;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;gap:3px;padding:4px 1px;border:0;background:none;font:inherit;color:#d8c9ad;text-align:center;white-space:normal}
+.discovery-node .discovery-medallion{--rim:#69604e;width:52px;height:60px;display:grid;place-items:center;clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);background:linear-gradient(145deg,#766c52,var(--rim),#3d3526);padding:3px}
+.discovery-node .tech-icon{width:100%;height:100%;border:0;border-radius:0;clip-path:inherit;background:#141717;color:#c5b28b}
+.discovery-node .tech-icon svg{width:31px;height:31px}
+.discovery-node .tech-art{object-fit:cover}
+.discovery-node.known .discovery-medallion{--rim:#bf9855;background:linear-gradient(145deg,#f2d997,#9a7540,#e5c478)}
+.discovery-node.active .discovery-medallion,.discovery-node.chosen .discovery-medallion{--rim:#e5c37a;background:linear-gradient(150deg,#fff2ba,#b17c36,#e9c67b);filter:drop-shadow(0 0 7px #bd8c45)}
+.discovery-node.available .discovery-medallion{--rim:#9c8556}
+.discovery-node.locked .tech-icon{filter:grayscale(.85);opacity:.8}
+.discovery-node.planned .discovery-medallion{--rim:#7ca9a4}
+.discovery-node.chosen .discovery-medallion{width:70px;height:80px}
+.discovery-node strong{font:650 12px/1.15 Georgia,serif;overflow-wrap:anywhere;color:#e4d5b6}
+.discovery-node.chosen strong{font-size:16px;color:#f2d8a2}
+.discovery-node small{font-size:10px;line-height:1.1;color:#ada28b}
+.discovery-node.known small,.discovery-node.available small{color:#d9bf81}
+.discovery-node.active small,.discovery-node.planned small{color:#a3d1cc}
+.discovery-extra{font-size:9px;line-height:1.1;color:#b4a68d;overflow-wrap:anywhere}
+#app .discovery-node:focus-visible{outline:1px solid #f1d898;outline-offset:-2px;border-radius:5px}
+.discovery-links{display:block;width:100%;height:22px;overflow:visible}
+.discovery-links path{fill:none;stroke:#7c6a49;stroke-width:.6;vector-effect:non-scaling-stroke}
+.discovery-links path.earned{stroke:#d7b26c;stroke-width:1.5}
+.discovery-detail{border-top:1px solid #bca27340;padding-top:7px}
+#app .discovery-detail p{margin:3px 0;color:#e2d5bb;font-size:12px;line-height:1.4}
+.discovery-cost{display:flex;align-items:center;flex-wrap:wrap;gap:5px;color:#c0dadd;font-weight:650;font-size:13px;margin:6px 0}
+.discovery-cost small{font-size:11px;color:#c9bc9f;font-weight:400}
+#app .discovery-detail .discovery-needs,#app .discovery-detail .discovery-route{color:#dbbd85}
+#app .discovery-commit{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;margin-top:8px;gap:10px;padding:8px 11px;font-size:14px}
+.discovery-commit span{font-size:11px;white-space:nowrap}
+.discovery-receipt{display:block;margin-top:7px;font-size:12px;color:#c7b28a}
+@media(max-width:360px){.discovery-node .discovery-medallion{width:45px;height:52px}.discovery-node strong{font-size:11px}.discovery-chart{padding:7px 5px}}

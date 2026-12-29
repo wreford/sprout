@@ -89,3 +89,50 @@ test('only the redundant choose-research footer disappears; all distinct next ac
  assert.match(css,/#app\[data-screen=research\]:has\(#next\[data-redundant=true\]\) #turn-control\{display:none\}/);
  assert.match(css,/#app\[data-screen=research\]:has\(#next\[data-redundant=true\]\) \.inspector\{bottom:0\}/);
 })
+
+import {discoveryChart,discoveryChartState,researchChartHtml} from './research-view.js';
+test('research chart shows every actual prerequisite and direct successor exactly once',()=>{
+ for(const focus of G.TECHS){
+  const chart=discoveryChart(G.TECHS,focus.id);
+  assert.equal(chart.centre,focus);
+  assert.deepEqual(chart.parents.map(t=>t.id),techRequirements(focus));
+  assert.deepEqual(chart.children.map(t=>t.id),G.TECHS.filter(t=>techRequirements(t).includes(focus.id)).map(t=>t.id));
+  assert(chart.children.length<=4,'all paths fit a phone row');
+ }
+ assert.equal(discoveryChart([],null),null);
+ assert.deepEqual(discoveryChart(G.TECHS,'tides').parents.map(t=>t.id),['electricity','navigation']);
+});
+test('chart distinguishes known, active, queued, available, locked without changing the campaign',()=>{
+ const known=['irrigation'],active='writing',queue=['architecture'],available=new Set(['pottery']);
+ for(const [id,want] of [['irrigation','known'],['writing','active'],['architecture','planned'],['pottery','available'],['electricity','locked']])assert.equal(discoveryChartState(id,known,active,queue,available),want);
+ const h=researchChartHtml({techs:G.TECHS,focus:'writing',known,active,queue,available,picture:()=>'<svg/>',quote:{cost:18,saving:0},costIcon:'<svg/>',time:'~8 turns',route:[],forecast:'ETA unknown'});
+ assert.match(h,/class="discovery-node known" data-do="research-focus" data-tech="irrigation"/);
+ assert.match(h,/class="discovery-node active chosen"[^>]*aria-pressed="true"/);
+ assert.match(h,/also needs Currency/);assert.match(h,/Research in progress/);assert.doesNotMatch(h,/data-do="plan-research"/);
+ assert.equal((h.match(/class="discovery-links"/g)||[]).length,2);
+ assert.equal((h.match(/class="(?:earned|unearned)"/g)||[]).length,5);
+});
+test('every planned path uses the existing research reducer, including multi-parent goals',async()=>{
+ const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),s=G.clone(G.newWorld()),m=G.campaignMap(s);
+ s.techs=[];s.research=null;s.researchQueue=[];s.science=0;
+ for(const id of ['tides','lenses','canning','weather','parts','specialties']){
+  const focus=G.TECHS.find(t=>t.id===id),route=G.researchPath(s,id),quote=G.researchQuote(E,s,focus);
+  const h=researchChartHtml({techs:G.TECHS,focus:id,known:s.techs,active:s.research,queue:[],available:new Set(G.TECHS.filter(t=>G.availableTech(s,t)).map(t=>t.id)),picture:()=>'<svg/>',quote,costIcon:'<svg/>',time:'~10 turns',route,forecast:'ETA unknown'});
+  assert.match(h,new RegExp('data-do="plan-research" data-tech="'+id+'"'));
+  assert(h.includes(String(quote.cost)+' science'));
+  for(const req of techRequirements(focus))assert(h.includes(G.TECHS.find(t=>t.id===req).name));
+  const planned=G.transition(E,s,m,{type:'plan-research',tech:id});
+  assert.equal(planned.error,'');assert.deepEqual([planned.state.research,...G.queuedResearch(planned.state)],route);
+  assert.equal(s.research,null);assert.deepEqual(s.researchQueue,[]);
+ }
+});
+test('chart is opt-in planner; quick chooser remains compact and browsing nodes does not issue an order',()=>{
+ const pathHtml='<section>CHART_ONLY</section>',future='LONG_CATALOG';
+ const h=researchScreenHtml({planning:true,pathHtml,future,available:['CHOICE']});
+ assert(h.indexOf('CHART_ONLY')<h.indexOf('All discoveries'));
+ assert.match(h,/<details class="tech-group discovery-catalog"><summary>All discoveries<\/summary>/);
+ assert.doesNotMatch(researchScreenHtml({planning:false,pathHtml,future}),/CHART_ONLY|LONG_CATALOG/);
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8');
+ assert.match(js,/case 'research-focus':if\(tab==='research'&&researchPlanning&&G.TECHS.some\(t=>t.id===d.tech\)\)\{researchFocus=d.tech;render\(\);sheet.scrollTop=0;\}break/);
+ assert.match(js,/G.researchPath\(state,focus.id\)/);assert.match(js,/G.researchPlanForecast\(engine,state,rate,route\)/);
+});
