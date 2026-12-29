@@ -58,7 +58,12 @@ if(browser){
   if(s.landing)s=G.transition(engine,s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id}).state;a=G.commit(a,s);
   for(let i=0;i<26&&!s.victory;i++){
    // A cache that Atlas can search deeper, and a court with something to exchange.
-   if(!saves.search&&G.pendingFinds(s).filter(q=>G.ruinAdventure(s,q)?.canSearch).length===1&&G.pendingFinds(s).length===1)saves.search=packValue(a);
+   const find=G.pendingFinds(s).length===1&&G.pendingFinds(s)[0],ruin=find&&G.ruinAdventure(s,find);
+   if(!saves.search&&ruin?.located&&ruin.meaningful&&!ruin.searched){
+    // Atlas is set down beside the ruin for the check; the walk there is no part of it.
+    const spot=G.geometryOf(s).adjacent(find.tile).find(k=>s.explored.includes(k)&&!['water','mountain'].includes(map[k].terrain)&&![...s.units,...s.rivals.flatMap(r=>r.units||[])].some(u=>u.tile===k)),q=G.clone(s),hero=q.units.find(u=>u.type==='traveler');
+    if(hero&&spot!==undefined){hero.tile=spot;hero.mp=Math.max(1,hero.mp);if(G.ruinAdventure(q,find).canSearch)saves.search=packValue(G.commit(a,G.freeze(q),true))}
+   }
    if(!saves.court&&s.rivals.some((r,j)=>!r.war&&G.courtOptions(engine,s,j).length))saves.court=packValue(a);
    s=watchStep(engine,s,map,'balanced').state;a=G.commit(a,s,true);
    const count=kind=>G.bulkOrderPlan(engine,s,map,kind,0).eligible.length,atlas=atlasJourneyStatus(engine,s,map);

@@ -25,6 +25,8 @@ It needs Playwright with Chromium. If they are somewhere else, name them with `P
 
 Each of 1 to 14 also fails on an error in the console, on a missing script or style, and on anything that sticks out sideways. The gold, turns and orders are read from the saved campaign as well as from the screen.
 
+A cache to search is rare in the first turns, so Atlas is set down beside one for check 12.
+
 ## Result on 1.20 as staged (b9d53859), Chromium 158
 - **With the waiting fixes, `phone-1` to `phone-8` among them:** all 60 checks pass, 15 on each of the four screens.
 - **1.19 without them, at 320 only:** 1 to 12 pass, 13 and 14 fail. One tap started a war, and Permanent mastery had no way back.
