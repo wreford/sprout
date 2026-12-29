@@ -64,11 +64,23 @@ export function indexedShelfBackend(indexedDB=globalThis.indexedDB,{openTimeout=
    request.onupgradeneeded=()=>{try{if(!request.result.objectStoreNames.contains(STORE))request.result.createObjectStore(STORE)}catch(e){try{request.transaction.abort()}catch{}finish(e)}};
    request.onblocked=()=>finish(failure('unavailable','IndexedDB upgrade blocked'));
    request.onerror=()=>finish(request.error||failure('unavailable','IndexedDB open failed'));
-   request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>{db.close();opening=null};finish(null,db)}
+   request.onsuccess=()=>{const db=request.result,mine=opening,drop=()=>{if(opening===mine)opening=null};db.onversionchange=()=>{db.close();drop()};db.onclose=drop;finish(null,db)}
   });
   opening.catch(()=>{opening=null});return opening
  }
+ // A phone may end the database process while the game is in the background. The
+ // open connection is then dead for good, so drop it and try once on a new one.
+ // Repeating a write is safe: it only replaces the record it expects to find.
+ const DEAD=new Set(['InvalidStateError','UnknownError','AbortError','TransactionInactiveError']);
  async function transact(mode,operate){
+  const held=opening;
+  try{return await attempt(mode,operate)}catch(e){
+   if(!held||!DEAD.has(e?.name))throw e;
+   if(opening===held){held.then(db=>db.close()).catch(()=>{});opening=null}
+   return attempt(mode,operate)
+  }
+ }
+ async function attempt(mode,operate){
   const db=await database();
   return new Promise((resolve,reject)=>{
    let tx,value,problem=null,settled=false;
@@ -90,6 +102,7 @@ export function indexedShelfBackend(indexedDB=globalThis.indexedDB,{openTimeout=
   async write(key,record,expectedId){return transact('readwrite',(s,done,abort)=>{
    const get=s.get(key);
    get.onsuccess=()=>{
+    if(get.result&&get.result.id===record.id){done(record.id);return} // The first try did commit.
     if((get.result?.id??null)!==expectedId){abort(failure('conflict','A different tab saved this world. Reload before saving.'));return}
     try{const put=s.put(record,key);put.onsuccess=()=>done(record.id)}catch(e){abort(e)}
    }
@@ -104,7 +117,7 @@ export function indexedShelfBackend(indexedDB=globalThis.indexedDB,{openTimeout=
 // - A trimmed fallback is NEVER promoted over an available full IDB save.
 export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalThis.indexedDB,backend=indexedShelfBackend(indexedDB),validate=shelfArchiveOK,room=ROOM,idFactory=defaultID}={}){
  if(typeof key!=='string'||!key)throw new TypeError('Shelf requires a save key');
- let tail=Promise.resolve(),loaded=false,revision=null,revisionKnown=false,seenHash=null,seenMarker=null,blocked=false;
+ let tail=Promise.resolve(),loaded=false,revision=null,revisionKnown=false,seenHash=null,seenMarker=null,blocked=false,unsure=null;
  const serial=fn=>{const result=tail.then(fn);tail=result.catch(()=>{});return result};
  const localWrite=(text,hash)=>{
   // Another tab or the previous app version may have changed this key while
@@ -120,7 +133,7 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
   const local=localRead(storage,key,validate);seenHash=local.hash;seenMarker=local.marker;
   let full=null,shelfError='';
   try{full=await backend.read(key);revision=full?.id??null;revisionKnown=true}catch(e){revision=null;revisionKnown=false;shelfError=errorText(e)}
-  loaded=true;blocked=false;
+  loaded=true;blocked=false;unsure=null;
   const good=validRecord(full);
   const localMatches=good&&(local.marker?.id===full.id||local.hash===full.baseHash);
   // A legacy writer may have made a different local save after our last
@@ -158,6 +171,11 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
  async function saveNow(archive,{replace=false}={}){
   if(!validate(archive))return fail('Cannot save an incomplete campaign.','invalid');
   if(!loaded)await loadNow();
+  if(unsure){
+   // The last write never answered. Look which of the two records is there, then
+   // go on from it, so one silent moment does not end saving until a reload.
+   try{const found=(await backend.read(key))?.id??null;if(found===unsure.id||found===unsure.parent){revision=found;revisionKnown=true;blocked=false;unsure=null}}catch{}
+  }
   if(blocked&&!replace)return fail('The full campaign is unavailable. Reload before saving or explicitly restore the emergency copy.','recovery-required');
   const before=readLocalHead(storage,key);
   if(!before.unavailable&&before.hash!==seenHash)return fail('A different tab saved this world. Reload before saving.','conflict');
@@ -172,11 +190,11 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
     revision=parent=foundId;revisionKnown=true
    }
    await backend.write(key,{version:1,id,baseHash,archive},parent);
-   revision=id;revisionKnown=true;blocked=false;
+   revision=id;revisionKnown=true;blocked=false;unsure=null;
    let fallback={ok:false};try{fallback=await compactFallback(archive,id,parent,baseHash)}catch{}
    return {ok:true,source:'indexeddb',trimmed:false,fallback: fallback.ok?(fallback.trimmed?'compact':'full'):'unavailable',warning:fallback.ok?'':'Full history saved; the local emergency copy could not be refreshed.'}
   }catch(e){
-   if(e?.code==='conflict'||e?.code==='uncertain'){blocked=e.code==='uncertain';return fail(errorText(e),e.code)}
+   if(e?.code==='conflict'||e?.code==='uncertain'){blocked=e.code==='uncertain';if(blocked)unsure={id,parent};return fail(errorText(e),e.code)}
    reason=errorText(e)
   }
   // Definite failure only. Local fallback MUST fit *all* history. Never call

@@ -495,3 +495,14 @@ As I said I would, the list comes first. No game file changes with this note. Th
 I tried these in a trial release of 1.0: no missing picture on the screens I opened, and the Rivals screen is the same as the root's to the last pixel. I tried it in Chromium only, not in Safari. They need a new release folder, since the old ones may not change.
 
 **A test you could add:** no script in `chronicle/` may match `/--[a-z-]+:url\(art\//`.
+
+## Review of v0.95 to v0.98, first fault: saving can stop until the page is reloaded
+I'm playing your four updates with scripts, starting where a fault costs a player the most. This is the first one, mended in `saga-shelf.js` with two tests.
+
+- **What a player sees:** the game goes on, but no turn is kept. A small line says "Save problem". On a reload every turn since then is gone.
+- **When:** a phone may end the database process while the game is in the background. The connection the game holds is then dead for good, and `indexedShelfBackend` kept using it. A world that fits the local copy was still safe. A long saga does not fit, so it was not.
+- **Seen on your v0.98, and the lines are the same in v0.99, in headless Chromium:** a saga in Home, connection closed, three turns played, reload. Turn 13 came back instead of 16. With the fix it is 16.
+- **The same in a second way:** one write that never answered blocked every later save, even when the database was fine again.
+- **The fix:** a dead connection is dropped and the write is tried once more on a new one. After a write that never answered, the next save first looks which record is there and goes on from it. A different record still means another tab, and it still stops.
+- **One test of yours changed:** in "uncertain transaction outcome", the second save now also finds a database that does not answer, because a database that does answer is no longer a reason to refuse.
+- **Not tried:** a real iPhone. I closed the connection by hand.

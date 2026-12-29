@@ -96,7 +96,9 @@ test('same-instance saves are serialized and a stale tab fails without changing 
 test('uncertain transaction outcome never writes a local fallback; a reload determines committed record',async()=>{
  const db=server(),storage=local(),s=shelf(storage,db),a={version:1,...book('old',2)},b={version:1,...book('new',3)}
  assert((await s.save(a)).ok);const old=storage.getItem(KEY);db.uncertain=true
- const failed=await s.save(b);assert.equal(failed.code,'uncertain');assert.equal(storage.getItem(KEY),old);assert(!(await s.save(a)).ok)
+ const failed=await s.save(b);assert.equal(failed.code,'uncertain');assert.equal(storage.getItem(KEY),old)
+ // The database still does not answer, so nothing may be written over it.
+ db.refuse=true;assert(!(await s.save(a)).ok);db.refuse=false
  db.uncertain=false;assert.deepEqual((await s.load()).archive,b)
 })
 test('storage refusal still saves full IDB, and both stores refused preserves old data',async()=>{
@@ -149,4 +151,36 @@ test('native-style IDB adapter awaits commit and rejects aborted put/compare-and
  await assert.rejects(db.write(KEY,{id:'wrong'},null),e=>e.code==='conflict')
  factory.abortOnPut(true)
  await assert.rejects(db.write(KEY,{id:'b'},'a'),/Disk full/);assert.deepEqual(await db.read(KEY),r)
+})
+// A phone can end the database process while the game waits in the background.
+const dying=factory=>{
+ let live=[],opens=0,dead=false
+ const wrap=db=>{const q={gone:false,close(){db.close?.()},transaction(...x){if(q.gone)throw Object.assign(Error('The database connection is closing.'),{name:'InvalidStateError'});return db.transaction(...x)},set onversionchange(f){db.onversionchange=f},set onclose(f){q.closed=f}};live.push(q);return q}
+ return {kill(){for(const q of live)q.gone=true},get opens(){return opens},set dead(v){dead=v},open(...x){
+  opens++;const real=factory.open(...x),r={get result(){return r.db},set onupgradeneeded(f){real.onupgradeneeded=()=>{r.db=real.result;f()}},set onsuccess(f){real.onsuccess=()=>{r.db=wrap(real.result);if(dead)r.db.gone=true;f()}},set onerror(f){real.onerror=f},set onblocked(f){real.onblocked=f}};return r
+ }}
+}
+test('saving goes on after the database connection dies in the background',async()=>{
+ const factory=dying(fakeIDB()),storage=local(),s=createSagaShelf({key:KEY,storage,indexedDB:factory,room:9}),a=large(20),b=large(21),c=large(22)
+ assert((await s.save(a)).ok);assert.equal(factory.opens,1);factory.kill()
+ const second=await s.save(b);assert(second.ok,second.warning);assert.equal(second.source,'indexeddb');assert.equal(factory.opens,2)
+ factory.kill();assert((await s.save(c)).ok)
+ assert.deepEqual((await createSagaShelf({key:KEY,storage,indexedDB:factory}).load()).archive,c)
+ // A connection that dies again at once is still reported, and nothing is lost.
+ factory.kill();factory.dead=true;const refused=await s.save(large(23));assert(!refused.ok);factory.dead=false
+ const last=large(24);assert((await s.save(last)).ok);assert.deepEqual((await createSagaShelf({key:KEY,storage,indexedDB:factory}).load()).archive,last)
+})
+test('one write that never answers does not stop saving, whether it was kept or not',async()=>{
+ for(const kept of [true,false]){
+  const db=server(),storage=local(),s=shelf(storage,db),a={version:1,...book('old',2)},b={version:1,...book('new',3)},c={version:1,...book('newer',4)}
+  assert((await s.save(a)).ok);const write=db.write
+  db.write=async function(...x){if(kept)await write.apply(this,x);throw Object.assign(Error('timed out'),{code:'uncertain'})}
+  assert.equal((await s.save(b)).code,'uncertain');db.write=write
+  const next=await s.save(c);assert(next.ok,next.warning);assert.deepEqual((await shelf(storage,db).load()).archive,c)
+ }
+ // Another tab saved meanwhile: its world stays.
+ const db=server(),storage=local(),s=shelf(storage,db),other=shelf(storage,db),a={version:1,...book('old',2)},b={version:1,...book('other tab',3)}
+ assert((await s.save(a)).ok);const write=db.write;db.write=async()=>{throw Object.assign(Error('timed out'),{code:'uncertain'})}
+ await s.save(a);db.write=write;await other.load();assert((await other.save(b)).ok)
+ assert(!(await s.save(a)).ok);assert.deepEqual((await shelf(storage,db).load()).archive,b)
 })
