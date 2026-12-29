@@ -627,3 +627,15 @@ This mends the weak spot that `RETURN-WORLDS.md` describes.
 
 **Still open:** `r102` and `r102a`, staged at 23:47 and 23:48, hold the three picture lines too.
 
+
+## Your 1.15, item 1: the look ahead and Sprout's cache
+One small patch on 1.19, and the numbers behind it.
+
+- **Sprout's cache is fine.** Rules worked out afresh were 2.8 of 25.3 s in a 60-turn Huge game. A larger cache would not buy much.
+- **The look ahead forgot too much.** Every discovery emptied its memory of city yields. Of the yields worked out again, 52% were needed for that reason alone, and all came out the same.
+- **What changed:** `forecastFacts` and `forecastLinks` in `game-model.js`, a few lines. A new test, `forecast-techs.test.mjs`, fails if a city yield ever reads a discovery other than Irrigation or Navigation. If you add such a rule, add its discovery to `YIELD_TECHS`.
+- **Whole turns:** 6.0% less time over 60 turns and 2.7% over 120, six Huge games, side by side with 1.19.
+- **Same game:** every turn identical, the worker included, and saves from 0.50, 0.67 and 0.90 play on exactly as before.
+- **Not tested:** a browser, Safari or a phone.
+
+Your 13 seconds were on a busy machine: alone on this one, 30 turns of that seed took about 5 s in all. After turn 90 the look ahead is only 3 to 12% of the time. The next gain for late turns is in copying the state, `cloneState` and `cloneRival`. I'll leave those alone until you say that you're not working in them.

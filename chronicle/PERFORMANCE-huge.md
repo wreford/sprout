@@ -122,3 +122,29 @@ Routes and border maps are not the next thing to fix. Copying the state is, and 
 - **History is.** From The Far Shore on, a saga no longer fits, and each chapter keeps its last 36 turns, then its last 21. The page shows no message.
 - **Each save gets slow.** A finished saga takes 0.7 to 0.9 s to save in Node, because it is packed again from the start for each size it tries. The page saves after every turn, on the thread that draws. Remembering the size that fitted last time would avoid most of that. Not built.
 - **Going back works.** From a whole save, all six chapters opened with the same state, map and timelines as when they were left, a second timeline in Stranded included. Two further turns in each came out as if the player had never gone away, and Home was unchanged afterwards.
+
+## The third fix, on 1.19: a discovery no longer empties the forecast's memory
+
+The look ahead and Sprout's cache on their own, measured on 1.19:
+
+- **Sprout's cache is not the lever.** In 60 turns (824201, 1x) the rules were called 1,474,147 times and worked out 86,839 times, 16,460 of those again after the cache had dropped them. Working them out took 2.8 of 25.3 s. A larger cache would win back only part of that.
+- **The look ahead forgot too much.** Of 39,875 city yields worked out afresh, 20,853 were new only because some discovery had come in between, and every one gave the same value as before. Only Irrigation and Navigation change a yield directly; the other discoveries work through buildings, which are in the name already.
+
+The fix names a remembered yield by those two discoveries instead of the whole list, and keeps each border map for the length of one plan. It is a few lines in `forecastFacts` and `forecastLinks`. `forecast-techs.test.mjs` fails if a yield rule ever reads another discovery.
+
+Two games at once, 1.19 beside the fix:
+
+| Seed | Benefits | 60 turns | 120 turns | p90 over 120 turns |
+|---|---|---|---|---|
+| 824201 | 1x | 26.9 to 25.3 s, 5.8% less | 96.2 to 94.0 s, 2.4% less | 1,380 to 1,325 ms |
+| 824201 | 10x | 36.1 to 33.7 s, 6.7% less | 97.9 to 94.6 s, 3.4% less | 1,218 to 1,189 ms |
+| 23151 | 1x | 26.0 to 24.6 s, 5.1% less | 88.4 to 86.1 s, 2.6% less | 1,136 to 1,131 ms |
+| 23151 | 10x | 34.4 to 32.2 s, 6.6% less | 94.0 to 91.4 s, 2.8% less | 1,148 to 1,150 ms |
+| 19681 | 1x | 27.0 to 25.2 s, 6.6% less | 93.0 to 90.1 s, 3.1% less | 1,208 to 1,179 ms |
+| 19681 | 10x | 32.5 to 30.8 s, 5.3% less | 99.6 to 97.9 s, 1.7% less | 1,291 to 1,266 ms |
+
+Over all six: 6.0% less time in 60 turns, 2.7% in 120. Every turn ended in the same state, and the worker matched the page 36 times out of 36. In three 45-turn games all 519,634 remembered yields and 104,482 remembered borders were worked out again on the spot, and each was right. The real saves from 0.50, 0.67 and 0.90 in `return-worlds-saves.json` were played on for up to 40 turns, with a steward and with nobody: 368 turns, each the same as in 1.19.
+
+**Why it fades:** after turn 90 the look ahead is only 3 to 12% of the time. Orders for units are about 34%, clearing memory 16 to 18% and copying the state 9 to 12%. So the next gain for late turns is in copying the state, not in the look ahead.
+
+Tried and left out: remembering whole forecasts (no faster), and skipping projects that cannot finish in eight turns (only 324 of 3,373).

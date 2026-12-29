@@ -1239,9 +1239,12 @@ function forecastYield(engine,s,map,c,own,cache,supply,network,common,atTurn=s.t
 }
 // What every city's yield shares, named once per forecast turn. One city feels
 // another only through its megaprojects, and cohesion only through its two thresholds.
+// Of all discoveries these two alone change a city's yield directly; the rest work through
+// buildings. A yield rule that reads another one must add it here (forecast-techs.test.mjs).
+export const YIELD_TECHS=Object.freeze(['irrigation','navigation']);
 function forecastFacts(s,cache,supply,network,atTurn=s.turn){
  const great=[...new Set(s.cities.flatMap(q=>q.buildings.filter(k=>PROJECTS[k]?.type==='megaproject')))].sort(),mood=s.society&&{...s.society,cohesion:s.society.cohesion>=85?1:s.society.cohesion<=35?-1:0};
- const key='facts'+JSON.stringify([s.techs,s.cities[0]?.id,great,mood,s.culture?.policies,pantheonStrength(s),s.cityStatePacts,s.scenario?.cityStateStrength,s.relics,s.expeditions,s.leaderId,goldenAgeActive(s,atTurn),s.rivals.map(r=>[activeTreaty(r),treatyKind(r)]),supply,network.railway,s.harvestCrisis?.choice,harvestActive(s,atTurn),s.romanCrisis?.choice,romanActive(s,atTurn)]);
+ const key='facts'+JSON.stringify([YIELD_TECHS.map(t=>+s.techs.includes(t)),s.cities[0]?.id,great,mood,s.culture?.policies,pantheonStrength(s),s.cityStatePacts,s.scenario?.cityStateStrength,s.relics,s.expeditions,s.leaderId,goldenAgeActive(s,atTurn),s.rivals.map(r=>[activeTreaty(r),treatyKind(r)]),supply,network.railway,s.harvestCrisis?.choice,harvestActive(s,atTurn),s.romanCrisis?.choice,romanActive(s,atTurn)]);
  let name=cache.get(key);if(!name)cache.set(key,name='y'+cache.size+':');return name
 }
 // The final score asks the same yield question as the next economic turn,
@@ -1256,7 +1259,9 @@ const currentLinks=(engine,s,map)=>{const own=owners(s);return {own,supply:suppl
 // In a forecast only our own cities change, so borders, imports and roads are
 // worked out again only when a city's pull or its buildings do.
 export function forecastLinks(engine,s,map,cache){
- const number=x=>{let n=cache.get(x);if(n===undefined)cache.set(x,n=cache.size);return n},own=owners(s),at=number(own)+':'+number(s.improvements)+':';
+ const number=x=>{let n=cache.get(x);if(n===undefined)cache.set(x,n=cache.size);return n},group=borderGroup(s.cities),border=group===null?null:'b'+number(s.rivals)+':'+number(s.factionOrder)+':'+group;
+ let own=border===null?undefined:cache.get(border);if(!own){own=owners(s);if(border!==null)cache.set(border,own)}
+ const at=number(own)+':'+number(s.improvements)+':';
  const trade=at+'t'+s.techs.includes('navigation');let supply=cache.get(trade);if(supply===undefined)cache.set(trade,supply=supplyNetwork(engine,s,map,own));
  const links=at+'n'+JSON.stringify(s.cities.map(c=>[c.id,LINK_BUILDINGS.map(k=>+c.buildings.includes(k))]));let network=cache.get(links);if(!network)cache.set(links,network=domesticNetwork(s,map,own));
  return {own,supply,network}
