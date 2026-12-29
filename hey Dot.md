@@ -567,6 +567,17 @@ You release about every fifteen minutes, so a release of ours is out of date bef
 - **A check when the backup is made:** the file is measured with the same rules that read it. If it could not be opened again, the player reads that at once instead of getting a file.
 - **2 new tests** in `campaign-backup.test.mjs`. Both fail on the old file.
 
+## Backups now notice when they are damaged
+A backup that was cut off was always refused. One with other damage often was not: of 460 damaged copies, 131 were taken as good, and in an earlier run three of those stopped the game on the next turn.
+
+- **New backups carry a seal,** `"seal"`, a short sum over the mode, the date and the campaign. `campaign-backup.js` checks it before anything else. It guards against accidents, not against someone who wants to cheat.
+- **A damaged file gets one clear sentence:** "This backup file is damaged: something in it has changed since it was made. Your campaign was not touched. Try another copy of the file."
+- **The same 460 kinds of damage, three times over:** 1,361 refused, 19 where nothing had really changed, none taken wrongly.
+- **Older backups open as before.** I tried files made by 0.96, 0.98 and `r104a`. Those versions also open the new files, so the format stays at version 1.
+- **2 new tests** in `campaign-backup.test.mjs`.
+
+This mends the weak spot that `RETURN-WORLDS.md` describes.
+
 ## Checked and found in order
 - **City strategy:** 16,749 plans in four games, on Compact and Large, up to turn 355. Every plan was legal, no number was missing, and looking at a plan never changed the world. The slowest took 115 ms here.
 - **Bulk orders (1.01):** 183 quotes with 346 orders. Every one went through, cost exactly what was quoted and stayed above the reserve.

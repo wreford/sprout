@@ -127,3 +127,21 @@ test('a campaign too large to be read back is refused when the backup is made',(
  let deep=[0];for(let i=0;i<40;i++)deep=[deep,deep]
  assert.throws(()=>makeCampaignBackup({...fresh(),extra:deep},{now}),/too large/)
 })
+test('a changed backup is refused with a clear sentence, whatever was changed',()=>{
+ const text=makeCampaignBackup({...G.fork(fresh(),0,0),rules:{base:sp}},{now});let x=11;const next=m=>(x=(x*1103515245+12345)%2147483648)%m,whole=JSON.stringify(prepareCampaignBackup(text).archive)
+ for(let i=0;i<200;i++){
+  const at=next(text.length),c=String.fromCharCode(48+next(10));if(text[at]===c)continue;const changed=text.slice(0,at)+c+text.slice(at+1);let r;
+  // A letter of the word "seal" itself: the file reads as an older one, and nothing in it has changed.
+  try{r=prepareCampaignBackup(changed)}catch(e){assert(e.message.length>10);continue}
+  assert.equal(JSON.stringify(r.archive),whole,'taken although it changed at '+at)
+ }
+ const poorer=text.replace(/"seal":"([0-9a-f]{16})"/,(q,s)=>'"seal":"'+(s[0]==='0'?'1':'0')+s.slice(1)+'"');assert.notEqual(poorer,text);assert.throws(()=>prepareCampaignBackup(poorer),/damaged.*not touched/)
+ assert.throws(()=>prepareCampaignBackup(text.replace('"mode":"main"','"mode":"practice"')),/damaged/);assert.throws(()=>prepareCampaignBackup(text.slice(0,-40)),/damaged or incomplete/)
+ // Laid out differently, as an editor may do, but saying the same.
+ assert.equal(JSON.stringify(prepareCampaignBackup(JSON.stringify(JSON.parse(text),null,1)).archive),whole)
+})
+test('a backup from before the seal opens as it did',()=>{
+ const a={...fresh(),rules:{base:sp}},text=makeCampaignBackup(a,{now,practice:true}),old=text.replace(/"seal":"[0-9a-f]{16}",/,'');assert.notEqual(old,text)
+ const r=prepareCampaignBackup(old);assert.deepEqual(r.archive,a);assert.equal(r.preview.sourceMode,'practice');assert.equal(r.preview.created,now.toISOString())
+ for(const value of ['',null,5])assert.throws(()=>prepareCampaignBackup(text.replace(/"seal":"[0-9a-f]{16}"/,'"seal":'+JSON.stringify(value))),/damaged/)
+})

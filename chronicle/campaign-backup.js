@@ -21,6 +21,16 @@ const limitText=text=>{
  assert(text.length<=BACKUP_MAX_BYTES&&encoder.encode(text).length<=BACKUP_MAX_BYTES,'Backup exceeds the 32 MiB file limit.')
 }
 
+// A seal over everything the file says, so a file that changed on its way
+// (a bad copy, a full disk, an edit) is noticed before it replaces a campaign.
+// It guards against accidents, not against someone who wants to cheat.
+const DAMAGED='This backup file is damaged: something in it has changed since it was made. Your campaign was not touched. Try another copy of the file.'
+function seal(mode,created,packed){
+ const s=mode+'|'+created+'|'+packed;let a=2166136261,b=0x9e3779b9
+ for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822519)}
+ return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0')
+}
+
 // Packed saves may contain compressed integer runs and shared subtrees. Check
 // *before* allocating them, including expanded cost (a tiny malicious graph
 // can otherwise cause enormous allocations during load/render/intern).
@@ -144,8 +154,8 @@ export function campaignBackupStats(a){
 
 export function makeCampaignBackup(a,{practice=false,now=new Date()}={}){
  // No saveText(): it deliberately trims history to fit localStorage.
- const packed=packValue(a)
- const text='{"format":"'+FORMAT+'","version":1,"mode":"'+(practice?'practice':'main')+'","created":'+JSON.stringify(now.toISOString())+',"archive":'+packed+'}'
+ const packed=packValue(a),mode=practice?'practice':'main',created=now.toISOString()
+ const text='{"format":"'+FORMAT+'","version":1,"mode":"'+mode+'","created":'+JSON.stringify(created)+',"seal":"'+seal(mode,created,packed)+'","archive":'+packed+'}'
  limitText(text)
  // The player learns now, and not on the day it is needed, that a file this
  // reader would refuse can't bring the campaign back.
@@ -156,12 +166,14 @@ export function makeCampaignBackup(a,{practice=false,now=new Date()}={}){
 const prepared=new WeakSet()
 export function prepareCampaignBackup(text){
  limitText(text)
- let parsed;try{parsed=JSON.parse(text)}catch{fail('Invalid JSON campaign backup.')}
+ let parsed;try{parsed=JSON.parse(text)}catch{fail('Invalid JSON campaign backup. The file is damaged or incomplete. Your campaign was not touched.')}
  let sourceMode='unknown',created=null,payload=parsed
  if(own(parsed??{},'format')){
   assert(parsed.format===FORMAT&&parsed.version===1&&['main','practice'].includes(parsed.mode),'Unsupported backup format.')
   assert(string(parsed.created,64)&&Number.isFinite(Date.parse(parsed.created)),'Invalid backup date.')
   sourceMode=parsed.mode;created=parsed.created;payload=parsed.archive
+  // Backups made before the seal have none, and open as they always did.
+  if(own(parsed,'seal'))assert(parsed.seal===seal(sourceMode,created,JSON.stringify(payload)),DAMAGED)
  }
  let archive
  if(record(payload)&&own(payload,'packed'))archive=readPacked(payload)
