@@ -1,0 +1,10 @@
+.support-menu{display:grid;gap:.45rem;margin:.65rem 0}
+.support-menu .choice{margin:0}
+.support-summary,.field-entry,.field-note{border:1px solid #756748;background:#171d23;border-radius:8px;padding:.85rem;margin:.75rem 0}
+.support-summary{display:grid;gap:.35rem;color:#edcf88}
+.support-summary small,.field-entry small{color:#aebcc9}
+.field-entry h3,.field-note h3{color:#edcf88;margin:.4rem 0;font:600 1.15rem Georgia,serif}
+.field-entry p,.field-note p,.field-opening{line-height:1.5;color:#d5dce3}
+.field-entry a{display:inline-block;color:#e1c084;text-decoration:underline;text-underline-offset:3px}
+.field-note summary{cursor:pointer;color:#ead09a;font-weight:600}
+.field-note[open] summary{margin-bottom:.5rem}

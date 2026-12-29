@@ -1,0 +1,69 @@
+import {HARVEST_ART,HARVEST_FACT,HARVEST_FICTION,newHarvest} from './harvest-crisis.js?v=99-harvest';
+// Optional divergent Earths. These are fictional counterfactuals, not claims
+// about actual history. Every mechanical effect is a normal game asset/order.
+const worlds=[
+ {id:'continuity',name:'Unbroken Libraries',art:'saga-archive-v88.webp',cause:'The great libraries were preserved instead of scattered. Generations of scholars never had to rediscover the same ideas.',effect:'All capitals inherit a Library; all civilizations know Writing and Mathematics. Atlas begins with +14 science; rivals prioritize scholarship.',techs:['writing','mathematics'],building:'library',science:14,gold:0,unit:null,focus:'science',rivalGold:0},
+ {id:'sea-league',name:'The Ocean Republics',art:'home-aegean-v26.webp',cause:'Coastal republics gained influence before inland empires. Merchant charts, shared coinage and shipyards became the centre of power.',effect:'All capitals inherit a Market and know Seafaring, Currency and Navigation. Atlas gains an Envoy and +10 gold; rival merchants also receive +8 gold.',techs:['sailing','currency','navigation'],building:'market',science:0,gold:10,unit:'envoy',focus:'commerce',rivalGold:8},
+ {id:'fractured',name:'The Shattered Imperium',art:'atlas-rally-v65.webp',cause:'Roman imperial authority in the West collapsed a century earlier in this world. Military engineers and border garrisons became the foundations of independent successor kingdoms.',effect:'All capitals inherit a Workshop and know Masonry. Atlas gains an Infantry unit but starts with 8 less gold; rivals prioritize armies.',techs:['masonry'],building:'workshop',science:0,gold:-8,unit:'warrior',focus:'military',rivalGold:0},
+ {id:'green-covenant',name:'Rainkeepers’ Earth',art:'home-nile-v26.webp',cause:'An ancient drought made water conservation the first shared law. Stored harvests and practical irrigation became the basis of civilization.',effect:'All capitals inherit a Granary and know Irrigation and Pottery. Atlas gains a Builder but starts with 5 less gold; rivals prioritize population and food.',techs:['irrigation','pottery'],building:'granary',science:0,gold:-5,unit:'builder',focus:'growth',rivalGold:0},
+ {id:'commons',name:'The Civic Commons',art:'saga-roads-v88.webp',cause:'Local assemblies survived the rise of dynasties. Public works, ceremonies and negotiated connections mattered more than hereditary treasuries.',effect:'All capitals inherit a Monument and know Masonry. Atlas begins with a Scout and +6 culture (when enabled); rivals prioritize expansion.',techs:['masonry'],building:'monument',science:0,gold:0,unit:'scout',culture:6,focus:'expansion',rivalGold:0},
+ {id:'failed-summer',name:'The Summer That Failed',art:HARVEST_ART,cause:HARVEST_FACT+' '+HARVEST_FICTION,effect:'1816 · All capitals inherit a Granary. For 12 turns cities lose 3 food; invest in shared reserves or grain exchange. Rivals face the same shortage and make their own choice.',techs:['irrigation','pottery'],building:'granary',science:0,gold:0,unit:'envoy',focus:'growth',rivalGold:4,era:'industrial',year:1816},
+ {id:'quiet-atom',name:'The Quiet Atomic Age',art:'atlas-observatory-v56.webp',cause:'At the close of the Second World War, this Earth’s scientific institutions chose an international compact for peaceful atomic research. Laboratories and civilian knowledge became the measure of prestige.',effect:'The year is 1945. All capitals inherit an Academy and know Mathematics and Writing; Atlas gains +18 science and scientific rivals compete through knowledge. This world introduces no weapon mechanics.',techs:['mathematics','writing'],building:'academy',science:18,gold:0,unit:null,focus:'science',rivalGold:0,era:'modern',year:1945}
+];
+export const PARALLEL_HISTORIES=Object.freeze(worlds.map(h=>Object.freeze({...h,techs:Object.freeze(h.techs)})));
+export const parallelHistory=id=>PARALLEL_HISTORIES.find(x=>x.id===id)||null;
+export const parallelChoice=value=>value==='random'||parallelHistory(value)?value:null;
+const mix=(seed,key)=>{let n=(Number(seed)>>>0)^0x6c8e9cf5;for(const c of String(key))n=Math.imul(n^c.charCodeAt(0),0x45d9f3b)>>>0;n=Math.imul(n^(n>>>16),0x45d9f3b)>>>0;return (n^(n>>>16))>>>0};
+export function chooseParallel(seed,choice,era){
+ const known=parallelHistory(choice),eligible=PARALLEL_HISTORIES.filter(h=>!h.era||h.era===era);
+ return known||(choice==='random'?eligible[mix(seed,'landing')%eligible.length]:null)
+}
+// Each of the five later chapters sees a different Earth, but the same root
+// seed will always choose the same order. Opening older books cannot reroll it.
+const CHAPTERS=['first-gate','roads','archive','far-shore','home'];
+export function parallelForChapter(seed,chapter){
+ const i=CHAPTERS.indexOf(chapter);if(i<0)return chooseParallel(seed,'random').id;
+ if(chapter==='home'&&mix(seed,'atomic-arrival')%2===0)return 'quiet-atom';
+ if(chapter==='far-shore'&&mix(seed,'summer-arrival')%2===0)return 'failed-summer';
+ return PARALLEL_HISTORIES.filter(h=>!h.era).sort((a,b)=>mix(seed,a.id)-mix(seed,b.id)||a.id.localeCompare(b.id))[i].id
+}
+function grantTechs(s,ids,techs){
+ const held=new Set(s.techs||[]),by=new Map(techs.map(t=>[t.id,t])),visiting=new Set();
+ const add=id=>{if(held.has(id)||!by.has(id)||visiting.has(id))return;visiting.add(id);const needs=by.get(id).req;for(const r of Array.isArray(needs)?needs:needs?[needs]:[])add(r);held.add(id);visiting.delete(id)};
+ ids.forEach(add);s.techs=[...held];
+}
+export function parallelSummary(s){return parallelHistory(s?.scenario?.parallel)}
+// Called once before a new landing is frozen, after normal era and difficulty
+// setup. Rival cities already exist; the player's settlement is still a choice.
+export function prepareParallelLanding(s,techs,makeUnit,tile){
+ const h=chooseParallel(s.seed,s.scenario?.parallel,s.scenario?.era);if(!h)return null;
+ s.scenario={...s.scenario,parallel:h.id};if(h.year&&s.arrival)s.arrival={...s.arrival,year:h.year};grantTechs(s,h.techs,techs);s.gold=Math.max(0,s.gold+h.gold);s.science=(s.science||0)+h.science;
+ if(h.unit)s.units.push(makeUnit(s,h.unit,tile));
+ if(h.id==='failed-summer'){s.harvestCrisis=newHarvest();for(const r of s.rivals)r.harvestCrisis=newHarvest();}
+ if(h.culture&&s.culture)s.culture={...s.culture,points:(s.culture.points||0)+h.culture};
+ for(const r of s.rivals){grantTechs(r,h.techs,techs);r.tier=r.techs.length;r.gold=Math.max(0,(r.gold||0)+h.rivalGold);r.focus=h.focus;const city=r.cities[0];if(city&&!city.buildings.includes(h.building))city.buildings.push(h.building)}
+ return h
+}
+export function grantParallelCapital(s,city){
+ const h=parallelSummary(s);if(!h||!s.landing||city.buildings.includes(h.building))return false;
+ city.buildings.push(h.building);return true
+}
+// Permanent travel marks only come from archived completed chapters; a fork
+// can produce alternative history but never a second award for a chapter.
+// The bonuses are deliberately small arrivals, not accumulating city yields.
+export function parallelMarks(s,chapter){
+ const seen=new Set(['crossing:'+chapter]),add=(type,values)=>{for(const v of values||[])if(v!==undefined&&v!==null)seen.add(type+':'+String(v))};
+ add('discovery',s.landing?[]:(s.techs||[]).slice(s.openingTechBase??0));
+ add('world',(s.expeditions||[]).map(x=>x.world));
+ add('city',(s.cities||[]).map(x=>x.tile));
+ add('pact',(s.rivals||[]).filter(r=>r.treaty&&!r.war&&!r.defeated).map(r=>r.leaderId||r.name));
+ add('mastery',(s.units||[]).filter(u=>u.companion&&u.mastered).map(u=>u.companion));
+ add('project',(s.chapters||[]).map(x=>x.key));
+ if(s.harvestCrisis?.choice&&s.turn>s.harvestCrisis.ends)add('project',['summer-'+s.harvestCrisis.choice]);
+ return [...seen].sort()
+}
+export function parallelLegacy(completed={}){
+ const ledger=Object.entries(completed||{}).flatMap(([chapter,entry])=>Array.isArray(entry?.parallelMarks)?[...new Set(entry.parallelMarks)].map(mark=>chapter+'|'+mark):[]);
+ const marks=new Set(ledger).size,rank=Math.min(5,Math.floor(marks/6));
+ return {marks,rank,gold:2*rank,science:2*rank,next:rank>=5?null:(rank+1)*6}
+}

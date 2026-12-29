@@ -1,0 +1,79 @@
+// The home folio is deliberately presentation-only. Never added to save state.
+export const RELEASE_FOLIO=Object.freeze({
+ version:'1.01',
+ cards:Object.freeze([
+  {kind:'Interface refinement',title:'Undo the last order',detail:'Reverse a mistaken in-turn order from the menu. Research views and treasury reserve remember your choice.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Standing orders',title:'Repeat production and wake all',detail:'Keep a chosen unit in production, wake resting troops together and jump to idle orders.',art:'art/folio-units-v77.webp',layout:'figures'},
+  {kind:'Quality of life',title:'Upgrade all and Rush all',detail:'Review a single gold quote, keep a reserve and execute multiple useful orders at once.',art:'art/world-porcelain-v100.webp',layout:'landscape'},
+  {kind:'New Wells expedition',title:'The Palace of Green Porcelain',detail:'Explore the forgotten museum of 802,701. Preserve its catalogue, instruments or orrery.',art:'art/world-porcelain-v100.webp',layout:'landscape'},
+  {kind:'New Wells expedition',title:'The Wells of the Morlocks',detail:'Descend into the hidden machine halls. Recover engineering, charts and a new relic.',art:'art/world-morlock-v100.webp',layout:'landscape'},
+  {kind:'New Wells expedition',title:'The Further Vision',detail:'Stand on the last shore beneath a red sun. Three choices and Atlas’s original field notes.',art:'art/world-farther-v100.webp',layout:'landscape'},
+  {kind:'Quality and reliability',title:'Safer game updates',detail:'Each release has its own verified runtime files. No mixed old and new game modules.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Interface refinement',title:'Choose before reading the lore',detail:'The harvest choices are upfront, with historical context tucked into an optional section.',art:'art/summer-failed-v99.webp',layout:'landscape'},
+  {kind:'New historical jump',title:'The Summer That Failed',detail:'1816: crop failures, rival harvest choices and a shared-reserves or grain-trade council.',art:'art/summer-failed-v99.webp',layout:'landscape'},
+  {kind:'Visual clarity',title:'The illustrated Gate Archive',detail:'A cinematic cover, clear progress and a readable evidence gallery.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Every journey matters',title:'Mastery across campaigns',detail:'Bank a defeated world. Start a new Earth with all your learned masteries.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'The Gate Archive',title:'What the gate remembers',detail:'Unlock twelve story fragments from real achievements. No spoilers until you earn them.',art:'art/saga-archive-v88.webp',layout:'landscape'},
+  {kind:'Permanent progression',title:'Atlas’s mastery tree',detail:'Twenty unlockable abilities. Earn points from journeys; carry lasting benefits into new worlds.',art:'art/mastery-explorer-v97.webp',layout:'landscape'},
+  {kind:'Choose your jump',title:'From a micro-world to an epic',detail:'Safer or riskier routes, actual goals and maps, with estimated manual play times.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'New way to play',title:'Parallel Earths · 4X roguelike',detail:'Seven divergent histories, earned legacy ranks, and memories that survive a lost chapter.',art:'art/saga-roads-v88.webp',layout:'landscape'},
+  {kind:'New civilizations',title:'Four rulers, four signature units',detail:'Edo Japan, Ayyubids, Mexica and Aquitaine. Distinct abilities and real CPU opponents.',art:'art/historical-leaders-v96.webp',layout:'figures'},
+  {kind:'New gateways',title:'Four worlds beyond history',detail:'Twelve new expedition choices, unique relics and illustrations inspired by old books.',art:'art/world-borderland-v96.webp',layout:'landscape'},
+  {kind:'New strategy',title:'Plan a city’s future',detail:'Compare real 12- or 24-turn strategies; choose one, or let the governor handle it.',art:'art/atlas-library-v49.webp',layout:'landscape'},
+  {kind:'Campaign reliability',title:'Keep your entire recorded journey',detail:'Full-history storage, local portable backups and explicit restore.',art:'art/saga-archive-v88.webp',layout:'landscape'},
+  {kind:'Atlas’s thoughts',title:'A traveller’s private journal',detail:'Original thoughts at meaningful moments, in your own timeline and Watch.',art:'art/saga-stranded-v88.webp',layout:'landscape'},
+  {kind:'Saga refinements',title:'The journey is yours to earn',detail:'Earn new discoveries, make peace with surviving rivals, and carry veteran companions.',art:'art/saga-roads-v88.webp',layout:'landscape'},
+  {kind:'Illustrated discoveries',title:'Discoveries that change the world',detail:'Nine new paintings, clearer requirements and illustrated Watch discoveries.',art:'art/tech-steam-v94.webp',layout:'landscape'},
+  {kind:'New diplomacy',title:'Nine independent city specialties',detail:'Track requests, collect free favours and compete for closest friendship.',art:'art/city-gate-v93.webp',layout:'landscape'},
+  {kind:'New gameplay',title:'Culture, civics and institutions',detail:'19 civics, inspirations, three policy paths and shared CPU automation.',art:'art/civic-folio-v89.webp',layout:'landscape'},
+  {kind:'Connected campaign',title:'Atlas’s six-world saga',detail:'Travel across six chapters. Take relics, a companion and a memory. Revisit any unlocked world.',art:'art/saga-folio-v88.webp',layout:'landscape'},
+  {kind:'Interface polish',title:'A full-screen unit encyclopedia',detail:'More room for artwork, compact controls and side-by-side unit details.',art:'art/codex-folio-v86.webp',layout:'landscape'},
+  {kind:"Illustrated encyclopedia",title:"Units of the ages",detail:"32 unit types and variants. Search, inspect stats, find owned units and compare upgrades.",art:"art/codex-folio-v86.webp",layout:"landscape"},
+  {kind:'Interface polish',title:'A clearer world and new journey',detail:'Readable units, lighter scenario art, compact setup and a fixed start button.',art:'art/scenario-navigation-v85.webp',layout:'landscape'},
+  {kind:'New gameplay',title:'Independent city-states',detail:'Explore, fulfill requests or send delegations. Choose 1×, 3× or 10× rewards.',art:'art/city-state-port-v84.webp',layout:'landscape'},
+  {kind:'Music & sound',title:'The Still Hours',detail:'New original score, quiet turns and distinct gate, discovery and terrain sounds.',art:'art/pantheon-stars-v82.webp',layout:'landscape'},
+  {kind:'New illustrations',title:'Choose your founding tradition',detail:'Ten original paintings, live rewards and a clearer choice of specialties.',art:'art/pantheon-harvest-v82.webp',layout:'landscape'},
+  {kind:'Map improvement',title:'Units stand on their own hex',detail:'Corrected ground contact, garrison placement and moving figures.',art:'art/folio-units-v77.webp',layout:'figures'},
+  {kind:'Atlas',title:'Pick a gate and she goes',detail:'Atlas travels there over several turns and stops when she arrives.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
+  {kind:'Vows',title:'Give your people your word',detail:'Swear one public promise at a time. Keep it for a gift and prestige.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
+  {kind:'Longer games',title:'A Gateway win in three stages',detail:'Discover, connect and restore. Rivals now have to hold a peaceful win.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},
+ ])
+});
+export const folioIndex=(index,count)=>count>0?((index%count)+count)%count:0;
+export const folioSwipe=(dx,dy)=>Math.abs(dx)>=42&&Math.abs(dx)>Math.abs(dy)*1.35?(dx<0?1:-1):0;
+export function renderReleaseFolio(host,folio=RELEASE_FOLIO){
+ if(!host||!folio.cards.length)return;
+ const d=host.ownerDocument,make=(tag,cls,content)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(content)n.textContent=content;return n};
+ const heading=make('div','folio-heading'),title=make('strong','','What’s new'),version=make('small','','v'+folio.version);
+ heading.append(title,version);
+ const stage=make('div','folio-stage');stage.setAttribute('aria-label','Latest game additions — swipe to browse');stage.tabIndex=0;
+ const cards=folio.cards.map(card=>{
+  const item=make('article','folio-card');
+  const image=make('div','folio-art '+card.layout);image.setAttribute('aria-hidden','true');
+  const img=make('img');img.alt='';img.decoding='async';img.draggable=false;image.append(img);
+  const info=make('div','folio-copy');info.append(make('small','',card.kind),make('strong','',card.title),make('p','',card.detail));
+  item.append(image,info);stage.append(item);return item;
+ });
+ const prev=make('button','folio-arrow','‹'),next=make('button','folio-arrow','›'),counter=make('span','folio-count');
+ prev.type=next.type='button';prev.setAttribute('aria-label','Previous addition');next.setAttribute('aria-label','Next addition');
+ counter.setAttribute('aria-live','polite');
+ const controls=make('div','folio-controls');controls.append(prev,counter,next);heading.append(controls);
+ let current=0,start=null;
+ // No scroll offsets or translated tracks to invalidate when Safari resizes or
+ // the independent background artwork changes. Only the active card is laid out.
+ const show=index=>{
+  current=folioIndex(index,cards.length);
+  cards.forEach((card,i)=>{card.hidden=i!==current;if(i===current){const img=card.children[0].children[0];if(!img.src)img.src=folio.cards[i].art}});
+  counter.textContent=(current+1)+' / '+cards.length;
+ };
+ prev.onclick=()=>show(current-1);next.onclick=()=>show(current+1);
+ stage.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(current+(e.key==='ArrowRight'?1:-1))}
+ });
+ stage.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;start={x:e.clientX,y:e.clientY,id:e.pointerId};try{stage.setPointerCapture(e.pointerId)}catch{}});
+ stage.addEventListener('pointerup',e=>{if(start?.id!==e.pointerId)return;const delta=folioSwipe(e.clientX-start.x,e.clientY-start.y);start=null;if(delta)show(current+delta)});
+ stage.addEventListener('pointercancel',()=>{start=null});
+ stage.addEventListener('lostpointercapture',()=>{start=null});
+ host.replaceChildren(heading,stage);show(0);
+ return {current:()=>current,show};
+}
