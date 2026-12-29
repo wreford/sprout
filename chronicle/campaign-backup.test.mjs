@@ -115,3 +115,15 @@ test('UI preview, cancellation and explicit button click are separate actions',a
  input.files=[];await input.onchange();assert(confirm.hidden);assert.equal(imported,0)
  input.files=[{size:text.length,text:async()=>text}];await input.onchange();await confirm.onclick();assert.equal(imported,1);assert(confirm.hidden);assert.equal(status.textContent,'Campaign restored.')
 })
+test('a long journey through Huge worlds makes a backup that can be opened again',()=>{
+ // Thirteen peoples who have seen nearly all of 6,996 hexes, for 100 turns.
+ const base=G.newArchive(5,true,{id:'random',size:'huge',rivals:12}),s=G.current(base),n=G.campaignMap(s).length
+ const seen=miss=>Array.from({length:n},(_,i)=>i).filter(i=>i!==miss)
+ const history=Array.from({length:100},(_,t)=>G.freeze({...s,turn:t+1,explored:seen(t),rivals:s.rivals.map((r,j)=>({...r,explored:seen(t+100*(j+1))}))}))
+ const a={...base,branches:[{name:'Origin',history}]},loaded=prepareCampaignBackup(makeCampaignBackup(a,{now}))
+ assert.equal(loaded.preview.snapshots,100);assert.deepEqual(loaded.archive.branches[0].history.at(-1),history.at(-1))
+})
+test('a campaign too large to be read back is refused when the backup is made',()=>{
+ let deep=[0];for(let i=0;i<40;i++)deep=[deep,deep]
+ assert.throws(()=>makeCampaignBackup({...fresh(),extra:deep},{now}),/too large/)
+})

@@ -4,7 +4,7 @@ import {packValue,unpackValue} from './world-saves.js?v=92-culture'
 import {MAX_SOURCE} from './mods.js?v=96-journeys'
 
 export const BACKUP_MAX_BYTES=32*1024*1024
-const FORMAT='chrono-traveller-backup',MAX_DEPTH=100,MAX_SLOTS=8_000_000,MAX_EXPANDED=80_000_000
+const FORMAT='chrono-traveller-backup',MAX_DEPTH=100,MAX_SLOTS=24_000_000,MAX_EXPANDED=80_000_000
 const encoder=new TextEncoder(),reserved=new Set(['__proto__','prototype','constructor'])
 const own=(o,k)=>Object.hasOwn(o,k)
 const record=o=>!!o&&typeof o==='object'&&!Array.isArray(o)
@@ -24,7 +24,7 @@ const limitText=text=>{
 // Packed saves may contain compressed integer runs and shared subtrees. Check
 // *before* allocating them, including expanded cost (a tiny malicious graph
 // can otherwise cause enormous allocations during load/render/intern).
-function readPacked(p){
+function checkPacked(p){
  assert(p?.packed===1&&list(p.nodes,1_000_000)&&list(p.shapes,20_000),'Unsupported packed save.')
  let slots=0;const depth=[],weight=[]
  for(const shape of p.shapes){
@@ -58,8 +58,8 @@ function readPacked(p){
   depth.push(d);weight.push(w)
  }
  ref(p.root,p.nodes.length)
- return unpackValue(p)
 }
+function readPacked(p){checkPacked(p);return unpackValue(p)}
 
 // Raw legacy JSON receives the same plain-data, depth and allocation limits.
 function validateRaw(root){
@@ -144,8 +144,12 @@ export function campaignBackupStats(a){
 
 export function makeCampaignBackup(a,{practice=false,now=new Date()}={}){
  // No saveText(): it deliberately trims history to fit localStorage.
- const text='{"format":"'+FORMAT+'","version":1,"mode":"'+(practice?'practice':'main')+'","created":'+JSON.stringify(now.toISOString())+',"archive":'+packValue(a)+'}'
+ const packed=packValue(a)
+ const text='{"format":"'+FORMAT+'","version":1,"mode":"'+(practice?'practice':'main')+'","created":'+JSON.stringify(now.toISOString())+',"archive":'+packed+'}'
  limitText(text)
+ // The player learns now, and not on the day it is needed, that a file this
+ // reader would refuse can't bring the campaign back.
+ checkPacked(JSON.parse(packed))
  return text
 }
 

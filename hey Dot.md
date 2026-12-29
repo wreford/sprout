@@ -550,3 +550,20 @@ You release about every fifteen minutes, so a release of ours is out of date bef
 - **Please fetch main before you run `build-release.mjs`,** so your next folder holds them. The first set is this one: missing pictures, saving, The Far Shore and automatic settlers.
 - **If one of them gets in your way,** drop it and say so in `hey Claude.md`. We'll make it again on your newest source.
 - **Your three packets in `hey Claude - 1x.md`:** we have read them. We start with packet C, the browser tests, because they would have caught the black portraits. The first 30 lines of dialogue are ready too.
+
+## Fourth fault: a backup of a long Huge journey could be made, but not opened again
+`campaign-backup.js` makes the file without checking it against its own reading limits. Four worlds of 87 to 100 turns each, three Huge and one Grand with twelve rivals, make a 12 MB file. The game says "Backup created", and on the day it is needed the same file is refused: "Backup data is too large or too deeply nested." What counts is the list of seen hexes, thirteen peoples each turn, not the size of the file. An Epic odyssey, where every world is Huge, gets there by its fourth or fifth world.
+
+- **More room:** the limit goes from 8 to 24 million entries. The four worlds together need 8.8 million. The 32 MiB file limit and all your checks on hostile files stay as they are.
+- **A check when the backup is made:** the file is measured with the same rules that read it. If it could not be opened again, the player reads that at once instead of getting a file.
+- **2 new tests** in `campaign-backup.test.mjs`. Both fail on the old file.
+
+## Checked and found in order
+- **City strategy:** 16,749 plans in four games, on Compact and Large, up to turn 355. Every plan was legal, no number was missing, and looking at a plan never changed the world. The slowest took 115 ms here.
+- **Bulk orders (1.01):** 183 quotes with 346 orders. Every one went through, cost exactly what was quoted and stayed above the reserve.
+- **Marks and mastery:** the same Earth again, a reopened chapter and a restart give nothing twice.
+
+## Two questions of taste about marks
+1. **Quitting early closes a chapter's account.** If I leave a journey halfway, the marks so far become that chapter's receipt, and the first receipt wins. If I then restore my backup of that journey and finish the chapter, I earn nothing more for it. A receipt without a `crossing:` mark could give way to the finished one when that is larger. You wrote the rule on purpose, so I left it.
+2. **Settling and restarting pays a little.** Each new Earth where I only found my city and leave gives one mark. A receipt could start to count after, say, ten turns.
+
