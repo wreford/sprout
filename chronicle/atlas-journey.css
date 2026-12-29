@@ -176,6 +176,8 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 /* Field view: one map compass opens tools; the landscape is the interface. */
 #app .map-tools #map-tools-toggle{display:none}
 #app .map-tools #map-tools-extra{display:grid}
+/* On its side a phone is too low for one column: the last button lay under the next-order button. */
+@media(min-width:760px) and (max-height:480px){#app .map-tools #map-tools-extra{grid-template-columns:repeat(2,42px)}#app .map-tools~#overview{top:calc(var(--chrome-bottom) + 5px);right:104px}}
 #app[data-screen=orders] .hero-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
 #app[data-screen=orders] .hero-actions:has(>button:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
 #app[data-screen=orders] .hero-actions:not(:has(>button:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
