@@ -25,8 +25,9 @@ test('mounted folio preserves index when unrelated title art is refreshed and su
  const host=doc.createElement('section'),home=doc.createElement('section'),land=doc.createElement('div');home.append(land,host);
  const total=RELEASE_FOLIO.cards.length,folio=renderReleaseFolio(host),[heading,stage]=host.children,[prev,count,next]=heading.children[2].children;
  const active=()=>stage.children.filter(q=>!q.hidden);
- assert.equal(active().length,1);assert.equal(count.textContent,'1 / '+total);
- next.onclick();assert.equal(folio.current(),1);assert.equal(count.textContent,'2 / '+total);
+ const imgs=()=>stage.children.map(q=>q.children[0].children[0]);
+ assert.equal(active().length,1);assert.equal(count.textContent,'1 / '+total);assert.equal(imgs().filter(i=>i.src).length,1);
+ next.onclick();assert.equal(folio.current(),1);assert.equal(count.textContent,'2 / '+total);assert.equal(imgs().filter(i=>i.src).length,2);
  land.style={backgroundImage:'url(new-art.webp)'};
  assert.equal(folio.current(),1);assert.equal(active()[0],stage.children[1]);
  for(let i=1;i<total;i++)next.onclick();assert.equal(folio.current(),0);

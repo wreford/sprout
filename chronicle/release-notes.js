@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.93',
+ version:'0.94',
  cards:Object.freeze([
+  {kind:'Illustrated discoveries',title:'Discoveries that change the world',detail:'Nine new paintings, clearer requirements and illustrated Watch discoveries.',art:'art/tech-steam-v94.webp',layout:'landscape'},
   {kind:'New diplomacy',title:'Nine independent city specialties',detail:'Track requests, collect free favours and compete for closest friendship.',art:'art/city-gate-v93.webp',layout:'landscape'},
   {kind:'New gameplay',title:'Culture, civics and institutions',detail:'19 civics, inspirations, three policy paths and shared CPU automation.',art:'art/civic-folio-v89.webp',layout:'landscape'},
   {kind:'Connected campaign',title:'Atlas’s six-world saga',detail:'Travel across six chapters. Take relics, a companion and a memory. Revisit any unlocked world.',art:'art/saga-folio-v88.webp',layout:'landscape'},
@@ -28,7 +29,7 @@ export function renderReleaseFolio(host,folio=RELEASE_FOLIO){
  const cards=folio.cards.map(card=>{
   const item=make('article','folio-card');
   const image=make('div','folio-art '+card.layout);image.setAttribute('aria-hidden','true');
-  const img=make('img');img.src=card.art;img.alt='';img.decoding='async';img.draggable=false;image.append(img);
+  const img=make('img');img.alt='';img.decoding='async';img.draggable=false;image.append(img);
   const info=make('div','folio-copy');info.append(make('small','',card.kind),make('strong','',card.title),make('p','',card.detail));
   item.append(image,info);stage.append(item);return item;
  });
@@ -41,7 +42,7 @@ export function renderReleaseFolio(host,folio=RELEASE_FOLIO){
  // the independent background artwork changes. Only the active card is laid out.
  const show=index=>{
   current=folioIndex(index,cards.length);
-  cards.forEach((card,i)=>{card.hidden=i!==current});
+  cards.forEach((card,i)=>{card.hidden=i!==current;if(i===current){const img=card.children[0].children[0];if(!img.src)img.src=folio.cards[i].art}});
   counter.textContent=(current+1)+' / '+cards.length;
  };
  prev.onclick=()=>show(current-1);next.onclick=()=>show(current+1);

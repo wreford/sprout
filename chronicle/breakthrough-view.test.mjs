@@ -33,5 +33,11 @@ test('Astronomy unlocks a real optional Atlas chronicle painting; not before dis
  assert.equal(ATLAS_SCENES['astronomy-breakthrough'].file,BREAKTHROUGH_ART);
  const event={kind:'research',tech:'astronomy',turn:1,tile:0};
  assert.equal(sceneRecipe(event,next).art.file,BREAKTHROUGH_ART);
- assert.equal(sceneRecipe({...event,tech:'pottery'},next).art,null);
+ assert.equal(sceneRecipe({...event,tech:'pottery'},next).art.file,'tech-pottery-v69.webp');
+});
+
+test('new discovery art is reused in completed research and Watch scenes',()=>{
+ const after={techs:['writing','steam','radio'],turn:3,seed:42};
+ const ds=completedDiscoveries({techs:[]},after);assert.equal(ds.length,3);
+ for(const d of ds){assert.equal(d.art,'tech-'+d.id+'-v94.webp');assert.equal(sceneRecipe({kind:'research',tech:d.id,tile:1,turn:3},after).art.file,d.art)}
 });

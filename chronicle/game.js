@@ -1,4 +1,4 @@
-import {cityDiplomacyHtml,cityDiplomacyList} from './city-state-view.js?v=93-diplomacy';
+import {cityDiplomacyHtml,cityDiplomacyList} from './city-state-view.js?v=94-research';
 import {culturePerTurn} from './civics.js?v=92-culture';
 import {civicsHtml} from './civics-view.js?v=92-culture';
 import {beginSaga,advanceSaga,openSagaChapter,sagaProgress,keepSagaOpen} from './saga-engine.js?v=92-culture';
@@ -7,7 +7,7 @@ import {catalogEntries,catalogGrid,catalogHtml,detailHtml} from './unit-browser.
 import {scenarioSetupHtml,scenarioSummaryLine,scenarioReviewHtml,SCENARIO_FIELDS} from './scenario-view.js?v=92-culture';
 import {actionCue,turnCue} from './sound-policy.js?v=92-culture';
 import {pantheonMenuHtml,pantheonReviewHtml,pantheonSummaryHtml} from './pantheon-view.js?v=92-culture';
-import {renderReleaseFolio} from './release-notes.js?v=93-diplomacy';
+import {renderReleaseFolio} from './release-notes.js?v=94-research';
 import {mapEventEffects} from './map-events.js?v=92-culture';
 import {setReportSnapshot} from './support-ui.js?v=92-culture';
 import {atlasJourneyStatus,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,atlasJourneyAction} from './atlas-journey.js?v=92-culture';
@@ -19,11 +19,11 @@ import {mapStyle,rosterUnits,landUseArt} from './map-options.js?v=92-culture';
 import {openProgramming} from './programming.js?v=92-culture';
 import {forkMod} from './mods.js?v=92-culture';
 import {vowLabel,vowPane,vowAsk,rivalVow} from './vow-view.js?v=92-culture';
-import {turnHeadline} from './headline.js?v=92-culture';
+import {turnHeadline} from './headline.js?v=94-research';
 import {knownRelations,relationLine,relationsPanel} from './relations-view.js?v=92-culture';
 import {turnRunner} from './turn-runner.js?v=92-culture';
 import {endTurn} from './turn-flow.js?v=92-culture';
-import {techPicture,atCurrentRate,rateNote,unlockLine} from './research-view.js?v=92-culture';
+import {techPicture,atCurrentRate,rateNote,unlockLine,unmetRequirements,discoveryUnlocks} from './research-view.js?v=94-research';
 import {ATLAS_SCENES,atlasMoments,projectChapters} from './atlas-scenes.js?v=92-culture';
 import {RESOURCES,UNIT_MARKERS} from './map-symbols.js?v=92-culture';
 import {HOME_SCENES,HOME_TAGLINES,nextHomeScene} from './home-art.js?v=92-culture';
@@ -592,15 +592,15 @@ function renderCities(){
 function renderResearch(){
  const gateRate=G.gateScience(state,engine),rate=state.cities.reduce((n,c)=>n+cityEconomy(c).science,gateRate),t=G.TECHS.find(q=>q.id===state.research),known=G.TECHS.filter(q=>state.techs.includes(q.id)),queue=G.queuedResearch(state).filter(id=>!state.techs.includes(id)),available=G.TECHS.filter(q=>q.id!==state.research&&G.availableTech(state,q)).sort((a,b)=>G.researchQuote(engine,state,b).saving-G.researchQuote(engine,state,a).saving),locked=G.TECHS.filter(q=>q.id!==state.research&&!state.techs.includes(q.id)&&!G.availableTech(state,q));
  const eras=G.technologyEras(state),forecast=G.researchPlanForecast(engine,state,rate);
- function unlock(q){const p=Object.entries(G.PROJECTS).filter(([k,p])=>p.req===q.id).map(([k,p])=>G.projectTitle(state,k)),future=G.TECHS.filter(x=>x.req===q.id).map(x=>x.name);return [...p,...future]}
- function row(q,done=false){const avail=G.availableTech(state,q),quote=G.researchQuote(engine,state,q),cost=quote.cost,estimate=G.researchEstimate(state.science,rate,cost),req=q.req?G.TECHS.find(x=>x.id===q.req)?.name:'',unlocks=unlockLine(unlock(q)),path=researchPlanning?G.researchPath(state,q.id):[],planned=queue.includes(q.id),enabled=!done&&(researchPlanning?!!path?.length:avail),planETA=researchPlanning&&path?.length?G.researchPlanForecast(engine,state,rate,path).at(-1):null;
+ function unlock(q){return discoveryUnlocks(q,G.TECHS,G.PROJECTS,k=>G.projectTitle(state,k))}
+ function row(q,done=false){const avail=G.availableTech(state,q),quote=G.researchQuote(engine,state,q),cost=quote.cost,estimate=G.researchEstimate(state.science,rate,cost),req=unmetRequirements(q,state.techs,G.TECHS).join(' + '),unlocks=unlockLine(unlock(q)),path=researchPlanning?G.researchPath(state,q.id):[],planned=queue.includes(q.id),enabled=!done&&(researchPlanning?!!path?.length:avail),planETA=researchPlanning&&path?.length?G.researchPlanForecast(engine,state,rate,path).at(-1):null;
  const spark=quote.saving?'<small class="research-insight earned">Inspired · '+quote.saving+' science saved</small>':!done&&quote.objective?'<small class="research-insight">Inspiration: '+safe(quote.objective)+'</small>':'';
  const label=done?'Known '+q.name:researchPlanning?(planned?'Planned '+q.name:enabled?'Plan '+q.name+' · '+path.length+' '+(path.length===1?'discovery':'discoveries'):'Unavailable '+q.name):avail?'Research '+q.name+' · '+cost+' science · '+atCurrentRate(estimate,timeText(estimate))+(quote.saving?' · Inspired, '+quote.saving+' science saved':''):'Locked '+q.name;
- const card='<button class="tech-card '+(done?'known':enabled?'available':'locked')+'" data-do="'+(researchPlanning?'plan-research':'research')+'" data-tech="'+q.id+'" '+(!enabled?'disabled':'')+' aria-label="'+safe(label)+'">'+techPicture(q.id,techIcon(q.id))+'<span class="tech-copy"><small>'+eras.find(e=>e.id===q.era).name+' discovery'+(!avail&&!done&&req?' · requires '+safe(req):'')+'</small><strong>'+safe(q.name)+'</strong><span>'+safe(q.desc)+'</span>'+spark+(unlocks&&!unlocks.more?'<small class="tech-unlock">'+safe(unlocks.text)+'</small>':'')+(researchPlanning&&path?.length>1?'<small class="tech-route">Via '+safe(path.slice(0,-1).map(id=>G.TECHS.find(t=>t.id===id).name).join(' → '))+'</small>':'')+'</span><span class="tech-cost">'+(done?'Known':planned&&researchPlanning?'Planned':enabled?resourceIcon('science')+' '+cost:'Locked')+(enabled?'<small>'+(researchPlanning?(planETA?.turns?'~'+planETA.turns+' turns':'No date'):timeText(estimate))+'</small>':'')+'</span></button>';
+ const card='<button class="tech-card '+(done?'known':enabled?'available':'locked')+'" data-do="'+(researchPlanning?'plan-research':'research')+'" data-tech="'+q.id+'" '+(!enabled?'disabled':'')+' aria-label="'+safe(label)+'">'+techPicture(q.id,techIcon(q.id))+'<span class="tech-copy"><small>'+eras.find(e=>e.id===q.era).name+' discovery'+(!avail&&!done&&req?' · needs '+safe(req):'')+'</small><strong>'+safe(q.name)+'</strong><span>'+safe(q.desc)+'</span>'+spark+(unlocks&&!unlocks.more?'<small class="tech-unlock">'+safe(unlocks.text)+'</small>':'')+(researchPlanning&&path?.length>1?'<small class="tech-route">Via '+safe(path.slice(0,-1).map(id=>G.TECHS.find(t=>t.id===id).name).join(' → '))+'</small>':'')+'</span><span class="tech-cost">'+(done?'Known':planned&&researchPlanning?'Planned':enabled?resourceIcon('science')+' '+cost:'Locked')+(enabled?'<small>'+(researchPlanning?(planETA?.turns?'~'+planETA.turns+' turns':'No date'):timeText(estimate))+'</small>':'')+'</span></button>';
  // A long list folds under its card. It sits beside the button, not inside it, so opening it never starts the research.
  return unlocks?.more?'<div class="tech-entry '+(done?'known':enabled?'available':'locked')+'">'+card+'<details class="tech-more"><summary>'+safe(unlocks.text)+'</summary><p>'+safe(unlocks.more.join(' · '))+'</p></details></div>':card}
  let html='<div class="title-row"><h2>Research</h2><span class="badge gold">'+known.length+'/'+G.TECHS.length+'</span></div>';
- if(t){const quote=G.researchQuote(engine,state,t),cost=quote.cost,estimate=G.researchEstimate(state.science,rate,cost);html+='<div class="research-active">'+techPicture(t.id,techIcon(t.id))+'<div><small>Researching now</small><strong>'+safe(t.name)+'</strong>'+progress(state.science,cost,'blue')+'<div class="research-count"><b>'+resourceIcon('science')+' '+state.science+' / '+cost+'</b><small>+'+rate+' per turn</small></div><small>'+atCurrentRate(estimate,timeText(estimate))+'</small>'+(quote.saving?'<small class="research-insight earned">Inspired · '+quote.saving+' science saved</small>':quote.objective?'<small class="research-insight">Inspiration: '+safe(quote.objective)+'</small>':'')+'</div></div>'}
+ if(t){const quote=G.researchQuote(engine,state,t),cost=quote.cost,estimate=G.researchEstimate(state.science,rate,cost),nextUnlocks=unlockLine(unlock(t));html+='<div class="research-active">'+techPicture(t.id,techIcon(t.id))+'<div><small>Researching now</small><strong>'+safe(t.name)+'</strong><small class="active-tech-desc">'+safe(t.desc)+'</small>'+progress(state.science,cost,'blue')+'<div class="research-count"><b>'+resourceIcon('science')+' '+state.science+' / '+cost+'</b><small>+'+rate+' per turn</small></div><small>'+atCurrentRate(estimate,timeText(estimate))+'</small>'+(quote.saving?'<small class="research-insight earned">Inspired · '+quote.saving+' science saved</small>':quote.objective?'<small class="research-insight">Inspiration: '+safe(quote.objective)+'</small>':'')+(nextUnlocks?nextUnlocks.more?'<details class="active-tech-unlocks"><summary>'+safe(nextUnlocks.text)+'</summary><p>'+safe(nextUnlocks.more.join(' · '))+'</p></details>':'<small class="active-tech-unlocks">'+safe(nextUnlocks.text)+'</small>':'')+'</div></div>'}
  else html+='<div class="research-summary"><div><small>Stored science</small><b>'+resourceIcon('science')+' '+state.science+'</b></div><div><small>Per turn</small><b>+'+rate+'</b></div></div><div class="research-empty">Choose what to discover next. Your science is saved.</div>';
  if(G.paceKey(state)==='marathon')html+='<p class="small-note">Marathon · discoveries require five times the standard science. Inspirations cut the cost a little.</p>';
  if(gateRate)html+='<p class="small-note">+'+gateRate+' science from awakened gates'+(state.cities.some(c=>c.buildings.includes('observatory'))?' · Great Observatory doubles the yield':'')+'.</p>';
