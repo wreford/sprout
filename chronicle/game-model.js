@@ -442,7 +442,7 @@ export const resting=u=>!!u?.held||standingFortified(u);
 // Atlas can be sent to one known gate and travels there over ordinary turns. The
 // gate is part of her unit, so it follows saves and branches. She only travels:
 // awakening a gate, spending a charge or choosing a path is never done for you.
-export const JOURNEY_NEWS=Object.freeze({awaken:g=>'Atlas reaches '+g+' and can awaken the gate.',enter:g=>'Atlas reaches '+g+' and can enter.',restore:g=>'Atlas reaches '+g+', a gate she can restore.',science:g=>'Atlas reaches '+g+', but needs more science to restore the gate.',charge:g=>'Atlas reaches '+g+', but needs a relic charge to enter.',blocked:g=>'Atlas stops: no known way to '+g+'.',gone:()=>'Atlas has nothing left to seek at that gate.'});
+export const JOURNEY_NEWS=Object.freeze({awaken:g=>'Atlas reaches '+g+' and can awaken the gate.',enter:g=>'Atlas reaches '+g+' and can enter.',restore:g=>'Atlas reaches '+g+', a gate she can restore.',science:g=>'Atlas reaches '+g+', but needs more science to restore the gate.',charge:g=>'Atlas reaches '+g+', but needs a relic charge to enter.',blocked:g=>'Atlas stops: no known way to '+g+'.',gone:()=>'Atlas has nothing left to seek at that gate.',danger:()=>'Atlas holds back from a hostile approach.'});
 export const gateName=(s,tile)=>dimensionFor(s,tile)?.name||'the ancient ruins';
 export const journeying=u=>u?.type==='traveler'&&!!u.journey?.on;
 // On her way and in no danger: she needs no order this turn.
@@ -1679,13 +1679,16 @@ case 'unit-auto-clear':{
 case 'fortify':{if(!isMilitary(u)||!u.mp)return bad('Select a ready military unit');u.fortified=true;if(action.standing===false)delete u.standingFortify;else u.standingFortify=true;u.mp=0;break;}
 case 'hold':{if(!u)return bad('Select a unit first');if(resting(u))return bad('This unit is already resting');u.held=true;break;}
 case 'journey':{
- if(u?.type!=='traveler')return bad('Only Atlas travels to gates');const g=knownGates(s,map).find(g=>g.tile===action.tile);if(!g)return bad('Choose a known gate');
+ if(u?.type!=='traveler')return bad('Only Atlas travels to gates');
+ const expedition=action.mode==='expedition';
+ if(expedition&&action.tile==null){if(s.landing)return bad('Settle your first city before exploring');if(standingFortified(u)){delete u.standingFortify;u.fortified=false}u.journey={gate:null,on:true,mode:'expedition'};break}
+ const g=knownGates(s,map).find(g=>g.tile===action.tile);if(!g)return bad('Choose a known gate');
  if(g.attuned&&!canRestoreGate(s,g.tile)&&(s.expeditions||[]).some(e=>e.world===dimensionFor(s,g.tile)?.id))return bad('That world has already been explored');
- if(standingFortified(u)){delete u.standingFortify;u.fortified=false}u.journey={gate:g.tile,on:true};break;
+ if(standingFortified(u)){delete u.standingFortify;u.fortified=false}u.journey={gate:g.tile,on:true,...(expedition?{mode:'expedition'}:{})};break;
 }
 case 'journey-stop':{
  if(!u?.journey)return bad('Atlas is not on a journey');const news=JOURNEY_NEWS[action.why];if(news&&!u.journey.on)return bad('Atlas has already stopped');
- u.journey={gate:u.journey.gate,on:false,...(news?{why:action.why}:{})};if(news)log(s,news(gateName(s,u.journey.gate)));break;
+ u.journey={gate:u.journey.gate,on:false,...(news?{why:action.why}:{}),...(action.why==='enter'&&u.journey.mode==='expedition'?{mode:'expedition'}:{})};if(news)log(s,news(gateName(s,u.journey.gate)));break;
 }
 case 'wake':{if(!resting(u))return bad('Select a waiting or fortified unit');delete u.held;if(standingFortified(u)){delete u.standingFortify;u.fortified=false}break;}
 case 'wake-all':{const rest=s.units.filter(resting);if(!rest.length)return bad('No waiting or fortified units');
@@ -1779,7 +1782,12 @@ if(paid)s.autoSpending=recordPurchase(s,paid.city,paid.cost);
 // Any real order wakes the unit that carries it out.
 if(WAKING.has(action.type)||action.type==='journey'){const v=u||s.units.find(q=>q.type==='traveler');if(v?.held)delete v.held}
 // Any other move by hand ends a journey. The gate stays the one she is asked about.
-{const v=s.units.find(q=>q.type==='traveler');if(v?.journey)if(action.type==='expedition')delete v.journey;else if(v.journey.on&&(['attune-gate','restore-gate'].includes(action.type)||action.type==='move'&&action.unit===v.id&&action.gate!==v.journey.gate))v.journey={gate:v.journey.gate,on:false}}
+{const v=s.units.find(q=>q.type==='traveler');if(v?.journey){
+ if(action.type==='expedition'){if(v.journey.mode==='expedition'&&v.journey.gate===action.tile)v.journey={gate:null,on:true,mode:'expedition'};else delete v.journey}
+ else if(v.journey.on&&(['attune-gate','restore-gate'].includes(action.type)||action.type==='move'&&action.unit===v.id&&action.gate!==v.journey.gate)){
+  if(!(action.type==='attune-gate'&&action.expeditionMode===true&&v.journey.mode==='expedition'&&v.journey.gate===action.tile))v.journey={gate:v.journey.gate,on:false}
+ }
+}}
 if(['turn','settle','attack'].includes(action.type))rememberDomesticTrade(old,s,map);
 if(['turn','settle','trade','attack','expedition'].includes(action.type))awardGoldenAge(engine,s,goldenFacts(old));
 if(!s.factionName&&s.expeditions?.length)advanceErrands(errandFacts(s),old,s,map,action,{pay:q=>payErrand(s,q),tell:text=>log(s,text),name:id=>DIMENSIONS.find(w=>w.id===id)?.name||'Another world'});

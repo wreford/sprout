@@ -89,11 +89,11 @@ export function atlasGatesMenu(engine,s,map,target=null){
 export function atlasCompactJourney(engine,s,map,target=null){
  const q=atlasJourneyStatus(engine,s,map,target),g=q.gate,remaining=q.gates.filter(x=>!x.visited).length
  const label=q.action?.type==='restore-gate'?'Restore':q.action?.type==='attune-gate'?'Awaken':q.action?.type==='expedition-open'?'Enter':q.action?.type==='move'?'Travel':q.planOrder?.wait?'Wait here':q.planOrder?'Plan travel':''
- const going=q.on&&(!q.action||q.action.type==='move')
+ const going=q.on&&(!q.action||q.action.type==='move'),auto=atlasExploring(routeData(engine,s,map).hero)
  const short=going?q.danger?'Held · enemy near':q.gate.adjacent?q.detail:Number.isFinite(g.cost)?'On her way · '+g.cost+' move'+(g.cost===1?'':'s')+' to go':q.detail:q.action?.type==='move'?g.cost+' move'+(g.cost===1?'':'s')+' to gate':q.action?.type==='restore-gate'?q.detail:q.action?.type==='attune-gate'?'Ready to awaken':q.action?.type==='expedition-open'?'Ready to enter':
   !q.gates.length?'Explore for ruins':g?.visited?'World explored':q.detail.replace('Atlas is resting','Resting').replace('Wake her to resume the journey.','Resting · wake to travel').replace('Explore new land to discover another gate.','Explore for another gate')
  const full=q.title+' · '+q.detail+(g?' · '+g.x+', '+g.y:'')
- return '<div class="atlas-compact" aria-label="Atlas journey"><button class="atlas-status" type="button" data-do="atlas-gates" aria-label="Gates: '+esc(full)+'" title="'+esc(full)+'"><strong>Gates'+(remaining?' '+remaining:'')+'</strong><small>'+esc(short)+'</small><span aria-hidden="true">›</span></button>'+(going?'<button class="atlas-step" type="button" data-do="atlas-journey-stop" aria-label="Stop the journey">Stop</button>':label?'<button class="atlas-step primary" type="button" data-do="atlas-gate-step" data-id="'+g.tile+'" title="'+esc(full)+'" aria-label="'+(q.planOrder?(q.planOrder.wait?'Wait for gate':'Plan travel to gate'):label+' gate')+'">'+label+'</button>':'')+'</div>'
+ return '<div class="atlas-compact" aria-label="Atlas journey"><button class="atlas-status" type="button" data-do="atlas-gates" aria-label="Gates: '+esc(full)+'" title="'+esc(full)+'"><strong>Gates'+(remaining?' '+remaining:'')+'</strong><small>'+esc(short)+'</small><span aria-hidden="true">›</span></button>'+(going&&auto?'':going?'<button class="atlas-step" type="button" data-do="atlas-journey-stop" aria-label="Stop the journey">Stop</button>':label?'<button class="atlas-step primary" type="button" data-do="atlas-gate-step" data-id="'+g.tile+'" title="'+esc(full)+'" aria-label="'+(q.planOrder?(q.planOrder.wait?'Wait for gate':'Plan travel to gate'):label+' gate')+'">'+label+'</button>':'')+'</div>'
 }
 
 
@@ -128,4 +128,56 @@ export function nearbyRuinAction(s){
 export function atlasRuinRow(r){
  if(!r)return '';
  return '<div class="atlas-compact" aria-label="Nearby ruin"><button class="atlas-status atlas-ruin-action" type="button" data-do="opening-detail" data-key="'+esc(r.key)+'" aria-label="'+esc(r.label+': '+r.title)+'"><strong>'+esc(r.label)+'</strong><small>'+esc(r.title)+'</small><span aria-hidden="true">›</span></button></div>';
+}
+
+// Expeditions are explicit standing orders, not an AI replacement for the player.
+// The only automatic gate action is free awakening. Entry, restoration, combat
+// and gear use are never chosen for the player. Unknown terrain is never read.
+export const atlasExploring=u=>u?.journey?.mode==='expedition'&&!!u.journey.on;
+export function atlasDecision(engine,s,map,u=s.units.find(x=>x.type==='traveler')){
+ if(u?.type!=='traveler'||G.resting(u)||!u.mp||G.enemyNear(s,u))return null;
+ const g=atlasJourneyStatus(engine,s,map,u.journey?.gate).gate;
+ return g?.action?.type==='expedition-open'&&g.adjacent?g:null;
+}
+export function atlasExpeditionOrder(engine,s,map,u){
+ if(!atlasExploring(u)||s.landing||s.victory||G.resting(u)||G.enemyNear(s,u))return null;
+ const known=G.knownTiles(s),geo=G.geometryOf(s),gates=atlasJourneyStatus(engine,s,map,u.journey.gate).gates,charge=G.travelerStatus(s).charge;
+ // Known hostile threat radius, computed once per decision and checked along
+ // the entire prospective route, not just its destination.
+ const danger=new Set(s.rivals.flatMap(r=>!r.war||r.defeated?[]:(r.units||[]).filter(v=>G.isMilitary(v)&&known.has(v.tile)).flatMap(v=>geo.around(v.tile,2))));
+ const viable=g=>!g.visited&&!g.restore&&(!g.attuned||charge>0&&!!G.dimensionFor(s,g.tile))&&Number.isFinite(g.cost)&&g.path.every(k=>!danger.has(k));
+ let target=gates.find(g=>g.tile===u.journey.gate);
+ if(target&&!viable(target))return {type:'journey',unit:u.id,tile:null,mode:'expedition'};
+ if(!target){
+  target=gates.find(viable);
+  if(target)return {type:'journey',unit:u.id,tile:target.tile,mode:'expedition'};
+ }else{
+  if(!u.mp)return null;
+  if(target.action?.type==='attune-gate')return {...target.action,expeditionMode:true};
+  if(target.action?.type==='expedition-open')return {type:'journey-stop',unit:u.id,why:'enter'};
+  if(target.action?.type==='move')return target.action;
+  return null; // Gate cooling or not enough movement: no nag and no spending.
+ }
+ if(!u.mp||known.size>=geo.n)return null;
+ // No reachable gate: follow actual revealed frontiers. Rank fresh area using
+ // the same editable Sprout scout policy and travel costs as ordinary scouts.
+ const sight=G.sightRadius(u,engine),frontier=G.frontier(s,sight),plan=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
+ const candidates=[];
+ for(const [k,cost] of plan.dist){
+  if(k===u.tile||danger.has(k)||!known.has(k)||!frontier(k)||['water','mountain'].includes(map[k].terrain))continue;
+  const fresh=geo.around(k,sight).filter(n=>!known.has(n)).length;
+  candidates.push({tile:k,cost,priority:engine.runPolicy('scout-priority',[fresh,cost,false])});
+ }
+ candidates.sort((a,b)=>Number(b.cost<=u.mp)-Number(a.cost<=u.mp)||b.priority-a.priority||a.cost-b.cost||a.tile-b.tile);
+ for(const c of candidates){const path=plan.route(c.tile);if(!path?.length||path.some(k=>danger.has(k)))continue;
+  const step=path.filter(k=>plan.dist.get(k)<=u.mp).at(-1);if(step!==undefined)return {type:'move',unit:u.id,tile:step,knownOnly:true,gate:null,expeditionMode:true};
+ }
+ return null; // Fully explored/trapped: remain quietly on standby.
+}
+export function atlasAdventureText(engine,s,map,u){
+ if(!atlasExploring(u))return '';
+ if(G.resting(u))return 'Adventure paused · resting';
+ if(G.enemyNear(s,u))return 'Adventure held · enemy near';
+ if(u.journey.gate!=null){const g=atlasJourneyStatus(engine,s,map,u.journey.gate).gate;return g?'Adventure · '+g.status:'Adventure · finding another gate'}
+ return 'Adventure · seeking ruins or new land';
 }

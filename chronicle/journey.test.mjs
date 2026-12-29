@@ -54,3 +54,44 @@ test('a cooling gate offers a one-tap wait until ready; no gate or relic is acti
  s=go(s,map,order);let taps=0;while(hero(s).journey.on&&taps<25){s=turn(s,map).state;taps++}
  assert(taps>0);assert.equal(hero(s).journey.why,'awaken');assert.equal(G.travelerStatus(s).charge,charge);assert(!(s.attunedGates||[]).includes(far.tile));
 });
+
+import {atlasExploring,atlasDecision,atlasExpeditionOrder} from './atlas-journey.js';
+import {travelToGate} from './turn-flow.js';
+test('standing Explore takes Atlas to a gate, awakens it free, waits for a genuine expedition choice, then resumes',()=>{
+ let {s,map,geo,far}=begin();const id=hero(s).id;
+ s=go(s,map,{type:'journey',unit:id,tile:far.tile,mode:'expedition'});const initialCharge=G.travelerStatus(s).charge;
+ let turns=0,awakened=false;
+ while(atlasExploring(hero(s))&&turns<40){
+  assert(!pendingOrders(s).units.some(u=>u.id===id),'ordinary travel and cooldown do not nag');
+  const result=turn(s,map);s=result.state;turns++;if((s.attunedGates||[]).includes(far.tile))awakened=true;
+ }
+ assert(awakened);assert(turns<40);assert(geo.distance(hero(s).tile,far.tile)<=1);assert.equal(hero(s).journey.why,'enter');assert.equal(hero(s).journey.mode,'expedition');
+ assert.equal((s.expeditions||[]).length,0);assert(G.travelerStatus(s).charge>=initialCharge);
+ assert.equal(atlasDecision(E,s,map).tile,far.tile);assert(pendingOrders(s).units.some(u=>u.id===id));
+ const g=G.expeditionOptions(s,map).find(x=>x.tile===far.tile),choice=g.world.choices.findIndex((_,i)=>{const q=G.expeditionChoice(E,s,g.world,i,g.tile);return q.affordable&&!q.requiresCity&&G.health(hero(s))>q.hp});assert(choice>=0);
+ const done=go(s,map,{type:'expedition',tile:far.tile,choice});assert.equal(done.expeditions.length,1);assert(atlasExploring(hero(done)));assert.equal(hero(done).journey.gate,null);
+ assert(!pendingOrders(done).units.some(u=>u.id===id));assert.equal(atlasDecision(E,done,map),null);
+ const restored=G.current(readSave(saveText({version:1,active:0,branches:[{name:'Origin',history:[done]}]})));
+ assert.deepEqual(hero(restored).journey,hero(done).journey);
+ const next=turn(restored,map).state;assert.notEqual(hero(next).journey?.gate,far.tile);
+});
+test('when nothing is known, autonomous frontier search reveals real land without inspecting unknown terrain; Stop and danger interrupt',()=>{
+ let {s,map,geo}=begin(),at=hero(s).tile,id=hero(s).id;
+ s=set(s,q=>{q.explored=geo.around(at,1).filter(k=>!map[k].site||k===at);q.rivals.forEach(r=>r.units=[]);q.attunedGates=[];q.expeditions=[]});
+ s=go(s,map,{type:'journey',unit:id,tile:null,mode:'expedition'});
+ assert(atlasExploring(hero(s)));assert.equal(hero(s).journey.gate,null);
+ const a=atlasExpeditionOrder(E,s,map,hero(s));assert.equal(a.type,'move');assert(s.explored.includes(a.tile));
+ const hidden=new Set(s.explored),variant=map.map(t=>hidden.has(t.i)?t:{...t,terrain:'mountain',site:!t.site});
+ assert.deepEqual(atlasExpeditionOrder(E,s,variant,hero(s)),a,'no knowledge of hidden terrain or sites');
+ const x=travelToGate(E,s,map).state;assert(x.explored.length>s.explored.length);assert.notEqual(hero(x).tile,at);
+ const foe=set(s,q=>{q.rivals[0].war=true;q.rivals[0].units=[{id:9001,type:'warrior',tile:geo.adjacent(at)[0],hp:100,mp:0}]});
+ assert.equal(atlasExpeditionOrder(E,foe,map,hero(foe)),null);assert.equal(travelToGate(E,foe,map).state,foe);assert(pendingOrders(foe).units.some(u=>u.id===id));
+ const paused=go(s,map,{type:'journey-stop',unit:id});assert(!atlasExploring(hero(paused)));assert.equal(travelToGate(E,paused,map).state,paused);
+});
+test('all explored and no eligible gates means quiet standby, not a repeated empty order',()=>{
+ let {s,map}=begin();s=set(s,q=>{q.attunedGates=G.knownGates(q,map).map(x=>x.tile);q.expeditions=q.attunedGates.map(k=>({world:G.dimensionFor(q,k).id,turn:1,choice:0}));});
+ s=go(s,map,{type:'journey',unit:hero(s).id,tile:null,mode:'expedition'});
+ assert.equal(atlasExpeditionOrder(E,s,map,hero(s)),null);assert.equal(travelToGate(E,s,map).state,s);
+ assert(!pendingOrders(s).units.some(u=>u.type==='traveler'));
+ assert.equal(atlasDecision(E,s,map),null);
+});

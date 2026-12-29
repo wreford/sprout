@@ -64,7 +64,7 @@ test('mobile map tools fold but retain controls, pinch contract and Next Action'
  for(const id of ['map-tools-toggle','map-tools-extra','center','zoom-in','zoom-out','map-key','mini-toggle','next'])assert(html.includes('id="'+id+'"'));
  assert.match(html,/aria-expanded="false" aria-controls="map-tools-extra"/);assert.match(html,/pinch to zoom/);
  assert.match(css,/#map-tools-toggle\[aria-expanded=false\]\+#map-tools-extra\{display:none\}/);
- assert.match(js,/u\.mp\?quick\('move'/);assert.match(js,/hasGateAction\?atlasCompactJourney/);assert.match(js,/quick\('kit','Gates','atlas-gates'/);
+ assert.match(js,/u\.mp\?quick\('move'/);assert.match(js,/hasGateAction\?atlasCompactJourney/);assert.match(js,/quick\('auto',u.journey\?\.mode==='expedition'\?'Pause':'Explore','atlas-adventure'/);
 });
 
 test('threat shortcut opens actual unit production in change-now mode, not the ongoing queue',()=>{
