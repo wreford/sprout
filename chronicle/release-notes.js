@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.16',
+ version:'1.17',
  cards:Object.freeze([
+  {kind:'Simulation experiments',title:'Watch versus Economy',detail:'Compare full Atlas strategy against economic automation on identical seeded worlds.',art:'art/governor-council-v115.webp',layout:'landscape'},
+  {kind:'Sprout research',title:'Reproducible campaign results',detail:'Real endings, exact hashes, saveable research batches and separate time limits.',art:'art/atlas-observatory-v56.webp',layout:'landscape'}, 
   {kind:'Parallel Earths',title:'Three genuinely different histories',detail:'Each jump leads to a distinct world. Retreat with your gear and earned memories when necessary.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
   {kind:'Tactical battles',title:'Hold the high ground',detail:'Guarded routes cost movement, and enemy counterattacks respect matchups, terrain and allies.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Sprout performance',title:'Smarter, less repeated planning',detail:'Shared city forecasts reuse exact results rather than recomputing the same economic facts.',art:'art/governor-council-v115.webp',layout:'landscape'},

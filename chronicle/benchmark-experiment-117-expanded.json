@@ -1,0 +1,2441 @@
+{
+  "scope": "32 identical seeded one-world Micro-scale campaigns per driver, same rules and runtime. No external caps or stalls. Not six-world saga completion or human win rate.",
+  "economy": {
+    "manifest": {
+      "schema": 1,
+      "createdAt": "2026-12-29T09:37:59.300Z",
+      "identity": {
+        "ruleSha256": "9c87e49597fd5019fe1202f652f2947f41ff70918bdbe70ad4435e8ae4ba3079",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "cliSha256": "02332e4dbf4a1f157969a42d911d17eb6e8fa2c16e28d2f3eb7b807b835f20f0",
+        "gitCommit": "bfb77f463849f01bbb46a0cfe69ed418a297b0dd",
+        "runtimeFiles": 119
+      },
+      "settings": {
+        "seed": 824199,
+        "seeds": 32,
+        "driver": "economy",
+        "shard": 8,
+        "workers": 2,
+        "size": "compact",
+        "rivals": 2,
+        "pace": "standard",
+        "campaign": true,
+        "scenario": "random",
+        "campaignTurnLimit": 80,
+        "turns": 80,
+        "policy": "mixed",
+        "mode": "cached",
+        "culture": true,
+        "encounters": true,
+        "openingPace": 1,
+        "tacticalRules": 2
+      },
+      "configHash": "a60f5559c54af073077472c331f3fc222358fa09f1d7cffe445f47697edb570c",
+      "seedSchedule": {
+        "stride": 991,
+        "blockSize": 128,
+        "first": 824199,
+        "last": 854920
+      },
+      "scope": "Single-world campaign outcome; not a six-world saga traversal."
+    },
+    "summary": {
+      "schema": 1,
+      "configHash": "a60f5559c54af073077472c331f3fc222358fa09f1d7cffe445f47697edb570c",
+      "identity": {
+        "ruleSha256": "9c87e49597fd5019fe1202f652f2947f41ff70918bdbe70ad4435e8ae4ba3079",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "cliSha256": "02332e4dbf4a1f157969a42d911d17eb6e8fa2c16e28d2f3eb7b807b835f20f0",
+        "gitCommit": "bfb77f463849f01bbb46a0cfe69ed418a297b0dd",
+        "runtimeFiles": 119
+      },
+      "settings": {
+        "seed": 824199,
+        "seeds": 32,
+        "driver": "economy",
+        "shard": 8,
+        "workers": 2,
+        "size": "compact",
+        "rivals": 2,
+        "pace": "standard",
+        "campaign": true,
+        "scenario": "random",
+        "campaignTurnLimit": 80,
+        "turns": 80,
+        "policy": "mixed",
+        "mode": "cached",
+        "culture": true,
+        "encounters": true,
+        "openingPace": 1,
+        "tacticalRules": 2
+      },
+      "requestedCampaigns": 32,
+      "attempted": 32,
+      "completed": 32,
+      "turnLimited": 0,
+      "stalled": 0,
+      "playedTurns": 508,
+      "shards": 4,
+      "wallMs": 226545.117458,
+      "workerMs": 420952.69661600003,
+      "wallTurnsPerSecond": 2.2423789384654467,
+      "policies": {
+        "balanced": {
+          "attempted": 8,
+          "completed": 8,
+          "turnLimited": 0,
+          "stalled": 0,
+          "playerWins": 1,
+          "rivalWins": 7,
+          "defeats": 0,
+          "gameDeadlineEnds": 0,
+          "outcomes": {
+            "A rival claims the era": 7,
+            "Heritage victory": 1
+          },
+          "completedTurns": {
+            "n": 8,
+            "min": 14,
+            "median": 15,
+            "max": 20,
+            "mean": 16.5,
+            "histogram": {
+              "14": 2,
+              "15": 3,
+              "19": 1,
+              "20": 2
+            }
+          },
+          "completedTechs": {
+            "n": 8,
+            "min": 4,
+            "median": 7,
+            "max": 11,
+            "mean": 7,
+            "histogram": {
+              "4": 1,
+              "5": 2,
+              "7": 2,
+              "8": 1,
+              "9": 1,
+              "11": 1
+            }
+          },
+          "limitedTurns": null,
+          "limitedTechs": null,
+          "winRateAmongCompleted": 0.125
+        },
+        "expansion": {
+          "attempted": 8,
+          "completed": 8,
+          "turnLimited": 0,
+          "stalled": 0,
+          "playerWins": 0,
+          "rivalWins": 8,
+          "defeats": 0,
+          "gameDeadlineEnds": 0,
+          "outcomes": {
+            "A rival claims the era": 8
+          },
+          "completedTurns": {
+            "n": 8,
+            "min": 12,
+            "median": 14,
+            "max": 22,
+            "mean": 14.6,
+            "histogram": {
+              "12": 1,
+              "13": 2,
+              "14": 3,
+              "15": 1,
+              "22": 1
+            }
+          },
+          "completedTechs": {
+            "n": 8,
+            "min": 3,
+            "median": 5,
+            "max": 12,
+            "mean": 6,
+            "histogram": {
+              "3": 1,
+              "4": 1,
+              "5": 3,
+              "7": 2,
+              "12": 1
+            }
+          },
+          "limitedTurns": null,
+          "limitedTechs": null,
+          "winRateAmongCompleted": 0
+        },
+        "science": {
+          "attempted": 8,
+          "completed": 8,
+          "turnLimited": 0,
+          "stalled": 0,
+          "playerWins": 0,
+          "rivalWins": 8,
+          "defeats": 0,
+          "gameDeadlineEnds": 0,
+          "outcomes": {
+            "A rival claims the era": 8
+          },
+          "completedTurns": {
+            "n": 8,
+            "min": 13,
+            "median": 15,
+            "max": 21,
+            "mean": 15.8,
+            "histogram": {
+              "13": 1,
+              "14": 2,
+              "15": 1,
+              "16": 2,
+              "17": 1,
+              "21": 1
+            }
+          },
+          "completedTechs": {
+            "n": 8,
+            "min": 4,
+            "median": 8,
+            "max": 10,
+            "mean": 8,
+            "histogram": {
+              "4": 1,
+              "6": 1,
+              "8": 3,
+              "10": 3
+            }
+          },
+          "limitedTurns": null,
+          "limitedTechs": null,
+          "winRateAmongCompleted": 0
+        },
+        "industry": {
+          "attempted": 8,
+          "completed": 8,
+          "turnLimited": 0,
+          "stalled": 0,
+          "playerWins": 3,
+          "rivalWins": 5,
+          "defeats": 0,
+          "gameDeadlineEnds": 0,
+          "outcomes": {
+            "A rival claims the era": 5,
+            "Heritage victory": 3
+          },
+          "completedTurns": {
+            "n": 8,
+            "min": 15,
+            "median": 16,
+            "max": 19,
+            "mean": 16.6,
+            "histogram": {
+              "15": 3,
+              "16": 1,
+              "17": 1,
+              "18": 2,
+              "19": 1
+            }
+          },
+          "completedTechs": {
+            "n": 8,
+            "min": 4,
+            "median": 8,
+            "max": 9,
+            "mean": 7.6,
+            "histogram": {
+              "4": 1,
+              "6": 1,
+              "7": 1,
+              "8": 1,
+              "9": 4
+            }
+          },
+          "limitedTurns": null,
+          "limitedTechs": null,
+          "winRateAmongCompleted": 0.375
+        }
+      }
+    },
+    "shards": [
+      {
+        "schema": 1,
+        "configHash": "a60f5559c54af073077472c331f3fc222358fa09f1d7cffe445f47697edb570c",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "plan": {
+          "start": 0,
+          "count": 8,
+          "seed": 824199,
+          "seedOffset": 0
+        },
+        "rows": [
+          {
+            "seed": 824199,
+            "policy": "balanced",
+            "turn": 20,
+            "score": 188,
+            "cities": 3,
+            "population": 17,
+            "techs": 8,
+            "civics": 7,
+            "megaprojects": 3,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 19,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 20,
+              "kind": "rival",
+              "rival": "Mexica",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "097acf384d8a3fbc",
+            "seedIndex": 0
+          },
+          {
+            "seed": 825190,
+            "policy": "expansion",
+            "turn": 15,
+            "score": 102,
+            "cities": 2,
+            "population": 9,
+            "techs": 5,
+            "civics": 3,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 15,
+              "kind": "rival",
+              "rival": "Japan",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "35e0eb61f8b0e761",
+            "seedIndex": 1
+          },
+          {
+            "seed": 826181,
+            "policy": "science",
+            "turn": 16,
+            "score": 160,
+            "cities": 3,
+            "population": 13,
+            "techs": 8,
+            "civics": 5,
+            "megaprojects": 2,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 15,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 16,
+              "kind": "rival",
+              "rival": "Inca",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "029140ce7adad302",
+            "seedIndex": 2
+          },
+          {
+            "seed": 827172,
+            "policy": "industry",
+            "turn": 16,
+            "score": 176,
+            "cities": 2,
+            "population": 10,
+            "techs": 7,
+            "civics": 6,
+            "megaprojects": 4,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 15,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 16,
+              "kind": "rival",
+              "rival": "Ottomans",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "6f13260e7809ef92",
+            "seedIndex": 3
+          },
+          {
+            "seed": 828163,
+            "policy": "balanced",
+            "turn": 16,
+            "score": 132,
+            "cities": 2,
+            "population": 8,
+            "techs": 7,
+            "civics": 4,
+            "megaprojects": 2,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 15,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 16,
+              "kind": "rival",
+              "rival": "Qin",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "a242e5c803f14300",
+            "seedIndex": 4
+          },
+          {
+            "seed": 829154,
+            "policy": "expansion",
+            "turn": 23,
+            "score": 232,
+            "cities": 4,
+            "population": 21,
+            "techs": 12,
+            "civics": 8,
+            "megaprojects": 3,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 22,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 23,
+              "kind": "rival",
+              "rival": "Zhou",
+              "path": "Celestial"
+            },
+            "campaignLimit": 80,
+            "hash": "7b2a3d6159bf46b5",
+            "seedIndex": 5
+          },
+          {
+            "seed": 830145,
+            "policy": "science",
+            "turn": 17,
+            "score": 150,
+            "cities": 3,
+            "population": 12,
+            "techs": 10,
+            "civics": 6,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 16,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 17,
+              "kind": "rival",
+              "rival": "Aquitaine",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "aa79f9e127ee7d29",
+            "seedIndex": 6
+          },
+          {
+            "seed": 831136,
+            "policy": "industry",
+            "turn": 19,
+            "score": 178,
+            "cities": 3,
+            "population": 12,
+            "techs": 8,
+            "civics": 7,
+            "megaprojects": 3,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 18,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 19,
+              "kind": "rival",
+              "rival": "Mexica",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "492bdbcd5b81ffd9",
+            "seedIndex": 7
+          }
+        ],
+        "rowsSha256": "4ecfd9200c8c56b73521abc81ad5c83a1d46b8293f715d7cdbe94e3fa849cd58",
+        "timing": {
+          "wallMs": 63305.314983,
+          "workerMs": 122703.14926,
+          "turns": 134,
+          "kernelMs": 257.553963000003,
+          "rankings": 2280,
+          "backend": "Sprout compiler",
+          "fallback": []
+        }
+      },
+      {
+        "schema": 1,
+        "configHash": "a60f5559c54af073077472c331f3fc222358fa09f1d7cffe445f47697edb570c",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "plan": {
+          "start": 8,
+          "count": 8,
+          "seed": 824199,
+          "seedOffset": 8
+        },
+        "rows": [
+          {
+            "seed": 832127,
+            "policy": "balanced",
+            "turn": 16,
+            "score": 116,
+            "cities": 2,
+            "population": 10,
+            "techs": 7,
+            "civics": 4,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 15,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 16,
+              "kind": "rival",
+              "rival": "Iceni",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "eddaf8aee15b8362",
+            "seedIndex": 8
+          },
+          {
+            "seed": 833118,
+            "policy": "expansion",
+            "turn": 13,
+            "score": 86,
+            "cities": 2,
+            "population": 7,
+            "techs": 3,
+            "civics": 3,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 12,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 13,
+              "kind": "rival",
+              "rival": "Qin",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "eab52e4beb6b876b",
+            "seedIndex": 9
+          },
+          {
+            "seed": 834109,
+            "policy": "science",
+            "turn": 15,
+            "score": 108,
+            "cities": 2,
+            "population": 9,
+            "techs": 6,
+            "civics": 3,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 15,
+              "kind": "rival",
+              "rival": "Egypt",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "aad64848d0fbe370",
+            "seedIndex": 10
+          },
+          {
+            "seed": 835100,
+            "policy": "industry",
+            "turn": 17,
+            "score": 128,
+            "cities": 2,
+            "population": 9,
+            "techs": 6,
+            "civics": 5,
+            "megaprojects": 2,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 16,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 17,
+              "kind": "rival",
+              "rival": "Iceni",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "322c746269911146",
+            "seedIndex": 11
+          },
+          {
+            "seed": 836091,
+            "policy": "balanced",
+            "turn": 21,
+            "score": 230,
+            "cities": 3,
+            "population": 19,
+            "techs": 11,
+            "civics": 8,
+            "megaprojects": 4,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 20,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 21,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "2e5c78482a8ee770",
+            "seedIndex": 12
+          },
+          {
+            "seed": 837082,
+            "policy": "expansion",
+            "turn": 15,
+            "score": 96,
+            "cities": 2,
+            "population": 9,
+            "techs": 4,
+            "civics": 3,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 15,
+              "kind": "rival",
+              "rival": "Inca",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "c26c5c2485c13458",
+            "seedIndex": 13
+          },
+          {
+            "seed": 838073,
+            "policy": "science",
+            "turn": 14,
+            "score": 118,
+            "cities": 2,
+            "population": 8,
+            "techs": 8,
+            "civics": 3,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 13,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 14,
+              "kind": "rival",
+              "rival": "Ottomans",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "214c77c12268ee9d",
+            "seedIndex": 14
+          },
+          {
+            "seed": 839064,
+            "policy": "industry",
+            "turn": 16,
+            "score": 96,
+            "cities": 2,
+            "population": 9,
+            "techs": 4,
+            "civics": 4,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 15,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 16,
+              "kind": "rival",
+              "rival": "Ottomans",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "e232303c4da98e58",
+            "seedIndex": 15
+          }
+        ],
+        "rowsSha256": "1738ed12bff06a4e62a773c24f588a47c05d26f0fcd07f3194f491eacb0d6b00",
+        "timing": {
+          "wallMs": 42921.182035000005,
+          "workerMs": 79660.10268700002,
+          "turns": 119,
+          "kernelMs": 114.44272099997033,
+          "rankings": 2280,
+          "backend": "Sprout compiler",
+          "fallback": []
+        }
+      },
+      {
+        "schema": 1,
+        "configHash": "a60f5559c54af073077472c331f3fc222358fa09f1d7cffe445f47697edb570c",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "plan": {
+          "start": 16,
+          "count": 8,
+          "seed": 824199,
+          "seedOffset": 16
+        },
+        "rows": [
+          {
+            "seed": 840055,
+            "policy": "balanced",
+            "turn": 21,
+            "score": 192,
+            "cities": 3,
+            "population": 16,
+            "techs": 9,
+            "civics": 7,
+            "megaprojects": 3,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 20,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 21,
+              "kind": "rival",
+              "rival": "Mexica",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "ae2b157f14f6e79f",
+            "seedIndex": 16
+          },
+          {
+            "seed": 841046,
+            "policy": "expansion",
+            "turn": 14,
+            "score": 100,
+            "cities": 2,
+            "population": 8,
+            "techs": 5,
+            "civics": 3,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 13,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 14,
+              "kind": "rival",
+              "rival": "Ottomans",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "8dbaecf937424689",
+            "seedIndex": 17
+          },
+          {
+            "seed": 842037,
+            "policy": "science",
+            "turn": 18,
+            "score": 158,
+            "cities": 3,
+            "population": 12,
+            "techs": 8,
+            "civics": 6,
+            "megaprojects": 2,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 17,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 18,
+              "kind": "rival",
+              "rival": "Matamba",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "0cfccf3199b05f11",
+            "seedIndex": 18
+          },
+          {
+            "seed": 843028,
+            "policy": "industry",
+            "turn": 19,
+            "score": 210,
+            "cities": 3,
+            "population": 15,
+            "techs": 9,
+            "civics": 7,
+            "megaprojects": 4,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 18,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 19,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "086a155a2ceac9e6",
+            "seedIndex": 19
+          },
+          {
+            "seed": 844019,
+            "policy": "balanced",
+            "turn": 16,
+            "score": 104,
+            "cities": 2,
+            "population": 10,
+            "techs": 5,
+            "civics": 3,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 15,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 16,
+              "kind": "rival",
+              "rival": "Japan",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "78f4f6ba9fa2c982",
+            "seedIndex": 20
+          },
+          {
+            "seed": 845010,
+            "policy": "expansion",
+            "turn": 16,
+            "score": 158,
+            "cities": 3,
+            "population": 15,
+            "techs": 7,
+            "civics": 5,
+            "megaprojects": 2,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 15,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 16,
+              "kind": "rival",
+              "rival": "Egypt",
+              "path": "Celestial"
+            },
+            "campaignLimit": 80,
+            "hash": "fd662471d7e20e21",
+            "seedIndex": 21
+          },
+          {
+            "seed": 846001,
+            "policy": "science",
+            "turn": 15,
+            "score": 94,
+            "cities": 2,
+            "population": 8,
+            "techs": 4,
+            "civics": 3,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 15,
+              "kind": "rival",
+              "rival": "Qin",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "848d5c14ee68e984",
+            "seedIndex": 22
+          },
+          {
+            "seed": 846992,
+            "policy": "industry",
+            "turn": 16,
+            "score": 166,
+            "cities": 3,
+            "population": 13,
+            "techs": 9,
+            "civics": 6,
+            "megaprojects": 2,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 15,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 16,
+              "kind": "rival",
+              "rival": "Qin",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "0f01e2647b630288",
+            "seedIndex": 23
+          }
+        ],
+        "rowsSha256": "bd36332e033f81ba96bd6e08a48bf55bb89f68c988057ebaedfdd96d2bb3d893",
+        "timing": {
+          "wallMs": 61937.352788000004,
+          "workerMs": 109514.67338999998,
+          "turns": 127,
+          "kernelMs": 149.40700000000652,
+          "rankings": 2280,
+          "backend": "Sprout compiler",
+          "fallback": []
+        }
+      },
+      {
+        "schema": 1,
+        "configHash": "a60f5559c54af073077472c331f3fc222358fa09f1d7cffe445f47697edb570c",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "plan": {
+          "start": 24,
+          "count": 8,
+          "seed": 824199,
+          "seedOffset": 24
+        },
+        "rows": [
+          {
+            "seed": 847983,
+            "policy": "balanced",
+            "turn": 15,
+            "score": 92,
+            "cities": 2,
+            "population": 7,
+            "techs": 4,
+            "civics": 3,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 15,
+              "kind": "rival",
+              "rival": "Qin",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "c7989c07b02fb6d7",
+            "seedIndex": 24
+          },
+          {
+            "seed": 848974,
+            "policy": "expansion",
+            "turn": 14,
+            "score": 98,
+            "cities": 2,
+            "population": 7,
+            "techs": 5,
+            "civics": 3,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 13,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 14,
+              "kind": "rival",
+              "rival": "Egypt",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "0879613f480ea307",
+            "seedIndex": 25
+          },
+          {
+            "seed": 849965,
+            "policy": "science",
+            "turn": 22,
+            "score": 200,
+            "cities": 3,
+            "population": 17,
+            "techs": 10,
+            "civics": 8,
+            "megaprojects": 3,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 21,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 22,
+              "kind": "rival",
+              "rival": "Matamba",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "3f89886c778242b8",
+            "seedIndex": 26
+          },
+          {
+            "seed": 850956,
+            "policy": "industry",
+            "turn": 18,
+            "score": 238,
+            "cities": 4,
+            "population": 13,
+            "techs": 9,
+            "civics": 7,
+            "megaprojects": 5,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 17,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 18,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "1bca5547e71f2743",
+            "seedIndex": 27
+          },
+          {
+            "seed": 851947,
+            "policy": "balanced",
+            "turn": 15,
+            "score": 104,
+            "cities": 2,
+            "population": 10,
+            "techs": 5,
+            "civics": 4,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 15,
+              "kind": "rival",
+              "rival": "Qin",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "b3ff8d2c66b86030",
+            "seedIndex": 28
+          },
+          {
+            "seed": 852938,
+            "policy": "expansion",
+            "turn": 15,
+            "score": 110,
+            "cities": 3,
+            "population": 11,
+            "techs": 7,
+            "civics": 4,
+            "megaprojects": 0,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 15,
+              "kind": "rival",
+              "rival": "Ottomans",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "067c08e9bac1d5b9",
+            "seedIndex": 29
+          },
+          {
+            "seed": 853929,
+            "policy": "science",
+            "turn": 17,
+            "score": 130,
+            "cities": 3,
+            "population": 12,
+            "techs": 10,
+            "civics": 6,
+            "megaprojects": 0,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 16,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 17,
+              "kind": "rival",
+              "rival": "Matamba",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "55ccde528328ab86",
+            "seedIndex": 30
+          },
+          {
+            "seed": 854920,
+            "policy": "industry",
+            "turn": 20,
+            "score": 212,
+            "cities": 3,
+            "population": 16,
+            "techs": 9,
+            "civics": 7,
+            "megaprojects": 4,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 19,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 20,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "44cc8a84444e603c",
+            "seedIndex": 31
+          }
+        ],
+        "rowsSha256": "9b25fda006080c82cbbb99d668d1aebd617d8e890e20943f180c32c1e60a2fdd",
+        "timing": {
+          "wallMs": 58381.26765199998,
+          "workerMs": 109074.77127900001,
+          "turns": 128,
+          "kernelMs": 90.7588279999909,
+          "rankings": 2280,
+          "backend": "Sprout compiler",
+          "fallback": []
+        }
+      }
+    ]
+  },
+  "watch": {
+    "manifest": {
+      "schema": 1,
+      "createdAt": "2026-12-29T09:34:23.524Z",
+      "identity": {
+        "ruleSha256": "9c87e49597fd5019fe1202f652f2947f41ff70918bdbe70ad4435e8ae4ba3079",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "cliSha256": "02332e4dbf4a1f157969a42d911d17eb6e8fa2c16e28d2f3eb7b807b835f20f0",
+        "gitCommit": "943a7c1e7cabbd8060ab9357a5ac537ee30d0c7d",
+        "runtimeFiles": 119
+      },
+      "settings": {
+        "seed": 824199,
+        "seeds": 32,
+        "driver": "watch",
+        "shard": 8,
+        "workers": 2,
+        "size": "compact",
+        "rivals": 2,
+        "pace": "standard",
+        "campaign": true,
+        "scenario": "random",
+        "campaignTurnLimit": 80,
+        "turns": 80,
+        "policy": "mixed",
+        "mode": "cached",
+        "culture": true,
+        "encounters": true,
+        "openingPace": 1,
+        "tacticalRules": 2
+      },
+      "configHash": "a0f6a921f60d42435539e77d06dad6cc7cc9fdc0c90ae9bc807b3aa3baaf38de",
+      "seedSchedule": {
+        "stride": 991,
+        "blockSize": 128,
+        "first": 824199,
+        "last": 854920
+      },
+      "scope": "Single-world campaign outcome; not a six-world saga traversal."
+    },
+    "summary": {
+      "schema": 1,
+      "configHash": "a0f6a921f60d42435539e77d06dad6cc7cc9fdc0c90ae9bc807b3aa3baaf38de",
+      "identity": {
+        "ruleSha256": "9c87e49597fd5019fe1202f652f2947f41ff70918bdbe70ad4435e8ae4ba3079",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "cliSha256": "02332e4dbf4a1f157969a42d911d17eb6e8fa2c16e28d2f3eb7b807b835f20f0",
+        "gitCommit": "943a7c1e7cabbd8060ab9357a5ac537ee30d0c7d",
+        "runtimeFiles": 119
+      },
+      "settings": {
+        "seed": 824199,
+        "seeds": 32,
+        "driver": "watch",
+        "shard": 8,
+        "workers": 2,
+        "size": "compact",
+        "rivals": 2,
+        "pace": "standard",
+        "campaign": true,
+        "scenario": "random",
+        "campaignTurnLimit": 80,
+        "turns": 80,
+        "policy": "mixed",
+        "mode": "cached",
+        "culture": true,
+        "encounters": true,
+        "openingPace": 1,
+        "tacticalRules": 2
+      },
+      "requestedCampaigns": 32,
+      "attempted": 32,
+      "completed": 32,
+      "turnLimited": 0,
+      "stalled": 0,
+      "playedTurns": 442,
+      "shards": 4,
+      "wallMs": 210779.550642,
+      "workerMs": 402568.489397,
+      "wallTurnsPerSecond": 2.0969776178653974,
+      "policies": {
+        "balanced": {
+          "attempted": 8,
+          "completed": 8,
+          "turnLimited": 0,
+          "stalled": 0,
+          "playerWins": 8,
+          "rivalWins": 0,
+          "defeats": 0,
+          "gameDeadlineEnds": 0,
+          "outcomes": {
+            "Federation victory": 8
+          },
+          "completedTurns": {
+            "n": 8,
+            "min": 12,
+            "median": 13,
+            "max": 14,
+            "mean": 13,
+            "histogram": {
+              "12": 2,
+              "13": 4,
+              "14": 2
+            }
+          },
+          "completedTechs": {
+            "n": 8,
+            "min": 11,
+            "median": 12,
+            "max": 13,
+            "mean": 12,
+            "histogram": {
+              "11": 2,
+              "12": 4,
+              "13": 2
+            }
+          },
+          "limitedTurns": null,
+          "limitedTechs": null,
+          "winRateAmongCompleted": 1
+        },
+        "expansion": {
+          "attempted": 8,
+          "completed": 8,
+          "turnLimited": 0,
+          "stalled": 0,
+          "playerWins": 3,
+          "rivalWins": 5,
+          "defeats": 0,
+          "gameDeadlineEnds": 0,
+          "outcomes": {
+            "A rival claims the era": 5,
+            "Heritage victory": 3
+          },
+          "completedTurns": {
+            "n": 8,
+            "min": 12,
+            "median": 14,
+            "max": 16,
+            "mean": 13.6,
+            "histogram": {
+              "12": 2,
+              "13": 1,
+              "14": 4,
+              "16": 1
+            }
+          },
+          "completedTechs": {
+            "n": 8,
+            "min": 10,
+            "median": 13,
+            "max": 14,
+            "mean": 12.4,
+            "histogram": {
+              "10": 1,
+              "11": 2,
+              "13": 3,
+              "14": 2
+            }
+          },
+          "limitedTurns": null,
+          "limitedTechs": null,
+          "winRateAmongCompleted": 0.375
+        },
+        "science": {
+          "attempted": 8,
+          "completed": 8,
+          "turnLimited": 0,
+          "stalled": 0,
+          "playerWins": 2,
+          "rivalWins": 6,
+          "defeats": 0,
+          "gameDeadlineEnds": 0,
+          "outcomes": {
+            "Federation victory": 2,
+            "A rival claims the era": 6
+          },
+          "completedTurns": {
+            "n": 8,
+            "min": 13,
+            "median": 15,
+            "max": 19,
+            "mean": 15.6,
+            "histogram": {
+              "13": 1,
+              "14": 1,
+              "15": 2,
+              "16": 2,
+              "17": 1,
+              "19": 1
+            }
+          },
+          "completedTechs": {
+            "n": 8,
+            "min": 13,
+            "median": 15,
+            "max": 19,
+            "mean": 15.6,
+            "histogram": {
+              "13": 1,
+              "14": 1,
+              "15": 2,
+              "16": 2,
+              "17": 1,
+              "19": 1
+            }
+          },
+          "limitedTurns": null,
+          "limitedTechs": null,
+          "winRateAmongCompleted": 0.25
+        },
+        "industry": {
+          "attempted": 8,
+          "completed": 8,
+          "turnLimited": 0,
+          "stalled": 0,
+          "playerWins": 8,
+          "rivalWins": 0,
+          "defeats": 0,
+          "gameDeadlineEnds": 0,
+          "outcomes": {
+            "Heritage victory": 7,
+            "Celestial victory": 1
+          },
+          "completedTurns": {
+            "n": 8,
+            "min": 12,
+            "median": 12,
+            "max": 15,
+            "mean": 13,
+            "histogram": {
+              "12": 4,
+              "13": 1,
+              "14": 2,
+              "15": 1
+            }
+          },
+          "completedTechs": {
+            "n": 8,
+            "min": 11,
+            "median": 12,
+            "max": 14,
+            "mean": 12.1,
+            "histogram": {
+              "11": 3,
+              "12": 2,
+              "13": 2,
+              "14": 1
+            }
+          },
+          "limitedTurns": null,
+          "limitedTechs": null,
+          "winRateAmongCompleted": 1
+        }
+      }
+    },
+    "shards": [
+      {
+        "schema": 1,
+        "configHash": "a0f6a921f60d42435539e77d06dad6cc7cc9fdc0c90ae9bc807b3aa3baaf38de",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "plan": {
+          "start": 0,
+          "count": 8,
+          "seed": 824199,
+          "seedOffset": 0
+        },
+        "rows": [
+          {
+            "seed": 824199,
+            "policy": "balanced",
+            "turn": 14,
+            "score": 229,
+            "cities": 3,
+            "population": 21,
+            "techs": 12,
+            "civics": 7,
+            "megaprojects": 3,
+            "victory": "Federation victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 13,
+            "ending": {
+              "text": "Federation victory",
+              "turn": 14,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "46677b275f80de37",
+            "seedIndex": 0
+          },
+          {
+            "seed": 825190,
+            "policy": "expansion",
+            "turn": 15,
+            "score": 227,
+            "cities": 3,
+            "population": 17,
+            "techs": 13,
+            "civics": 6,
+            "megaprojects": 3,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 15,
+              "kind": "rival",
+              "rival": "Japan",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "27a7786bda58dc8b",
+            "seedIndex": 1
+          },
+          {
+            "seed": 826181,
+            "policy": "science",
+            "turn": 16,
+            "score": 216,
+            "cities": 3,
+            "population": 11,
+            "techs": 15,
+            "civics": 6,
+            "megaprojects": 2,
+            "victory": "Federation victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 15,
+            "ending": {
+              "text": "Federation victory",
+              "turn": 16,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "4aeaf5c1c35cc2ad",
+            "seedIndex": 2
+          },
+          {
+            "seed": 827172,
+            "policy": "industry",
+            "turn": 14,
+            "score": 249,
+            "cities": 3,
+            "population": 11,
+            "techs": 12,
+            "civics": 5,
+            "megaprojects": 5,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 13,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 14,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "94c8112f3d32afcb",
+            "seedIndex": 3
+          },
+          {
+            "seed": 828163,
+            "policy": "balanced",
+            "turn": 13,
+            "score": 175,
+            "cities": 3,
+            "population": 14,
+            "techs": 12,
+            "civics": 4,
+            "megaprojects": 1,
+            "victory": "Federation victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 12,
+            "ending": {
+              "text": "Federation victory",
+              "turn": 13,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "0d9c70e36ad03227",
+            "seedIndex": 4
+          },
+          {
+            "seed": 829154,
+            "policy": "expansion",
+            "turn": 17,
+            "score": 285,
+            "cities": 4,
+            "population": 26,
+            "techs": 14,
+            "civics": 8,
+            "megaprojects": 4,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 16,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 17,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "5a220246d241768e",
+            "seedIndex": 5
+          },
+          {
+            "seed": 830145,
+            "policy": "science",
+            "turn": 17,
+            "score": 197,
+            "cities": 3,
+            "population": 13,
+            "techs": 16,
+            "civics": 6,
+            "megaprojects": 1,
+            "victory": "Federation victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 16,
+            "ending": {
+              "text": "Federation victory",
+              "turn": 17,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "b28a0aed7eb79761",
+            "seedIndex": 6
+          },
+          {
+            "seed": 831136,
+            "policy": "industry",
+            "turn": 15,
+            "score": 284,
+            "cities": 3,
+            "population": 13,
+            "techs": 13,
+            "civics": 5,
+            "megaprojects": 6,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 15,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "7a3e0cdb5aa31823",
+            "seedIndex": 7
+          }
+        ],
+        "rowsSha256": "20b69bdf2bdf5b591db32494208142c58160a5b96ff3b527acfed05e49f6e971",
+        "timing": {
+          "wallMs": 44572.956394999994,
+          "workerMs": 84680.522355,
+          "turns": 113,
+          "kernelMs": 0,
+          "rankings": 0,
+          "backend": "Sprout Watch (no rank accelerator)",
+          "fallback": []
+        }
+      },
+      {
+        "schema": 1,
+        "configHash": "a0f6a921f60d42435539e77d06dad6cc7cc9fdc0c90ae9bc807b3aa3baaf38de",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "plan": {
+          "start": 8,
+          "count": 8,
+          "seed": 824199,
+          "seedOffset": 8
+        },
+        "rows": [
+          {
+            "seed": 832127,
+            "policy": "balanced",
+            "turn": 13,
+            "score": 221,
+            "cities": 4,
+            "population": 14,
+            "techs": 11,
+            "civics": 5,
+            "megaprojects": 3,
+            "victory": "Federation victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 12,
+            "ending": {
+              "text": "Federation victory",
+              "turn": 13,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "27a8ae731d04df63",
+            "seedIndex": 8
+          },
+          {
+            "seed": 833118,
+            "policy": "expansion",
+            "turn": 13,
+            "score": 152,
+            "cities": 3,
+            "population": 13,
+            "techs": 10,
+            "civics": 4,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 12,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 13,
+              "kind": "rival",
+              "rival": "Qin",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "3a9366c635ebd1e2",
+            "seedIndex": 9
+          },
+          {
+            "seed": 834109,
+            "policy": "science",
+            "turn": 15,
+            "score": 179,
+            "cities": 3,
+            "population": 10,
+            "techs": 14,
+            "civics": 4,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 15,
+              "kind": "rival",
+              "rival": "Egypt",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "6036910041414a5c",
+            "seedIndex": 10
+          },
+          {
+            "seed": 835100,
+            "policy": "industry",
+            "turn": 13,
+            "score": 245,
+            "cities": 3,
+            "population": 12,
+            "techs": 11,
+            "civics": 5,
+            "megaprojects": 5,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 12,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 13,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "d741d864090f16c4",
+            "seedIndex": 11
+          },
+          {
+            "seed": 836091,
+            "policy": "balanced",
+            "turn": 14,
+            "score": 216,
+            "cities": 3,
+            "population": 19,
+            "techs": 12,
+            "civics": 5,
+            "megaprojects": 3,
+            "victory": "Federation victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 13,
+            "ending": {
+              "text": "Federation victory",
+              "turn": 14,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "8e90042739b5c94b",
+            "seedIndex": 12
+          },
+          {
+            "seed": 837082,
+            "policy": "expansion",
+            "turn": 15,
+            "score": 263,
+            "cities": 4,
+            "population": 18,
+            "techs": 13,
+            "civics": 6,
+            "megaprojects": 4,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 15,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "8f070a6b9f6ed55f",
+            "seedIndex": 13
+          },
+          {
+            "seed": 838073,
+            "policy": "science",
+            "turn": 14,
+            "score": 157,
+            "cities": 2,
+            "population": 8,
+            "techs": 13,
+            "civics": 4,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 13,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 14,
+              "kind": "rival",
+              "rival": "Ottomans",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "ce7ea6b94f683469",
+            "seedIndex": 14
+          },
+          {
+            "seed": 839064,
+            "policy": "industry",
+            "turn": 13,
+            "score": 251,
+            "cities": 3,
+            "population": 15,
+            "techs": 11,
+            "civics": 5,
+            "megaprojects": 5,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 12,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 13,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "9d301b9a88386f06",
+            "seedIndex": 15
+          }
+        ],
+        "rowsSha256": "7f6669faeaf9b44e41c2979373617b92153a7ac33854cbfddc256cac1769304d",
+        "timing": {
+          "wallMs": 50054.141326000004,
+          "workerMs": 95981.98558499999,
+          "turns": 102,
+          "kernelMs": 0,
+          "rankings": 0,
+          "backend": "Sprout Watch (no rank accelerator)",
+          "fallback": []
+        }
+      },
+      {
+        "schema": 1,
+        "configHash": "a0f6a921f60d42435539e77d06dad6cc7cc9fdc0c90ae9bc807b3aa3baaf38de",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "plan": {
+          "start": 16,
+          "count": 8,
+          "seed": 824199,
+          "seedOffset": 16
+        },
+        "rows": [
+          {
+            "seed": 840055,
+            "policy": "balanced",
+            "turn": 15,
+            "score": 209,
+            "cities": 3,
+            "population": 18,
+            "techs": 13,
+            "civics": 6,
+            "megaprojects": 2,
+            "victory": "Federation victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "Federation victory",
+              "turn": 15,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "b2264c268a0b6be2",
+            "seedIndex": 16
+          },
+          {
+            "seed": 841046,
+            "policy": "expansion",
+            "turn": 13,
+            "score": 189,
+            "cities": 3,
+            "population": 14,
+            "techs": 11,
+            "civics": 4,
+            "megaprojects": 2,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 12,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 13,
+              "kind": "rival",
+              "rival": "Ottomans",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "9315d8d7f318a62b",
+            "seedIndex": 17
+          },
+          {
+            "seed": 842037,
+            "policy": "science",
+            "turn": 18,
+            "score": 233,
+            "cities": 3,
+            "population": 11,
+            "techs": 17,
+            "civics": 6,
+            "megaprojects": 2,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 17,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 18,
+              "kind": "rival",
+              "rival": "Matamba",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "8b2066ca2c13756a",
+            "seedIndex": 18
+          },
+          {
+            "seed": 843028,
+            "policy": "industry",
+            "turn": 15,
+            "score": 271,
+            "cities": 3,
+            "population": 16,
+            "techs": 14,
+            "civics": 7,
+            "megaprojects": 5,
+            "victory": "Celestial victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "Celestial victory",
+              "turn": 15,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "32a540cf21aa6357",
+            "seedIndex": 19
+          },
+          {
+            "seed": 844019,
+            "policy": "balanced",
+            "turn": 14,
+            "score": 215,
+            "cities": 3,
+            "population": 17,
+            "techs": 11,
+            "civics": 5,
+            "megaprojects": 3,
+            "victory": "Federation victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 13,
+            "ending": {
+              "text": "Federation victory",
+              "turn": 14,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "5a148f02b2b0ab92",
+            "seedIndex": 20
+          },
+          {
+            "seed": 845010,
+            "policy": "expansion",
+            "turn": 15,
+            "score": 267,
+            "cities": 4,
+            "population": 20,
+            "techs": 13,
+            "civics": 5,
+            "megaprojects": 4,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 15,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "fced225666cab89e",
+            "seedIndex": 21
+          },
+          {
+            "seed": 846001,
+            "policy": "science",
+            "turn": 16,
+            "score": 173,
+            "cities": 2,
+            "population": 10,
+            "techs": 15,
+            "civics": 5,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 15,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 16,
+              "kind": "rival",
+              "rival": "Qin",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "7ec76d54ee3a4588",
+            "seedIndex": 22
+          },
+          {
+            "seed": 846992,
+            "policy": "industry",
+            "turn": 13,
+            "score": 240,
+            "cities": 3,
+            "population": 14,
+            "techs": 12,
+            "civics": 5,
+            "megaprojects": 4,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 12,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 13,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "5f15edab19c54643",
+            "seedIndex": 23
+          }
+        ],
+        "rowsSha256": "6d7dd1b52f0f6d2dc52fcbd474aac0a41252bdee8c676bd8bc733f8b83bbbd86",
+        "timing": {
+          "wallMs": 44443.190840999996,
+          "workerMs": 83060.188642,
+          "turns": 111,
+          "kernelMs": 0,
+          "rankings": 0,
+          "backend": "Sprout Watch (no rank accelerator)",
+          "fallback": []
+        }
+      },
+      {
+        "schema": 1,
+        "configHash": "a0f6a921f60d42435539e77d06dad6cc7cc9fdc0c90ae9bc807b3aa3baaf38de",
+        "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+        "plan": {
+          "start": 24,
+          "count": 8,
+          "seed": 824199,
+          "seedOffset": 24
+        },
+        "rows": [
+          {
+            "seed": 847983,
+            "policy": "balanced",
+            "turn": 15,
+            "score": 261,
+            "cities": 4,
+            "population": 18,
+            "techs": 13,
+            "civics": 7,
+            "megaprojects": 4,
+            "victory": "Federation victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "Federation victory",
+              "turn": 15,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "02c6fc43362763fb",
+            "seedIndex": 24
+          },
+          {
+            "seed": 848974,
+            "policy": "expansion",
+            "turn": 14,
+            "score": 156,
+            "cities": 2,
+            "population": 8,
+            "techs": 11,
+            "civics": 3,
+            "megaprojects": 2,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 13,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 14,
+              "kind": "rival",
+              "rival": "Egypt",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "7167caeb770274c7",
+            "seedIndex": 25
+          },
+          {
+            "seed": 849965,
+            "policy": "science",
+            "turn": 20,
+            "score": 253,
+            "cities": 3,
+            "population": 15,
+            "techs": 19,
+            "civics": 8,
+            "megaprojects": 2,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 19,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 20,
+              "kind": "rival",
+              "rival": "Matamba",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "a0cd626a99bf740a",
+            "seedIndex": 26
+          },
+          {
+            "seed": 850956,
+            "policy": "industry",
+            "turn": 16,
+            "score": 282,
+            "cities": 3,
+            "population": 12,
+            "techs": 13,
+            "civics": 6,
+            "megaprojects": 6,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 15,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 16,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "e87be1a516f9c035",
+            "seedIndex": 27
+          },
+          {
+            "seed": 851947,
+            "policy": "balanced",
+            "turn": 14,
+            "score": 186,
+            "cities": 4,
+            "population": 18,
+            "techs": 12,
+            "civics": 5,
+            "megaprojects": 1,
+            "victory": "Federation victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 13,
+            "ending": {
+              "text": "Federation victory",
+              "turn": 14,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "c4761e31e3a1c78d",
+            "seedIndex": 28
+          },
+          {
+            "seed": 852938,
+            "policy": "expansion",
+            "turn": 15,
+            "score": 255,
+            "cities": 4,
+            "population": 21,
+            "techs": 14,
+            "civics": 7,
+            "megaprojects": 3,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 14,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 15,
+              "kind": "rival",
+              "rival": "Ottomans",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "92f5692151f1802d",
+            "seedIndex": 29
+          },
+          {
+            "seed": 853929,
+            "policy": "science",
+            "turn": 17,
+            "score": 186,
+            "cities": 2,
+            "population": 11,
+            "techs": 16,
+            "civics": 5,
+            "megaprojects": 1,
+            "victory": "A rival claims the era",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 16,
+            "ending": {
+              "text": "A rival claims the era",
+              "turn": 17,
+              "kind": "rival",
+              "rival": "Matamba",
+              "path": "Heritage"
+            },
+            "campaignLimit": 80,
+            "hash": "6cd63f84b5fb2a24",
+            "seedIndex": 30
+          },
+          {
+            "seed": 854920,
+            "policy": "industry",
+            "turn": 13,
+            "score": 242,
+            "cities": 3,
+            "population": 15,
+            "techs": 11,
+            "civics": 5,
+            "megaprojects": 5,
+            "victory": "Heritage victory",
+            "completed": true,
+            "stopReason": "campaign-ended",
+            "played": 12,
+            "ending": {
+              "text": "Heritage victory",
+              "turn": 13,
+              "kind": "won"
+            },
+            "campaignLimit": 80,
+            "hash": "28db912e916333da",
+            "seedIndex": 31
+          }
+        ],
+        "rowsSha256": "69ffdc9e83acdd09744d471b3e32cf20ea7cf5163730e34c985f21e85390c3c6",
+        "timing": {
+          "wallMs": 71709.26208,
+          "workerMs": 138845.792815,
+          "turns": 116,
+          "kernelMs": 0,
+          "rankings": 0,
+          "backend": "Sprout Watch (no rank accelerator)",
+          "fallback": []
+        }
+      }
+    ]
+  },
+  "comparison": {
+    "driverMatch": false,
+    "drivers": [
+      "economy",
+      "watch"
+    ],
+    "comparisonKind": "different-driver outcomes; hashes need not match",
+    "matched": 0,
+    "different": 32,
+    "onlyA": 0,
+    "onlyB": 0,
+    "sameEnding": 13,
+    "aCompleted": 32,
+    "bCompleted": 32,
+    "aWins": 4,
+    "bWins": 21,
+    "examples": [
+      {
+        "seed": 824199,
+        "policy": "balanced",
+        "a": "097acf384d8a3fbc",
+        "b": "46677b275f80de37",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Federation victory"
+      },
+      {
+        "seed": 825190,
+        "policy": "expansion",
+        "a": "35e0eb61f8b0e761",
+        "b": "27a7786bda58dc8b",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "A rival claims the era"
+      },
+      {
+        "seed": 826181,
+        "policy": "science",
+        "a": "029140ce7adad302",
+        "b": "4aeaf5c1c35cc2ad",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Federation victory"
+      },
+      {
+        "seed": 827172,
+        "policy": "industry",
+        "a": "6f13260e7809ef92",
+        "b": "94c8112f3d32afcb",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Heritage victory"
+      },
+      {
+        "seed": 828163,
+        "policy": "balanced",
+        "a": "a242e5c803f14300",
+        "b": "0d9c70e36ad03227",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Federation victory"
+      },
+      {
+        "seed": 829154,
+        "policy": "expansion",
+        "a": "7b2a3d6159bf46b5",
+        "b": "5a220246d241768e",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Heritage victory"
+      },
+      {
+        "seed": 830145,
+        "policy": "science",
+        "a": "aa79f9e127ee7d29",
+        "b": "b28a0aed7eb79761",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Federation victory"
+      },
+      {
+        "seed": 831136,
+        "policy": "industry",
+        "a": "492bdbcd5b81ffd9",
+        "b": "7a3e0cdb5aa31823",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Heritage victory"
+      },
+      {
+        "seed": 832127,
+        "policy": "balanced",
+        "a": "eddaf8aee15b8362",
+        "b": "27a8ae731d04df63",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Federation victory"
+      },
+      {
+        "seed": 833118,
+        "policy": "expansion",
+        "a": "eab52e4beb6b876b",
+        "b": "3a9366c635ebd1e2",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "A rival claims the era"
+      },
+      {
+        "seed": 834109,
+        "policy": "science",
+        "a": "aad64848d0fbe370",
+        "b": "6036910041414a5c",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "A rival claims the era"
+      },
+      {
+        "seed": 835100,
+        "policy": "industry",
+        "a": "322c746269911146",
+        "b": "d741d864090f16c4",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Heritage victory"
+      },
+      {
+        "seed": 836091,
+        "policy": "balanced",
+        "a": "2e5c78482a8ee770",
+        "b": "8e90042739b5c94b",
+        "aOutcome": "Heritage victory",
+        "bOutcome": "Federation victory"
+      },
+      {
+        "seed": 837082,
+        "policy": "expansion",
+        "a": "c26c5c2485c13458",
+        "b": "8f070a6b9f6ed55f",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Heritage victory"
+      },
+      {
+        "seed": 838073,
+        "policy": "science",
+        "a": "214c77c12268ee9d",
+        "b": "ce7ea6b94f683469",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "A rival claims the era"
+      },
+      {
+        "seed": 839064,
+        "policy": "industry",
+        "a": "e232303c4da98e58",
+        "b": "9d301b9a88386f06",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Heritage victory"
+      },
+      {
+        "seed": 840055,
+        "policy": "balanced",
+        "a": "ae2b157f14f6e79f",
+        "b": "b2264c268a0b6be2",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "Federation victory"
+      },
+      {
+        "seed": 841046,
+        "policy": "expansion",
+        "a": "8dbaecf937424689",
+        "b": "9315d8d7f318a62b",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "A rival claims the era"
+      },
+      {
+        "seed": 842037,
+        "policy": "science",
+        "a": "0cfccf3199b05f11",
+        "b": "8b2066ca2c13756a",
+        "aOutcome": "A rival claims the era",
+        "bOutcome": "A rival claims the era"
+      },
+      {
+        "seed": 843028,
+        "policy": "industry",
+        "a": "086a155a2ceac9e6",
+        "b": "32a540cf21aa6357",
+        "aOutcome": "Heritage victory",
+        "bOutcome": "Celestial victory"
+      }
+    ],
+    "rulesMatch": true,
+    "buildMatch": true
+  }
+}

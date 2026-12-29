@@ -109,3 +109,24 @@ test('new Marathon campaign in lab uses the same versioned opening and tactical 
  assert.equal(old.results[0].state.openingPace,undefined);assert.equal(G.tacticalRules(old.results[0].state),1);
  await assert.rejects(simulateBatch(source,{games:1,tacticalRules:2}),/require a full campaign/);
 });
+
+test('Watch simulation reproduces the actual same-seed spectator campaign, without injecting settlement ranks',async()=>{
+ const options={games:1,turns:80,seed:824199,mode:'cached',policy:'balanced',driver:'watch',campaign:true,size:'compact',rivals:2,pace:'standard',scenario:'random',campaignTurnLimit:80,culture:true,openingPace:1,tacticalRules:2,encounters:true,includeState:true};
+ const r=await simulateBatch(source,options),x=r.results[0];
+ assert.equal(r.driver,'watch');assert.equal(r.rankings,0);assert.equal(r.kernelMs,0);assert.equal(r.validationMs,0);
+ assert.match(r.backend,/Sprout Watch/);assert(x.completed);assert.equal(x.victory,'Federation victory');assert.equal(x.played,13);assert.equal(x.hash,'46677b275f80de37');assert.equal(x.state.expeditions.length,3);
+ // No story-mode rival grace and no extra artificial rank/move policy.
+ assert.equal(x.state.campaign.rivalGrace,0);
+});
+test('Watch paired seeds use all four real policies and a requested rank accelerator is not used',async()=>{
+ const r=await simulateBatch(source,{games:1,turns:1,policy:'paired',driver:'watch',campaign:true,mode:'simd',size:'compact',rivals:2,pace:'standard'});
+ assert.deepEqual(r.results.map(x=>x.policy),['balanced','expansion','science','industry']);assert.equal(new Set(r.results.map(x=>x.seed)).size,1);
+ assert.equal(r.rankings,0);assert.equal(r.games,4);assert.equal(r.totalTurns,4);assert.match(r.backend,/no rank accelerator/);
+ await assert.rejects(simulateBatch(source,{driver:'watch',campaign:false,games:1,turns:1}),/requires the campaign landing/);
+});
+test('simulation lab defaults to real Watch, and isolates ranking options and prior-run comparisons by driver',()=>{
+ const html=readFileSync(new URL('./simulation.html',import.meta.url),'utf8');
+ assert.match(html,/id="driver"><option value="watch" selected/);assert.match(html,/driver:\$\('driver'\).value/);
+ assert.match(html,/settings.policy,settings.driver,settings.campaign/);assert.match(html,/if\(!full\)\$\('driver'\).value='economy'/);
+ assert.match(html,/no settlement ranking accelerator/);assert.match(html,/wins among/);
+});

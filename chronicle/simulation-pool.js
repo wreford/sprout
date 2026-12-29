@@ -11,7 +11,8 @@ export function simulationSlices(settings){
  const requested=Number(settings.workers??1),limit=simulationWorkerLimit(settings.size,settings.mode);
  if(!Number.isFinite(seeds)||!Number.isInteger(requested)||requested<1||requested>limit)throw Error('Choose 1–'+limit+' workers for this world and backend.');
  const workers=Math.min(seeds,requested),perSeed=settings.policy==='paired'?4:1;
- let offset=0;
+ let offset=settings.seedOffset??0;
+ if(!Number.isInteger(offset)||offset<0||offset+seeds>128)throw Error('Invalid seed slice');
  return Array.from({length:workers},(_,i)=>{
   const count=Math.floor(seeds/workers)+(i<seeds%workers?1:0),slice={seedOffset:offset,seeds:count,games:count*perSeed};
   offset+=count;return slice
