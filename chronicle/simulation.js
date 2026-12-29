@@ -86,7 +86,7 @@ async function ranking(engine,rows,mode){
  if(!result&&mode==='js'){try{result=scoreJS(rows)}catch(e){fallback.push('JS ranking: '+e.message);mode='cached'}}
  return {...(result??sproutScores(engine,rows)),fallback}
 }
-export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',driver='economy',adaptive=false,includeState=false,flat=true,campaign=false,culture=false,encounters=false,size,rivals,pace,scenario,openingPace,tacticalRules,campaignTurnLimit,seedOffset=0,longCampaign=false,onProgress=()=>{},onTurnProgress=()=>{},signal}={}){
+export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',driver='economy',adaptive=false,scienceRoute=false,includeState=false,flat=true,campaign=false,culture=false,encounters=false,size,rivals,pace,scenario,openingPace,tacticalRules,campaignTurnLimit,seedOffset=0,longCampaign=false,onProgress=()=>{},onTurnProgress=()=>{},signal}={}){
  if(longCampaign&&!campaign)throw Error('Long turn limit requires a full campaign');
  const long=longCampaign===true&&campaign;
  games=Math.max(1,Math.min(128,Math.trunc(games)));turns=Math.max(1,Math.min(long?800:campaign?120:100,Math.trunc(turns)));
@@ -99,6 +99,7 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
  if(!['economy','watch'].includes(driver))throw Error('Unknown simulation driver');
  if(driver==='watch'&&!campaign)throw Error('Watch driver requires the campaign landing');
  if(adaptive&&driver!=='watch')throw Error('Adaptive spending requires the Watch driver');
+ if(scienceRoute&&(!adaptive||driver!=='watch'))throw Error('Science route requires adaptive Watch');
  const worldSettings=simulationWorldSettings({size,rivals,pace,scenario,openingPace,tacticalRules,campaignTurnLimit});
  const accelerated=driver==='economy'&&['simd','gpu','js'].includes(mode),start=now();
  if(accelerated&&!source.split('\n').some(line=>line.trim()===defaultRule))throw Error('Accelerator requires the original settlement ranking rule; select Sprout for edited rules.')
@@ -135,7 +136,7 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
    let played=0,stalled=false;
    for(;played<turns&&!s.victory;played++){
     checkCancelled();
-    const next=driver==='watch'?watchStep(engine,s,map,chosen,{encounters,adaptive}).state:policyTurn(engine,s,map,rank,chosen,{encounters});
+    const next=driver==='watch'?watchStep(engine,s,map,chosen,{encounters,adaptive,scienceRoute}).state:policyTurn(engine,s,map,rank,chosen,{encounters});
     if(next===s){stalled=true;break}s=next;totalTurns++;
     // One actual turn is the longest cooperative cancellation interval.
     // Report only scalar progress: never clone a world or partial save.
@@ -150,5 +151,5 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
    if(typeof setTimeout==='function'&&i%4===3)await new Promise(resolve=>setTimeout(resolve,0))
   }
  }
- return {games,seedCount,campaign,driver,...(adaptive?{adaptive:true}:{}),size:worldSettings.size,rivals:worldSettings.rivals,pace:worldSettings.pace,scenario:worldSettings.scenario,...(openingPace===undefined?{}:{openingPace}),...(tacticalRules===undefined?{}:{tacticalRules}),...(campaignTurnLimit===undefined?{}:{campaignTurnLimit}),tilesPerMap:G.worldSize(worldSettings.size).w*G.worldSize(worldSettings.size).h,directDiplomacy:true,...(encounters?{encounters:true}:{}),...(culture?{culture:true}:{}),paired:policy==='paired',requestedTurns:turns,...(long?{longCampaign:true}:{}),totalTurns,initMs,setupMs,kernelMs,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/Math.max(simulationMs,.001),rankings,backend:[...backends].join(' / '),device:[...devices].join(' / '),fallback:[...fallbacks],stats:engine.stats,results}
+ return {games,seedCount,campaign,driver,...(adaptive?{adaptive:true}:{}),...(scienceRoute?{scienceRoute:true}:{}),size:worldSettings.size,rivals:worldSettings.rivals,pace:worldSettings.pace,scenario:worldSettings.scenario,...(openingPace===undefined?{}:{openingPace}),...(tacticalRules===undefined?{}:{tacticalRules}),...(campaignTurnLimit===undefined?{}:{campaignTurnLimit}),tilesPerMap:G.worldSize(worldSettings.size).w*G.worldSize(worldSettings.size).h,directDiplomacy:true,...(encounters?{encounters:true}:{}),...(culture?{culture:true}:{}),paired:policy==='paired',requestedTurns:turns,...(long?{longCampaign:true}:{}),totalTurns,initMs,setupMs,kernelMs,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/Math.max(simulationMs,.001),rankings,backend:[...backends].join(' / '),device:[...devices].join(' / '),fallback:[...fallbacks],stats:engine.stats,results}
 }

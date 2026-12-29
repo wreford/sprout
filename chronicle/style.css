@@ -915,7 +915,7 @@ dialog#dialog:not(.programming-workspace) .menu-tabs,dialog#dialog .production-t
 /* Expedition choices read as a compact field journal, with real reward names.
    The existing dialog scrolls on short phones; no new modal or confirmation. */
 dialog#dialog .expedition-page{min-width:0;max-width:100%;overflow-wrap:anywhere}
-dialog#dialog .expedition-page .dimension-art{aspect-ratio:2.35;max-height:150px;margin-bottom:8px}
+dialog#dialog .expedition-page .dimension-art{aspect-ratio:2;max-height:150px;margin:0 auto 8px}
 dialog#dialog .expedition-head>small{font-size:10px;letter-spacing:.12em;color:#cfb785}
 dialog#dialog .expedition-head h2{font-size:22px;line-height:1.12;margin:3px 0 5px}
 dialog#dialog .expedition-head p{font-size:13px;line-height:1.35;margin:0 0 8px}
@@ -948,13 +948,13 @@ dialog#dialog .expedition-source a{color:#dfc48a}
  .expedition-status{gap:3px 8px;padding:6px}
 }
 @media(max-height:620px){
- dialog#dialog .expedition-page .dimension-art{aspect-ratio:2.7}
+ dialog#dialog .expedition-page .dimension-art{max-height:120px}
  dialog#dialog .expedition-head p{font-size:12px;margin-bottom:6px}
 }
 /* Individual paintings preserve their proportions; older atlas grids retain
    their exact background positions and sizes. */
 .dimension-art.single{background-size:cover}
-dialog#dialog .expedition-page .dimension-art.single{aspect-ratio:2}
+dialog#dialog .expedition-page .dimension-art.single{aspect-ratio:2;width:100%}
 dialog#dialog .choice.expedition-path .expedition-artifact .expedition-detail{font-size:11px;font-weight:400;color:#c7bba5}
 dialog#dialog .choice.expedition-path .expedition-gear .expedition-family{color:#c6b396}
 dialog#dialog .choice.expedition-path .expedition-gear:empty{display:none}

@@ -58,6 +58,9 @@ export function playSound(event){
  case 'purchase':noise(.065,.09,0,3200);chime(84,.035,.10,.20);chime(79,.11,.07,.17);break;
  case 'gate':tone(78,.72,.17,0,'sine',140);tone(180,.58,.07,.12,'sine',350);noise(.38,.06,.20,1200);chime(66,.32,.10,.65);chime(73,.47,.09,.85);break;
  case 'return':tone(140,.60,.12,0,'sine',63);noise(.44,.08,0,540);chime(62,.27,.12,.64);chime(69,.42,.10,.76);break;
+ case 'loot':noise(.10,.06,0,1050);chime(64,.06,.10,.36);chime(71,.19,.11,.52);break;
+ case 'enhance':tone(130,.38,.12,0,'sine',240);chime(69,.13,.12,.52);chime(76,.29,.10,.66);break;
+ case 'excavate':noise(.12,.13,0,920);tone(120,.17,.08,.05,'triangle',89);noise(.09,.09,.16,1700);break;
  case 'relic':chime(72,0,.11,.59);tone(330,.38,.06,.09,'sine',440);chime(79,.17,.06,.45);break;
  case 'banner':tone(196,.30,.08,0,'triangle',196);tone(294,.40,.08,.14,'triangle',294);chime(67,.30,.09,.50);break;
  case 'tradition':chime(57,0,.11,.55);chime(64,.14,.09,.55);chime(72,.33,.10,.73);break;

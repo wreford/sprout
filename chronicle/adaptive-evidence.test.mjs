@@ -3,7 +3,8 @@ const read=name=>readFileSync(new URL(name,import.meta.url));
 test('paired adaptive evidence records all actual matched games, without simulated wins or false cap claims',()=>{
  const r=JSON.parse(read('benchmark-watch-adaptive-118.json'));let turns=0;const seeds=new Set();
  for(const [name,n,w0,w1] of [['training',32,27,29],['heldout',24,19,20]]){const q=r[name],a=q.baselineRows,b=q.adaptiveRows;assert.equal(a.length,n);assert.equal(b.length,n);const w=x=>x.ending.kind==='won';assert.equal(a.filter(w).length,w0);assert.equal(b.filter(w).length,w1);for(let i=0;i<n;i++){assert.equal(a[i].seed,b[i].seed);assert.equal(a[i].policy,b[i].policy);for(const r of [a[i],b[i]]){assert(r.hash);assert(r.ending);assert(r.played>0&&r.played<=80);turns+=r.played}if(i%4===0){assert(!seeds.has(a[i].seed));seeds.add(a[i].seed)}}}
- assert.equal(turns,1534);assert.equal(seeds.size,14);for(const file of ['game.sp','watch-model.js'])assert.equal(createHash('sha256').update(read(file)).digest('hex'),file==='game.sp'?r.adaptiveRuleSha256:r.adaptiveWatchModelSha256);
+ // Evidence belongs to the immutable build that actually generated it.
+ assert.equal(turns,1534);assert.equal(seeds.size,14);for(const file of ['game.sp','watch-model.js'])assert.equal(createHash('sha256').update(read('releases/r118/'+file)).digest('hex'),file==='game.sp'?r.adaptiveRuleSha256:r.adaptiveWatchModelSha256);
  const html=read('simulation.html').toString();for(const text of ['46 / 56','49 / 56','1,534','benchmark-watch-adaptive-118.json','id="deadline"','campaignLimit'])assert(html.includes(text));
 });
 

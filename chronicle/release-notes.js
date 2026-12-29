@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.19',
+ version:'1.20',
  cards:Object.freeze([
+  {kind:'Smarter Watch',title:'A route to the stars',detail:'Science Watch plans the Celestial Atlas. Five more wins on fourteen paired maps.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},
+  {kind:'Original soundtrack',title:'The Unwritten Maps',detail:'A third original chamber-orchestral score, plus distinct gear and excavation effects.',art:'art/world-eloi-v119.webp',layout:'landscape'},
   {kind:'Literary expeditions',title:'The Gardens of 802,701',detail:'Three original paintings, exact artifact and gear previews, and optional instant packing.',art:'art/world-eloi-v119.webp',layout:'landscape'},
   {kind:'New world art',title:'The Sea Beneath',detail:'Glowing subterranean caverns, now illustrated for expeditions, Watch and the Journal.',art:'art/world-hollow-v119.webp',layout:'landscape'},
   {kind:'New world art',title:'The Lost Plateau',detail:'A prehistoric wilderness. See the actual artifact and rewards before crossing.',art:'art/world-plateau-v119.webp',layout:'landscape'},

@@ -1,6 +1,6 @@
 // Sound follows actual actions/state deltas, not every render or AI order.
-export const SCORE_TRACKS=Object.freeze({journey:'./audio/theme.mp3?v=19',quiet:'./audio/quiet-v83.mp3'});
-export const SCORE_MODES=Object.freeze(['cycle','journey','quiet']);
+export const SCORE_TRACKS=Object.freeze({journey:'./audio/theme.mp3?v=19',quiet:'./audio/quiet-v83.mp3',unwritten:'./audio/unwritten-v120.mp3'});
+export const SCORE_MODES=Object.freeze(['cycle','journey','quiet','unwritten']);
 export const AUDIO_DEFAULTS=Object.freeze({music:true,sfx:true,musicVolume:.38,sfxVolume:.55,musicTrack:'cycle',turnChime:false});
 export function normalizeAudio(raw={}){
  const x={...AUDIO_DEFAULTS};if(!raw||typeof raw!=='object')return x;
@@ -10,11 +10,12 @@ export function normalizeAudio(raw={}){
  return x;
 }
 export function nextScore(mode,current,ended=false){
- if(mode==='journey'||mode==='quiet')return mode;
- if(!ended)return current==='quiet'?'quiet':'journey';
- return current==='quiet'?'journey':'quiet';
+ if(Object.hasOwn(SCORE_TRACKS,mode))return mode;
+ const rotation=Object.keys(SCORE_TRACKS),index=rotation.indexOf(current);
+ if(index<0)return rotation[0];
+ return ended?rotation[(index+1)%rotation.length]:current;
 }
-const ACTION_CUES=Object.freeze({move:'move',settle:'settle',improve:'improve',trade:'treaty',gadget:'relic',recharge:'relic',attack:'attack',fortify:'fortify',war:'danger',peace:'treaty',project:'select',research:'select',buy:'purchase',hold:'select',wake:'select','attune-gate':'gate',expedition:'return',rally:'banner',ward:'relic',pantheon:'tradition','opening-find':'discovery','choose-patron':'banner',worldview:'select',value:'select','examine':'research'});
+const ACTION_CUES=Object.freeze({move:'move',settle:'settle',improve:'improve',trade:'treaty',gadget:'relic',recharge:'relic',attack:'attack',fortify:'fortify',war:'danger',peace:'treaty',project:'select',research:'select',buy:'purchase',hold:'select',wake:'select','attune-gate':'gate',expedition:'return',rally:'banner',ward:'relic',pantheon:'tradition','opening-find':'discovery','choose-patron':'banner',worldview:'select',value:'select','examine':'research','restore-gate':'gate','gear-take':'loot','gear-replace':'loot','gear-use':'relic','gear-socket':'enhance','ruin-search':'excavate','ruin-encounter':'excavate','city-state-favour':'treaty','city-state-pact':'treaty'});
 export function actionCue(type,terrain,automated=false){
  if(automated)return null;
  if(type==='move')return terrain==='water'?'sail':terrain==='forest'?'forest-step':terrain==='hill'||terrain==='mountain'?'stone-step':'move';

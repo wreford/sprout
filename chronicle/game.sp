@@ -625,3 +625,10 @@ court-exchange-value : [gold science fresh focus |
   mw : if (focus = "expansion") [2, 1]
   (gold * gw) + (science * sw) + (fresh * mw)
 ]
+
+-- Opt-in Watch science route: keep a productive research stock moving toward
+-- the Celestial Atlas, then reserve an idle city's production for the goal.
+watch-science-research : [stock cost | stock >= cost]
+watch-science-project : [kind cities turns site |
+ if (kind = "settler") [if (cities < 3) [30 + site - (turns * 3), 0], 100 - (turns * 4)]
+]

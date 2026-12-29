@@ -151,5 +151,5 @@ test('lab explicitly offers 480/800 only for full campaigns and forwards labelle
  assert.match(html,/value="480">480 · long campaign/);assert.match(html,/value="800">800 · epic campaign/);
  assert.match(html,/option.disabled=!full&&\+option.value>100/);assert.match(html,/longCampaign:\$\('campaign'\).value==='full'&&\+\$\('turns'\).value>120/);
  assert.match(html,/Adaptive spending \(Watch\)/);assert.match(html,/settings.driver,settings.campaign,settings.adaptive/);
- assert.match(js,/watchStep\(engine,s,map,chosen,\{encounters,adaptive\}\)/);
+ assert.match(js,/watchStep\(engine,s,map,chosen,\{encounters,adaptive,scienceRoute\}\)/);
 });

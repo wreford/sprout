@@ -6,7 +6,7 @@ import {CIVIC_BY_ID} from './civics.js?v=96-journeys';
 // No storage, timers, DOM or rendering in this module.
 import {ATLAS_SCENES,projectChapters,PROJECT_CHAPTERS} from './atlas-scenes.js?v=92-culture';
 import * as G from './game-model.js?v=99-harvest';
-import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=99-harvest';
+import {planAutomation,DEFAULT_AUTO,knownReachable,settlementOpportunity} from './automation.js?v=99-harvest';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
 export function watchStart(engine,seed,{story=false,scenario=null}={}){
@@ -54,7 +54,37 @@ export function watchInvestment(engine,s,map,focus){
  const best=options.sort((a,b)=>b.score-a.score||a.cost-b.cost||a.city-b.city)[0];
  return best?{type:'buy',city:best.city}:null
 }
-export function watchStep(engine,initial,map,focus='balanced',{encounters=false,adaptive=false}={}){
+// An opt-in science spectator keeps its research directed at the actual
+// Celestial Atlas route instead of accumulating discoveries without reaching
+// the finishing project. Only idle cities are assigned; all actions are legal.
+export function watchScienceOrders(engine,initial,map){
+ let s=initial;const orders=[];
+ if(s.victory||s.campaign?.version!==2||s.campaign?.freeplay||!['all','celestial'].includes(s.campaign?.victory||'all'))return {state:s,orders};
+ const apply=order=>{const out=G.transition(engine,s,map,order);if(!out.error){s=out.state;orders.push(order)}};
+ if(!s.research&&s.techs.includes('masonry')&&!s.techs.includes('astronomy')){
+  const route=['irrigation','writing','architecture','astronomy'],next=route.find(id=>!s.techs.includes(id)),tech=G.TECHS.find(t=>t.id===next);
+  if(G.availableTech(s,tech)&&engine.runPolicy('watch-science-research',[s.science,G.researchQuote(engine,s,tech).cost]))apply({type:'research',tech:next});
+ }
+ const idle=c=>![c.project,...G.queuedProjects(c),G.repeatingProject(c)].some(k=>k&&G.availableProject(s,c,k,map));
+ const settler=s.units.some(u=>u.type==='settler')||s.cities.some(c=>c.project==='settler');
+ if(s.cities.length<3&&!settler){
+  const candidates=s.cities.filter(c=>idle(c)&&G.availableProject(s,c,'settler',map)).flatMap(c=>{
+   const site=settlementOpportunity(engine,s,map,c,'science');if(!site)return [];
+   const turns=G.projectEstimate(engine,c.production,G.economy(engine,s,map,c).prod,G.projectCost(engine,s,'settler')).turns;
+   return turns===null?[]:[{city:c.id,score:engine.runPolicy('watch-science-project',['settler',s.cities.length,turns,site.value])}]
+  }).filter(q=>q.score>0).sort((a,b)=>b.score-a.score||a.city-b.city);
+  if(candidates.length)apply({type:'project',city:candidates[0].city,project:'settler'});
+ }
+ if(s.cities.length>=2&&(s.cities.length>=3||settler||s.cities.some(c=>c.project==='settler'))){
+  const candidates=s.cities.filter(c=>idle(c)&&G.availableProject(s,c,'celestial',map)).flatMap(c=>{
+   const turns=G.projectEstimate(engine,c.production,G.economy(engine,s,map,c).prod,G.projectCost(engine,s,'celestial')).turns;
+   return turns===null?[]:[{city:c.id,score:engine.runPolicy('watch-science-project',['celestial',s.cities.length,turns,0])}]
+  }).filter(q=>q.score>0).sort((a,b)=>b.score-a.score||a.city-b.city);
+  if(candidates.length)apply({type:'project',city:candidates[0].city,project:'celestial'});
+ }
+ return {state:s,orders}
+}
+export function watchStep(engine,initial,map,focus='balanced',{encounters=false,adaptive=false,scienceRoute=false}={}){
  if(initial.victory)return {state:initial,events:[],motions:[],rivalMotions:[],battles:[]};
  const style=WATCH_FOCI.includes(focus)?focus:'balanced',motions=[],battles=[];let s=initial.culture?.auto?G.freeze({...initial,culture:{...initial.culture,focus:style}}):initial;
  {const order=chooseHarvest(engine,s);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
@@ -65,6 +95,7 @@ export function watchStep(engine,initial,map,focus='balanced',{encounters=false,
  if(G.pendingFinds(s).some(q=>{const r=G.ruinAdventure(s,q);return r?.canSearch||encounters&&r?.encounter?.canStart})){const order=G.findOrder(engine,s,style,G.PROJECTS,{encounters});if(['ruin-search','ruin-encounter'].includes(order?.type)){const out=G.transition(engine,s,map,order);if(!out.error){s=out.state;searched=true}}}
  for(let n=0;n<3;n++){const order=heroOrder(engine,s,map,style);if(!order)break;const r=G.transition(engine,s,map,order);if(r.error||r.state===s)break;s=r.state;if(r.motion)motions.push(r.motion);if(r.battle)battles.push(r.battle)}
  const found=searched?null:G.findOrder(engine,s,style,G.PROJECTS,{encounters});if(found){const out=G.transition(engine,s,map,found);if(!out.error)s=out.state}
+ if(adaptive&&scienceRoute&&style==='science')s=watchScienceOrders(engine,s,map).state
  const plan=planAutomation(engine,s,map,settings(style),new Set(),{},96);
  s=plan.state;if(!found&&!searched){const next=G.findOrder(engine,s,style,G.PROJECTS,{encounters});if(next){const out=G.transition(engine,s,map,next);if(!out.error)s=out.state}}motions.push(...plan.motions);battles.push(...plan.battles);
  // Watch swears and keeps vows through the same transition as the player.

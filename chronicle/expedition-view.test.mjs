@@ -71,7 +71,7 @@ test('live modal wiring retains existing action, optional pack, and portrait-fir
  assert.match(js,/dialog\(expeditionScreenHtml/);assert.match(js,/case 'expedition-choose':expeditionReturn\(id,Number\(d.choice\)\)/);
  assert.match(js,/packNow\?\{loot:'pack'\}:\{\}/);assert.match(js,/dlg.close\(\);const record=state.expeditions.at\(-1\)/);
  assert.match(js,/toast\(expeditionReceiptText/);
- assert.match(js,/a.cols===1&&a.rows===1\?' single'/);assert.match(css,/\.dimension-art\.single\{background-size:cover\}/);assert.match(css,/\.expedition-page \.dimension-art\{aspect-ratio:2.35;max-height:150px/);
+ assert.match(js,/a.cols===1&&a.rows===1\?' single'/);assert.match(css,/\.dimension-art\.single\{background-size:cover\}/);assert.match(css,/\.expedition-page \.dimension-art\{aspect-ratio:2;max-height:150px;margin:0 auto 8px/);
  assert.match(css,/\.choice\.expedition-path\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
  assert.match(css,/@media\(max-width:359px\)\{[\s\S]*?\.expedition-path-head\{grid-template-columns:minmax\(0,1fr\)/);
 });
