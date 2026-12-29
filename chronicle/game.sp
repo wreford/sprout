@@ -706,3 +706,14 @@ errand-worth : [kind amount focus |
  wanted : (focus match ["science", "science", "commerce", "gold", "industry", "production", "growth", "food", any, "none"])
  (if (kind = "charge") [amount * 8, amount * 0.5]) + (if (kind = wanted) [8, 0])
 ]
+
+-- A permanent property of the alternate Earth; both human and rival cities
+-- use this same rule. Legacy worlds have no law and never call this word.
+world-law-yield : [food prod gold science law coast farms library |
+  law match [
+    "continuity", [food, prod, gold, science + (library * 2)],
+    "sea-league", [food, prod + coast, gold + (coast * 2), science],
+    "green-covenant", [food + (farms min 3), prod, gold, science],
+    any, [food, prod, gold, science]
+  ]
+]

@@ -4129,12 +4129,21 @@ if (v?.fn?.same && !R.hooks.step) { R.deeper(s.depth, K[1], v.fn); v = R.run1(K[
 else { v = R.next(v, K[4], s, X); v = R.next(v, K[5], s, X, tail) };
 return v?.t ? R.force(v) : v
 }],
-[["R","K","s","tail","let v, X;\nv = R.run1(K[0].c.items[0].chain, s); X = null;\n{ const f = v instanceof Object && v.f instanceof R.Fields ? v.f.get(\"or\") : undefined;\n  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v = f.v; if (X?.p) X.p.push(\"or\") } else v = R.next(v, K[1], s, X, false) };\nif (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[2].c.items[0].chain, s), K[3], s, tail); X = null } else v = R.next(v, K[4], s, X, tail);\nreturn v?.t ? R.force(v) : v"],function(R,K,s,tail){
+[["R","K","s","tail","let v, X;\nv = R.run1(K[0].c.items[0].chain, s); X = null;\n{ const f = v instanceof Object && v.f instanceof R.Fields ? v.f.get(\"or\") : undefined;\n  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v = f.v; if (X?.p) X.p.push(\"or\") } else v = R.next(v, K[1], s, X, false) };\nif (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[2].c.items[0].chain, s), K[3], s, false); X = null } else v = R.next(v, K[4], s, X, false);\n{ const f = v instanceof Object && v.f instanceof R.Fields ? v.f.get(\"or\") : undefined;\n  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v = f.v; if (X?.p) X.p.push(\"or\") } else v = R.next(v, K[5], s, X, false) };\nif (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[6].c.items[0].chain, s), K[7], s, false); X = null } else v = R.next(v, K[8], s, X, false);\n{ const f = v instanceof Object && v.f instanceof R.Fields ? v.f.get(\"or\") : undefined;\n  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v = f.v; if (X?.p) X.p.push(\"or\") } else v = R.next(v, K[9], s, X, false) };\nif (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[10].c.items[0].chain, s), K[11], s, false); X = null } else v = R.next(v, K[12], s, X, false);\n{ const f = v instanceof Object && v.f instanceof R.Fields ? v.f.get(\"or\") : undefined;\n  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v = f.v; if (X?.p) X.p.push(\"or\") } else v = R.next(v, K[13], s, X, false) };\nif (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[14].c.items[0].chain, s), K[15], s, tail); X = null } else v = R.next(v, K[16], s, X, tail);\nreturn v?.t ? R.force(v) : v"],function(R,K,s,tail){
 let v, X;
 v = R.run1(K[0].c.items[0].chain, s); X = null;
 { const f = v instanceof Object && v.f instanceof R.Fields ? v.f.get("or") : undefined;
   if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v = f.v; if (X?.p) X.p.push("or") } else v = R.next(v, K[1], s, X, false) };
-if (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[2].c.items[0].chain, s), K[3], s, tail); X = null } else v = R.next(v, K[4], s, X, tail);
+if (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[2].c.items[0].chain, s), K[3], s, false); X = null } else v = R.next(v, K[4], s, X, false);
+{ const f = v instanceof Object && v.f instanceof R.Fields ? v.f.get("or") : undefined;
+  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v = f.v; if (X?.p) X.p.push("or") } else v = R.next(v, K[5], s, X, false) };
+if (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[6].c.items[0].chain, s), K[7], s, false); X = null } else v = R.next(v, K[8], s, X, false);
+{ const f = v instanceof Object && v.f instanceof R.Fields ? v.f.get("or") : undefined;
+  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v = f.v; if (X?.p) X.p.push("or") } else v = R.next(v, K[9], s, X, false) };
+if (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[10].c.items[0].chain, s), K[11], s, false); X = null } else v = R.next(v, K[12], s, X, false);
+{ const f = v instanceof Object && v.f instanceof R.Fields ? v.f.get("or") : undefined;
+  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v = f.v; if (X?.p) X.p.push("or") } else v = R.next(v, K[13], s, X, false) };
+if (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[14].c.items[0].chain, s), K[15], s, tail); X = null } else v = R.next(v, K[16], s, X, tail);
 return v?.t ? R.force(v) : v
 }],
 [["R","K","s","tail","let v, X;\nv = R.head(s, K[0]); X = { p: [\"target\"] };\nif (R.plain(v, \"=\", s)) { v = R.op(\"=\", v, \"cavalry\", K[1], s); if (X) X.p = null } else { v = R.next(v, K[2], s, X, false); v = R.next(v, K[3], s, X, tail) };\nreturn v?.t ? R.force(v) : v"],function(R,K,s,tail){
@@ -5882,6 +5891,14 @@ v = R.head(s, K[0]); X = { p: ["if"] };
 if (v?.fn?.same && !R.hooks.step) { R.deeper(s.depth, K[1], v.fn); v = R.run1(K[2].c.items[0].chain, s); X = null;
   if (v === true) { const s1 = s; { const s = { names: R.NONE, up: s1, depth: s1.depth, through: true, kup: s1 }; let v1, X1; v1 = 3; X1 = null; v = v1?.t ? R.force(v1) : v1 } } else if (v === false) { const s1 = s; { const s = { names: R.NONE, up: s1, depth: s1.depth, through: true, kup: s1 }; let v1, X1; v1 = 0; X1 = null; v = v1?.t ? R.force(v1) : v1 } } else v = R.next(v, K[3], s, X, tail) }
 else { v = R.next(v, K[4], s, X); v = R.next(v, K[5], s, X, tail) };
+return v?.t ? R.force(v) : v
+}],
+[["R","K","s","tail","let v, X;\nv = R.run1(K[0].c.items[0].chain, s); X = null;\n{ const f = v instanceof Object && v.f instanceof R.Fields ? v.f.get(\"or\") : undefined;\n  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v = f.v; if (X?.p) X.p.push(\"or\") } else v = R.next(v, K[1], s, X, false) };\nif (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[2].c.items[0].chain, s), K[3], s, tail); X = null } else v = R.next(v, K[4], s, X, tail);\nreturn v?.t ? R.force(v) : v"],function(R,K,s,tail){
+let v, X;
+v = R.run1(K[0].c.items[0].chain, s); X = null;
+{ const f = v instanceof Object && v.f instanceof R.Fields ? v.f.get("or") : undefined;
+  if (f !== undefined && 'v' in f && !(f.v instanceof Object && (f.v.fn || f.v.m || f.v.host))) { v = f.v; if (X?.p) X.p.push("or") } else v = R.next(v, K[1], s, X, false) };
+if (v?.fn && !v.recv && !v.whole && !v.fn.holds) { v = R.direct(v, R.run1(K[2].c.items[0].chain, s), K[3], s, tail); X = null } else v = R.next(v, K[4], s, X, tail);
 return v?.t ? R.force(v) : v
 }],
 [["R","K","s","tail","let v, X;\nv = R.head(s, K[0]); X = { p: [\"lost\"] };\nif (R.plain(v, \">=\", s)) { v = R.op(\">=\", v, 2, K[1], s); if (X) X.p = null } else { v = R.next(v, K[2], s, X, false); v = R.next(v, K[3], s, X, tail) };\nreturn v?.t ? R.force(v) : v"],function(R,K,s,tail){

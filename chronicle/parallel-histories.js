@@ -1,3 +1,4 @@
+import {worldLawFor} from './world-laws.js';
 import {ROME_ART,ROME_FACT,ROME_FICTION,newRomanCrisis,romanLegacy} from './roman-crisis.js?v=104-rome';
 import {HARVEST_ART,HARVEST_FACT,HARVEST_FICTION,newHarvest} from './harvest-crisis.js?v=99-harvest';
 // Optional divergent Earths. These are fictional counterfactuals, not claims
@@ -6,7 +7,7 @@ const worlds=[
  {id:'continuity',name:'Unbroken Libraries',art:'saga-archive-v88.webp',cause:'The great libraries were preserved instead of scattered. Generations of scholars never had to rediscover the same ideas.',effect:'All capitals inherit a Library; all civilizations know Writing and Mathematics. Atlas begins with +14 science; rivals prioritize scholarship.',techs:['writing','mathematics'],building:'library',science:14,gold:0,unit:null,focus:'science',rivalGold:0},
  {id:'sea-league',name:'The Ocean Republics',art:'home-aegean-v26.webp',cause:'Coastal republics gained influence before inland empires. Merchant charts, shared coinage and shipyards became the centre of power.',effect:'All capitals inherit a Market and know Seafaring, Currency and Navigation. Atlas gains a Scout and +10 gold; rival merchants also receive +8 gold.',techs:['sailing','currency','navigation'],building:'market',science:0,gold:10,unit:'scout',diplomaticLicense:true,focus:'commerce',rivalGold:8},
  {id:'fractured',name:'The Shattered Imperium',art:'atlas-rally-v65.webp',cause:'Roman imperial authority in the West collapsed a century earlier in this world. Military engineers and border garrisons became the foundations of independent successor kingdoms.',effect:'All capitals inherit a Workshop and know Masonry. Atlas gains an Infantry unit but starts with 8 less gold; rivals prioritize armies.',techs:['masonry'],building:'workshop',science:0,gold:-8,unit:'warrior',focus:'military',rivalGold:0},
- {id:'green-covenant',name:'Rainkeepers’ Earth',art:'home-nile-v26.webp',cause:'An ancient drought made water conservation the first shared law. Stored harvests and practical irrigation became the basis of civilization.',effect:'All capitals inherit a Granary and know Irrigation and Pottery. Atlas gains a Builder but starts with 5 less gold; rivals prioritize population and food.',techs:['irrigation','pottery'],building:'granary',science:0,gold:-5,unit:'builder',focus:'growth',rivalGold:0},
+ {id:'green-covenant',name:'Rainkeepers’ Earth',art:'atlas-rainkeepers-v141.webp',cause:'An ancient drought made water conservation the first shared law. Stored harvests and practical irrigation became the basis of civilization.',effect:'All capitals inherit a Granary and know Irrigation and Pottery. Atlas gains a Builder but starts with 5 less gold; rivals prioritize population and food.',techs:['irrigation','pottery'],building:'granary',science:0,gold:-5,unit:'builder',focus:'growth',rivalGold:0},
  {id:'commons',name:'The Civic Commons',art:'saga-roads-v88.webp',cause:'Local assemblies survived the rise of dynasties. Public works, ceremonies and negotiated connections mattered more than hereditary treasuries.',effect:'All capitals inherit a Monument and know Masonry. Atlas begins with a Scout and +6 culture (when enabled); rivals prioritize expansion.',techs:['masonry'],building:'monument',science:0,gold:0,unit:'scout',culture:6,focus:'expansion',rivalGold:0},
  {id:'failed-summer',name:'The Summer That Failed',art:HARVEST_ART,cause:HARVEST_FACT+' '+HARVEST_FICTION,effect:'1816 · All capitals inherit a Granary. For 12 turns cities lose 3 food; invest in shared reserves or grain exchange. Rivals face the same shortage and make their own choice.',techs:['irrigation','pottery'],building:'granary',science:0,gold:0,unit:'scout',diplomaticLicense:true,focus:'growth',rivalGold:4,era:'industrial',year:1816},
  {id:'roman-crossroads',name:'After the Empire',art:ROME_ART,cause:ROME_FACT+' '+ROME_FICTION,effect:'476 CE · 12 turns of disrupted trade. Invest in roads or records for permanent benefits and a small legacy for the next world.',techs:['masonry','currency','writing'],building:'market',science:0,gold:0,unit:'scout',diplomaticLicense:true,focus:'commerce',rivalGold:6,era:'classical',year:476,region:'italy'},
@@ -85,18 +86,18 @@ function grantTechs(s,ids,techs){
  const add=id=>{if(held.has(id)||!by.has(id)||visiting.has(id))return;visiting.add(id);const needs=by.get(id).req;for(const r of Array.isArray(needs)?needs:needs?[needs]:[])add(r);held.add(id);visiting.delete(id)};
  ids.forEach(add);s.techs=[...held];
 }
-export function parallelSummary(s){return parallelHistory(s?.scenario?.parallel)}
+export function parallelSummary(s){const h=parallelHistory(s?.scenario?.parallel),law=s?.worldLaw?.version===1?worldLawFor(s.worldLaw.id):null;return h&&law?{...h,effect:h.effect+' World law: '+law.text}:h}
 // Called once before a new landing is frozen, after normal era and difficulty
 // setup. Rival cities already exist; the player's settlement is still a choice.
-export function prepareParallelLanding(s,techs,makeUnit,tile){
+export function prepareParallelLanding(s,techs,makeUnit,tile,{laws=false}={}){
  const h=chooseParallel(s.seed,s.scenario?.parallel,s.scenario?.era);if(!h)return null;
- s.scenario={...s.scenario,parallel:h.id};if(h.year&&s.arrival)s.arrival={...s.arrival,year:h.year};grantTechs(s,h.techs,techs);s.gold=Math.max(0,s.gold+h.gold);s.science=(s.science||0)+h.science;
+ s.scenario={...s.scenario,parallel:h.id};if(laws&&worldLawFor(h.id))s.worldLaw={version:1,id:h.id};if(h.year&&s.arrival)s.arrival={...s.arrival,year:h.year};grantTechs(s,h.techs,techs);s.gold=Math.max(0,s.gold+h.gold);s.science=(s.science||0)+h.science;
  if(h.unit)s.units.push(makeUnit(s,h.unit,tile));if(h.diplomaticLicense)s.diplomaticLicense=true;
  if(h.id==='roman-crossroads'){s.romanCrisis=newRomanCrisis();for(const r of s.rivals)r.romanCrisis=newRomanCrisis();}
  if(h.id==='failed-summer'){s.harvestCrisis=newHarvest();for(const r of s.rivals)r.harvestCrisis=newHarvest();}
  if(h.culture&&s.culture)s.culture={...s.culture,points:(s.culture.points||0)+h.culture};
  for(const r of s.rivals){grantTechs(r,h.techs,techs);r.tier=r.techs.length;r.gold=Math.max(0,(r.gold||0)+h.rivalGold);r.focus=h.id==='roman-crossroads'?(['commerce','science','industry'][s.rivals.indexOf(r)%3]):h.focus;const city=r.cities[0];if(city&&!city.buildings.includes(h.building))city.buildings.push(h.building)}
- return h
+ return parallelSummary(s)
 }
 export function grantParallelCapital(s,city){
  const h=parallelSummary(s);if(!h||!s.landing||city.buildings.includes(h.building))return false;
