@@ -218,6 +218,7 @@ military-stock-value : [focus attack defense range |
 ]
 
 upgrade-price : [old-cost new-cost | ((new-cost - old-cost) * 2) max 10]
+rush-price : [target stored | ((target - stored) * 2) max 0]
 
 -- Terrain and comrades matter automatically; no additional turn chores.
 terrain-cover : [terrain mounted fortified |

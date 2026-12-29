@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.0',
+ version:'1.01',
  cards:Object.freeze([
+  {kind:'Interface refinement',title:'Undo the last order',detail:'Undo an in-turn mistake. Your research view and treasury reserve are remembered.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Standing orders',title:'Repeat production and wake all',detail:'Keep a chosen unit in production, wake resting troops together and jump to idle orders.',art:'art/folio-units-v77.webp',layout:'figures'},
+  {kind:'Quality of life',title:'Upgrade all and Rush all',detail:'Review a single gold quote, keep a reserve and execute multiple useful orders at once.',art:'art/world-porcelain-v100.webp',layout:'landscape'},
   {kind:'New Wells expedition',title:'The Palace of Green Porcelain',detail:'Explore the forgotten museum of 802,701. Preserve its catalogue, instruments or orrery.',art:'art/world-porcelain-v100.webp',layout:'landscape'},
   {kind:'New Wells expedition',title:'The Wells of the Morlocks',detail:'Descend into the hidden machine halls. Recover engineering, charts and a new relic.',art:'art/world-morlock-v100.webp',layout:'landscape'},
   {kind:'New Wells expedition',title:'The Further Vision',detail:'Stand on the last shore beneath a red sun. Three choices and Atlas’s original field notes.',art:'art/world-farther-v100.webp',layout:'landscape'},

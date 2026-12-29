@@ -1,4 +1,4 @@
-import {availableProject,availableTech,TECHS,geometryOf,isMilitary,standingFortified,fortifiedThreat,enemyNear,quietJourney,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost} from './game-model.js?v=99-harvest'
+import {availableProject,availableTech,TECHS,geometryOf,isMilitary,standingFortified,fortifiedThreat,enemyNear,quietJourney,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice} from './game-model.js?v=99-harvest'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const {distance}=geometryOf(state),seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
@@ -41,7 +41,7 @@ export function goldOptions(engine,state,map){
  const options=[];
  for(const c of state.cities){
   const p=PROJECTS[c.project];if(!p||!availableProject(state,c,c.project,map))continue;
-  const target=projectCost(engine,state,c.project),cost=Math.max(0,(target-c.production)*2);if(!cost||cost>state.gold)continue;
+  const target=projectCost(engine,state,c.project),cost=rushPrice(engine,state,c);if(!cost||cost>state.gold)continue;
   const rate=economy(engine,state,map,c).prod,eta=projectEstimate(engine,c.production,rate,target);
   if(eta.turns===1)continue;
   options.push({kind:'rush',id:c.id,cost,title:'Rush '+p.name+' in '+c.name,detail:eta.turns?'Save '+Math.max(1,eta.turns-1)+' turns':'Finish next turn'});
