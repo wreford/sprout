@@ -1,0 +1,18 @@
+/* Illustrations are also used in the release folio. Rules are always text. */
+.pantheon-lead{margin:0 0 10px}
+.pantheon-group{color:#d8c5a0!important;font-size:12px!important;letter-spacing:.04em;margin:13px 0 5px!important}
+.pantheon-card.choice,dialog .pantheon-card.choice{grid-template-columns:64px minmax(0,1fr) auto;gap:10px;padding:6px 9px 6px 6px;align-items:center;min-height:76px;background:#111a22;border-color:#4b4d49;white-space:normal;color:#e9e6df}
+.pantheon-card.choice.selected,dialog .pantheon-card.choice.selected{border-color:#d9bd83;background:#24231d}
+.pantheon-thumb{width:64px;height:64px;display:block;object-fit:cover;border-radius:5px;border:1px solid #ae936a66}
+.pantheon-copy{min-width:0;display:block;line-height:1.25;white-space:normal;text-align:left}
+.pantheon-copy b{display:block;font-size:14px;color:#f5e8cb}
+.pantheon-copy small,dialog .pantheon-copy small{display:block;font-size:12px;line-height:1.27;white-space:normal;color:#b8c5ca;margin:3px 0}
+.pantheon-yield{display:block;font:700 13px/1.22 system-ui;font-variant-numeric:tabular-nums}
+.pantheon-yield.food{color:#b1e5aa}.pantheon-yield.production{color:#edba97}.pantheon-yield.gold{color:#efce88}.pantheon-yield.science{color:#a5e4f5}.pantheon-yield.quiet{color:#a6aeb6;font-weight:500}
+.pantheon-arrow{font-size:18px;color:#ddc38b!important}
+.pantheon-hero{width:100%;height:clamp(135px,28dvh,240px);display:block;object-fit:cover;object-position:50% 53%;border-radius:7px;border:1px solid #af996b88}
+.pantheon-review-benefit{margin:9px 0;padding:10px 12px;background:#151f26;border:1px solid #6c6350;border-radius:6px}
+.pantheon-review-benefit small{color:#b8c5ca;display:block;font-size:12px}
+.pantheon-review-benefit .pantheon-yield{font-size:21px;margin:3px 0}
+.pantheon-review-benefit p{margin:0;color:#e1d7c4}
+@media(max-width:350px){.pantheon-card.choice,dialog .pantheon-card.choice{grid-template-columns:52px minmax(0,1fr) auto;gap:7px;min-height:66px}.pantheon-thumb{width:52px;height:52px}.pantheon-copy b{font-size:13px}}
