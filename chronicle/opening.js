@@ -132,6 +132,19 @@ export function openingMilestones(s,projectTypes){
  if(s.turn>=25*gamePace(s).chapterScale&&(s.cities.length>=3&&count>=6||worlds>=3&&count>=5||wonders>=2))addFind(s,'exchange','exchange',s.cities[0].tile);
  if(s.turn>=38*gamePace(s).chapterScale&&(s.cities.length>=4||count>=12||worlds>=6||wonders>=3))addFind(s,'testament','testament',s.cities[0].tile)
 }
+// The first council is an actual founding decision, not another set of
+// repeated orders. Only a new, immediately founded city with its untouched
+// default builder project gets a different project; later claims never
+// overwrite work that the player has started.
+export function foundingChoice(s,q,p){
+ if(s.openingAdventure!==1||q?.kind!=='council'||!p)return {};
+ const c=s.cities[0],guard=p.recruit==='warrior';
+ return {guard,...(p.recruit==='builder'&&s.turn===1&&c?.project==='builder'&&!c.production?{project:'warrior'}:{})};
+}
+export function foundingChoiceText(s,q,p){
+ const f=foundingChoice(s,q,p);
+ return f.project?'Your new builder gets to work. The capital trains infantry next.':f.guard?'The new guard protects the capital until you wake it.':'';
+}
 export function findRewardText(p,projects){
  return [p.recruit&&projects[p.recruit].name+' joins',p.food&&'+'+p.food+' food',p.production&&'+'+p.production+' production',p.gold&&'+'+p.gold+' gold',p.science&&'+'+p.science+' science'].filter(Boolean).join(' · ')
 }

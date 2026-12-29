@@ -153,6 +153,13 @@ export function atlasExpeditionOrder(engine,s,map,u){
   if(target)return {type:'journey',unit:u.id,tile:target.tile,mode:'expedition'};
  }else{
   if(!u.mp)return null;
+  // Before the first crossing, walk onto a real, safely reachable cache
+  // instead of merely awakening from beside it. Never delay a legal gate
+  // action if the site cannot be reached this turn.
+  if(s.openingAdventure===1&&!(s.expeditions||[]).length&&!target.attuned&&target.adjacent&&u.tile!==target.tile&&!s.sites.includes(target.tile)&&!danger.has(target.tile)){
+   const plan=G.travelPlan(engine,s,map,u.tile,{to:target.tile,knownOnly:true}),path=plan.route(target.tile);
+   if(path?.length&&plan.dist.get(target.tile)<=u.mp&&path.every(k=>!danger.has(k)))return {type:'move',unit:u.id,tile:target.tile,knownOnly:true,gate:target.tile,expeditionMode:true};
+  }
   if(target.action?.type==='attune-gate')return {...target.action,expeditionMode:true};
   if(target.action?.type==='expedition-open')return {type:'journey-stop',unit:u.id,why:'enter'};
   if(target.action?.type==='move')return target.action;

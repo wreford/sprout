@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.30',
+ version:'1.31',
  cards:Object.freeze([
+  {kind:'A better first chapter',title:'Found a home, choose a future',detail:'Choose your first city’s direction. Atlas finds ruins and pauses at gate choices.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
   {kind:'Atlas adventures',title:'Let Atlas seek the unknown',detail:'One standing Explore order seeks known gates, scouts, and waits for your choice at the doorway.',art:'art/world-ladyland-v126.webp',layout:'landscape'},
   {kind:'Sanctuary workshop',title:'Keep treasured gear alive',detail:'The Supply house can restore one charge of existing gear for one earned Chrono gem.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
   {kind:'Research refinement',title:'Chart your discoveries',detail:'Explore actual linked discoveries, see what they unlock and queue the path without guesswork.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},

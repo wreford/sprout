@@ -31,7 +31,7 @@ import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGAC
 export {LEADERS,leader,unitVariant};
 import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=92-culture';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
-import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder,ruinAdventure,beginRuinSearch,beginRuinEncounter} from './opening.js?v=92-culture';
+import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,foundingChoice,findOrder,ruinAdventure,beginRuinSearch,beginRuinEncounter} from './opening.js?v=92-culture';
 export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder,ruinAdventure};
 export {RUIN_ENCOUNTERS,RUIN_ENCOUNTER_ART,ruinEncounterReceipt} from './ruin-encounters.js';
 import {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowOffers,swearVow,advanceVows,vowRenown,vowWord,vowRanks,vowGiftYield,vowGiftKey} from './vows.js?v=92-culture';
@@ -563,7 +563,7 @@ export function newLanding(seed=824199,options=null){
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
  if(options){
   const era=START_ERAS[config.era],level=DIFFICULTIES[config.difficulty];
-  s.scenario=config;s.pace=config.pace;if(config.openingPace===1)s.openingPace=1;s.rivals=s.rivals.slice(0,config.rivals);
+  s.scenario=config;s.pace=config.pace;if(config.openingAdventure===1)s.openingAdventure=1;if(config.openingPace===1)s.openingPace=1;s.rivals=s.rivals.slice(0,config.rivals);
   if(config.region!=='random'){const region=REGIONS.find(r=>r.key===config.region);s.arrival={...s.arrival,region:region.key,name:region.name}}
   if(era.year!==null)s.arrival.year=era.year;
   const cutoff=ERAS.findIndex(e=>e.id===config.era);
@@ -1535,8 +1535,12 @@ case 'opening-find':{
  if(!p)return bad('Choose one available discovery reward');
  const ruin=ruinAdventure(s,q);if(ruin?.waiting)return bad(ruin.encounter?.waiting?'The expedition cache will be ready in '+ruin.encounter.remaining+' '+(ruin.encounter.remaining===1?'turn':'turns')+'.':'The deeper cache will be ready next turn.');
  const capital=s.cities[0];s.gold+=p.gold||0;s.science+=p.science||0;capital.food+=p.food||0;capital.production+=p.production||0;
- if(p.recruit)s.units.push(unit(s,p.recruit,capital.tile,capital.id));
+ const founding=foundingChoice(old,q,p);
+ if(founding.project&&availableProject(s,capital,founding.project,map))capital.project=founding.project;
+ if(p.recruit){const recruit=unit(s,p.recruit,capital.tile,capital.id);if(founding.guard){recruit.fortified=true;recruit.standingFortify=true;recruit.mp=0}s.units.push(recruit)}
  let detail=findRewardText(p,PROJECTS);
+ if(founding.project&&capital.project===founding.project)detail+=' · capital trains '+PROJECTS[founding.project].name;
+ if(founding.guard)detail+=' · guard fortified';
  const encounter=ruin?.encounter?.started?ruin.encounter:null;
  if(encounter){
   const bonus=encounter.bonus,extra=[];
@@ -1716,7 +1720,7 @@ case 'attack':{
  }else target.hp=1;
  }
  break;}
-case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>distance(q.tile,u.tile)<3))return bad('Settle at least 3 hexes from other cities');if(!cityStateSettlementClear(s,u.tile,geometryOf(s)))return bad('Settle at least 3 hexes from an independent city');if(owners(s)[u.tile]>0)return bad('This land belongs to a rival');let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){grantParallelCapital(s,founded);s.openingTechBase=s.techs.length;addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units)q.home=founded.id;}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
+case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>distance(q.tile,u.tile)<3))return bad('Settle at least 3 hexes from other cities');if(!cityStateSettlementClear(s,u.tile,geometryOf(s)))return bad('Settle at least 3 hexes from an independent city');if(owners(s)[u.tile]>0)return bad('This land belongs to a rival');let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){grantParallelCapital(s,founded);s.openingTechBase=s.techs.length;addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units){q.home=founded.id;if(s.openingAdventure===1&&q.type==='traveler')q.journey={gate:null,on:true,mode:'expedition'};}}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
 case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');
  const [,food,craft]=companionStats(u,engine),home=s.cities.find(c=>c.id===u.home)||s.cities[0];
  if(home&&(food||craft)){home.food+=food;home.production+=craft;log(s,unitTitle(u)+' shares knowledge with '+home.name+' · '+companionPerk(u,engine)+'.')}companionAdvance(engine,s,u,'improve',1);break;}
