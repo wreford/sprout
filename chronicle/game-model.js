@@ -1,4 +1,4 @@
-import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,packMove,packRotate,packAuto,gearOffer,fieldLoot,expeditionLootPreview,sellNewDuplicate,setAutoSellDuplicates,packReplace,buildSanctuary} from './atlas-pack.js?v=106-pack';
+import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,packMove,packRotate,packAuto,gearOffer,fieldLoot,expeditionLootPreview,sellNewDuplicate,setAutoSellDuplicates,packReplace,buildSanctuary,craftGear} from './atlas-pack.js?v=106-pack';
 import {COURT_EXCHANGES,courtPartner,courtVisited,courtReward,courtReceipts} from './court-exchanges.js?v=109-courts';
 export {COURT_EXCHANGES,courtVisited,courtReceipts} from './court-exchanges.js?v=109-courts';
 import {romanYield,romanActive,chooseRomanPolicy,applyRomanPolicy,ROMAN_CHOICES} from './roman-crisis.js?v=104-rome';
@@ -1414,7 +1414,7 @@ export function transition(engine,old,map,action){
   if(next.gold<plan.remaining||next.gold<plan.reserve)return bad('The treasury changed. Review the new quote.');
   return {state:next,error:'',bulk:{count:plan.orders.length,total:plan.total}}
  }
- const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:input,error:msg});if(s.victory&&!['noop','continue-campaign','sanctuary-build'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
+ const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:input,error:msg});if(s.victory&&!['noop','continue-campaign','sanctuary-build','sanctuary-craft'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
  let paid=null;
  if(action.autoBudget){
   if(s.factionName||(!u&&action.type==='upgrade-unit')||!['upgrade-unit','trade','city-state-pact'].includes(action.type))return bad('Invalid automatic purchase');
@@ -1534,6 +1534,7 @@ case 'expedition':{
  if(gear){const why=packTake(s,gear.id);log(s,GEAR[gear.type].name+(why?' recovered · available in Pack for later.':' packed for the journey.'))}
  break;
 }
+case 'sanctuary-craft':{const result=craftGear(s,action.key);if(result.error)return bad(result.error);log(s,GEAR[result.item.type].name+' crafted · '+(result.stored?'stored in the sanctuary.':'packed.'));return {state:sealDiplomacy(s),error:''};}
 case 'sanctuary-build':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=buildSanctuary(s,action.key);if(why)return bad(why);log(s,'Sanctuary facility built. It will support the next jump.');return {state:sealDiplomacy(s),error:''};}
 case 'gear-auto-sell':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=setAutoSellDuplicates(s,action.on);if(why)return bad(why);break;}
 case 'gear-replace':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=packReplace(s,action.key,action.old);if(why)return bad(why);log(s,'Gear swapped. Previous item stored in the sanctuary.');break;}
@@ -1556,7 +1557,7 @@ case 'gear-socket':{
 case 'gear-use':{
  const hero=s.units.find(q=>q.type==='traveler'),item=packItems(s).find(x=>x.id===action.key);
  if(!item)return bad('That item is not in the pack.');
- const offer=gearOffer({geometryOf,knownTiles,isMilitary,health,unitTitle,movement},s,item);
+ const offer=gearOffer({geometryOf,knownTiles,isMilitary,health,unitTitle,movement,travelerStatus},s,item);
  if(!offer.ready)return bad(offer.reason);
  const stats=gearStats(item);let detail='';
  if(item.type==='pulse'){
@@ -1573,6 +1574,9 @@ case 'gear-use':{
   if(item.type==='lens'){const before=s.explored.length;reveal(s,hero.tile,stats.power);detail=(s.explored.length-before)+' hexes revealed'}
   if(item.type==='folio'){s.science+=stats.power;detail='+'+stats.power+' science'}
   if(item.type==='forge'){s.cities[0].production+=stats.power;detail='+'+stats.power+' capital production'}
+  if(item.type==='seedvault'){s.cities[0].food+=stats.power;detail='+'+stats.power+' capital food'}
+  if(item.type==='condenser'){const t=travelerStatus(s);s.traveler={anchor:t.anchor?.id??null,charge:t.charge+offer.gain,max:t.max,used:t.used};detail='+'+offer.gain+' relic charges'}
+  if(item.type==='surgeon'){for(const target of offer.targets){const u=s.units.find(q=>q.id===target.id);u.hp=health(u)+target.gain}detail='+'+offer.targets.reduce((n,u)=>n+u.gain,0)+' HP across '+offer.targets.length+' friendly units'}
   if(item.type==='ward'){hero.warded=stats.ward;const gain=Math.min(stats.power,100-health(hero));hero.hp=health(hero)+gain;detail='warded · +'+gain+' HP'}
  }
  delete hero.held;delete hero.standingFortify;hero.fortified=false;

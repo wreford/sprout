@@ -13,6 +13,9 @@ export const GEAR=Object.freeze({
  folio:Object.freeze({name:'Scholar’s folio',rarity:'Rare',size:2,max:1,power:30,icon:'▤',detail:'Recover 30 science after settling a city. One charge and one move.'}),
  forge:Object.freeze({name:'Artificer’s tools',rarity:'Uncommon',size:2,max:2,power:24,icon:'⚒',detail:'Add 24 production to the capital. One charge and one move.'}),
  compass:Object.freeze({name:'Wayfarer compass',rarity:'Rare',size:2,max:2,icon:'✥',detail:'Restore Atlas’s movement for this turn. One charge.'}),
+ seedvault:Object.freeze({name:'Seed vault',rarity:'Uncommon',size:1,max:1,power:24,icon:'✿',detail:'Add 24 food to the capital. One charge and one move.'}),
+ condenser:Object.freeze({name:'Aether condenser',rarity:'Rare',size:2,max:1,power:2,icon:'◇',detail:'Restore up to 2 relic charges. One charge and one move.'}),
+ surgeon:Object.freeze({name:'Field surgeon’s chest',rarity:'Rare',size:3,max:1,power:30,icon:'✚',detail:'Heal up to 30 HP each for three wounded friendly soldiers within two hexes. Excludes Atlas. One charge and one move.'}),
  ward:Object.freeze({name:'Guardian charm',rarity:'Legendary',size:3,max:1,power:30,ward:24,icon:'◇',detail:'Protect Atlas through the next turn and restore 30 HP. One charge and one move.'}),
 });
 const RARITIES=Object.freeze(['Common','Uncommon','Rare','Legendary']);
@@ -30,13 +33,16 @@ const socketOf=x=>legalAffix(x.type,x.socket)&&x.socket!==affixOf(x)?x.socket:nu
 // are derived, not stored twice or independently changed by an imported save.
 export function gearStats(x){
  const g=GEAR[x.type],affix=affixOf(x),socket=socketOf(x),mods=[affix,socket],charged=mods.includes('charged'),compact=mods.includes('compact'),potent=mods.includes('potent');
- const max=g.max+Number(charged),size=Math.max(1,g.size-Number(compact)),power=(g.power||0)+(potent?({pulse:15,salve:15,lens:1,folio:10,forge:10,ward:15}[x.type]||0):0),ward=(g.ward||0)+(potent&&x.type==='ward'?8:0);
+ const max=g.max+Number(charged),size=Math.max(1,g.size-Number(compact)),power=(g.power||0)+(potent?({pulse:15,salve:15,lens:1,folio:10,forge:10,ward:15,seedvault:12,condenser:1,surgeon:10}[x.type]||0):0),ward=(g.ward||0)+(potent&&x.type==='ward'?8:0);
  const rarity=RARITIES.includes(x.rarity)&&RARITIES.indexOf(x.rarity)>=RARITIES.indexOf(g.rarity)?x.rarity:g.rarity;
  const detail=({pulse:'Deal '+power+' damage to a hostile unit within two hexes. No retaliation. One charge, all remaining moves.',
  salve:'Restore up to '+power+' Atlas HP. One charge and one move.',
  lens:'Reveal land within '+power+' hexes. One charge and one move.',
  folio:'Recover '+power+' science after settling a city. One charge and one move.',
  forge:'Add '+power+' production to the capital. One charge and one move.',
+ seedvault:'Add '+power+' food to the capital. One charge and one move.',
+ condenser:'Restore up to '+power+' relic charges. One charge and one move.',
+ surgeon:'Heal up to '+power+' HP each for three wounded friendly military units within two hexes. Excludes Atlas. One charge and one move.',
  ward:'Protect Atlas through the next turn (+'+ward+' ward) and restore '+power+' HP. One charge and one move.'})[x.type]||g.detail;
  return {...g,rarity,max,size,power,ward,affix,socket,detail};
 }
@@ -259,6 +265,34 @@ export function packLoot(s){
  return out;
 }
 export const sanctuaryOf=s=>sanctuaryProgress(s,[...packItems(s),...stashItems(s)]);
+export const CRAFT_RECIPES=Object.freeze({
+ seedvault:Object.freeze({cost:1,facility:'supply'}),
+ condenser:Object.freeze({cost:2,facility:'observatory'}),
+ surgeon:Object.freeze({cost:2,trophy:'craft'}),
+});
+function cleanCraftSerials(raw){
+ return Object.fromEntries(Object.keys(CRAFT_RECIPES).filter(k=>Number.isSafeInteger(raw?.[k])&&raw[k]>0).map(k=>[k,raw[k]]))
+}
+export const craftSerials=s=>cleanCraftSerials(s.backpack?.craftSerials);
+export function craftOffer(s,key){
+ if(!Object.hasOwn(CRAFT_RECIPES,key))return null;
+ const recipe=CRAFT_RECIPES[key],home=sanctuaryOf(s),owned=[...packItems(s),...stashItems(s)],existing=owned.find(x=>x.type===key),serials=craftSerials(s);
+ const required=recipe.facility?FACILITIES[recipe.facility].name:TROPHIES[recipe.trophy].name+' trophy';
+ const known=recipe.facility?home.facilities.includes(recipe.facility):home.trophies.includes(recipe.trophy);
+ // IDs belong to the sanctuary's physical inventory, with a serial carried
+ // through every crossing. A consumed item can only be rebuilt at full cost.
+ const serial=Math.max(serials[key]||0,...owned.filter(x=>x.id.startsWith('craft:')&&(x.id.split(':').at(-2)===key)).map(x=>Number(x.id.split(':').at(-1))||0))+1;
+ const item=make('craft:'+seed(s)+':'+key+':'+serial,key,'Sanctuary workshop');
+ const reason=!s.units.some(u=>u.type==='traveler')||s.factionName?'Atlas must be present.':!known?'Requires '+required+'.':existing?'One is already '+(packItems(s).some(x=>x.id===existing.id)?'packed.':'stored in the sanctuary.'):chronoGems(s)<recipe.cost?'Not enough Chrono gems.':!Number.isSafeInteger(serial)?'Crafting record is full.':'';
+ return {key,recipe,item,required,known,serial,ready:!reason,reason,stored:!canPack(s,item)};
+}
+export function craftGear(s,key){
+ const offer=craftOffer(s,key);if(!offer?.ready)return {error:offer?.reason||'Choose a known recipe.'};
+ const {item,stored,serial,recipe}=offer,items=packItems(s),stash=stashItems(s);
+ store(s,stored?items:[...items,item],claims(s),stored?[...stash,item]:stash,chronoGems(s)-recipe.cost);
+ s.backpack.craftSerials={...craftSerials(s),[key]:serial};
+ return {error:'',item,stored};
+}
 export function buildSanctuary(s,key){
  const facility=Object.hasOwn(FACILITIES,key)?FACILITIES[key]:null,home=sanctuaryOf(s);
  if(!facility)return 'Choose a sanctuary facility.';
@@ -270,8 +304,8 @@ export function buildSanctuary(s,key){
 }
 function store(s,items,claimed=claims(s),stash=stashItems(s),gems=chronoGems(s),preferred=s.backpack?.layout){
  const layout=fitPack(items,preferred);if(!layout)throw Error('The pack has no legal arrangement.');
- const home=sanctuaryProgress(s,[...packItems(s),...stashItems(s),...items,...stash]);
- s.backpack={version:1,items:items.map(cleanItem),stash:stash.map(cleanItem),claimed:[...new Set(claimed)].filter(validId),gems:Math.min(4096,Math.max(0,gems)),layout,...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{}),...(hasSanctuary(home)?{sanctuary:home}:{})};
+ const home=sanctuaryProgress(s,[...packItems(s),...stashItems(s),...items,...stash]),serials=craftSerials(s);
+ s.backpack={version:1,items:items.map(cleanItem),stash:stash.map(cleanItem),claimed:[...new Set(claimed)].filter(validId),gems:Math.min(4096,Math.max(0,gems)),layout,...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{}),...(hasSanctuary(home)?{sanctuary:home}:{}),...(Object.keys(serials).length?{craftSerials:serials}:{})};
 }
 export function packTake(s,id){
  const items=packItems(s),loot=packLoot(s).find(x=>x.id===id);
@@ -311,10 +345,10 @@ export function packTravelPlan(s,selected){
  const items=all.filter(x=>wanted.has(x.id)).map(cleanItem),stash=all.filter(x=>!wanted.has(x.id)).map(cleanItem),gems=chronoGems(s)+packLoot(s).filter(x=>x.gemAward).length;
  const layout=fitPack(items,packLayout(s));
  if(!layout)return {error:'Only six backpack spaces can cross the gate.'};
- const home=sanctuaryProgress(s,[...items,...stash]);
- return {items,stash,gems,layout,error:'',...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{}),...(hasSanctuary(home)?{sanctuary:home}:{})};
+ const home=sanctuaryProgress(s,[...items,...stash]),serials=craftSerials(s);
+ return {items,stash,gems,layout,error:'',...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{}),...(hasSanctuary(home)?{sanctuary:home}:{}),...(Object.keys(serials).length?{craftSerials:serials}:{})};
 }
-export function installTravelPack(s,items,stash=[],gems=0,layout={},sell=false,home=null){store(s,items,[],stash,gems,layout);if(sell)s.backpack.autoSellDuplicates=true;else delete s.backpack.autoSellDuplicates;if(home&&hasSanctuary(normalizeSanctuary(home)))s.backpack.sanctuary=normalizeSanctuary(home)}
+export function installTravelPack(s,items,stash=[],gems=0,layout={},sell=false,home=null,serials=null){store(s,items,[],stash,gems,layout);if(sell)s.backpack.autoSellDuplicates=true;else delete s.backpack.autoSellDuplicates;if(home&&hasSanctuary(normalizeSanctuary(home)))s.backpack.sanctuary=normalizeSanctuary(home);const craft=cleanCraftSerials(serials);if(Object.keys(craft).length)s.backpack.craftSerials=craft}
 // Read-only, same conditions in preview and reducer. A pulse never targets
 // cities, uncontacted enemies or civilians; it is a fictional emergency item.
 export function packTargets(G,s,hero){
@@ -329,7 +363,13 @@ export function gearOffer(G,s,gear){
  if(gear.type==='pulse'){const targets=packTargets(G,s,h);return {ready:!!targets.length,reason:'No hostile unit within range.',targets}}
  if(gear.type==='salve')return {ready:G.health(h)<100,reason:'Atlas is already at full HP.'};
  if(gear.type==='lens'){const seen=G.knownTiles(s);return {ready:G.geometryOf(s).around(h.tile,gearStats(gear).power).some(k=>!seen.has(k)),reason:'No unexplored land in range.'}}
+ if(gear.type==='seedvault'){const c=s.cities[0],gain=gearStats(gear).power;return {ready:!!c,reason:'Found a city first.',preview:c?'Capital food '+c.food+' → '+(c.food+gain)+'.':''}}
  if(gear.type==='folio'||gear.type==='forge')return {ready:!!s.cities.length,reason:'Found a city first.'};
+ if(gear.type==='condenser'){const t=G.travelerStatus(s),gain=Math.max(0,Math.min(t.max-t.charge,gearStats(gear).power));return {ready:gain>0,reason:'Relic charges are already full.',gain,preview:'Restore '+gain+' relic charge'+(gain===1?'':'s')+'.'}}
+ if(gear.type==='surgeon'){
+  const geo=G.geometryOf(s),power=gearStats(gear).power,targets=s.units.filter(u=>u.id!==h.id&&u.type!=='traveler'&&G.isMilitary(u)&&G.health(u)>0&&G.health(u)<100&&geo.distance(u.tile,h.tile)<=2).sort((a,b)=>G.health(a)-G.health(b)||geo.distance(a.tile,h.tile)-geo.distance(b.tile,h.tile)||a.id-b.id).slice(0,3).map(u=>({id:u.id,gain:Math.min(power,100-G.health(u)),name:G.unitTitle(u)}));
+  const total=targets.reduce((n,u)=>n+u.gain,0);return {ready:targets.length>0,reason:'No wounded friendly military units within two hexes.',targets,preview:'Heal '+targets.length+' '+(targets.length===1?'unit':'units')+' · '+total+' HP total.'};
+ }
  if(gear.type==='ward')return {ready:!h.warded,reason:'Atlas is already warded.'};
  return {ready:false,reason:'Unknown item.'};
 }

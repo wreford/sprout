@@ -116,7 +116,8 @@ test('a real game with all of them in it stays quiet, repeats nothing and is not
   assert(heard<=1);assert.equal(e.hash(next),hash);s=next}
  assert(said.length>=4&&said.length<=1+30/QUIET_TURNS,said.map(l=>l.id).join());assert(new Set(said.map(l=>l.speaker)).size>=2)
 })
-test('the lines are data alone, and nothing loads them until it is asked to',()=>{
+test('the lines stay data alone; only the optional Journal view imports them',()=>{
  for(const f of ['companion-dialogue.js','dialogue-moments.js'])assert(!/\bimport\b|\b(document|window|Math)\.|\bDate\b/.test(read(f).replace(/^\s*\/\/.*$/gm,'').replace(/'[^'\n]*'/g,'')),f)
- for(const f of readdirSync(new URL('.',import.meta.url)).filter(f=>f.endsWith('.js')))assert(!/from '\.\/(companion-dialogue|dialogue-moments)\.js/.test(read(f)),f)
+ for(const f of readdirSync(new URL('.',import.meta.url)).filter(f=>f.endsWith('.js')&&f!=='journal-voices.js'))assert(!/from '\.\/(companion-dialogue|dialogue-moments)\.js/.test(read(f)),f)
+ assert.match(read('journal-voices.js'),/from '\.\/companion-dialogue\.js'/)
 })

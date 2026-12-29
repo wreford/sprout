@@ -11,11 +11,12 @@ export function journalTabs(pane,charge){
 function entryHtml(note,illustrated=false){
  return '<article class="atlas-journal-entry">'+(illustrated?'<img src="art/'+e(note.art)+'" alt="" loading="lazy" decoding="async">':'')+'<div><small>'+(note.turn?'Turn '+e(note.turn):'Memory')+'</small><h3>'+e(note.title)+'</h3><blockquote>“'+e(note.text)+'”</blockquote></div></article>'
 }
-export function adventureJournal({entries=[],turn,voice=true,arrival='',opening='',gallery='',field='',log=[]}){
+export function adventureJournal({entries=[],turn,voice=true,arrival='',opening='',gallery='',field='',log=[],voices=[]}){
  const recent=entries.slice(0,3),older=entries.slice(3),events=log.slice(0,10)
  return '<section class="adventure-journal"><header class="journal-heading"><div><small>Atlas Jackson · Turn '+e(turn)+'</small><h2>Atlas’s journal</h2></div><button class="quiet-action journal-voice" data-do="atlas-voice-toggle" aria-pressed="'+voice+'">Thoughts '+(voice?'on':'off')+'</button></header>'+
  (recent.length?recent.map((note,i)=>entryHtml(note,i===0)).join(''):'<p class="journal-empty">The road starts here. Atlas will record discoveries as you explore.</p>')+
  (older.length?'<details class="journal-fold"><summary>Earlier memories · '+older.length+'</summary>'+older.map(note=>entryHtml(note)).join('')+'</details>':'')+
+ (voices.length?'<details class="journal-fold journal-voices"><summary>Voices of the journey · '+voices.length+'</summary>'+voices.map(q=>'<article class="atlas-journal-entry"><div><small>Turn '+e(q.turn)+(q.title?' · '+e(q.title):'')+'</small><h3>'+e(q.speaker)+'</h3><blockquote>“'+e(q.text)+'”</blockquote></div></article>').join('')+'</details>':'')+
  ((arrival||opening)?'<details class="journal-fold"><summary>Arrival and first discoveries</summary>'+arrival+opening+'</details>':'')+
  gallery+field+
  (events.length?'<details class="journal-fold"><summary>Recent world events</summary>'+events.map(l=>'<div class="log"><b>Turn '+e(l.turn)+'</b><span>'+e(l.text)+'</span></div>').join('')+'</details>':'')+

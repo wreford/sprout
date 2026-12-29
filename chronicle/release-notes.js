@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.20',
+ version:'1.21',
  cards:Object.freeze([
+  {kind:'Sanctuary workshop',title:'Tools for the next jump',detail:'Craft a Seed vault, Aether condenser or Field surgeon’s chest with earned Chrono gems.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
+  {kind:'Companion stories',title:'Voices of the journey',detail:'Optional Journal conversations recall real discoveries, companions and encounters.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
   {kind:'Smarter Watch',title:'A route to the stars',detail:'Science Watch plans the Celestial Atlas. Five more wins on fourteen paired maps.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},
   {kind:'Original soundtrack',title:'The Unwritten Maps',detail:'A third original chamber-orchestral score, plus distinct gear and excavation effects.',art:'art/world-eloi-v119.webp',layout:'landscape'},
   {kind:'Literary expeditions',title:'The Gardens of 802,701',detail:'Three original paintings, exact artifact and gear previews, and optional instant packing.',art:'art/world-eloi-v119.webp',layout:'landscape'},

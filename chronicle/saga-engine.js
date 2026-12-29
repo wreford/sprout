@@ -132,7 +132,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  // the player's bonus choices, difficulty, and editable Sprout rule version.
  const settings=chapterSettings(next,{culture:true,...(s.openingPace===1||choice.openingPace===1?{openingPace:1}:{}),difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next,archive.saga.jumpProfileVersion)}:{}),...(jump?.settings??{})})
  const newBook=G.newArchive(seed,true,{...settings,...(s.tacticalRules===2||choice.tacticalRules===2?{tacticalRules:2}:{})}),n=G.clone(G.current(newBook))
- installTravelPack(n,travels.items,travels.stash,travels.gems,travels.layout,travels.autoSellDuplicates,travels.sanctuary);
+ installTravelPack(n,travels.items,travels.stash,travels.gems,travels.layout,travels.autoSellDuplicates,travels.sanctuary,travels.craftSerials);
  n.sagaChapter=next;if(jump)n.chronoJump=jump.route;n.sagaDiscoveryGoal=jump?jumpDiscoveryGoal(G,p.next,n,jump.route):Math.max(discoveryGoal(p.next,settings.era,G.TECHS,G.ERAS),archive.saga.parallel?Math.min(G.TECHS.length,n.techs.length+4):0);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
  if(s.ruleKey!==undefined)n.ruleKey=s.ruleKey
  if(archive.saga.parallel){const legacy=parallelLegacy(completed);n.gold+=legacy.gold;n.science+=legacy.science;}
@@ -172,7 +172,7 @@ export function restartParallelSaga(G,archive,newBook,{duration='marathon'}={}){
  if(result.error)return result;
  let next={...result.archive,saga:{...result.archive.saga,jumpProfileVersion:3}};const n=G.clone(G.current(next));
  const mastery=masteryStatus(next).mastery;applyMasteryLanding(G,n,mastery);
- const pack=journeyPack(G,archive);installTravelPack(n,pack.items,pack.stash,pack.gems,pack.layout,pack.autoSellDuplicates,pack.sanctuary);
+ const pack=journeyPack(G,archive);installTravelPack(n,pack.items,pack.stash,pack.gems,pack.layout,pack.autoSellDuplicates,pack.sanctuary,pack.craftSerials);
  applySanctuaryLanding(G,n);
  next=G.commit({...next,saga:{...next.saga,mastery}},G.freeze(n));
  return {archive:next,error:''};
