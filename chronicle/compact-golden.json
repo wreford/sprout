@@ -1,101 +1,101 @@
 {
- "from": "v0.68, 8b1fe494; starts and maps unchanged; games re-recorded after shared tactical planner v0.96",
- "legacy": "02bd0dc6268a044af51b",
+ "from": "v0.68 maps retained; v1.09 direct court diplomacy changed starting state, leader signature units and replay policies; all state hashes re-recorded, maps checked unchanged",
+ "legacy": "4c4a7f4962aceb305185",
  "starts": [
   [
    824201,
    "random",
-   "60fda03780435ea4e00b",
+   "0f6de97e2c1157c92b55",
    "cc2f49f4f7131ac7f329"
   ],
   [
    824201,
    "river",
-   "c8a9b416809b6c877dd2",
+   "578b019f53db22591392",
    "44ff62a099765574bedc"
   ],
   [
    824201,
    "navigation",
-   "935cc314ee9af626f5e5",
+   "d55fbabdc1d73af2ad63",
    "cc2f49f4f7131ac7f329"
   ],
   [
    824201,
    "maritime",
-   "8e2f45a5cbb323e931a9",
+   "ddc91ceab41a50b14280",
    "d87f2f26e53d2ecef5d2"
   ],
   [
    824201,
    "industry",
-   "78bb6f1c2ab746cfa5ff",
+   "65bcce09f0c93ce0b311",
    "8e3e7a3e1a72cd3f416e"
   ],
   [
    824201,
    "frontier",
-   "366e33e59b75bd972b3e",
+   "14dac4f7963111ddd7d5",
    "cc2f49f4f7131ac7f329"
   ],
   [
    824201,
    "gateway",
-   "4bf0e4a36caa0c94e78b",
+   "843bc0bd6c7b19c54af8",
    "e91b962360cdc1500f96"
   ],
   [
    824201,
    "sandbox",
-   "65f069f5afa6864b79b6",
+   "11a99e6ab25133ef77ef",
    "cc2f49f4f7131ac7f329"
   ],
   [
    19681,
    "random",
-   "fab644d1c1f29d2b0b21",
+   "0039f81f8be65701925b",
    "56896173e16524bb7b2a"
   ],
   [
    19681,
    "river",
-   "5205ef1326bf70601dc6",
+   "9406b9cc1cc2457a0d04",
    "56896173e16524bb7b2a"
   ],
   [
    19681,
    "navigation",
-   "15f51e4879cf83f23075",
+   "d1657be40dd82d184158",
    "6531ddb25b2c82d275d2"
   ],
   [
    19681,
    "maritime",
-   "d97be08a9423330efb6b",
+   "0206da60215ca3933304",
    "e9d2ce124999108ee73a"
   ],
   [
    19681,
    "industry",
-   "94fd41cb49a3349ab331",
+   "ed9b4e405487d34e174b",
    "fdd9dbd89fe0b0d050d8"
   ],
   [
    19681,
    "frontier",
-   "c161262b235779617ce6",
+   "a4bc84da5c13591f70aa",
    "6531ddb25b2c82d275d2"
   ],
   [
    19681,
    "gateway",
-   "98a7cd0f7c8e8cb92ed6",
+   "e5881c743bec50b084d4",
    "ef93d2bb92e2c608e5a0"
   ],
   [
    19681,
    "sandbox",
-   "6c437d099fe12a87debf",
+   "01e610a649558720bc51",
    "56896173e16524bb7b2a"
   ]
  ],
@@ -107,7 +107,7 @@
    "balanced",
    30,
    30,
-   "9f817ca2f4e31964aaf3"
+   "d83fffb3a2d62ef9c4ee"
   ],
   [
    23151,
@@ -116,7 +116,7 @@
    "commerce",
    24,
    24,
-   "81cf3fe4991b287a2e96"
+   "742b01e781b0ccc90dc1"
   ],
   [
    19681,
@@ -125,7 +125,7 @@
    "military",
    30,
    30,
-   "45a2fa562322e8eb4d8e"
+   "38fe6f024cd08ef0d8d5"
   ],
   [
    825190,
@@ -134,7 +134,7 @@
    "science",
    14,
    14,
-   "03f1375653d25922c192"
+   "9b7f7d81bd13a3f01ef5"
   ]
  ]
 }

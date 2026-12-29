@@ -79,7 +79,7 @@ test('Sprout owns shared policy priorities and supports older snapshot source',a
  for(const [focus,row] of Object.entries(weights))for(let i=0;i<cats.length;i++){
    const args=[focus,cats[i],17];assert.equal(e.runPolicy('strategy-priority',args),17+row[i]);assert.equal(e.runPolicy('strategy-priority',args),slow.runPolicy('strategy-priority',args))
  }
- for(const key of ['warrior','archer','cavalry','scout','settler','builder','envoy','granary','workshop','library','canal','celestial'])for(const war of [false,true]){
+ for(const key of ['warrior','archer','cavalry','scout','settler','builder','granary','workshop','library','canal','celestial'])for(const war of [false,true]){
    const kind=['granary','workshop','library'].includes(key)?'building':['canal','celestial'].includes(key)?'megaproject':'unit',args=[kind,key,war,3,1,0,0],base=kind==='megaproject'?22:kind==='building'?20:7;
    const wanted=base+(['warrior','archer','cavalry'].includes(key)?(war?28:13):0)+(key==='granary'?6:0)+(key==='workshop'?3:0)+(key==='settler'?16:0)+(key==='builder'?12:0);
    assert.equal(e.runPolicy('production-priority',args),wanted);assert.equal(slow.runPolicy('production-priority',args),wanted)

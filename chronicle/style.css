@@ -692,7 +692,6 @@ dialog .production-tabs,.menu-tabs{
 }
 
 /* A small diplomatic scene, not a full-height illustration above the choices. */
-.envoy-banner{display:block;width:100%;height:clamp(84px,20vw,126px);object-fit:cover;object-position:50% 43%;border:1px solid #796240;border-radius:5px;margin:8px 0}
 
 /* The traveller's atlas — blackened ink, bronze ruling and parchment.
    Texture lives behind empty page space only; never on map terrain or units. */

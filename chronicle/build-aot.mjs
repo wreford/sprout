@@ -5,7 +5,7 @@ const read=readFileSync(new URL('game.sp',import.meta.url),'utf8')
 const trace=C.traceAot()
 const e=await createEngine(read,{cache:false,aot:false})
 const fixtures=[
- ...['maps','market','scholars'].flatMap(k=>[0,1,2].map(v=>['envoy-mission-reward',[k,v]])),['envoy-mission-value',[8,0,0,'commerce']],['envoy-mission-value',[0,8,0,'science']],
+ ...['maps','market','scholars'].flatMap(k=>[0,1,2].map(v=>['court-exchange-reward',[k,v]])),['court-exchange-value',[8,0,0,'commerce']],['court-exchange-value',[0,8,0,'science']],
  ...['none','roads','records'].flatMap(k=>[0,1].map(a=>['roman-crossroads-yield',[8,9,3,4,k,a,1,1]])),['roman-crossroads-choice',[2,1,12,10,'commerce']],['roman-crossroads-choice',[2,1,12,10,'science']],
  ['rush-price',[34,12]],['harvest-food',[8,'none',1,0,0]],['harvest-food',[8,'reserve',1,0,0]],['harvest-food',[8,'trade',0,1,1]],['harvest-choice-value',[3,12,12]],
  ['city-state-yield',[3,2,2,2,10]],['pantheon-yield',[0,2,1,10]],['pantheon-yield',[3,3,1,3]],

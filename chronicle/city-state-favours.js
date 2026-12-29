@@ -30,7 +30,7 @@ export function cityStateFavourRules(G){
   },
   merchant(engine,s){
    const seen=new Set(s.explored),kind=G.treatyChoice(s.focus),name=G.TREATY_TYPES[kind].name,pick=s.rivals.map((r,i)=>({r,i})).filter(({r})=>!r.unavailable&&!r.treaty&&!r.war&&!r.defeated&&r.cities.some(v=>seen.has(v.tile))).sort((a,b)=>b.r.cities.length-a.r.cities.length||a.i-b.i)[0];
-   return [{label:'Ask them to arrange a treaty',...(pick&&!s.factionName?{ready:true,detail:name+' with '+pick.r.name+' · no envoy, no gold',run:d=>{G.sign(d,pick.i,kind);return 'brings '+pick.r.name+' to the table: '+name.toLowerCase()+' signed'}}:no('No empire you have found is free to sign'))}]
+   return [{label:'Ask them to arrange a treaty',...(pick&&!s.factionName?{ready:true,detail:name+' with '+pick.r.name+' · no gold',run:d=>{G.sign(d,pick.i,kind);return 'brings '+pick.r.name+' to the table: '+name.toLowerCase()+' signed'}}:no('No empire you have found is free to sign'))}]
   },
   harbour:(engine,s,map,c,size)=>charts(s,c,size,waters(s,map,c,size),'Ask for their sea charts','shares its sea charts','gold'),
   wild:(engine,s,map,c,size)=>charts(s,c,size,G.geometryOf(s).around(c.tile,size),'Ask for guides','sends guides','science'),

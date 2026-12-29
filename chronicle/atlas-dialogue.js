@@ -22,7 +22,7 @@ const lines=Object.freeze({
  loss:['A city is not a mark on a map. It is a thousand ordinary lives.','I know what history calls a defeat. I know what it costs now.'],
  war:['I thought knowing history would let me avoid its mistakes. Not this time.','The hardest part of time travel is not repeating the worst of it.'],
  peace:['For once, the door that opened was not made of stone.','We have been given time. Let us make something worth keeping.'],
- envoy:['The best things exchanged at court never fit in a satchel.','Every new chart carries a little of the stranger who drew it.'],
+ court:['The best things exchanged at court never fit in a satchel.','Every new chart carries a little of the stranger who drew it.'],
  trade:['Roads, promises, and a little trust. The oldest inventions still work.'],
  wonder:['I remember ruins of things like this. Here, they are brand new.','Perhaps someone will find this stone long after we are gone.'],
  companion:['I cannot carry every person through the gate. That is the cruelest rule.','Their skill is not a gift from my century. They earned it themselves.'],
@@ -67,7 +67,7 @@ export function snapshotThoughts(s,G){
  for(const e of s.expeditions||[]){const w=G.DIMENSIONS.find(x=>x.id===e.world);if(!w)continue;const art=G.dimensionImage(w);add('world:'+e.world,lines[e.world]?e.world:'dimension',w.name,art?.cols===1?art.file:'atlas-gate-v29.webp',e.turn)}
  for(const e of s.companionMoments||[])add('companion:'+e.companion,'companion',e.title||'A companion finds mastery','atlas-companion-mastery-v66.webp',e.turn)
  for(const e of s.chapters||[]){add('project:'+e.key,'wonder',e.city?e.city+' · '+e.key:'A great undertaking','atlas-wonder-v29.webp',e.turn)}
- if(s.envoyVisits?.length)add('envoy','envoy','A letter from another court','envoy-exchange-v105.webp',s.envoyVisits[0].turn);
+ const courtVisits=s.courtVisits||s.envoyVisits||[];if(courtVisits.length)add('court','court','A letter from another court','envoy-exchange-v105.webp',courtVisits[0].turn);
  if(s.domesticTrade||s.maritimeTrade)add('trade','trade','The roads between us','atlas-trade-v29.webp',s.domesticTrade?.turn??s.maritimeTrade?.turn)
  if(s.vows?.last)add('vow:'+s.vows.last.kind,'vow','A promise','atlas-vow-v72.webp',s.vows.last.turn)
  if(s.culture?.completed?.length)add('civic','civic','The values we choose','civic-governance-v89.webp')

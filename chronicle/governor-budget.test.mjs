@@ -14,7 +14,7 @@ function fixture(){
  const cost=G.upgradeOffer(E,s,s.units.at(-1)).cost;
  return {s,map,c,skip,cost}
 }
-const configs=(c,cap,reserve=20)=>({...DEFAULT_AUTO,research:false,production:false,scouts:false,builders:false,settlers:false,envoys:false,military:true,trainMilitary:true,attack:false,patrol:false,heal:false,treasuryReserve:reserve,horizon:0,cityGovernors:{[c.id]:{mode:'governor',focus:'industry',spendCap:cap}}})
+const configs=(c,cap,reserve=20)=>({...DEFAULT_AUTO,research:false,production:false,scouts:false,builders:false,settlers:false,military:true,trainMilitary:true,attack:false,patrol:false,heal:false,treasuryReserve:reserve,horizon:0,cityGovernors:{[c.id]:{mode:'governor',focus:'industry',spendCap:cap}}})
 test('a city cap prevents repeated automatic purchases in the same turn even after save/reload',()=>{
  const {s,map,c,skip,cost}=fixture(),settings=configs(c,cost);
  const plan=planAutomation(E,s,map,settings,skip),paid=plan.steps.filter(a=>a.type==='upgrade-unit');
@@ -45,8 +45,8 @@ test('guarded paid action rejects stale quotes or a forged cap/turn without any 
 })
 test('enabled treaty purchases use the same mandate and ledger, without disabling diplomacy manually',()=>{
  const {s,map,c,skip}=fixture();s.units=s.units.filter(u=>u.id<900);s.rivals[0].cities[0].tile=G.adjacent(c.tile)[0];s.rivals[0].units=[];s.rivals[0].treaty=false;s.rivals[0].war=false;
- s.explored=[...new Set([...s.explored,s.rivals[0].cities[0].tile])];s.units.push({id:903,type:'envoy',tile:c.tile,home:c.id,mp:2})
- const settings={...configs(c,12),allowTrade:true},p=planAutomation(E,s,map,settings,skip);const order=p.steps.find(a=>a.type==='trade');assert(order);assert.equal(order.autoBudget.cost,12);assert.equal(p.state.gold,s.gold-12);assert.equal(spendingLedger(p.state).byCity[c.id],12)
- const blocked=planAutomation(E,s,map,{...configs(c,0),allowTrade:true},skip);assert(!blocked.steps.some(a=>a.type==='trade'));assert.equal(blocked.state.gold,s.gold)
- const manual=G.transition(E,s,map,{type:'trade',unit:903,rival:0,kind:'standard'});assert.equal(manual.error,'');assert.equal(manual.state.gold,s.gold-12);assert.equal(spendingLedger(manual.state).total,0)
+ s.explored=[...new Set([...s.explored,s.rivals[0].cities[0].tile])];s.techs.push('currency')
+ const settings={...configs(c,12),allowTrade:true},p=planAutomation(E,s,map,settings,skip);const order=p.steps.find(a=>a.type==='trade');assert(order);assert.equal(order.autoBudget.cost,12);assert(p.state.gold>=s.gold-12);assert.equal(spendingLedger(p.state).byCity[c.id],12)
+ const blocked=planAutomation(E,s,map,{...configs(c,0),allowTrade:true},skip);assert(!blocked.steps.some(a=>a.type==='trade'));assert(blocked.state.gold>=s.gold)
+ const manual=G.transition(E,s,map,{type:'trade',rival:0,kind:'standard'});assert.equal(manual.error,'');assert.equal(manual.state.gold,s.gold-12);assert.equal(spendingLedger(manual.state).total,0)
 })

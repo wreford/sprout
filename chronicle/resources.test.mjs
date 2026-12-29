@@ -52,8 +52,8 @@ test('resource accords import missing types once, pay for actual exports and fol
  try{assert.deepEqual(G.supplyNetwork(E,s,map),[0,3,6,0])}finally{E.replaceSource(src)}
 });
 test('real resource treaty applies to city, forecast and both parties, and its illustrated history survives war',()=>{
- const {s,map,b}=fixture();s.units=[{id:9401,type:'envoy',tile:G.adjacent(b.tile)[0],mp:2}];
- const result=G.transition(E,s,map,{type:'trade',unit:9401,rival:0,kind:'resources'});
+ const {s,map,b}=fixture();s.techs.push('currency');
+ const result=G.transition(E,s,map,{type:'trade',rival:0,kind:'resources'});
  assert.equal(result.error,'');assert.equal(result.state.gold,38);assert.equal(G.treatyKind(result.state.rivals[0]),'resources');
  assert.deepEqual(result.state.resourceAccord,{turn:s.turn,partner:s.rivals[0].name});
  assert.equal(G.rivalPerspective(result.state,0).resourceAccord.partner,'Northstar');
@@ -70,12 +70,12 @@ test('real resource treaty applies to city, forecast and both parties, and its i
  const war=G.transition(E,result.state,map,{type:'war',rival:0});assert.equal(war.error,'');assert.equal(G.supplyNetwork(E,war.state,map),null);
  assert(atlasMoments(JSON.parse(JSON.stringify(war.state))).includes('resource-accord'));
 });
-test('shared envoy policy weighs actual supplies and infrastructure, builders seek first connected deposits',()=>{
+test('shared court policy weighs actual supplies and infrastructure, builders seek first connected deposits',()=>{
  const {s,map,a,b,ore,fish}=fixture();map[fish].resource=''; // only ore from partner
- s.cities[0].buildings=['library'];s.units=[{id:9402,type:'envoy',tile:G.adjacent(b.tile)[0],mp:2}];
+ s.cities[0].buildings=['library'];s.techs.push('currency');
  assert.equal(G.bestTreaty(E,s,map,0,'industry').kind,'resources');assert.equal(G.bestTreaty(E,s,map,0,'science').kind,'knowledge');
- const settings={...DEFAULT_AUTO,envoys:true,allowTrade:true};
- assert.equal(unitOrder(E,s,map,s.units[0],'industry',null,settings).kind,'resources');
+ const settings={...DEFAULT_AUTO,allowTrade:true};
+ assert.equal(diplomaticOpportunity(E,s,map,s.cities[0],'industry').kind,'resources');
  const other=G.clone(s);delete other.improvements[b.tile];
  assert.notEqual(G.bestTreaty(E,other,map,0,'industry').kind,'resources');
  // A nearby deposit is more valuable than building a redundant ordinary farm.
@@ -92,33 +92,22 @@ test('settlement resource prospect values only discovered unclaimed access, neve
  s.rivals[0].cities[0].tile=ore;assert.deepEqual(settlementSupplyProspect(E,s,map,site),{resources:[],value:0});
 });
 
-test('envoy training is a genuine investment in known reachable future treaty income',()=>{
- const {s,map,a,b}=fixture();s.techs=['currency'];s.gold=50;s.cities[0].project=null;
- // A contacted partner is reachable within two hexes of its city.
- const near=G.id(3,6);s.cities[0].tile=near;
- const option=diplomaticOpportunity(E,s,map,s.cities[0],'industry');assert(option);assert(option.value>0);assert(option.cost<=20);
- const choices=productionChoices(E,s,s.cities[0],[['envoy',G.PROJECTS.envoy]],{train:true});
- const settings={...DEFAULT_AUTO,production:true,train:true,envoys:true,allowTrade:true,horizon:0,focus:'industry'};
- const plan=chooseDevelopment(E,s,map,choices,settings);assert.equal(plan.choice.order.project,'envoy');assert.equal(plan.choice.trade.kind,option.kind);
- assert.equal(chooseDevelopment(E,s,map,choices,{...settings,allowTrade:false}).choice,null);
- const blind=G.clone(s);blind.explored=[near];assert.equal(diplomaticOpportunity(E,blind,map,blind.cities[0]),null);assert.equal(chooseDevelopment(E,blind,map,choices,settings).choice,null);
+test('court opportunity only exists for a contacted partner and requires no production',()=>{
+ const {s,map}=fixture();s.techs=['currency'];s.gold=50;s.cities[0].project=null;
+ const option=diplomaticOpportunity(E,s,map,s.cities[0],'industry');assert(option);assert(option.value>0);assert.equal(option.cost,0);
+ const blind=G.clone(s);blind.explored=[s.cities[0].tile];assert.equal(diplomaticOpportunity(E,blind,map,blind.cities[0]),null);
+ assert(!G.PROJECTS.envoy);
 });
 
-test('a legacy seeded Watch campaign retains its useful resource accord after opening expansion',()=>{
- const a=watchStart(E,825190,{scenario:{id:'industry',region:'mekong',rivals:1,victory:'sandbox',difficulty:'easy'}});let s=G.clone(a.state),event=null;delete s.gateSites;delete s.openingTechBase;delete s.fieldFinds;const legacyMap=G.campaignMap(s);
- for(let i=0;i<20&&!event;i++){const result=watchStep(E,s,legacyMap,'commerce');s=result.state;event=result.events.find(q=>q.kind==='resource-accord')}
- assert(event);assert.equal(s.turn,13);assert.equal(event.title,'Resource accord with Zhou');
- assert.deepEqual(G.supplyNetwork(E,s,legacyMap),[0,3,3,0]);assert(s.resourceAccord);assert.equal(s.cities.length,2);
- assert.equal(a.state.resourceAccord,undefined);assert.equal(a.state.turn,1);
-});
-
-test('the revised opening still produces a useful negotiated accord in a real campaign',()=>{
- const a=watchStart(E,825190,{scenario:{id:'industry',region:'mekong',rivals:1,victory:'sandbox',difficulty:'easy'}});let s=a.state,event=null;
- for(let i=0;i<20&&!event;i++){const result=watchStep(E,s,a.map,'commerce');s=result.state;event=result.events.find(q=>q.kind==='resource-accord')}
- assert(event);assert.equal(s.turn,12);assert.equal(event.title,'Resource accord with Zhou');
- assert.deepEqual(G.supplyNetwork(E,s,a.map),[0,3,3,0]);assert(s.resourceAccord);assert.equal(s.cities.length,3);
- assert(G.allFinds(s).some(q=>q.kind==='council'&&q.resolved===1));
- assert.equal(a.state.resourceAccord,undefined);assert.equal(a.state.turn,1)
+test('legacy and current seeded Watch campaigns negotiate real direct agreements without waiting for an envoy',()=>{
+ for(const legacy of [true,false]){
+  const a=watchStart(E,825190,{scenario:{id:'industry',region:'mekong',rivals:1,victory:'sandbox',difficulty:'easy'}});
+  let s=G.clone(a.state);if(legacy){delete s.gateSites;delete s.openingTechBase;delete s.fieldFinds}
+  const map=legacy?G.campaignMap(s):a.map;
+  while(s.turn<15&&!s.rivals.some(G.activeTreaty))s=watchStep(E,s,map,'commerce').state;
+  assert.equal(s.turn,legacy?3:4);assert(G.activeTreaty(s.rivals[0]));assert.equal(s.courtVisits[0].name,'Zhou');assert(!s.units.some(u=>u.type==='envoy'));
+  assert.equal(a.state.resourceAccord,undefined);assert.equal(a.state.turn,1);
+ }
 });
 
 test('resource income is part of the actual forecast cache and live editable Sprout rules',()=>{

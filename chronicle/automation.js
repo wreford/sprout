@@ -4,8 +4,8 @@ import {budgetFor,spendPermission,purchaseMandate} from './automation-budget.js'
 import * as G from './game-model.js?v=99-harvest'
 import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=92-culture'
 import {tacticalPlan} from './tactical-plan.js?v=99-harvest'
-export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
-export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
+export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
+export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
 export function knownReachable(engine,s,map,u){
  if(!u||u.mp<1)return new Map();
@@ -23,11 +23,11 @@ export function citySettings(settings,city){
  const entry=settings.cityGovernors?.[city?.id];
  if(!entry||entry.mode==='inherit')return settings;
  const enabled=entry.mode==='governor';
- return {...settings,focus:entry.focus||settings.focus,governorSpendCap:Number.isSafeInteger(entry.spendCap)&&entry.spendCap>=0?entry.spendCap:null,production:enabled,train:enabled,scouts:enabled,builders:enabled,settlers:enabled,envoys:enabled,military:enabled,attack:enabled&&settings.attack,patrol:enabled&&settings.patrol,heal:enabled&&settings.heal,trainMilitary:enabled&&settings.trainMilitary}
+ return {...settings,focus:entry.focus||settings.focus,governorSpendCap:Number.isSafeInteger(entry.spendCap)&&entry.spendCap>=0?entry.spendCap:null,production:enabled,train:enabled,scouts:enabled,builders:enabled,settlers:enabled,military:enabled,attack:enabled&&settings.attack,patrol:enabled&&settings.patrol,heal:enabled&&settings.heal,trainMilitary:enabled&&settings.trainMilitary}
 }
 export function automationEnabled(settings,u,overrides={},s=null){
- if(u.type==='traveler'||u.envoyMission||u.envoyStop?.why==='arrived'||G.resting(u))return false;
- const key=G.isMilitary(u)?'military':{scout:'scouts',builder:'builders',settler:'settlers',envoy:'envoys'}[u.type]
+ if(u.type==='traveler'||G.resting(u))return false;
+ const key=G.isMilitary(u)?'military':{scout:'scouts',builder:'builders',settler:'settlers'}[u.type]
  const local=s?citySettings(settings,homeCity(s,u)):settings;
  return !!(key&&(Object.hasOwn(overrides,u.id)?overrides[u.id]:local[key]))
 }
@@ -146,25 +146,6 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
   return towardKnown(engine,s,map,u,reachable,distant,plan,true)
 
  }
- if(u.type==='envoy'){
-   if(G.enemyNear(s,u))return null;
-   const targets=s.rivals.flatMap((r,j)=>r.unavailable||r.war||r.defeated?[]:r.cities.filter(c=>seen.has(c.tile)).map(c=>({rival:j,tile:c.tile}))).sort((a,b)=>geo.distance(u.tile,a.tile)-geo.distance(u.tile,b.tile)||a.rival-b.rival||a.tile-b.tile)
-   if(settings.allowTrade&&spendingAllowed(s,u,12,settings)){
-    const offers=[...new Set(targets.filter(t=>!s.rivals[t.rival].treaty&&geo.distance(u.tile,t.tile)<=2).map(t=>t.rival))].map(rival=>({rival,...G.bestTreaty(engine,s,map,rival,focus,own)})).filter(q=>q.kind).sort((a,b)=>b.score-a.score||a.rival-b.rival);
-    if(offers.length)return {type:'trade',unit:u.id,rival:offers[0].rival,kind:offers[0].kind}
-   }
-   const visits=[...new Set(targets.filter(t=>geo.distance(u.tile,t.tile)<=2).map(t=>t.rival))].map(rival=>({rival,offer:G.bestEnvoyExchange(engine,s,u,rival,focus)})).filter(x=>x.offer?.value>0).sort((a,b)=>b.offer.value-a.offer.value||a.rival-b.rival);
-   if(visits.length)return {type:'envoy-visit',unit:u.id,rival:visits[0].rival,kind:visits[0].offer.kind};
-   for(const target of targets){
-     const r=s.rivals[target.rival];if(G.envoyVisited(s,r)&&(r.treaty||!settings.allowTrade)||geo.distance(u.tile,target.tile)<=2)continue;
-     const candidates=geo.around(target.tile,2).filter(k=>seen.has(k)&&dry(map[k].terrain)).sort((a,b)=>geo.distance(u.tile,a)-geo.distance(u.tile,b)||a-b);
-     const step=towardKnown(engine,s,map,u,reachable,candidates,plan);if(step)return step
-   }
-   const sight=G.sightRadius(u,engine),front=G.frontier(s,sight);
-   const survey=[...reachable].map(([k,cost])=>({k,cost,fresh:geo.around(k,sight).filter(n=>!seen.has(n)).length})).filter(q=>q.fresh).sort((a,b)=>b.fresh-a.fresh||a.cost-b.cost||a.k-b.k)[0];
-   if(survey)return {type:'move',unit:u.id,tile:survey.k,knownOnly:true};
-   return towardKnown(engine,s,map,u,reachable,nearestFirst(geo,u.tile,seen,k=>dry(map[k].terrain)&&front(k)),plan)
- }
 
  return null
 }
@@ -201,25 +182,16 @@ export function settlementOpportunity(engine,s,map,city,focus='balanced'){const 
  }
  return best
 }
-// A diplomat needs a reachable, contacted partner. Forecasts keep territory
-// fixed, so value the real agreement it can negotiate after its journey.
-export function diplomaticOpportunity(engine,s,map,city,focus='balanced'){const geo=G.geometryOf(s);
+// Estimate direct agreement value with a contacted court and no travel requirement.
+export function diplomaticOpportunity(engine,s,map,city,focus='balanced'){
  if(!city)return null;
- const seen=G.knownTiles(s),known=s.rivals.flatMap((r,j)=>activeDiplomatTarget(r)?r.cities.filter(c=>seen.has(c.tile)).map(c=>({rival:j,tile:c.tile})):[]);
- if(!known.length)return null;
- const own=G.owners(s),route=G.travelPlan(engine,s,map,city.tile,{knownOnly:true,maxCost:20}),offers=new Map();let best=null;
- for(const target of known){
-  const positions=geo.around(target.tile,2).filter(k=>seen.has(k)&&dry(map[k].terrain)&&route.dist.has(k));
-  if(!positions.length)continue;
-  const cost=Math.min(...positions.map(k=>route.dist.get(k)));
-  if(!offers.has(target.rival))offers.set(target.rival,G.bestTreaty(engine,s,map,target.rival,focus,own));
-  const offer=offers.get(target.rival);if(!offer)continue;
-  const value=engine.runPolicy('diplomatic-opportunity',[offer.score,cost,s.gold,s.cities.length]);
-  if(!best||value>best.value||value===best.value&&cost<best.cost)best={rival:target.rival,kind:offer.kind,total:offer.total,cost,value}
- }
- return best
+ const own=G.owners(s),offers=s.rivals.flatMap((r,j)=>{
+  if(!G.directTreatyReady(s,j))return [];
+  const q=G.bestTreaty(engine,s,map,j,focus,own);if(!q)return [];
+  return [{rival:j,kind:q.kind,total:q.total,cost:0,value:engine.runPolicy('diplomatic-opportunity',[q.score,0,s.gold,s.cities.length])}];
+ });
+ return offers.sort((a,b)=>b.value-a.value||a.rival-b.rival)[0]||null;
 }
-const activeDiplomatTarget=r=>!r.treaty&&!r.war&&!r.defeated&&!r.unavailable;
 // `cache` remembers what each city yields. Share one only while nothing but research,
 // projects and work priorities change between choices.
 export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map()){
@@ -229,7 +201,6 @@ export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map())
   if(c.order.type!=='project')return [c];
   const city=s.cities.find(q=>q.id===c.order.city),key=c.order.project;
   if(key==='settler'){const site=settlementOpportunity(engine,s,map,city,focus);return site?[{...c,priority:c.priority+site.value,site}]:[]}
-  if(key==='envoy'){const known=G.knownTiles(s),courts=s.rivals.filter(r=>activeDiplomatTarget(r)&&r.cities.some(c=>known.has(c.tile))).length,staff=s.units.filter(u=>u.type==='envoy').length+s.cities.filter(q=>q.id!==city?.id&&q.project==='envoy').length;if(staff>=Math.max(1,Math.ceil(courts/4)))return [];const trade=diplomaticOpportunity(engine,s,map,city,focus);return trade&&settings.allowTrade?[{...c,priority:c.priority+trade.value,trade}]:[]}
   if(G.PROJECTS[key]?.worldWonder){
    const rivals=G.observedWonderContenders(s,key);
    if(city&&rivals.length){const rivalStock=Math.max(...rivals.map(q=>q.production)),race=engine.runPolicy('wonder-race-value',[city.production,rivalStock,G.projectCost(engine,s,key)]);
@@ -259,7 +230,6 @@ export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map())
   }
   if(c.race!==undefined)delta+=c.race;
   if(c.site&&turns!==null){const arrival=turns+Math.ceil(c.site.cost/G.movement({type:'settler'}))+1;delta+=c.site.value*(arrival<=horizon?1:0.55)}
-  if(c.trade&&turns!==null){const arrival=turns+Math.ceil(c.trade.cost/G.movement({type:'envoy'}))+1;delta+=c.trade.value*(arrival<=horizon?1:0.55)}
   if(a.type==='project'&&a.project==='celestial'&&s.cities.length>=3&&turns!==null)delta+=1000;
   // Reward useful completed investments; preserve basic strategic preference
   // even when completion lies beyond the projection window.
@@ -293,22 +263,22 @@ export function districtOrder(engine,s,map,c,settings){
  return key!== (c.workPolicy||'balanced')?{type:'work-policy',city:c.id,key,automatic:true}:null;
 }
 export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=new Set(),overrides={},limit=48,rank=null){
- let state=initial;const steps=[],idle=[],motions=[],battles=[],counts={research:0,project:0,move:0,improve:0,settle:0,trade:0,attack:0,fortify:0}
+ let state=G.directDiplomacyState(initial);const steps=[],idle=[],motions=[],battles=[],counts={research:0,project:0,move:0,improve:0,settle:0,trade:0,attack:0,fortify:0}
  const attempt=order=>{if(!order||steps.length>=limit)return false;
   if(!state.factionName&&['trade','upgrade-unit'].includes(order.type)){
-   const u=state.units.find(q=>q.id===order.unit),home=state.directDiplomacy&&order.type==='trade'?state.cities[0]:u&&homeCity(state,u),budget=budgetFor(citySettings(settings,home));
+   const u=state.units.find(q=>q.id===order.unit),home=order.type==='trade'?state.cities[0]:u&&homeCity(state,u),budget=budgetFor(citySettings(settings,home));
    if(budget){const cost=order.type==='trade'?12:G.upgradeOffer(engine,state,u)?.cost,permit=home&&purchaseMandate(state,home.id,cost,budget);if(!permit)return false;order={...order,autoBudget:permit}}
   }
   const out=G.transition(engine,state,map,order);if(out.error||out.state===state)return false;state=out.state;steps.push(order);if(out.motion)motions.push(out.motion);if(out.battle)battles.push(out.battle);counts[order.type]=(counts[order.type]||0)+1;return true}
  if(state.victory)return {state,steps,counts,idle,motions,battles}
- if(state.directDiplomacy&&settings.allowTrade){
+ if(settings.allowTrade){
   const offers=state.rivals.flatMap((r,j)=>G.directTreatyReady(state,j)?[{rival:j,...G.bestTreaty(engine,state,map,j,settings.focus)}]:[]).filter(o=>o.kind).sort((a,b)=>b.score-a.score||a.rival-b.rival);
   if(offers.length&&state.gold>=12)attempt({type:'trade',rival:offers[0].rival,kind:offers[0].kind});
-  const exchanges=state.rivals.flatMap((r,j)=>G.courtOptions(engine,state,j).map(o=>({rival:j,...o,value:engine.runPolicy('envoy-mission-value',[o.gold,o.science,o.fresh,settings.focus])}))).sort((a,b)=>b.value-a.value||a.rival-b.rival||a.kind.localeCompare(b.kind));
+  const exchanges=state.rivals.flatMap((r,j)=>G.courtOptions(engine,state,j).map(o=>({rival:j,...o,value:engine.runPolicy('court-exchange-value',[o.gold,o.science,o.fresh,settings.focus])}))).sort((a,b)=>b.value-a.value||a.rival-b.rival||a.kind.localeCompare(b.kind));
   if(exchanges.length&&exchanges[0].value>0)attempt({type:'court-exchange',rival:exchanges[0].rival,kind:exchanges[0].kind});
  }
- if(settings.allowTrade&&(settings.envoys||state.directDiplomacy))attempt(G.cityStateOrder(state,settings.focus));
- if(settings.allowTrade&&(settings.envoys||state.directDiplomacy)&&!state.factionName)attempt(G.cityStateFavourOrder(engine,state,map));
+ if(settings.allowTrade)attempt(G.cityStateOrder(state,settings.focus));
+ if(settings.allowTrade&&!state.factionName)attempt(G.cityStateFavourOrder(engine,state,map));
  const cache=new Map();
  if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(state,t))),settings,cache).choice?.order)
  for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(c.project&&G.availableProject(state,c,c.project,map))continue;attempt(chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k,map)),local),local,cache).choice?.order)}
@@ -330,7 +300,7 @@ export function automationReadiness(engine,s,map,settings=DEFAULT_AUTO,waiting=n
 
 export function cityAdvisor(engine,s,map,city,settings=DEFAULT_AUTO,waiting=new Set()){
  const focus=settings.cityGovernors?.[city.id]?.focus||settings.focus||'balanced';
- const local={...settings,focus,production:true,train:true,scouts:true,builders:true,settlers:true,envoys:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,allowTrade:true,research:false};
+ const local={...settings,focus,production:true,train:true,scouts:true,builders:true,settlers:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,allowTrade:true,research:false};
  const cityGovernors=Object.fromEntries(s.cities.map(c=>[c.id,{mode:c.id===city.id?'governor':'manual',focus,spendCap:settings.cityGovernors?.[c.id]?.spendCap??null}]));
  const order=districtOrder(engine,s,map,city,local),projectState=order?G.transition(engine,s,map,order).state:s,projectCity=projectState.cities.find(c=>c.id===city.id);
  const development=projectCity.project&&G.availableProject(projectState,projectCity,projectCity.project,map)?null:chooseDevelopment(engine,projectState,map,productionChoices(engine,projectState,projectCity,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(projectState,projectCity,k,map)),local),local);

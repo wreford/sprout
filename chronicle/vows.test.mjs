@@ -88,10 +88,10 @@ test('discoveries and new trade keep their own vows, and their gifts follow the 
  let a=apply(s,map,{type:'vow',kind:'learn',size:0});const open=G.TECHS.find(t=>!a.techs.includes(t.id)&&(!t.req||[t.req].flat().every(q=>a.techs.includes(q))));
  a=edit(a,c=>{c.research=open.id;c.science=9999});a=apply(a,map,{type:'turn'});assert(a.techs.length>s.techs.length);assert.equal(a.vows.last.kind,'learn');assert.equal(a.vows.last.kept,true);
  const bare=edit(a,c=>{c.vows.gift=null});assert.equal(G.economy(E,a,map,a.cities[0]).science-G.economy(E,bare,map,bare.cities[0]).science,2);
- let b=apply(s,map,{type:'vow',kind:'roads',size:0});const to=b.rivals[0].cities[0].tile;b=edit(b,c=>{c.units.push({id:950,type:'envoy',tile:to,home:c.cities[0].id,mp:2})});
- b=apply(b,map,{type:'trade',unit:950,rival:0});assert.equal(b.vows.last.kind,'roads');assert.equal(b.vows.gift.kind,'roads');
+ let b=apply(s,map,{type:'vow',kind:'roads',size:0});
+ b=apply(b,map,{type:'trade',rival:0});assert.equal(b.vows.last.kind,'roads');assert.equal(b.vows.gift.kind,'roads');
  const none=edit(b,c=>{c.vows.gift=null});assert.equal(G.economy(E,b,map,b.cities[0]).gold-G.economy(E,none,map,none.cities[0]).gold,2);
- assert.equal(offer(edit(state,c=>{c.techs=[];c.units=c.units.filter(u=>u.type!=='envoy')}),map,'roads'),undefined,'no promise of trade before anyone can trade');
+ assert.equal(offer(edit(state,c=>{c.techs=[];delete c.diplomaticLicense}),map,'roads'),undefined,'no promise of trade before anyone can trade');
 })
 test('the same vow waits for two others, and earns less prestige each time',()=>{
  const {state,map}=start(),s=edit(state,c=>{c.vows={recent:['soil','edge'],times:{kin:2}}});

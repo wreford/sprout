@@ -63,9 +63,9 @@ test('settlers and political AI both respect independent sites; trade automation
  const settler=G.freeze({...s,units:[...s.units,{id:999,type:'settler',mp:3,tile:c.tile}]});
  assert.match(G.transition(E,settler,map,{type:'settle',unit:999}).error,/independent city/);
  const r=discover(G.freeze({...s,gold:100}),c);assert.ok(cityStateOrder(r));
- const no=planAutomation(E,r,map,{...DEFAULT_AUTO,envoys:true,allowTrade:false},new Set(),{},1);
+ const no=planAutomation(E,r,map,{...DEFAULT_AUTO,allowTrade:false},new Set(),{},1);
  assert.ok(!no.steps.some(q=>q.type==='city-state-pact'));
- const yes=planAutomation(E,r,map,{...DEFAULT_AUTO,envoys:true,allowTrade:true},new Set(),{},1);
+ const yes=planAutomation(E,r,map,{...DEFAULT_AUTO,allowTrade:true},new Set(),{},1);
  assert.equal(yes.steps[0].type,'city-state-pact');assert.ok(G.hasCityStatePact(yes.state,c.id));
  const p=G.rivalPerspective(r,0);assert.equal(p.cityStates,r.cityStates);assert.equal(G.cityStateStrength(p),3);assert.equal(G.hasCityStatePact(p,c.id),false);
 });

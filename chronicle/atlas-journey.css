@@ -169,3 +169,34 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 .pack-grid.readonly .pack-piece-charges{font-size:12px;padding:2px 3px}
 @media(min-width:680px){.pack-grid:not(.readonly){max-width:440px;margin-left:auto;margin-right:auto}}
 @media(max-width:350px){.pack-grid{--pack-cell:clamp(63px,20vw,72px);gap:4px;padding:5px}.pack-inspector{grid-template-columns:62px minmax(0,1fr);padding:9px}.pack-inspector>.pack-icon{width:62px;height:62px}.pack-head>.pack-art{width:46px;height:46px}}
+
+/* Field view: one map compass opens tools; the landscape is the interface. */
+#app .map-tools #map-tools-toggle{display:none}
+#app .map-tools #map-tools-extra{display:grid}
+#app[data-screen=orders] .hero-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+#app[data-screen=orders] .hero-actions:has(>button:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+#app[data-screen=orders] .hero-actions:not(:has(>button:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:359px){
+ #app[data-screen=orders] .hero-actions:has(>button:nth-child(4)) .quick-action{flex-direction:column;gap:1px;padding-inline:1px}
+}
+#app[data-screen=orders] .atlas-gate-note{display:block;margin:3px 0 0;color:#c9bca1;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+@media(max-width:759px){
+ #app .map-tools #map-tools-toggle{display:grid;place-items:center;width:44px;height:44px;min-height:44px}
+ #app .map-tools #map-tools-toggle[aria-expanded=false]+#map-tools-extra{display:none}
+ #app .map-tools #map-tools-extra{border-top:1px solid var(--atlas-edge)}
+ #app .map-tools #map-tools-extra button{width:44px;height:44px;min-height:44px}
+ #app .map-tools #map-tools-toggle[aria-expanded=true]{background:#272117}
+ #app .map-tools:has(#map-tools-toggle[aria-expanded=false])~#overview{top:calc(var(--chrome-bottom) + 53px)}
+ #app .map-tools:has(#map-tools-toggle[aria-expanded=true])~#overview{top:calc(var(--chrome-bottom) + 275px)}
+ #app[data-screen=orders] #map-info{left:6px;right:55px;justify-content:flex-start;flex-wrap:nowrap}
+ #app[data-screen=orders] #map-info #attention,
+ #app[data-screen=orders] #map-info #finds{min-height:40px;font-size:11px;max-width:100%}
+ #app[data-screen=orders] .inspector:not(.expanded):has(.hero-selection):not(:has(.atlas-compact)){max-height:min(133px,calc(100dvh - var(--chrome-bottom) - 24px))}
+}
+/* Save failures supersede everything and must never become a second pill. */
+#map-info:has(#save-warning:not([hidden])) #attention,
+#map-info:has(#save-warning:not([hidden])) #finds,
+#map-info:has(#save-warning:not([hidden])) #map-label{display:none!important}
+@media(max-width:759px){
+ #app[data-screen=orders][data-moving=true] #map-info #map-label:not(:empty){display:inline-block}
+}

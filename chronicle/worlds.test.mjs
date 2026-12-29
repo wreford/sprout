@@ -7,8 +7,8 @@ const hash=v=>createHash('sha256').update(JSON.stringify(v)).digest('hex').slice
 const landing=(seed,size,more={})=>G.newLanding(seed,{id:'random',size,pace:'marathon',...more});
 const settled=(seed,size,more)=>{const s=landing(seed,size,more),map=G.campaignMap(s),out=G.transition(E,s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});assert.equal(out.error,'');return {s:out.state,map,g:G.geometryOf(s)}};
 
-test('Compact starts and maps match v0.68 byte for byte; games match the tactical replay fixtures',()=>{
- // Keep the older start shape; the replay fixtures include intentional tactical-planner and reusable envoy gameplay improvements.
+test('Compact maps match v0.68 byte for byte; starts and games match direct court replay fixtures',()=>{
+ // Retain the older gate-free start shape, with current court and leader mechanics.
  const classic=s=>{const q=G.clone(s);delete q.campaign.gate;return G.freeze(q)};
  const golden=JSON.parse(readFileSync(new URL('compact-golden.json',import.meta.url),'utf8'));
  assert.equal(hash(G.newWorld(824199)),golden.legacy);
@@ -85,7 +85,7 @@ test('movement, sight, supply, trade, borders and combat use the wide world, inc
  const {s:start,map:raw,g}=settled(824201,'grand'),map=raw.map(t=>({...t,terrain:'grass',resource:'',site:false}));
  const s=G.clone(start),home=g.id(40,50),[a,b,c]=[g.id(41,50),g.id(42,50),g.id(43,50)];s.explored=map.map(t=>t.i);s.cities[0].tile=home;s.cities[0].pop=4;s.improvements={};
  const r=s.rivals[0];for(const q of s.rivals){q.units=[]}for(const [j,q] of s.rivals.entries())q.cities[0].tile=g.id(2+j*3,3);r.war=true;r.warSince=1;
- s.units=[{id:900,type:'warrior',tile:home,mp:2,hp:100},{id:901,type:'scout',tile:home,mp:3},{id:902,type:'envoy',tile:g.id(6,4),mp:2}];s.techs=['currency','masonry'];s.gold=60;s.nextId=2000;
+ s.units=[{id:900,type:'warrior',tile:home,mp:2,hp:100},{id:901,type:'scout',tile:home,mp:3},{id:902,type:'scout',tile:g.id(6,4),mp:2}];s.techs=['currency','masonry'];s.gold=60;s.nextId=2000;
  // A straight walk across the old map's width: 15 columns would have wrapped.
  const route=G.path(E,s,map,g.id(5,30),g.id(45,30));assert.equal(route.length,40);assert(route.every((k,i)=>!i||g.distance(k,route[i-1])===1));
  const moved=G.transition(E,s,map,{type:'move',unit:901,tile:c});assert.equal(moved.error,'');assert.deepEqual(moved.motion.tiles.length,4);

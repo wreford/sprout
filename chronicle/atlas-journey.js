@@ -86,3 +86,19 @@ export function atlasCompactJourney(engine,s,map,target=null){
  const full=q.title+' · '+q.detail+(g?' · '+g.x+', '+g.y:'')
  return '<div class="atlas-compact" aria-label="Atlas journey"><button class="atlas-status" type="button" data-do="atlas-gates" aria-label="Gates: '+esc(full)+'" title="'+esc(full)+'"><strong>Gates'+(remaining?' '+remaining:'')+'</strong><small>'+esc(short)+'</small><span aria-hidden="true">›</span></button>'+(going?'<button class="atlas-step" type="button" data-do="atlas-journey-stop" aria-label="Stop the journey">Stop</button>':label?'<button class="atlas-step primary" type="button" data-do="atlas-gate-step" data-id="'+g.tile+'" title="'+esc(full)+'" aria-label="'+label+' gate">'+label+'</button>':'')+'</div>'
 }
+
+
+// Choose a single overlay: ordinary work is already in Next Action. A
+// movement instruction takes precedence over nonurgent side discoveries.
+export function mapNotice({threats=0,council='',finds=0,moving=false,tactical=false}={}){
+ if(threats)return {kind:'attention',label:counted(threats,'threat'),danger:true};
+ if(moving)return {kind:'label',label:'Tap a highlighted hex'};
+ if(council)return {kind:'attention',label:council,danger:false};
+ if(finds)return {kind:'finds',label:''};
+ if(tactical)return {kind:'label',label:'Tactical map'};
+ return {kind:'none',label:''};
+}
+export function atlasMapGate(engine,s,map){
+ const journey=atlasJourneyStatus(engine,s,map);
+ return {showRow:!!(journey.action||journey.on),status:journey.gate?.status||(!journey.gates.length?'Explore for gates':'Explore another gate')};
+}

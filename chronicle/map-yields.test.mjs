@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as G from './game-model.js';
+import {createEngine} from './engine.js';
+import {mountMap,resourceArtCell,resourceArtGeometry,resourceBadgeSlot,preciseResourceHit,hexEdge,createTileYieldCache,yieldPipRow,yieldPipSlot,yieldReadableScale,YIELD_PIP_COLORS} from './map-view.js';
+const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
+const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+const inside=(cx,cy,r,b)=>[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]].every(([x,y])=>Array.from({length:6},(_,j)=>hexEdge(cx,cy,r,j)).every(([ax,ay,bx,by])=>((bx-ax)*(y-ay)-(by-ay)*(x-ax))*((bx-ax)*(cy-ay)-(by-ay)*(cx-ax))>=-1e-7));
+test('resource artwork atlas uses the exact four cells; missing and non-square sheets handled',()=>{
+ assert.deepEqual(resourceArtCell('grain',800,600),{sx:0,sy:0,sw:400,sh:300});
+ assert.deepEqual(resourceArtCell('ore',800,600),{sx:400,sy:0,sw:400,sh:300});
+ assert.deepEqual(resourceArtCell('gems',800,600),{sx:0,sy:300,sw:400,sh:300});
+ assert.deepEqual(resourceArtCell('fish',800,600),{sx:400,sy:300,sw:400,sh:300});
+ assert.equal(resourceArtCell('unknown',800,600),null);assert.equal(resourceArtCell('__proto__',800,600),null);
+ assert.equal(resourceArtCell('grain',0,0),null);
+});
+test('true resource square fits reserved hex; exact hit matches drawn art, tiny art retains expanded tap radius',()=>{
+ for(const r of [15,22,35,48,78]){
+  const cx=145,cy=240,spot=resourceBadgeSlot(cx,cy,r,Math.min(22,Math.max(7,r*.40)),cx-r*.27,cy+r*.16,[]);
+  const g=resourceArtGeometry(spot.x,spot.y,spot.br);assert(inside(cx,cy,r,g.draw));
+  assert(preciseResourceHit(g,spot.x,spot.y));assert(preciseResourceHit(g,g.draw.x,g.draw.y));
+  assert(!preciseResourceHit(g,g.exact.x-1,g.exact.y-1));assert(g.r>=8);
+ }
+ const tiny=resourceArtGeometry(0,0,3);assert(tiny.draw.w<5);assert(tiny.r===8);assert(preciseResourceHit(tiny,0,0));assert(!preciseResourceHit(tiny,8,8));
+});
+test('map cache invokes actual G.yields once per seen tile, resets state/map/rule source, never requests fog',()=>{
+ const s=G.newWorld(824199),map=G.campaignMap(s),seen=s.explored,unknown=map.find(t=>!seen.includes(t.i)).i,k=seen[0];
+ let calls=0;const cache=createTileYieldCache((state,tiles,tile)=>{calls++;return G.yields(E,state,tiles,tile)});
+ cache.update(s,map,E.source);
+ assert.equal(cache.get(unknown),null);assert.equal(calls,0);
+ const expected=G.yields(E,s,map,k);assert.deepEqual(cache.get(k),expected);assert.equal(calls,1);
+ for(let frame=0;frame<120;frame++){cache.update(s,map,E.source);for(const t of seen)assert.deepEqual(cache.get(t),G.yields(E,s,map,t))}
+ assert.equal(calls,seen.length);
+ cache.update(s,map,E.source+' updated');assert.deepEqual(cache.get(k),expected);assert.equal(calls,seen.length+1);
+ const changed=G.clone(s);changed.techs=[...changed.techs,'irrigation'];changed.improvements[k]='farm';
+ cache.update(changed,map,E.source);assert.deepEqual(cache.get(k),G.yields(E,changed,map,k));assert.equal(calls,seen.length+2);
+ const other=map.slice();cache.update(changed,other,E.source);cache.get(k);assert.equal(calls,seen.length+3);
+});
+test('one coloured dot per positive ordinary tile yield; overflow/custom values retain exact numbers',()=>{
+ assert.equal(new Set(YIELD_PIP_COLORS).size,3);
+ const simple=yieldPipRow([3,2,1],40);
+ assert.deepEqual([0,1,2].map(k=>simple.dots.filter(d=>d.kind===k).length),[3,2,1]);assert.equal(simple.labels.length,0);
+ const zeros=yieldPipRow([0,0,0],40);assert.equal(zeros.width,0);assert.equal(zeros.dots.length,0);
+ const long=yieldPipRow([10,2.5,-1],40);
+ assert.deepEqual(long.labels.map(x=>[x.kind,x.text]),[[0,'10'],[1,'2.5'],[2,'-1']]);assert.equal(long.dots.length,3);
+ const compact=yieldPipRow([3,2,1],40,true);assert.deepEqual(compact.labels.map(x=>x.text),['3','2']);
+ const s=G.newWorld(824199),map=G.campaignMap(s);
+ for(const k of s.explored){const actual=G.yields(E,s,map,k),r=yieldPipRow(actual,40);for(let i=0;i<3;i++){const label=r.labels.find(l=>l.kind===i);assert.equal(label?Number(label.text):r.dots.filter(d=>d.kind===i).length,actual[i])}}
+});
+test('portrait scale hides low-zoom clutter but selected tile yields remain readable; labels stay inside and avoid artwork',()=>{
+ assert(!yieldReadableScale(15));assert(!yieldReadableScale(22));assert(yieldReadableScale(22,false,true));assert(yieldReadableScale(26,true));assert(yieldReadableScale(30));
+ for(const r of [22,30,40,60,78]){
+  const cx=193,cy=300,res={x:cx-13,y:cy+r*.3-10,w:26,h:20,resource:true};
+  const slot=yieldPipSlot(cx,cy,r,[3,2,1],[res]);assert(slot);assert(inside(cx,cy,r,slot));assert.equal(overlap(slot,res),0);
+  const crowded=yieldPipSlot(cx,cy,r,[5,3,2],[{x:cx-r,y:cy-r,w:2*r,h:2*r}]);assert(crowded);assert(inside(cx,cy,r,crowded));assert(crowded.overlap>0);
+ }
+ assert.equal(yieldPipSlot(0,0,40,[0,0,0]),null);
+});
+test('actual canvas renderer paints real sprite and exact yield dots, not fog; tap reaches the artwork',()=>{
+ const calls=[],draws=[],fillColors=[],on={};let picked=null;
+ const ctx=new Proxy({
+  fillStyle:'',fill(){fillColors.push(this.fillStyle)},drawImage(img,...args){if(img?.src?.includes('map-resources-v109'))draws.push(args)},
+  measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})
+ },{get:(o,k)=>k in o?o[k]:()=>{}});
+ const overlay=new Proxy({measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:390,height:844,left:0,top:0,right:390,bottom:844};
+ const canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener:(k,f)=>{on[k]=f},setPointerCapture(){},insertAdjacentElement(){}};
+ class TestImage{set src(v){this.url=v;this.complete=v.includes('map-resources-v109');if(this.complete){this.naturalWidth=512;this.naturalHeight=512}}get src(){return this.url||''}}
+ const globals={Image:TestImage,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:true,addEventListener(){}}),devicePixelRatio:2,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>({style:{},getContext:()=>overlay,setAttribute(){},animate:()=>({play(){},pause(){}})})},requestAnimationFrame:()=>1};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const s=G.clone(G.newWorld()),known=G.id(5,9),hidden=G.id(6,9),map=G.makeMap(s.seed).map(t=>({...t,terrain:'grass',resource:t.i===known?'grain':t.i===hidden?'fish':null,site:false}));
+  // Grass/no-resource must be represented by the exact empty string used by game rules.
+  for(const t of map)if(!t.resource)t.resource='';
+  s.explored=[known];s.rivals=[];s.units=[];
+  const view=mountMap(canvas,{resource:k=>picked=k,tileYields:(snapshot,tiles,k)=>{calls.push(k);return G.yields(E,snapshot,tiles,k)},yieldVersion:()=>E.source},null);
+  view.update(s,map,-1,null);view.center(known);draws.length=0;fillColors.length=0;view.draw();
+  assert.deepEqual(calls,[known]);assert.equal(draws.length,1);assert.deepEqual(draws[0].slice(0,4),[0,0,256,256]);
+  const expected=G.yields(E,s,map,known);assert.deepEqual(YIELD_PIP_COLORS.map(c=>fillColors.filter(x=>x===c).length),expected);
+  const [, , , , x,y,w,h]=draws[0],event={button:0,pointerId:1,pointerType:'touch',clientX:x+w/2,clientY:y+h/2};
+  on.pointerdown(event);on.pointerup(event);assert.equal(picked,known);
+  view.draw();assert.deepEqual(calls,[known]);
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});

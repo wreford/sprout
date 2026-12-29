@@ -29,8 +29,8 @@ test('the preview is what arrives, at 1, 3 and 10 times, and the record keeps wh
   assert.deepEqual([...quests(a,c.id)[0].paid],[...said]);assert.deepEqual([...view(a,map,c.id).quests[0].paid],[...said]);assert.deepEqual(stores(a).map((v,i)=>v-stores(bare)[i]),[...said]);assert(said.some(v=>v>=16*n))}}
 });
 test('nothing is claimed twice: not by more orders in a turn, a reload, or a branch',()=>{
- const {map,s}=base,c=s.cityStates[0],ready=edit(s,d=>{d.cityStatePacts=[c.id];d.cityStateQuests={[c.id]:[{type:'pact',from:0,need:1}]};d.rivals.forEach(r=>{r.treaty=false;r.war=false});d.units.push({id:9001,type:'envoy',tile:d.rivals[0].cities[0].tile,mp:2},{id:9002,type:'envoy',tile:d.rivals[1].cities[0].tile,mp:2})});
- const a=go(ready,map,{type:'trade',unit:9001,rival:0}),paid=x=>x.log.filter(l=>l.text.startsWith(c.name+' thanks you')).length;assert.equal(paid(a),1);const b=go(a,map,{type:'trade',unit:9002,rival:1});assert.equal(paid(b),1);assert.deepEqual(quests(b,c.id)[0],quests(a,c.id)[0]);
+ const {map,s}=base,c=s.cityStates[0],ready=edit(s,d=>{d.cityStatePacts=[c.id];d.cityStateQuests={[c.id]:[{type:'pact',from:0,need:1}]};d.rivals.forEach(r=>{r.treaty=false;r.war=false});d.techs.push('currency');d.explored=sorted([...d.explored,...d.rivals.slice(0,2).flatMap(r=>r.cities.map(c=>c.tile))])});
+ const a=go(ready,map,{type:'trade',rival:0}),paid=x=>x.log.filter(l=>l.text.startsWith(c.name+' thanks you')).length;assert.equal(paid(a),1);const b=go(a,map,{type:'trade',rival:1});assert.equal(paid(b),1);assert.deepEqual(quests(b,c.id)[0],quests(a,c.id)[0]);
  const file={version:1,active:0,branches:[{name:'Origin',history:[ready,b]}]},again=G.current(G.fork(readSave(saveText(file)),0,1));assert.equal(paid(go(again,map)),1);
  const ask={type:'city-state-favour',id:c.id,...(G.cityStateFavour(E,b,map,c.id).options[0].choice?{choice:'keep'}:{})},f=G.transition(E,edit(b,d=>{d.rivals[2].treaty=false;d.explored=sorted([...d.explored,...d.rivals[2].cities.map(v=>v.tile)])}),map,ask);assert.equal(f.error,'');assert(G.transition(E,f.state,map,ask).error);assert.equal(f.state.cityStateFavours[c.id].length,1);
  assert(G.transition(E,b,map,{type:'city-state-pact',id:c.id}).error,'a second compact')
@@ -42,7 +42,7 @@ test('many civilizations competing at once: one friend each, ties hold, and thei
  for(const id of s.cityStates.map(v=>v.id)){const a=go(s,map),holders=[a,...a.rivals].filter(r=>r.cityStateClosest?.includes(id));assert(holders.length<=1)}
 });
 test('rewinding and playing the same orders gives the same world; other orders leave no trace of the first',()=>{
- const {map,s}=base,play=(x,n)=>{const line=[x];for(let i=0;i<n;i++){const plan=planAutomation(E,x,map,{...DEFAULT_AUTO,allowTrade:true,envoys:true,research:true,production:true,scouts:true,builders:true,settlers:true});x=go(plan.state,map);line.push(x)}return line},one=play(s,12),middle=one[5];
+ const {map,s}=base,play=(x,n)=>{const line=[x];for(let i=0;i<n;i++){const plan=planAutomation(E,x,map,{...DEFAULT_AUTO,allowTrade:true,research:true,production:true,scouts:true,builders:true,settlers:true});x=go(plan.state,map);line.push(x)}return line},one=play(s,12),middle=one[5];
  assert(one.some(x=>Object.keys(x.cityStateFavours||{}).length||Object.values(x.cityStateQuests).flat().some(q=>q.done)));assert.deepEqual(play(readSave(saveText({version:1,active:0,branches:[{name:'Origin',history:one.slice(0,6)}]})).branches[0].history[5],7),one.slice(5));
  let idle=middle;for(let i=0;i<7;i++)idle=go(idle,map);assert.deepEqual(middle,one[5]);assert.deepEqual(idle.cityStateFavours||{},middle.cityStateFavours||{},'nothing is asked for without an order')
 });

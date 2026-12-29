@@ -86,7 +86,7 @@ test('malformed purchases cannot bypass mark budget, prerequisites or exclusive 
 test('each unlocked buff is applied to actual new landing once, with real units, culture, XP and study insights',()=>{
  const a=buy(rich(),['marked-maps','pathfinders','far-horizon','field-notebook','echo-synthesis','living-archive','trade-tongue','embassy-kit','ambassador-chest','surveyors-kit','master-builders','founders-kit','hard-lessons','battlecraft','shield-at-the-gate'])
  const n=aLanding(),base=G.clone(n),mastery=masteryStatus(a).mastery,b=masteryBuffs(mastery)
- assert.deepEqual(b,{radius:5,relic:1,gold:28,science:24,culture:8,inspirations:3,heroXP:6,units:[{type:'scout'},{type:'envoy'},{type:'builder'},{type:'settler'},{type:'archer',xp:3}]})
+ assert.deepEqual(b,{radius:5,relic:1,gold:28,science:24,culture:8,inspirations:3,heroXP:6,units:[{type:'scout'},{type:'scout'},{type:'builder'},{type:'settler'},{type:'archer',xp:3}]})
  const applied=applyMasteryLanding(G,n,mastery);assert.equal(applied,n)
  assert.equal(n.gold,base.gold+28);assert.equal(n.culture.points,base.culture.points+8);assert(n.science>=base.science+24)
  assert.equal(n.traveler.max,7);assert.equal(n.traveler.charge,7)

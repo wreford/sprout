@@ -5,14 +5,14 @@ import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
 import {ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {LEGACY_LEADERS,NEW_LEADERS} from './leaders.js?v=96-journeys';
 import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
-import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=92-culture';
+import {UNIT_MARKERS} from './map-symbols.js?v=92-culture';
 import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork} from './game-model.js?v=99-harvest';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
-const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
+const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6};
 // Old signature IDs remain 16–27; advanced units stay 28–35.
 const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map((k,i)=>[k,16+i]),...NEW_LEADERS.map((k,i)=>[k,36+i])]));
 export const unitMapArtIndex=u=>Object.hasOwn(signatureArtIndex,u.variant)?signatureArtIndex[u.variant]:unitArtIndex[u.type];
-const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
+const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒'};
 const MINI_W=190,MINI_H=234;
 // Engraved dark-map palette: unknown terrain alone uses these cached ink
 // textures. Real terrain, borders, resources, routes and unit art stay intact.
@@ -180,6 +180,75 @@ export function visibleMotionRoutes(traces,units,seen){
  for(const [id,tiles] of routes)if(tiles.at(-1)!==final.get(id)||!tiles.every(k=>seen.has(k)))routes.delete(id);
  return routes
 }
+// Direct resource artwork, not a coin over the landscape. The sprite sheet
+// has grain, ore, gems, fish in row-major order; its square destination fits
+// inside the radius reserved by the existing collision solver.
+export const RESOURCE_ART_INDEX=Object.freeze({grain:0,ore:1,gems:2,fish:3});
+export function resourceArtCell(kind,width,height){
+ if(!Object.hasOwn(RESOURCE_ART_INDEX,kind)||!(width>0&&height>0))return null;const i=RESOURCE_ART_INDEX[kind];
+ const sw=width/2,sh=height/2;return {sx:i%2*sw,sy:Math.floor(i/2)*sh,sw,sh};
+}
+export function resourceArtGeometry(x,y,br){
+ const size=Math.max(1,Math.SQRT2*br),half=size/2;
+ return {draw:{x:x-half,y:y-half,w:size,h:size},exact:{x:x-half-1,y:y-half-1,w:size+2,h:size+2},r:Math.max(8,br)};
+}
+export function preciseResourceHit(target,x,y){const b=target.exact;return !!b&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h}
+// Cache the real game rule's output once per visible tile in the current
+// immutable snapshot. Rule source changes also invalidate it. No reveal of
+// unknown terrain and no calls during animations, pan or zoom redraws.
+export function createTileYieldCache(read){
+ let state=null,map=null,version=null,seen=new Set(),values=new Map();
+ return {
+  update(s,m,v=null){if(s!==state||m!==map||v!==version){state=s;map=m;version=v;seen=new Set(s?.explored||[]);values.clear()}},
+  get(tile){if(!read||!state||!seen.has(tile)||!map?.[tile])return null;
+   if(!values.has(tile)){const a=read(state,map,tile);values.set(tile,Array.isArray(a)&&a.length>=3&&a.slice(0,3).every(Number.isFinite)?Object.freeze(a.slice(0,3)):null)}
+   return values.get(tile);
+  }
+ };
+}
+export const YIELD_PIP_COLORS=Object.freeze(['#83dc8e','#d69a62','#f7d568']);
+export const yieldReadableScale=(r,tactical=false,selected=false)=>r>=(selected?22:tactical?26:30);
+const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+// One dot is one base tile yield. Unusually large or non-integer custom
+// Sprout outputs become a coloured dot followed by the exact numeric value,
+// rather than overflowing into an adjacent hex or misrepresenting the rule.
+export function yieldPipRow(values,r,compact=false){
+ const radius=clamp(r*.045,1.25,2.35),gap=1.15,font=clamp(r*.18,7.5,11),height=Math.max(radius*2+1,compact?font+2:0);
+ let left=0;const dots=[],labels=[];
+ for(let kind=0;kind<3;kind++){
+  const value=values?.[kind];if(!Number.isFinite(value)||value===0)continue;
+  if(left)left+=1.7;
+  const count=!compact&&Number.isInteger(value)&&value>0&&value<=6?value:1;
+  for(let j=0;j<count;j++){dots.push({kind,x:left+radius});left+=2*radius+gap}
+  if(count!==value){const text=String(value);labels.push({kind,x:left,text});left+=text.length*font*.64+gap}
+  left-=gap;
+ }
+ const width=left;return {dots,labels,radius,font,width,height:Math.max(height,labels.length?font+2:0)};
+}
+const overlapArea=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
+function rowInHex(cx,cy,r,box){
+ const x=Math.abs(box.x+box.w/2-cx)+box.w/2+1,y=Math.abs(box.y+box.h/2-cy)+box.h/2+1;
+ return x<=SQ*r/2&&y<=TILT*(r-x/SQ);
+}
+export function yieldPipSlot(cx,cy,r,values,obstacles=[]){
+ // Low in the tile by default. Try neighbouring interior sites before
+ // resorting to a smaller exact-count row on densely occupied hexes.
+ const spots=[[0,.48],[0,.37],[0,.57],[-.25,.44],[.25,.44],[0,.24],[-.38,.22],[.38,.22],[0,.08],[0,-.12],[-.24,-.20],[.24,-.20],[0,-.28],[0,-.36],[0,-.48],[-.24,-.35],[.24,-.35]];
+ let fallback=null;
+ for(const compact of [false,true]){
+  const row=yieldPipRow(values,r,compact);if(!row.width)return null;
+  for(const [i,[dx,dy]] of spots.entries()){
+   const x=cx+dx*r,y=cy+dy*r,box={x:x-row.width/2-1,y:y-row.height/2-1,w:row.width+2,h:row.height+2};
+   if(!rowInHex(cx,cy,r,box))continue;
+   let overlap=0;for(const o of obstacles)overlap+=overlapArea(box,o)*(o.resource?5:1);
+   const candidate={...box,cx:x,cy:y,row,compact,overlap};
+   if(!overlap)return candidate;
+   const score=overlap+i*.12+(compact?0:2);
+   if(!fallback||score<fallback.score)fallback={...candidate,score};
+  }
+ }
+ return fallback;
+}
 export function mountMap(canvas,callbacks,mini){
  // Every tile question goes to the world on screen, whatever its size.
  const xy=k=>world.geo.xy(k),id=(x,y)=>world.geo.id(x,y),distance=(a,b)=>world.geo.distance(a,b),adjacent=k=>world.geo.adjacent(k);
@@ -193,6 +262,16 @@ export function mountMap(canvas,callbacks,mini){
  const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],reachable=new Set(),waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas);let motion=null,work=null,battleFX=[],eventFX=[],friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+ const yieldCache=createTileYieldCache(callbacks.tileYields);
+ const resourceArt=new Image();let resourceRequested=false;resourceArt.onload=()=>schedule();
+ function resourceSprite(kind,x,y,br){
+  if(!resourceRequested){resourceRequested=true;resourceArt.src='./art/map-resources-v109.webp'}
+  const {draw}=resourceArtGeometry(x,y,br),cell=resourceArtCell(kind,resourceArt.naturalWidth,resourceArt.naturalHeight);
+  if(!resourceArt.complete||!cell||draw.w<8)return false;
+  ctx.save();ctx.shadowColor='#19160c';ctx.shadowBlur=Math.min(2,br*.17);
+  ctx.drawImage(resourceArt,cell.sx,cell.sy,cell.sw,cell.sh,draw.x,draw.y,draw.w,draw.h);ctx.restore();return true;
+ }
+
  reduced.addEventListener?.('change',()=>{waterLayer.hide();schedule()});
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
  function landProp(kind,tile,x,y,size,alpha=1){
@@ -424,7 +503,7 @@ export function mountMap(canvas,callbacks,mini){
      if(t.site)prop(8,x+r*.16,y+r*.19,r*.91)
    }
    if(t.site)label((world.state.attunedGates||[]).includes(k)?'✦':'✧',x,y-r*.38,Math.max(13,r*.36),(world.state.attunedGates||[]).includes(k)?'#9bfff4':'#ffeb93');
-   // Resource badges are drawn in a final legibility pass above terrain and units.
+   // Resource artwork is drawn in a final legibility pass above terrain and units.
    if(!tactical&&imp&&(!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═',timber:'L'}[imp],x,y,Math.max(12,r*.27),'#e1f5d9');
    if(work?.tile===k){const z=.2+.8*(1-build);hexPath([x,y],r*(.45+build*.52));ctx.strokeStyle='rgba(255,234,157,'+z+')';ctx.lineWidth=3*(1-build)+.8;ctx.stroke()}
  }
@@ -488,8 +567,8 @@ export function mountMap(canvas,callbacks,mini){
  // Cities get a castle silhouette and a distinct banner; labels are drawn over the tiles.
  const resourcePins=[],labelPainters=[],leaderPainters=[],pinBoxes=[...chromeBoxes];
  for(const k of onScreen(1)){if(!seen.has(k)||!world.map[k].resource)continue;const [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;
-  const preferred=Math.min(12,Math.max(6,r*.15)),spot=resourceBadgeSlot(x,y,r,preferred,x-r*.27,y+r*.22,[...chromeBoxes,...localFigureBoxes(x,y)]);
-  resourcePins.push({tile:k,cx:x,cy:y,...spot});pinBoxes.push({x:spot.x-spot.br-1,y:spot.y-spot.br-1,w:spot.br*2+2,h:spot.br*2+2});
+  const preferred=Math.min(22,Math.max(7,r*.40)),spot=resourceBadgeSlot(x,y,r,preferred,x-r*.27,y+r*.16,[...chromeBoxes,...localFigureBoxes(x,y)]);
+  resourcePins.push({tile:k,cx:x,cy:y,...spot});pinBoxes.push({resource:true,x:spot.x-spot.br-1,y:spot.y-spot.br-1,w:spot.br*2+2,h:spot.br*2+2});
  }
  const cityList=[...world.state.cities.map(c=>({...c,faction:0})),...world.state.rivals.flatMap((ra,j)=>ra.cities.map(c=>({...c,name:c.name||ra.name,faction:j+1}))),...cityStates(world.state).map(c=>({...c,faction:-1,pop:1,buildings:[],neutral:true}))];
  const visibleCities=cityList.filter(c=>seen.has(c.tile)).sort((a,b)=>Number(b.tile===selection)-Number(a.tile===selection)||Number(a.faction!==0)-Number(b.faction!==0)||b.pop-a.pop||a.tile-b.tile);
@@ -543,26 +622,41 @@ export function mountMap(canvas,callbacks,mini){
  // the terrain and resource symbols unobstructed.
  const activeUnit=world.state.units.find(u=>u.id===selectedUnit);
  for(const t of combatTargets(world.state,activeUnit)){const [x,y]=pos(t.tile);ctx.strokeStyle='#361719';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,r*.61,r*.39,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ff836d';ctx.lineWidth=2;ctx.stroke()}
- // Brief battle impact and damage numbers. Always render before resource badges.
+ // Brief battle impact and damage numbers. Always render before resource artwork.
  for(const e of battleFX){const t=(performance.now()-e.start)/e.duration,[ax,ay]=pos(e.from),[bx,by]=pos(e.to);ctx.save();ctx.globalAlpha=Math.max(0,1-t);
  if(t<.45){ctx.beginPath();ctx.moveTo(ax,ay-r*.18);ctx.lineTo(bx,by-r*.18);ctx.strokeStyle='#ffcf92';ctx.lineWidth=2.5;ctx.stroke()}
  ctx.beginPath();ctx.arc(bx,by-r*.14,r*(.12+.62*t),0,Math.PI*2);ctx.strokeStyle='#ff8665';ctx.lineWidth=3;ctx.stroke();
  label('−'+e.damage,bx,by-r*(.55+t*.45),Math.max(13,r*.34),'#ffb092');if(e.counter)label('−'+e.counter,ax,ay-r*(.42+t*.45),Math.max(12,r*.3),'#ffcf94');ctx.restore()}
- // One simple icon per resource, in the interior of the hex. The small
- // dark coin improves legibility without a halo across the frontier.
- function resourceGlyph(kind,x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);const colors={grain:'#ffe6a8',ore:'#dbe5ee',gems:'#e7b9ff',fish:'#a5e6f2'};ctx.strokeStyle=colors[kind]||'#fff0bd';ctx.fillStyle=colors[kind]||'#fff0bd';ctx.lineWidth=.22;ctx.lineJoin='round';ctx.lineCap='round';
+ // An unbadged vector depiction remains readable while the resource art
+ // loads, and at the smallest zoom levels where a textured sprite blurs.
+ function resourceGlyph(kind,x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.shadowColor='#10110b';ctx.shadowBlur=1.8;const colors={grain:'#ffe6a8',ore:'#dbe5ee',gems:'#e7b9ff',fish:'#a5e6f2'};ctx.strokeStyle=colors[kind]||'#fff0bd';ctx.fillStyle=colors[kind]||'#fff0bd';ctx.lineWidth=.22;ctx.lineJoin='round';ctx.lineCap='round';
    if(kind==='grain'){ctx.beginPath();ctx.moveTo(0,.7);ctx.lineTo(0,-.65);for(const a of [-.35,0,.35]){ctx.moveTo(0,a);ctx.lineTo(-.48,a-.25);ctx.moveTo(0,a);ctx.lineTo(.48,a-.25)}ctx.stroke()}
    else if(kind==='ore'){ctx.beginPath();ctx.moveTo(-.68,.43);ctx.lineTo(-.74,-.04);ctx.lineTo(-.37,-.49);ctx.lineTo(.08,-.37);ctx.lineTo(.45,-.52);ctx.lineTo(.72,-.04);ctx.lineTo(.49,.48);ctx.closePath();ctx.fill();ctx.strokeStyle='#655937';ctx.beginPath();ctx.moveTo(-.36,-.45);ctx.lineTo(-.13,.06);ctx.lineTo(.49,.48);ctx.moveTo(-.13,.06);ctx.lineTo(.45,-.52);ctx.stroke()}
    else if(kind==='gems'){ctx.beginPath();ctx.moveTo(0,-.68);ctx.lineTo(.65,0);ctx.lineTo(0,.68);ctx.lineTo(-.65,0);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.moveTo(-.64,0);ctx.lineTo(.64,0);ctx.moveTo(0,-.68);ctx.lineTo(0,.68);ctx.stroke()}
    else{ctx.beginPath();ctx.ellipse(-.1,0,.49,.31,0,0,Math.PI*2);ctx.moveTo(.38,0);ctx.lineTo(.75,-.32);ctx.lineTo(.75,.32);ctx.closePath();ctx.stroke();ctx.beginPath();ctx.arc(-.36,-.05,.065,0,Math.PI*2);ctx.fill()}
    ctx.restore()
  }
- // Resource pins are reserved before labels, then painted above figures.
+ // The base food/production/gold values come from the same rule as the tile
+ // inspector. Keep pips low on the land, respecting labels, units and resource
+ // artwork. Exact counts at high zoom, a tighter row on a crowded tile.
+ if(callbacks.tileYields&&(yieldReadableScale(r,tactical)||yieldReadableScale(r,tactical,true))){
+  for(const k of onScreen(1)){
+   if(!seen.has(k)||!yieldReadableScale(r,tactical,k===selection))continue;
+   const [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;
+   const values=yieldCache.get(k);if(!values)continue;
+   const nearby=badgeBoxes.filter(o=>o.x<x+r&&o.x+o.w>x-r&&o.y<y+r&&o.y+o.h>y-r),slot=yieldPipSlot(x,y,r,values,nearby);if(!slot)continue;
+   const {row,cx,cy}=slot,left=cx-row.width/2;ctx.save();ctx.lineWidth=.85;ctx.strokeStyle='#1b211a';ctx.globalAlpha=slot.overlap ? .92 : 1;
+   for(const d of row.dots){ctx.fillStyle=YIELD_PIP_COLORS[d.kind];ctx.beginPath();ctx.arc(left+d.x,cy,row.radius,0,Math.PI*2);ctx.fill();ctx.stroke()}
+   if(row.labels.length){ctx.font='750 '+row.font+'px monospace';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=1.7;for(const q of row.labels){ctx.fillStyle=YIELD_PIP_COLORS[q.kind];ctx.strokeText(q.text,left+q.x,cy);ctx.fillText(q.text,left+q.x,cy)}}
+   ctx.restore();badgeBoxes.push(slot);
+  }
+ }
+ // Resource artwork is reserved before labels, then painted above figures.
  for(const paint of labelPainters)paint();
  for(const {tile,x:bx,y:by,br,mandatory} of resolvedPins){
   const kind=world.map[tile].resource;
-  ctx.fillStyle=CARTOGRAPHY_PALETTE.badge;ctx.strokeStyle=RESOURCES[kind]?.color||'#fff0b6';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fill();ctx.stroke();resourceGlyph(kind,bx,by,br*.96);
-  resourceTargets.push({tile,x:bx,y:by,r:Math.max(8,br),mandatory,exact:br+1})
+  const geometry=resourceArtGeometry(bx,by,br);if(!resourceSprite(kind,bx,by,br))resourceGlyph(kind,bx,by,Math.max(2.6,geometry.draw.w*.53));
+  resourceTargets.push({tile,x:bx,y:by,r:geometry.r,mandatory,exact:geometry.exact})
  }
  // Living water is composited independently from map frames. Reserve
  // actual occupied tiles and all annotation hitboxes; hide during motion or
@@ -581,7 +675,7 @@ export function mountMap(canvas,callbacks,mini){
  function clampView(){const {w:W,h:H}=world.geo,maxX=mapX(W-1,1,view.r),maxY=mapY(H-1,view.r);view.x=Math.max(w*.25-maxX,Math.min(w*.75,view.x));view.y=Math.max(h*.25-maxY,Math.min(h*.75,view.y))}
  function local(e){let p=canvas.getBoundingClientRect();return {x:e.clientX-p.left,y:e.clientY-p.top}}
  function target(x,y){
-  const tiny=resourceTargets.find(t=>Math.hypot(t.x-x,t.y-y)<=t.exact);if(tiny)return {kind:'resource',tile:tiny.tile};
+  const tiny=resourceTargets.find(t=>preciseResourceHit(t,x,y));if(tiny)return {kind:'resource',tile:tiny.tile};
   const city=cityTargets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h);
   if(city)return {kind:city.faction<0?'foreign-city-state':city.faction?'foreign-city':'city',id:city.id,tile:city.tile,faction:city.faction};
   const hit=unitTargets.map(t=>({...t,d:Math.hypot((t.body?t.body.x+t.body.w/2:t.x)-x,(t.body?t.body.y+t.body.h/2:t.y)-y)})).filter(t=>t.body?x>=t.body.x&&x<=t.body.x+t.body.w&&y>=t.body.y&&y<=t.body.y+t.body.h:t.d<t.r).sort((a,b)=>a.d-b.d)[0];
@@ -616,5 +710,5 @@ export function mountMap(canvas,callbacks,mini){
   if(selection>=0){const [x,y]=miniPoint(selection,r);c.beginPath();c.arc(x,y,compact?4:3,0,Math.PI*2);c.fillStyle='#f7d58c';c.fill()}
  }
  if(mini)mini.addEventListener('click',e=>{if(!world)return;const box=mini.getBoundingClientRect(),r=miniScale(),x=(e.clientX-box.left)*MINI_W/box.width,y=(e.clientY-box.top)*MINI_H/box.height;let nearest=-1,best=Infinity;for(const k of world.seen){const [px,py]=miniPoint(k,r),d=(x-px)**2+(y-py)**2;if(d<best){best=d;nearest=k}}if(nearest>=0)center(nearest)});
- return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null){const moved=!!world&&world.geo!==geometryOf(s);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,animateEvents,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
+ return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null){const moved=!!world&&world.geo!==geometryOf(s);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};yieldCache.update(s,map,callbacks.yieldVersion?.());selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,animateEvents,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
 }

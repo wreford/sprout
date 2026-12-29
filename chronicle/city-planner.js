@@ -1,7 +1,7 @@
 // Optional strategic investment comparisons. No governor is changed, no gold
 // spent, and no action happens unless the player explicitly chooses a plan.
 import * as G from './game-model.js?v=99-harvest';
-import {settlementOpportunity,diplomaticOpportunity} from './automation.js?v=99-harvest';
+import {settlementOpportunity} from './automation.js?v=99-harvest';
 
 export const CITY_PLAN_HORIZONS=Object.freeze([12,24]);
 export const CITY_PLAN_FOCUS=Object.freeze({balanced:'Balanced',growth:'Growth',industry:'Industry',science:'Science',commerce:'Trade',military:'Defense',expansion:'Expansion'});
@@ -69,9 +69,6 @@ function extraSpecs(engine,s,map,c,focus){
   extras.push({id:'settle',focus:'expansion',title:'Prepare another settlement',orders:[settler],project:'settler',quarter:null,
    note:'Known reachable site · hex '+(x+1)+', '+(y+1)+' · '+site.cost+' route movement'+(site.resources.length?' · prospect: '+site.resources.join(', '):'')+'. Founding and travel are not simulated.'});
  }
- const envoy=prepOrder(s,c,'envoy',map),treaty=envoy&&diplomaticOpportunity(engine,s,map,c,'commerce');
- if(treaty)extras.push({id:'envoy',focus:'commerce',title:'Open another trade relationship',orders:[envoy],project:'envoy',quarter:null,
-   note:'Known partner: '+s.rivals[treaty.rival].name+' · '+G.TREATY_TYPES[treaty.kind].name+' · '+treaty.cost+' route movement. Agreement and 12 gold cost are not assumed in this forecast.'});
  return extras;
 }
 const value=(engine,focus,metrics,weights)=>engine.runPolicy('development-value',[

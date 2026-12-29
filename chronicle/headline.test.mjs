@@ -6,7 +6,7 @@ const say=(s,...lines)=>{for(const text of lines)s.log=[{turn:s.turn,text},...s.
 const next=(s,change=()=>{})=>{const q=G.clone(s);q.turn++;change(q);return q};
 test('a finished discovery is the headline even when rival news is logged after it, and both stay in history',()=>{
  const {s}=begin(),q=next(s,q=>{q.techs.push('sailing');say(q,'Seafaring discovered.','Egypt completed Great Pyramid.')}),h=turnHeadline(s,q);
- assert.deepEqual(h,{kind:'discovery',text:'Seafaring discovered · Scouts and envoys cross open water.'});assert.deepEqual(q.log.slice(0,2).map(l=>l.text),['Egypt completed Great Pyramid.','Seafaring discovered.']);
+ assert.deepEqual(h,{kind:'discovery',text:'Seafaring discovered · Scouts cross open water.'});assert.deepEqual(q.log.slice(0,2).map(l=>l.text),['Egypt completed Great Pyramid.','Seafaring discovered.']);
  assert.equal(turnHeadline(s,next(s,q=>q.techs.push('irrigation','pottery'))).text,'Irrigation and Pottery discovered.');
  for(const t of G.TECHS){const x=turnHeadline({...s,techs:[]},next({...s,techs:[]},q=>q.techs.push(t.id))).text;assert(x.startsWith(t.name+' discovered · '));assert(x.length<110)}
 });
@@ -26,5 +26,5 @@ test('the end of the game, then danger, come before a discovery',()=>{
 });
 test('a real turn gives the same headline from the worker’s copy and from the page',()=>{
  const {s,map}=begin('large');s.research='sailing';s.science=500;const now=G.freeze(s),out=endTurn(E,now,map,{settings:DEFAULT_AUTO,overrides:{},skip:[]}),copy=structuredClone(out.state);
- assert(out.state.techs.includes('sailing'));assert.equal(turnHeadline(now,out.state).text,'Seafaring discovered · Scouts and envoys cross open water.');assert.deepEqual(turnHeadline(now,copy),turnHeadline(now,out.state));
+ assert(out.state.techs.includes('sailing'));assert.equal(turnHeadline(now,out.state).text,'Seafaring discovered · Scouts cross open water.');assert.deepEqual(turnHeadline(now,copy),turnHeadline(now,out.state));
 });

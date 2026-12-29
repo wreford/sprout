@@ -28,7 +28,7 @@ test('actual city economy loses three food and the one-time reserve purchase res
 });
 test('a cheaper exchange choice obtains real additional relief only when a legal grain compact or market exists',()=>{
  const base=settle(fresh(1299)),s=G.clone(base);s.gold=50;let b=go(G.freeze(s),{type:'harvest-choice',key:'trade'});assert.equal(b.gold,44);assert.equal(food(b),food(unseasoned(b))-3);
- let near=G.clone(b);near.units.find(u=>u.type==='envoy').tile=near.rivals[0].cities[0].tile;let envoy=near.units.find(u=>u.type==='envoy');b=go(G.freeze(near),{type:'trade',unit:envoy.id,rival:0,kind:'provision'});
+ let near=G.clone(b);near.explored=[...new Set([...near.explored,near.rivals[0].cities[0].tile])];b=go(G.freeze(near),{type:'trade',rival:0,kind:'provision'});
  assert.equal(food(b),food(unseasoned(b)));const market=G.clone(b);market.cities[0].buildings.push('market');assert.equal(food(market),food(unseasoned(market))+1);const war=G.clone(market);war.rivals[0].war=true;assert.equal(food(war),food(unseasoned(war))-2);
  assert.match(harvestDialog(E,b),/Active Grain compact/);assert(!harvestStatus(E,b).canChoose)
 });

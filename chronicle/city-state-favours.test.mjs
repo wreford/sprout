@@ -44,7 +44,7 @@ test('a favour never earns the same city’s thanks, and leaves no request that 
  {const {map,c,at}=find('guard'),s=open(at,c,{type:'train',from:0,need:2}),a=go(s,map,ask(c)),v=x=>G.cityStateQuests(E,x,map,c.id).quests[1].value;assert.equal(v(a),v(s))}
 });
 test('standing trade delegation asks for what is owed; without it nothing is asked',()=>{
- const {map,c,at}=find('field'),s=at(1),run=on=>planAutomation(E,s,map,{...DEFAULT_AUTO,allowTrade:on,envoys:on});assert(run(true).steps.some(o=>o.type==='city-state-favour'&&o.id===c.id));assert(!run(false).steps.some(o=>o.type==='city-state-favour'))
+ const {map,c,at}=find('field'),s=at(1),run=on=>planAutomation(E,s,map,{...DEFAULT_AUTO,allowTrade:on});assert(run(true).steps.some(o=>o.type==='city-state-favour'&&o.id===c.id));assert(!run(false).steps.some(o=>o.type==='city-state-favour'))
 });
 test('favours survive saving, branches and the turn worker, Watch asks for them the same way every time, and rivals ask for none yet',()=>{
  for(const kind of ['harbour','scholar','guard']){const {map,c,at}=find(kind),s=at(1),a=go(s,map,ask(c)),file={version:1,active:0,branches:[{name:'Origin',history:[s,a]}]};assert.deepEqual(readSave(saveText(file)),file);assert.deepEqual(G.current(G.fork(readSave(saveText(file)),0,1)),a);assert.deepEqual(endTurn(E,G.freeze(structuredClone(a)),map,null).state,endTurn(E,a,map,null).state)}

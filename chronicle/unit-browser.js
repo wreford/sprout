@@ -2,8 +2,8 @@
 // costs, unlocks, movement, combat and variants; the browser never commits orders.
 import {UPGRADES,ARMS} from './military.js?v=92-culture'
 import {signatureAtlas} from './leaders.js?v=96-journeys'
-const base=['warrior','archer','cavalry','scout','builder','settler','envoy','traveler']
-const role={warrior:'Melee',archer:'Ranged',cavalry:'Mounted',scout:'Civilian',builder:'Civilian',settler:'Civilian',envoy:'Civilian',traveler:'Hero'}
+const base=['warrior','archer','cavalry','scout','builder','settler','traveler']
+const role={warrior:'Melee',archer:'Ranged',cavalry:'Mounted',scout:'Civilian',builder:'Civilian',settler:'Civilian',traveler:'Hero'}
 const filters=[['all','All'],['army','Combat'],['civilian','Civilian'],['signature','Unique'],['companion','Companions'],['owned','Owned']]
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const unitArt=(row,large=false)=>{
@@ -25,8 +25,8 @@ export function catalogEntries(G,engine,s){
   const name=c?.name??v?.unit.name??p.name
   rows.push({id:companion?'companion-'+companion:variant?'signature-'+variant:type,type,variant,companion,art:c?.art,name,role:c?'Companion':v?'Unique':role[type]??(ARMS[type]?.role||'Combat'),description:c?c.role+' · '+G.companionPerk(prototype,engine):v?p.desc+' · '+v.unit.desc:p.desc,stats,movement,cost:p.type==='unit'&&!companion?G.projectCost(engine,s,type):null,req:p.req?G.TECHS.find(t=>t.id===p.req)?.name??p.req:null,upgrade:UPGRADES[type]??null,upgradeName:UPGRADES[type]?G.PROJECTS[UPGRADES[type]].name:null,buildable,status,units,civilization:v?.civilization,mastery:c?G.companionJourney(prototype,engine):null})
  }
- for(const type of [...base,...Object.keys(ARMS)])if(!s.directDiplomacy||type!=='envoy')add(type)
- for(const [id,v] of Object.entries(G.LEADERS))if(!s.directDiplomacy||v.unit.base!=='envoy')add(v.unit.base,id)
+ for(const type of [...base,...Object.keys(ARMS)])add(type)
+ for(const [id,v] of Object.entries(G.LEADERS))add(v.unit.base,id)
  for(const [id,c] of Object.entries(G.COMPANIONS))add(c.unit,null,id)
  return rows
 }

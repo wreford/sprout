@@ -94,7 +94,7 @@ unit-strategic-value : [focus kind |
   m : (weights 1), industry : (weights 3), expansion : (weights 5), commerce : (weights 6)
   kind match [
     "settler", 18 + expansion, "builder", 7 + (industry * 0.5),
-    "scout", 5 + (expansion * 0.25), "envoy", 5 + (commerce * 0.5),
+    "scout", 5 + (expansion * 0.25),
     "warrior", 7 + m, "archer", 8 + m, "cavalry", 10 + m, any, 0
   ]
 ]
@@ -289,7 +289,7 @@ builder-supply-value : [stock pact |
 settlement-supply-value : [grain fish ore gems |
   grain * 5 + (fish * 5) + (ore * 8) + (gems * 6)
 ]
--- Envoys are an investment in reachable diplomatic income, not idle unit stock.
+-- Value direct agreements with known courts.
 diplomatic-opportunity : [income travel gold cities |
   ((income * 0.8 + (cities * 4) + (if (gold >= 12) [10, 0]) - (travel * 1.2)) max 0) min 54
 ]
@@ -601,9 +601,9 @@ roman-crossroads-choice : [gold science turns cost focus |
   ((gold * trade-weight) + (science * learn-weight)) * turns - cost * 0.5
 ]
 
--- Envoy exchanges earn a finite reward once per court, with a small
--- experience bonus. All human, CPU, Watch and forecast decisions use this.
-envoy-mission-reward : [kind veteran |
+-- Direct court exchanges earn a finite reward once per counterpart, with a
+-- small civilization-level experience bonus.
+court-exchange-reward : [kind veteran |
   kind match [
     "maps", [0, 3, (3 + veteran)],
     "market", [(8 + (veteran * 2)), 0, 0],
@@ -611,7 +611,7 @@ envoy-mission-reward : [kind veteran |
     any, [0, 0, 0]
   ]
 ]
-envoy-mission-value : [gold science fresh focus |
+court-exchange-value : [gold science fresh focus |
   gw : if (focus = "commerce") [2, 1]
   sw : if (focus = "science") [2, 1]
   mw : if (focus = "expansion") [2, 1]

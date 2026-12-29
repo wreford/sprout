@@ -3123,11 +3123,6 @@ let v, X;
 v = "scout"; X = null;
 return v?.t ? R.force(v) : v
 }],
-[["R","K","s","tail","let v, X;\nv = \"envoy\"; X = null;\nreturn v?.t ? R.force(v) : v"],function(R,K,s,tail){
-let v, X;
-v = "envoy"; X = null;
-return v?.t ? R.force(v) : v
-}],
 [["R","K","s","tail","let v, X;\nv = 7; X = null;\nif (R.plain(v, \"+\", s)) { v = R.op(\"+\", v, R.name(s, K[0]), K[1], s); if (X) X.p = null } else { v = R.next(v, K[2], s, X, false); v = R.next(v, K[3], s, X, tail) };\nreturn v?.t ? R.force(v) : v"],function(R,K,s,tail){
 let v, X;
 v = 7; X = null;

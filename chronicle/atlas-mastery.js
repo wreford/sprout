@@ -25,7 +25,7 @@ export const MASTERY_PATHS=Object.freeze([
  path('diplomat','Diplomat','mastery-diplomat-v97.webp','Build new alliances with a treasury and contacts.',[
   node('trade-tongue','Trade tongue',1,1,[],'Start each future world with +10 gold.',{gold:10}),
   node('merchant-papers','Merchant papers',2,2,['trade-tongue'],'Start with +18 additional gold.',{gold:18},{choice:'diplomat-specialization'}),
-  node('embassy-kit','Embassy kit',2,2,['trade-tongue'],'An Envoy joins Atlas at every future landing.',{units:[{type:'envoy'}]},{choice:'diplomat-specialization'}),
+  node('embassy-kit','Embassy kit',2,2,['trade-tongue'],'A Scout joins Atlas at every future landing; contact opens negotiations before Currency.',{units:[{type:'scout'}]},{choice:'diplomat-specialization'}),
   node('ambassador-chest','Ambassador’s chest',3,3,['trade-tongue'],'Start with +12 additional gold and +8 culture.',{gold:12,culture:8},{anyOf:['merchant-papers','embassy-kit']})
  ]),
  path('builder','Builder','mastery-builder-v97.webp','Shape the new land faster and found an extra settlement.',[
@@ -100,7 +100,7 @@ export function masteryBuffs(mastery){
  out.relic=Math.min(2,out.relic);out.heroXP=Math.min(6,out.heroXP)
  return out
 }
-const UNIT_NAMES=Object.freeze({scout:'Scout',envoy:'Envoy',builder:'Builder',settler:'Settler',warrior:'Infantry',archer:'Archer'})
+const UNIT_NAMES=Object.freeze({scout:'Scout',builder:'Builder',settler:'Settler',warrior:'Infantry',archer:'Archer'})
 export function masteryBenefitText(mastery){
  const b=masteryBuffs(mastery)
  return [b.radius>3?'Reveal radius '+b.radius:null,b.relic?'+'+b.relic+' relic charges and capacity':null,b.gold?'+'+b.gold+' gold':null,b.science?'+'+b.science+' science':null,b.culture?'+'+b.culture+' culture':null,b.inspirations?b.inspirations+' research inspiration'+(b.inspirations===1?'':'s'):null,b.heroXP?'Atlas '+b.heroXP+' starting XP':null,...b.units.map(u=>UNIT_NAMES[u.type]+(u.xp?' ('+u.xp+' XP)':''))].filter(Boolean)
@@ -113,6 +113,7 @@ export function applyMasteryLanding(G,n,mastery){
  if(!n?.landing||n.turn!==1||n.sagaMasteryArrival)return n
  const {mastery:safe}=clean(mastery),hero=n.units?.find(u=>u.type==='traveler')
  if(!hero||!safe.unlocked.length)return n
+ if(safe.unlocked.includes('embassy-kit'))n.diplomaticLicense=true;
  const b=masteryBuffs(safe),tile=hero.tile,receipt={version:1,unlocked:safe.unlocked,gold:b.gold,science:b.science,culture:0,relic:0,revealed:0,heroXP:0,units:[],inspired:[]}
  n.gold=(n.gold||0)+b.gold;n.science=(n.science||0)+b.science
  if(b.culture&&n.culture){n.culture={...n.culture,points:(n.culture.points||0)+b.culture};receipt.culture=b.culture}
