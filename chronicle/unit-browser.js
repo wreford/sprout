@@ -12,7 +12,7 @@ export const unitArt=(row,large=false)=>{
  if(base.includes(row.type))return '<img class="codex-portrait" src="art/codex-'+row.type+'-v86.webp" alt="" loading="lazy" decoding="async">'
  return atlas('unit-roles-v77',8+Object.keys(ARMS).indexOf(row.type),4,4)
 }
-function atlas(file,i,cols,rows){return '<span aria-hidden="true" class="codex-figure" style="--image:url(art/'+file+'.webp);--size:'+cols*100+'% '+rows*100+'%;--position:'+100*(i%cols)/(cols-1)+'% '+100*Math.floor(i/cols)/(rows-1)+'%"></span>'}
+function atlas(file,i,cols,rows){return '<span aria-hidden="true" class="codex-figure" style="background-image:url(art/'+file+'.webp);--size:'+cols*100+'% '+rows*100+'%;--position:'+100*(i%cols)/(cols-1)+'% '+100*Math.floor(i/cols)/(rows-1)+'%"></span>'}
 export function catalogEntries(G,engine,s){
  const rows=[]
  const add=(type,variant=null,companion=null)=>{

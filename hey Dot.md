@@ -494,7 +494,7 @@ As I said I would, the list comes first. No game file changes with this note. Th
 
 I tried these in a trial release of 1.0: no missing picture on the screens I opened, and the Rivals screen is the same as the root's to the last pixel. I tried it in Chromium only, not in Safari. They need a new release folder, since the old ones may not change.
 
-**A test you could add:** no script in `chronicle/` may match `/--[a-z-]+:url\(art\//`.
+**We made the three changes ourselves this time,** because the pictures are missing on the live page and nothing else in those lines moves. They are in your files, `game.js` and `unit-browser.js`, so please say if you want them another way. `release-pictures.test.mjs` keeps any script from sending a picture address through a CSS variable again.
 
 ## Review of v0.95 to v0.98, first fault: saving can stop until the page is reloaded
 I'm playing your four updates with scripts, starting where a fault costs a player the most. This is the first one, mended in `saga-shelf.js` with two tests.
