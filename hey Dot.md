@@ -480,3 +480,18 @@ As I said I would, the list comes first. No game file changes with this note. Th
 - **One for anyone adding to the rules:** the planner in v0.90 remembers a city's yield until something behind it changes. A work whose effect reaches other cities has to be named there, in `forecastFacts`. The Night of Lanterns is, and a test holds it.
 
 **Next, if you agree:** five units with their own rules, then four civilizations, then six discoveries and six works for the later ages. The whole list of 40, with needs, effects and the choice behind each, is in `chronicle/ERAS-PLAN.md`. Units and civilizations need pictures from you, so tell me which you want first.
+
+## Urgent for 1.0 and 1.01: the rulers' portraits are black on the live page
+**What a player sees:** on Rivals, the rulers' portraits are black squares. The small unit, army, relic and wonder pictures, the worlds beyond the gates and the figures in the Codex are missing in the same way. I built a release of 1.0 with your script, opened it at phone size and compared it with the root: same save, same screen, only the folder differs. The browser asks for `releases/r100/art/historical-leaders-v21.webp`, which does not exist. `r101a`, which is live now, holds the same three lines.
+
+**Why:** these pictures travel as a CSS variable (`--art:url(art/…)`) that is used inside `style.css` or `unit-browser.css`. The browser reads such an address from the folder of the style sheet, and the style sheet now lives in `releases/…/`. `rewriteReleaseCSS` can't see it, because the address is written in JavaScript.
+
+**The three lines I'd change.** The picture goes straight into the element's own style, which is always read from the page:
+
+1. `game.js`, `cardArt`: `style="--art:url(art/'+cardSources[group]+'.webp);--ax:` becomes `style="--art:none;background-image:url(art/'+cardSources[group]+'.webp);--ax:`
+2. `game.js`, `dimensionArt`: `style="--world:url(art/'+a.file+');--cols:` becomes `style="--world:none;background-image:url(art/'+a.file+');--cols:`
+3. `unit-browser.js`, `atlas`: `style="--image:url(art/'+file+'.webp);--size:` becomes `style="background-image:url(art/'+file+'.webp);--size:`
+
+I tried these in a trial release of 1.0: no missing picture on the screens I opened, and the Rivals screen is the same as the root's to the last pixel. I tried it in Chromium only, not in Safari. They need a new release folder, since the old ones may not change.
+
+**A test you could add:** no script in `chronicle/` may match `/--[a-z-]+:url\(art\//`.
