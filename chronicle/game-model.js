@@ -1,3 +1,4 @@
+import {GEAR,packItems,packLoot,packTake,packDiscard,packSpend,gearOffer} from './atlas-pack.js?v=106-pack';
 import {ENVOY_MISSIONS,envoyPartner,envoyVisited,envoyExperience,envoyRank,envoyReward} from './envoy-missions.js?v=105-envoys';
 export {ENVOY_MISSIONS,envoyVisited,envoyRank,envoyExperience} from './envoy-missions.js?v=105-envoys';
 import {romanYield,romanActive,chooseRomanPolicy,applyRomanPolicy,ROMAN_CHOICES} from './roman-crisis.js?v=104-rome';
@@ -591,7 +592,7 @@ export function coastalCity(s,c,map=null){
 }
 export function availableProject(s,c,p,map=null){
  const project=PROJECTS[p];
- return !!project&&project.type!=='hero'&&(!project.req||s.techs.includes(project.req))&&
+ return !!project&&!(s.directDiplomacy&&p==='envoy')&&project.type!=='hero'&&(!project.req||s.techs.includes(project.req))&&
   (project.type==='unit'||!c.buildings.includes(p))&&(!project.buildingReq||c.buildings.includes(project.buildingReq))&&(!project.coastal||coastalCity(s,c,map))&&
   (!project.worldWonder||!worldWonderHolder(s,p))&&
   (project.type!=='megaproject'||!s.cities.some(q=>q.buildings.includes(p)||q.id!==c.id&&(q.project===p||queuedProjects(q).includes(p))))
@@ -1091,6 +1092,33 @@ export function travelPlan(engine,s,map,from,{to=null,maxCost=Infinity,knownOnly
   }
  }
 }
+// Normal campaigns retire travelling diplomats without discarding paid units,
+ // movement IDs, production invested, or diplomatic receipts. Older immutable
+ // replay fixtures and archived snapshots retain their original rules.
+export function directDiplomacyState(old){
+ if(old.directDiplomacy&&!old.units.some(u=>u.type==='envoy')&&!old.rivals.some(r=>r.units?.some(u=>u.type==='envoy')))return old;
+ const s=cloneState(old);s.directDiplomacy=true;
+ for(const f of [s,...s.rivals]){
+  if(f.units?.some(u=>u.type==='envoy'))f.diplomaticLicense=true;
+  for(const u of f.units||[])if(u.type==='envoy'){
+   u.type='scout';u.mp=Math.min(u.mp,movement(u));delete u.variant;delete u.envoyMission;delete u.envoyStop;delete u.envoyExperience;delete u.held;
+  }
+  for(const c of f.cities||[]){if(c.project==='envoy')c.project='scout';if(c.repeatProject==='envoy')c.repeatProject='scout';if(c.queue?.includes('envoy'))c.queue=c.queue.map(k=>k==='envoy'?'scout':k)}
+ }
+ return freeze(s)
+}
+export function directTreatyReady(s,j){
+ const r=s.rivals[j];return !!(s.directDiplomacy&&!s.landing&&s.cities.length&&r&&!r.unavailable&&!r.war&&!r.treaty&&!r.defeated&&(s.techs.includes('currency')||s.diplomaticLicense)&&r.cities.some(c=>knownTiles(s).has(c.tile)))
+}
+export function courtOptions(engine,s,j){
+ const r=s.rivals[j];if(!s.directDiplomacy||s.landing||!s.cities.length||!r||r.war||r.defeated||r.unavailable||envoyVisited(s,r))return [];
+ const seen=knownTiles(s),city=r.cities.find(c=>seen.has(c.tile));if(!city)return [];
+ return Object.entries(ENVOY_MISSIONS).flatMap(([kind,q])=>{
+  if(q.pact&&!activeTreaty(r))return [];
+  const [gold,science,radius]=envoyReward(engine,{envoyExperience:(s.envoyVisits||[]).length},kind);
+  return [{kind,name:q.name,detail:q.detail,gold,science,radius,tile:city.tile,fresh:radius?geometryOf(s).around(city.tile,radius).filter(k=>!seen.has(k)).length:0}]
+ })
+}
 // Known foreign cities only. A treaty visit is a travel assignment, never
 // authority to spend gold. Free missions are completed by the same reducer.
 export function envoyPartnerOffers(s,u){
@@ -1278,7 +1306,7 @@ function migrateRival(s,j){
 }
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
- return {...r,...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
+ return {...r,...(s.directDiplomacy?{directDiplomacy:true}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
  factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
 }
 // Rivals at war with each other: what one turn's fighting did to the others.
@@ -1367,8 +1395,8 @@ export function transition(engine,old,map,action){
  const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:old,error:msg});if(s.victory&&!['noop','continue-campaign'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
  let paid=null;
  if(action.autoBudget){
-  if(s.factionName||!u||!['upgrade-unit','trade'].includes(action.type))return bad('Invalid automatic purchase');
-  const home=s.cities.find(q=>q.id===u.home)||s.cities.slice().sort((a,b)=>distance(a.tile,u.tile)-distance(b.tile,u.tile)||a.id-b.id)[0];
+  if(s.factionName||(!u&&!(s.directDiplomacy&&action.type==='trade'))||!['upgrade-unit','trade'].includes(action.type))return bad('Invalid automatic purchase');
+  const home=u?(s.cities.find(q=>q.id===u.home)||s.cities.slice().sort((a,b)=>distance(a.tile,u.tile)-distance(b.tile,u.tile)||a.id-b.id)[0]):s.cities[0];
   const cost=action.type==='trade'?12:upgradeOffer(engine,s,u)?.cost;
   if(!home||!validMandate(s,home.id,cost,action.autoBudget))return bad('Automatic purchase exceeds its treasury mandate');
   paid={city:home.id,cost};
@@ -1459,6 +1487,37 @@ case 'expedition':{
   log(s,pick.family.name+' resonance awakened. '+pick.family.effect+'; one charge restored.')
  }break;
 }
+case 'gear-take':case 'gear-discard':{
+ if(s.factionName||!s.units.some(q=>q.type==='traveler'))return bad('Atlas must be present.');
+ const item=(action.type==='gear-take'?packLoot(s):packItems(s)).find(x=>x.id===action.key);
+ const error=action.type==='gear-take'?packTake(s,action.key):packDiscard(s,action.key);
+ if(error)return bad(error);log(s,GEAR[item.type].name+(action.type==='gear-take'?' packed for the journey.':' sent to the sanctuary stash.'));break;
+}
+case 'gear-use':{
+ const hero=s.units.find(q=>q.type==='traveler'),item=packItems(s).find(x=>x.id===action.key);
+ if(!item)return bad('That item is not in the pack.');
+ const offer=gearOffer({geometryOf,knownTiles,isMilitary,health,unitTitle,movement},s,item);
+ if(!offer.ready)return bad(offer.reason);
+ let detail='';
+ if(item.type==='pulse'){
+  const t=offer.targets.find(q=>q.id===action.target&&q.rival===action.rival);
+  if(!t)return bad('Choose a hostile unit in range.');
+  const r=s.rivals[t.rival],target=r.units.find(q=>q.id===t.id),damage=Math.min(60,health(target));
+  target.hp=health(target)-damage;if(!target.hp)r.units=r.units.filter(q=>q.id!==target.id);
+  hero.mp=0;battle={from:hero.tile,to:target.tile,damage,counter:0,attacker:unitTitle(hero),defender:unitTitle(target),attackerFaction:'Northstar',defenderFaction:r.name};
+  detail=damage+' damage to '+unitTitle(target)+(target.hp?'':' · defeated');
+ }else if(item.type==='compass'){hero.mp=movement(hero);detail='movement restored'}
+ else{
+  hero.mp--;
+  if(item.type==='salve'){const gain=Math.min(40,100-health(hero));hero.hp=health(hero)+gain;detail='+'+gain+' HP'}
+  if(item.type==='lens'){const before=s.explored.length;reveal(s,hero.tile,4);detail=(s.explored.length-before)+' hexes revealed'}
+  if(item.type==='folio'){s.science+=30;detail='+30 science'}
+  if(item.type==='forge'){s.cities[0].production+=24;detail='+24 capital production'}
+  if(item.type==='ward'){hero.warded=24;const gain=Math.min(30,100-health(hero));hero.hp=health(hero)+gain;detail='warded · +'+gain+' HP'}
+ }
+ delete hero.held;delete hero.standingFortify;hero.fortified=false;
+ packSpend(s,item.id);log(s,GEAR[item.type].name+': '+detail+'. '+(item.charges-1)+' charges left.');break;
+}
 case 'gadget':{
  const t=travelerStatus(s),g=GADGETS[action.gadget],effects=relicGadgetEffects(engine,s);if(!g||action.gadget==='echo')return bad('Unknown traveler device');
  if(s.factionName)return bad('Only the traveler has these gadgets');
@@ -1548,6 +1607,11 @@ case 'envoy-stop':{
  if(['arrived','blocked','unavailable'].includes(action.why)){u.envoyStop={rival:m.rival,kind:m.kind,why:action.why};if(action.why!=='arrived')u.held=true;log(s,action.why==='arrived'?'Envoy reaches the court · choose treaty terms.':action.why==='blocked'?'Envoy stops: no known route.':'Envoy stops: mission no longer available.');}
  break;
 }
+case 'court-exchange':{
+ const q=courtOptions(engine,s,action.rival).find(o=>o.kind===action.kind),r=s.rivals[action.rival];if(!q)return bad('This diplomatic exchange is unavailable');
+ s.gold+=q.gold;s.science+=q.science;if(q.radius)reveal(s,q.tile,q.radius);
+ s.envoyVisits=[...(s.envoyVisits||[]),{partner:envoyPartner(r),name:r.name,kind:q.kind,turn:s.turn}];log(s,q.name+' completed with '+r.name+'.');break;
+}
 case 'envoy-visit':{
  if(u?.type!=='envoy'||!u.mp||resting(u))return bad('Select a ready envoy');
  const q=envoyOptions(engine,s,u,action.rival).find(o=>o.kind===action.kind&&o.kind!=='treaty'&&o.ready),r=s.rivals[action.rival];if(!q)return bad('This exchange is unavailable or too far away');
@@ -1555,7 +1619,7 @@ case 'envoy-visit':{
  s.envoyVisits=[...(s.envoyVisits||[]),{partner:envoyPartner(r),name:r.name,kind:q.kind,turn:s.turn}];u.envoyExperience=Math.min(12,envoyExperience(u)+1);u.mp=0;
  if(u.envoyMission){delete u.envoyMission;u.held=true}delete u.envoyStop;log(s,q.name+' completed with '+r.name+'.');break;
 }
-case 'trade':{let r=s.rivals[action.rival];if(!u||u.type!=='envoy'||!u.mp||!r||r.unavailable||r.treaty||r.war||r.defeated)return bad('Select an envoy near a rival city');if(!r.cities.some(x=>distance(u.tile,x.tile)<=2))return bad('Move the envoy within two hexes of a rival city');if(s.gold<12)return bad('Treaty costs 12 gold');const kind=action.kind??treatyChoice(s.focus);if(!Object.hasOwn(TREATY_TYPES,kind))return bad('Unknown treaty type');s.gold-=12;r.treaty=true;r.tradeType=kind;r.tradeSince=s.turn;rememberResourceAccord(s,r,kind);u.mp=0;u.envoyExperience=Math.min(12,envoyExperience(u)+1);delete u.envoyMission;delete u.envoyStop;delete u.held;log(s,TREATY_TYPES[kind].name+' signed with '+r.name+'.');break;}
+case 'trade':{let r=s.rivals[action.rival];if(s.directDiplomacy){if(!directTreatyReady(s,action.rival))return bad('Contact a peaceful court and research Currency first')}else{if(!u||u.type!=='envoy'||!u.mp||!r||r.unavailable||r.treaty||r.war||r.defeated)return bad('Select an envoy near a rival city');if(!r.cities.some(x=>distance(u.tile,x.tile)<=2))return bad('Move the envoy within two hexes of a rival city')}if(s.gold<12)return bad('Treaty costs 12 gold');const kind=action.kind??treatyChoice(s.focus);if(!Object.hasOwn(TREATY_TYPES,kind))return bad('Unknown treaty type');s.gold-=12;r.treaty=true;r.tradeType=kind;r.tradeSince=s.turn;rememberResourceAccord(s,r,kind);if(!s.directDiplomacy&&u){u.mp=0;u.envoyExperience=Math.min(12,envoyExperience(u)+1);delete u.envoyMission;delete u.envoyStop;delete u.held;}log(s,TREATY_TYPES[kind].name+' signed with '+r.name+'.');break;}
 case 'renegotiate':{const r=s.rivals[action.rival];if(!renegotiateReady(s,r))return bad('Wait five turns before renegotiating an active treaty');if(!Object.hasOwn(TREATY_TYPES,action.kind)||action.kind===treatyKind(r))return bad('Choose a different treaty');if(s.gold<6)return bad('Renegotiation costs 6 gold');s.gold-=6;r.tradeType=action.kind;r.tradeSince=s.turn;rememberResourceAccord(s,r,action.kind);log(s,TREATY_TYPES[action.kind].name+' replaces the treaty with '+r.name+'.');break;}
 case 'roman-choice':{const err=applyRomanPolicy(engine,s,action.key);if(err)return bad(err);log(s,ROMAN_CHOICES[action.key].name+' adopted after the empire.');break;}
 case 'harvest-choice':{const err=applyHarvestChoice(engine,s,action.key);if(err)return bad(err);log(s,HARVEST_CHOICES[action.key].name+' adopted for the harvest crisis.');break;}

@@ -6,7 +6,7 @@ self.onmessage=async({data})=>{
  try{
   if(data.type==='start'){
    if(!engine){const r=await fetch('./game.sp?v=99-harvest');if(!r.ok)throw Error('Unable to load game rules');engine=await createEngine(await r.text())}
-   const start=watchStart(engine,data.seed,{story:data.story===true,scenario:data.scenario||null});state=start.state;map=start.map;self.postMessage({type:'frame',state,events:start.events,motions:[],rivalMotions:[],battles:[],initial:true})
+   const start=watchStart(engine,data.seed,{story:data.story===true,scenario:data.scenario||null,directDiplomacy:true});state=start.state;map=start.map;self.postMessage({type:'frame',state,events:start.events,motions:[],rivalMotions:[],battles:[],initial:true})
   }else if(data.type==='step'&&state){
    const next=watchStep(engine,state,map,data.focus);state=next.state;self.postMessage({type:'frame',...next})
   }

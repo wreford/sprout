@@ -860,3 +860,39 @@ dialog#dialog:not(.programming-workspace) .menu-tabs,dialog#dialog .production-t
  #app .nav button::before{left:4px}
  #app .nav button::after{right:4px}
 }
+
+/* The field journal is a story page, not the save editor. */
+.journal-tabs{margin:0 0 12px}
+.adventure-journal{max-width:720px;margin:0 auto}
+.journal-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:4px 0 8px}
+.journal-heading>div{min-width:0}
+.journal-heading small{color:#c5b99f;font-size:11px;letter-spacing:.04em}
+.journal-heading h2{margin:3px 0 0}
+.journal-voice{flex:none;min-height:44px;font-size:11px}
+.adventure-journal .atlas-journal-entry{padding:10px 3px;align-items:flex-start}
+.adventure-journal .atlas-journal-entry h3{margin:3px 0 4px;line-height:1.2}
+.adventure-journal .atlas-journal-entry small{color:#c5b99f}
+.adventure-journal .atlas-journal-entry blockquote{font-size:15px;line-height:1.45;margin:0;color:#eee4d0}
+.adventure-journal .atlas-journal-entry img{width:88px;height:94px;border-color:#91754a;flex:none}
+.adventure-journal .journal-fold,.adventure-journal .field-journal,.adventure-journal .atlas-gallery{border:0;border-bottom:1px solid #66543b;margin:0;padding:0}
+.adventure-journal :is(.journal-fold,.field-journal,.atlas-gallery)>summary{min-height:44px;padding:12px 3px;cursor:pointer;line-height:1.35;color:#e8ce98;font:600 14px/1.35 Georgia,serif}
+.adventure-journal .log{padding:7px 0;gap:8px}
+.adventure-journal .log b{white-space:nowrap}
+.adventure-journal .journal-lore{display:block;width:100%;margin:10px 0;min-height:44px;text-align:left}
+.adventure-journal .journal-empty{padding:10px 0}
+.timeline-workshop .journal-return{min-height:44px;margin:0 0 10px;text-align:left;color:#e8ce98}
+.timeline-workshop .timeline-label{display:block;font-size:12px;color:#c5b99f;margin-top:12px}
+.timeline-workshop .title-row{margin:0}
+@media(max-width:359px){
+ .journal-heading h2{font-size:21px}
+ .adventure-journal .atlas-journal-entry{gap:9px}
+ .adventure-journal .atlas-journal-entry img{width:68px;height:80px}
+ .adventure-journal .atlas-journal-entry blockquote{font-size:14px}
+}
+
+/* Atlas wordmark: its long subtitle is deliberately subordinate at phone widths. */
+.home-title h1{font-size:clamp(40px,12vw,78px);line-height:.91;letter-spacing:.12em}
+.home-title h1 em{font-size:clamp(17px,5.25vw,37px);letter-spacing:.065em;line-height:1.1;display:inline-block}
+.brand h1{font-size:clamp(13px,4vw,20px);letter-spacing:.025em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:650px){.home-title h1{font-size:clamp(33px,9vw,54px)}}
+@media(max-width:359px){.brand h1{font-size:12px}.home-title h1 em{font-size:4.9vw}}

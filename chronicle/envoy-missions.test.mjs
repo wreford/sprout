@@ -52,3 +52,30 @@ test('a reusable diplomat prevents the governor training another just to duplica
  const {s,map}=fixture(),city=s.cities[0],choices=productionChoices(E,s,city,[['envoy',G.PROJECTS.envoy]],{train:true}),settings={...DEFAULT_AUTO,production:true,train:true,envoys:true,allowTrade:true,horizon:0};
  assert.equal(chooseDevelopment(E,s,map,choices,settings).choice,null);
 });
+
+test('normal play retires envoys as existing scouts; archives and production investment remain intact',()=>{
+ const {s,map,uid}=fixture(),v=G.clone(s);v.cities[0].project='envoy';v.cities[0].production=7;v.cities[0].queue=['envoy','builder'];
+ const old=G.freeze(v),a=G.directDiplomacyState(old);
+ assert.equal(old.units.find(u=>u.id===uid).type,'envoy');assert.equal(a.units.find(u=>u.id===uid).type,'scout');
+ assert.equal(a.cities[0].project,'scout');assert.equal(a.cities[0].production,7);assert.deepEqual(a.cities[0].queue,['scout','builder']);
+ assert(!a.units.some(u=>u.type==='envoy'));assert(!G.availableProject(a,a.cities[0],'envoy',map));assert.equal(G.directDiplomacyState(a),a);
+ assert.equal(a.turn,old.turn);assert.equal(a.nextId,old.nextId);assert.equal(a.gold,old.gold);
+});
+test('direct court diplomacy requires contact, keeps the same treaty price and grants an exclusive real exchange',()=>{
+ const {s,map}=fixture(),v=G.clone(s);v.explored=[v.cities[0].tile,v.rivals[0].cities[0].tile].sort((a,b)=>a-b);
+ const a=G.directDiplomacyState(G.freeze(v));assert(G.directTreatyReady(a,0));assert(!G.directTreatyReady(a,1));assert.equal(G.courtOptions(E,a,1).length,0);
+ assert(G.transition(E,a,map,{type:'trade',rival:1,kind:'commerce'}).error);
+ const treaty=go(a,map,{type:'trade',rival:0,kind:'commerce'});assert.equal(treaty.gold,a.gold-12);
+ assert.deepEqual(treaty.units,a.units);assert(G.activeTreaty(treaty.rivals[0]));
+ const market=go(treaty,map,{type:'court-exchange',rival:0,kind:'market'});assert.equal(market.gold,treaty.gold+8);assert.equal(market.envoyVisits.length,1);
+ assert(G.transition(E,market,map,{type:'court-exchange',rival:0,kind:'maps'}).error);
+ const save=G.commit(G.newArchive(s.seed,true),market,true);assert.deepEqual(readSave(saveText(save)),save);
+});
+test('shared player and rival planner uses direct court orders only when diplomacy is enabled',()=>{
+ const {s,map}=fixture(),a=G.directDiplomacyState(s);
+ const restricted=planAutomation(E,a,map,{...DEFAULT_AUTO,scouts:false,builders:false,envoys:false,allowTrade:false},new Set(),{},8);
+ assert(!restricted.steps.some(o=>o.type==='trade'||o.type==='court-exchange'));
+ const auto=planAutomation(E,a,map,{...DEFAULT_AUTO,scouts:false,builders:false,envoys:false,allowTrade:true},new Set(),{},8);
+ assert(auto.steps.some(o=>o.type==='trade'));assert(auto.steps.some(o=>o.type==='court-exchange'));assert(!auto.state.units.some(u=>u.type==='envoy'));
+ assert(G.rivalPerspective(a,0).directDiplomacy);
+});

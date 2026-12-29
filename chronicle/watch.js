@@ -44,7 +44,7 @@ function intro(){
  const scene=HOME_SCENES[introIndex];panel.classList.add('watch-intro');panel.dataset.variant='intro';
  art.style.backgroundImage='url("art/'+scene.file+'")';art.style.backgroundSize='cover';art.style.backgroundPosition='center';
  $('scene-portrait').hidden=true;$('scene-time').textContent='A NEW WORLD · '+G.formatYear(G.campaignYear(state));
- $('scene-thought').hidden=!$('watch-thoughts').checked;$('scene-thought').textContent='“'+voiceLine(state.seed,'arrival','arrival')+'”';$('scene-title').textContent='CHRONO TRAVELLER';$('scene-detail').textContent=state.arrival.name+' · '+(parallelSummary(state)?.name||'Atlas Jackson arrives in a new age.');
+ $('scene-thought').hidden=!$('watch-thoughts').checked;$('scene-thought').textContent='“'+voiceLine(state.seed,'arrival','arrival')+'”';$('scene-title').textContent='ATLAS: CHRONOEXPLORER';$('scene-detail').textContent=state.arrival.name+' · '+(parallelSummary(state)?.name||'Atlas Jackson arrives in a new age.');
  panel.hidden=false;sceneClock();
 }
 function finishScene(){

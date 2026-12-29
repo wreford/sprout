@@ -30,3 +30,10 @@ pass; report any reproducible bug with steps and screenshot.
 Please leave a short result note with actual test counts, timings,
 remaining issues, and integration files. Don't mark any packet done until
 it executes against the real game.
+
+### 1.06 — Atlas: Chronoexplorer
+The new direction is Desktop Dungeons/Advance Wars-level clarity, no administrative min-max advantage. Ordinary diplomacy now happens at contacted courts instead of moving envoys; the narrative Journal is default and technical timeline functions/pace settings are advanced. The six-space backpack and sanctuary stash are now persistent roguelike equipment. For the next routine implementation packets:
+- Ensure gear and stash persist through every legitimate save/restore/jump, with old branch and restart regression tests; don't allow refill/duplication. Preserve actual Atlas abilities and selected gear.
+- Replace obsolete Envoy references in scenario/item/leader text and old UI prompts while preserving imported legacy snapshots. Verify actual legal direct trade and governor budget, no new unit training.
+- Propose one compact sanctuary progression based on recovered artifacts, without a second menu-heavy city/idle game. Distinguish physical pack from sanctuary collection; make future finds open interesting strategies, not tiny passive stats.
+- Audit phone layouts, high-latency storage, and Huge performance. Keep incremental changes independently tested and scoped.

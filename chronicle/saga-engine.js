@@ -1,3 +1,4 @@
+import {packTravelPlan,installTravelPack} from './atlas-pack.js?v=106-pack';
 import {romanLegacy} from './roman-crisis.js?v=104-rome';
 import {bankUnfinished} from './legacy-profile.js?v=99-harvest'
 import {chooseChronoJump,chronoDuration,jumpDiscoveryGoal,jumpBonusMarks} from './chrono-jumps.js?v=99-harvest';
@@ -9,6 +10,17 @@ import {relicFamily} from './dimensions.js?v=96-journeys'
 // Never copy the entire archive into itself, or reuse a previous world's IDs.
 import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories,chapterOf,discoveryGoal} from './atlas-saga.js?v=97-mastery'
 const activeBook=a=>({active:a.active,branches:a.branches})
+// The latest entered world is the authoritative physical pack when starting
+// another expedition from an older playable chapter. Historical forks cannot
+// refill charges or displace the sanctuary stash earned in a later world.
+function latestPackState(G,archive){
+ for(const chapter of [...SAGA_CHAPTERS].reverse()){
+  if(archive.saga?.active===chapter.id)return G.current(archive);
+  const book=archive.saga?.worlds?.[chapter.id];if(book)return G.current(book);
+ }
+ return G.current(archive);
+}
+
 export const activeChapter=a=>a.saga?.active??null
 export const enteredChapter=(a,id)=>a.saga?.active===id||!!a.saga?.worlds?.[id]
 export const sagaFinished=a=>!!a.saga?.completed?.home
@@ -99,6 +111,9 @@ export function advanceSaga(G,engine,archive,choice={}){
  // A failed parallel world becomes a remembered timeline. The gate carries
  // fragments, not the defeated empire; a fallen Atlas cannot bring a bodyguard.
  const carried=carryoverPreview(G,s,escaped&&!p.atlasAlive?{...choice,companions:[]}:choice)
+ // Both success and emergency crossings retain the chosen physical gear.
+ // A failed world is not a free refill; spent items stay spent.
+ const pack=packTravelPlan(s,choice.gear);if(pack.error)return reject(archive,pack.error);carried.gear=pack.items;
  const legacyMark=archive.saga.parallel?romanLegacy(s):null;
  const entry={memory:journeyMemories(s),carried,turn:s.turn,...(legacyMark?{historicalLegacy:legacyMark}:{}),...(escaped?{lost:true}:{}),...(archive.saga.parallel?{parallelMarks:[...parallelMarks(s,key),...(!escaped?jumpBonusMarks(s,key):[])]}:{})}
  const completed={...archive.saga.completed,[key]:entry}
@@ -108,6 +123,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  // the player's bonus choices, difficulty, and editable Sprout rule version.
  const settings=chapterSettings(next,{culture:true,difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next,archive.saga.jumpProfileVersion)}:{}),...(jump?.settings??{})})
  const newBook=G.newArchive(seed,true,settings),n=G.clone(G.current(newBook))
+ installTravelPack(n,pack.items,pack.stash);
  n.sagaChapter=next;if(jump)n.chronoJump=jump.route;n.sagaDiscoveryGoal=jump?jumpDiscoveryGoal(G,p.next,n,jump.route):Math.max(discoveryGoal(p.next,settings.era,G.TECHS,G.ERAS),archive.saga.parallel?Math.min(G.TECHS.length,n.techs.length+4):0);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
  if(s.ruleKey!==undefined)n.ruleKey=s.ruleKey
  if(archive.saga.parallel){const legacy=parallelLegacy(completed);n.gold+=legacy.gold;n.science+=legacy.science;}
@@ -146,6 +162,7 @@ export function restartParallelSaga(G,archive,newBook,{duration='marathon'}={}){
  if(result.error)return result;
  let next={...result.archive,saga:{...result.archive.saga,jumpProfileVersion:2}};const n=G.clone(G.current(next));
  const mastery=masteryStatus(next).mastery;applyMasteryLanding(G,n,mastery);
+ const pack=packTravelPlan(latestPackState(G,archive));installTravelPack(n,pack.items,pack.stash);
  next=G.commit({...next,saga:{...next.saga,mastery}},G.freeze(n));
  return {archive:next,error:''};
 }

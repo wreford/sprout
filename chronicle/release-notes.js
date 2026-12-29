@@ -1,9 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.05',
+ version:'1.06',
  cards:Object.freeze([
-  {kind:'Journal interface',title:'A dark atlas, not a dashboard',detail:'Ink-black map edges, journal tabs, etched compass dials and subdued antique brass.',art:'art/saga-archive-v88.webp',layout:'landscape'},
-  {kind:'Diplomacy',title:'Envoys with a purpose',detail:'Reusable envoys travel to courts, exchange maps and knowledge, and hold trade fairs.',art:'art/envoy-exchange-v105.webp',layout:'landscape'},
+  {kind:'New gear system',title:'One backpack across the ages',detail:'Six spaces. Find gear, spend its charges, and leave the rest in the sanctuary for future jumps.',art:'art/saga-first-gate-v88.webp',layout:'landscape'},
+  {kind:'Adventure journal',title:'Atlas: Chronoexplorer',detail:'A story-first Journal, optional timeline tools, and a different pace for each jump.',art:'art/saga-archive-v88.webp',layout:'landscape'},
+  {kind:'Diplomacy',title:'Diplomacy without errands',detail:'Negotiate treaties and exchange maps, gold or knowledge directly with contacted courts.',art:'art/envoy-exchange-v105.webp',layout:'landscape'},
   {kind:'Reliability',title:'Saving, portraits and smarter settlers',detail:'Recover interrupted saves, restore missing portraits, fix settlement routes and sea milestones.',art:'art/saga-archive-v88.webp',layout:'landscape'},
   {kind:'New historical Earth',title:'After the Empire · 476 CE',detail:'Rebuild roads or preserve records. Your economic choice brings a legacy to the next Earth.',art:'art/roman-crossroads-v104.webp',layout:'landscape'},
   {kind:'Different Earths',title:'Some jumps are wilder than others',detail:'Seeded civilizations join authored histories. Every Earth follows the same expedition rules.',art:'art/world-farther-v100.webp',layout:'landscape'},

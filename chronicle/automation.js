@@ -296,13 +296,19 @@ export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=
  let state=initial;const steps=[],idle=[],motions=[],battles=[],counts={research:0,project:0,move:0,improve:0,settle:0,trade:0,attack:0,fortify:0}
  const attempt=order=>{if(!order||steps.length>=limit)return false;
   if(!state.factionName&&['trade','upgrade-unit'].includes(order.type)){
-   const u=state.units.find(q=>q.id===order.unit),home=u&&homeCity(state,u),budget=budgetFor(citySettings(settings,home));
+   const u=state.units.find(q=>q.id===order.unit),home=state.directDiplomacy&&order.type==='trade'?state.cities[0]:u&&homeCity(state,u),budget=budgetFor(citySettings(settings,home));
    if(budget){const cost=order.type==='trade'?12:G.upgradeOffer(engine,state,u)?.cost,permit=home&&purchaseMandate(state,home.id,cost,budget);if(!permit)return false;order={...order,autoBudget:permit}}
   }
   const out=G.transition(engine,state,map,order);if(out.error||out.state===state)return false;state=out.state;steps.push(order);if(out.motion)motions.push(out.motion);if(out.battle)battles.push(out.battle);counts[order.type]=(counts[order.type]||0)+1;return true}
  if(state.victory)return {state,steps,counts,idle,motions,battles}
- if(settings.allowTrade&&settings.envoys)attempt(G.cityStateOrder(state,settings.focus));
- if(settings.allowTrade&&settings.envoys&&!state.factionName)attempt(G.cityStateFavourOrder(engine,state,map));
+ if(state.directDiplomacy&&settings.allowTrade){
+  const offers=state.rivals.flatMap((r,j)=>G.directTreatyReady(state,j)?[{rival:j,...G.bestTreaty(engine,state,map,j,settings.focus)}]:[]).filter(o=>o.kind).sort((a,b)=>b.score-a.score||a.rival-b.rival);
+  if(offers.length&&state.gold>=12)attempt({type:'trade',rival:offers[0].rival,kind:offers[0].kind});
+  const exchanges=state.rivals.flatMap((r,j)=>G.courtOptions(engine,state,j).map(o=>({rival:j,...o,value:engine.runPolicy('envoy-mission-value',[o.gold,o.science,o.fresh,settings.focus])}))).sort((a,b)=>b.value-a.value||a.rival-b.rival||a.kind.localeCompare(b.kind));
+  if(exchanges.length&&exchanges[0].value>0)attempt({type:'court-exchange',rival:exchanges[0].rival,kind:exchanges[0].kind});
+ }
+ if(settings.allowTrade&&(settings.envoys||state.directDiplomacy))attempt(G.cityStateOrder(state,settings.focus));
+ if(settings.allowTrade&&(settings.envoys||state.directDiplomacy)&&!state.factionName)attempt(G.cityStateFavourOrder(engine,state,map));
  const cache=new Map();
  if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(state,t))),settings,cache).choice?.order)
  for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(c.project&&G.availableProject(state,c,c.project,map))continue;attempt(chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k,map)),local),local,cache).choice?.order)}

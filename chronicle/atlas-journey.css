@@ -53,3 +53,29 @@
  .atlas-step,.hero-actions button{transition:background-color .12s ease,transform .12s ease}
  .atlas-step:active,.hero-actions button:active:not(:disabled){transform:scale(.97)}
 }
+
+/* Atlas's compact six-space backpack. Responsive, works with the existing dialog. */
+.pack-entry{margin:.65rem 0;min-height:48px}
+.pack-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pack-head h2{margin:0}
+.pack-spaces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:14px 0}
+.pack-spaces i{font-style:normal;aspect-ratio:1;border:1px dashed #675647;background:#100f0c;border-radius:4px;display:grid;place-items:center;font-size:18px;color:#8c7e67}
+.pack-spaces .filled{border-style:solid;border-color:#ad9971;background:#272217;color:#e6c98e}
+.pack-spaces .rare,.pack-icon.rare{border-color:#6db6ba;color:#b0e2df;background:#17282c}
+.pack-spaces .legendary,.pack-icon.legendary{border-color:#d1a75b;color:#ffdc95;background:#382a12}
+.pack-spaces .uncommon,.pack-icon.uncommon{border-color:#83ad8b;color:#c6dfbb;background:#202b20}
+.pack-item{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px 10px;border:1px solid #6c5c42;background:#191714;margin:8px 0;padding:10px;border-radius:6px;align-items:start}
+.pack-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:5px;border:1px solid #b6a07b;font-size:23px;color:#e7cba0;background:#2c2519;font-style:normal;flex:none}
+.pack-item strong,.pack-item small{display:block;line-height:1.35}
+.pack-rarity{font-size:11px;color:#c6ba9f}
+.pack-rarity.rare{color:#b0e2df}
+.pack-rarity.uncommon{color:#c6dfbb}
+.pack-rarity.legendary{color:#ffdc95}
+.pack-item strong{font-size:1.05rem}
+.pack-item .pack-actions{grid-column:2;display:flex;gap:6px}
+.pack-actions button{flex:1;min-height:42px}
+.pack-actions button:first-child:not(:disabled){color:#17130c;background:#d8b979;border-color:#d8b979}
+.pack-unready{grid-column:2;color:#c7b69c;font-size:11px}
+.pack-crossing{padding:10px 12px}
+.pack-crossing summary{cursor:pointer;font-weight:700;color:#e4c88b}
+.pack-crossing .saga-option{align-items:center}

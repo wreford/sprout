@@ -9,8 +9,8 @@ import * as G from './game-model.js?v=99-harvest';
 import {planAutomation,DEFAULT_AUTO,knownReachable} from './automation.js?v=99-harvest';
 export const WATCH_FOCI=['balanced','growth','industry','science','expansion','commerce','wonders','military'];
 const settings=focus=>({...DEFAULT_AUTO,focus,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,horizon:8});
-export function watchStart(engine,seed,{story=false,scenario=null}={}){
- const initial=G.newLanding(seed,scenario),landing=story?G.freeze({...initial,campaign:{...initial.campaign,rivalGrace:Math.max(initial.campaign.rivalGrace||0,40*G.gamePace(initial).turnScale)}}):initial,map=G.campaignMap(landing),settler=landing.units.find(u=>u.type==='settler');
+export function watchStart(engine,seed,{story=false,scenario=null,directDiplomacy=false}={}){
+ const base=G.newLanding(seed,scenario),initial=directDiplomacy?G.directDiplomacyState(base):base,landing=story?G.freeze({...initial,campaign:{...initial.campaign,rivalGrace:Math.max(initial.campaign.rivalGrace||0,40*G.gamePace(initial).turnScale)}}):initial,map=G.campaignMap(landing),settler=landing.units.find(u=>u.type==='settler');
  const out=G.transition(engine,landing,map,{type:'settle',unit:settler.id});if(out.error)throw Error(out.error);
  return {state:out.state,map,events:collectWatchEvents(landing,out.state,map,[])}
 }
@@ -67,7 +67,7 @@ function cityRegistry(s){
 export function collectWatchEvents(before,after,map,battles=[]){
  const events=[],add=(kind,title,detail,tile,priority,extra={})=>events.push({kind,title,detail,tile,priority,turn:after.turn,...extra});
  const oldCities=cityRegistry(before),newCities=cityRegistry(after),capital=G.originTile(after);
- for(const q of after.envoyVisits||[])if(!(before.envoyVisits||[]).some(p=>p.partner===q.partner))add('envoy',G.ENVOY_MISSIONS[q.kind]?.name||'Diplomatic exchange',q.name+' welcomes an envoy.',capital,87);
+ for(const q of after.envoyVisits||[])if(!(before.envoyVisits||[]).some(p=>p.partner===q.partner))add('envoy',G.ENVOY_MISSIONS[q.kind]?.name||'Diplomatic exchange',q.name+' welcomes a diplomatic exchange.',capital,87);
  if(after.romanCrisis?.choice&&!before.romanCrisis?.choice)add('rome',ROMAN_CHOICES[after.romanCrisis.choice].name,'The towns decide what to preserve after the empire.',capital,97);
  if(after.harvestCrisis?.choice&&!before.harvestCrisis?.choice)add('harvest',HARVEST_CHOICES[after.harvestCrisis.choice].name,'A council chose how to confront the failed summer.',capital,97);
  if(after.harvestCrisis&&before.turn<=after.harvestCrisis.ends&&after.turn>after.harvestCrisis.ends)add('harvest','The summer returns','Harvests recover. The crisis leaves its mark on this history.',capital,96);
