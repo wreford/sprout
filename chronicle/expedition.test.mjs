@@ -167,3 +167,24 @@ test('mastery rules are editable, old sources use base defaults, and a new fork 
  const f=fixture('eloi'),s=G.clone(go(mod,f.s,f.map,{type:'expedition',tile:f.site,choice:2})),a=s.units.find(q=>q.companion==='eloi');a.mp=2;const result=go(mod,s,f.map,{type:'improve',unit:a.id}),v=result.units.find(q=>q.id===a.id);assert(v.mastered);assert.equal(G.companionStats(v,mod)[1],12);assert.equal(G.companionJourney(v,mod).goal,1);
  assert.equal(G.companionJourney(JSON.parse(JSON.stringify(v)),mod).complete,true);assert.equal(result.companionMoments.length,1)
 })
+
+test('a partially spent Atlas waits for her preferred awakened gate rather than backtracking',()=>{
+ const {s,map,hero}=fixture('eloi'),at=x=>G.id(x,8),target=at(13),other=at(5);
+ // Only this narrow, revealed corridor is passable. Two successive hill
+ // steps force the second to wait for a fresh turn. The other site is
+ // reachable backwards with the one remaining movement point.
+ const corridor=map.map(t=>({...t,site:t.i===target||t.i===other,terrain:'mountain',resource:''}));
+ for(let x=4;x<=14;x++)corridor[at(x)]={...corridor[at(x)],terrain:x===9||x===10?'hill':'meadow'};
+ s.explored=Array.from({length:11},(_,i)=>at(i+4));s.rivals=[];s.techs=[];
+ s.attunedGates=[target];s.gatewayLinks={[target]:'eloi'};s.gateSites=[other,target];hero.tile=at(8);hero.mp=3;
+ const first=G.heroJourneyPlan(E,s,corridor);assert.equal(first.gate,target);assert.equal(first.order.tile,at(9));
+ const n=go(E,s,corridor,first.order),h=n.units.find(u=>u.id===hero.id);assert.equal(h.mp,1);
+ const waiting=G.heroJourneyPlan(E,n,corridor);assert.deepEqual(waiting,{order:null,waiting:true,gate:target});assert.equal(G.heroJourneyOrder(E,n,corridor),null);
+ const refreshed=G.clone(n);refreshed.units.find(u=>u.id===hero.id).mp=3;
+ const next=G.heroJourneyPlan(E,refreshed,corridor);assert.equal(next.gate,target);assert.equal(next.order.tile,at(11));assert(!next.waiting);
+ // Without the original known goal (e.g. already visited), the other gate
+ // can be selected normally instead of phantom-waiting.
+ const visited=G.clone(n);visited.expeditions=[{world:'eloi',choice:0}];
+ const alternate=G.heroJourneyPlan(E,visited,corridor);
+ assert.equal(alternate.gate,other);assert(alternate.order);
+});

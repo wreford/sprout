@@ -302,20 +302,38 @@ export function gateScience(s,engine=null){
  const observatory=Number(s.cities.some(c=>c.buildings?.includes('observatory')));
  return engine?engine.runPolicy('gate-science',[count,observatory]):Math.min(4,count)*(1+observatory)
 }
-export function heroJourneyOrder(engine,s,map){
+// A reachable doorway is a commitment, not an invitation to spend the last
+// movement point in the opposite direction. If its next edge needs a fresh
+// turn, report the wait separately from "no destination" (the scout fallback).
+export const worldMilestonePending=s=>Number.isInteger(s.chronoJump?.goals?.worlds)&&s.chronoJump.goals.worlds>new Set((s.expeditions||[]).map(e=>e.world)).size;
+export function heroJourneyPlan(engine,s,map,{commitRoute=true}={}){
  const {distance,around}=geometryOf(s);
  const hero=s.units.find(u=>u.type==='traveler');if(!hero||!hero.mp||s.victory)return null;
+ const step=order=>({order,waiting:false,gate:order.gate??order.tile});
  // The spectator restores gates once nothing is left to learn with the science.
- const restore=restoreOpen(s)&&s.techs.includes('radio')?(s.attunedGates||[]).filter(k=>canRestoreGate(s,k)):[],able=restore.length&&s.science>=restoreCost(engine,s);
- if(able&&!gateCooldown(s)){const here=restore.find(k=>distance(hero.tile,k)<=1);if(here!==undefined)return {type:'restore-gate',tile:here,unit:hero.id}}
- const nearby=nearbyGates(s,map);if(nearby.length)return {type:'attune-gate',tile:nearby[0],unit:hero.id};
- const claimed=new Set((s.expeditions||[]).map(e=>e.world)),hasCharge=travelerStatus(s).charge>0;
- const targets=knownGates(s,map).filter(g=>!g.attuned?!gateCooldown(s):(hasCharge&&!expeditionCooldown(s)&&distance(hero.tile,g.tile)>1&&!claimed.has(dimensionFor(s,g.tile)?.id)));if(able)targets.push(...restore.filter(k=>distance(hero.tile,k)>1).map(tile=>({tile,attuned:true})));if(!targets.length)return null;
- const plan=travelPlan(engine,s,map,hero.tile,{knownOnly:true});
+ const restore=(!commitRoute||!worldMilestonePending(s))&&restoreOpen(s)&&s.techs.includes('radio')?(s.attunedGates||[]).filter(k=>canRestoreGate(s,k)):[],able=restore.length&&s.science>=restoreCost(engine,s);
+ if(able&&(commitRoute||!gateCooldown(s))){const here=restore.find(k=>distance(hero.tile,k)<=1);if(here!==undefined)return gateCooldown(s)?{order:null,waiting:true,gate:here}:step({type:'restore-gate',tile:here,unit:hero.id})}
+ const nearby=nearbyGates(s,map);if(nearby.length)return step({type:'attune-gate',tile:nearby[0],unit:hero.id});
+ const claimed=new Set((s.expeditions||[]).map(e=>e.world)),hasCharge=travelerStatus(s).charge>0,known=knownGates(s,map);
+ // Current guides wait at their doorway through cooldown instead of changing
+ // destination several times. Historical replay policy remains available.
+ if(commitRoute){
+  const cooling=hasCharge&&expeditionCooldown(s)?(s.attunedGates||[]).find(k=>distance(hero.tile,k)<=1&&!claimed.has(dimensionFor(s,k)?.id)):undefined;
+  if(cooling!==undefined)return {order:null,waiting:true,gate:cooling};
+  const waitingAwaken=gateCooldown(s)&&known.find(g=>!g.attuned&&distance(hero.tile,g.tile)<=1);
+  if(waitingAwaken)return {order:null,waiting:true,gate:waitingAwaken.tile};
+ }
+ const targets=known.filter(g=>!g.attuned?!gateCooldown(s):(hasCharge&&!expeditionCooldown(s)&&distance(hero.tile,g.tile)>1&&!claimed.has(dimensionFor(s,g.tile)?.id)));if(able)targets.push(...restore.filter(k=>distance(hero.tile,k)>1).map(tile=>({tile,attuned:true})));if(!targets.length)return null;
+ const plan=travelPlan(engine,s,map,hero.tile,{knownOnly:true,maxEdge:commitRoute?movement(hero):Infinity});
  const candidates=targets.flatMap(g=>around(g.tile,1).filter(k=>plan.dist.has(k)&&k!==hero.tile).map(k=>({gate:g.tile,attuned:g.attuned,tile:k,cost:plan.dist.get(k)}))).sort((a,b)=>Number(b.attuned)-Number(a.attuned)||a.cost-b.cost||a.gate-b.gate||a.tile-b.tile);
- for(const c of candidates){const route=plan.route(c.tile),reachable=route?.filter(k=>plan.dist.get(k)<=hero.mp);if(reachable?.length)return {type:'move',unit:hero.id,tile:reachable.at(-1),knownOnly:true,gate:c.gate,attuned:c.attuned}}
- return null
+ // Unversioned nonadaptive replay fixtures retain the original historical
+ // policy. Current Watch uses the committed, corrected route below.
+ if(!commitRoute){for(const c of candidates){const reachable=plan.route(c.tile)?.filter(k=>plan.dist.get(k)<=hero.mp);if(reachable?.length)return step({type:'move',unit:hero.id,tile:reachable.at(-1),knownOnly:true,gate:c.gate,attuned:c.attuned})}return null}
+ const c=candidates[0];if(!c)return null;
+ const reachable=plan.route(c.tile)?.filter(k=>plan.dist.get(k)<=hero.mp);
+ return reachable?.length?step({type:'move',unit:hero.id,tile:reachable.at(-1),knownOnly:true,gate:c.gate,attuned:c.attuned}):{order:null,waiting:true,gate:c.gate};
 }
+export const heroJourneyOrder=(engine,s,map)=>heroJourneyPlan(engine,s,map)?.order??null;
 export function knownGates(s,map){return map.filter(t=>t.site&&s.explored.includes(t.i)).map(t=>({tile:t.i,attuned:(s.attunedGates||[]).includes(t.i)}))}
 export function travelerStatus(s){
  const present=s.traveler||{anchor:(s.units.find(u=>u.type==='traveler')||s.units.find(u=>u.type==='scout'))?.id??null,charge:6,used:0,max:6};
@@ -1174,7 +1192,7 @@ export function travelCostReader(engine,s,map){
 // Use a stable heap instead of sorting the complete frontier on every visit.
 // It searches only as far as it is asked to: a nearby answer on a wide world
 // never has to walk the whole continent.
-export function travelPlan(engine,s,map,from,{to=null,maxCost=Infinity,knownOnly=false}={}){
+export function travelPlan(engine,s,map,from,{to=null,maxCost=Infinity,knownOnly=false,maxEdge=Infinity}={}){
  const {n:N,adjacent}=geometryOf(s),best=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),done=new Uint8Array(N),blocked=new Uint8Array(N),found=[from],heap=[0,from],seen=knownOnly?knownTiles(s):null,cost=travelCostReader(engine,s,map);
  for(const r of s.rivals){for(const c of r.cities)blocked[c.tile]=1;if(r.war&&r.units)for(const u of r.units)blocked[u.tile]=1}
  best[from]=0;
@@ -1186,7 +1204,7 @@ export function travelPlan(engine,s,map,from,{to=null,maxCost=Infinity,knownOnly
    const d=heap[0],k=heap[1];if(done[k]){pop();continue}
    if(k===target)return;
    pop();done[k]=1;
-   for(const n of adjacent(k)){if(done[n]||blocked[n]||seen&&!seen.has(n))continue;const c=cost(k,n),nd=d+c;if(c>=99||nd>maxCost)continue;if(nd<best[n]){if(best[n]===Infinity)found.push(n);best[n]=nd;prev[n]=k;push(nd,n)}}
+   for(const n of adjacent(k)){if(done[n]||blocked[n]||seen&&!seen.has(n))continue;const c=cost(k,n),nd=d+c;if(c>=99||c>maxEdge||nd>maxCost)continue;if(nd<best[n]){if(best[n]===Infinity)found.push(n);best[n]=nd;prev[n]=k;push(nd,n)}}
   }
  }
  let all=null;
@@ -1364,7 +1382,7 @@ export function vowRoom(s,map){
 export const vowPartners=s=>{if(s.factionName)return [];const seen=knownTiles(s);return s.rivals.flatMap((r,j)=>!r.war&&!r.defeated&&!r.unavailable&&r.cities.some(c=>seen.has(c.tile))?[j]:[])};
 export const vowChoices=(engine,s,map)=>vowOffers(engine,s,vowRoom(s,map));
 // The same chooser serves Watch and every rival. The player's own governor never swears.
-export const chooseVow=(engine,s,map,focus)=>{const best=rankVows(engine,s,map,focus)[0];return best?{type:'vow',kind:best.kind,size:best.size}:null};
+export const chooseVow=(engine,s,map,focus,{exclude=[]}={})=>{const best=rankVows(engine,s,map,focus).find(q=>!exclude.includes(q.kind));return best?{type:'vow',kind:best.kind,size:best.size}:null};
 // Advice only: what the player's recent work could keep. Nothing here swears.
 export const vowAdvice=(engine,s,map)=>{let arms=0;return rankVows(engine,s,map,'balanced').filter(q=>!['drill','watch'].includes(q.kind)||!arms++).slice(0,3)};
 function rankVows(engine,s,map,focus){
@@ -1376,11 +1394,14 @@ function rankVows(engine,s,map,focus){
  return vowRanks(engine,s,vowRoom(s,map),focus,kind=>rows.reduce((n,[c,worked])=>n+cityVowGift(engine,s,map,c,worked,kind).reduce((a,b)=>a+b,0),0),training,posted)
 }
 // Atlas's next call while a lamp vow runs: the nearest city she has not visited.
-export function vowVisitOrder(engine,s,map){
+export function vowVisitPlan(engine,s,map,{commitRoute=true}={}){
  const now=activeVow(s),hero=s.units.find(u=>u.type==='traveler');if(now?.kind!=='lamp'||!hero?.mp)return null;
- const plan=travelPlan(engine,s,map,hero.tile,{knownOnly:true}),next=s.cities.filter(c=>!now.seen.includes(c.id)&&c.tile!==hero.tile&&plan.dist.has(c.tile)).sort((a,b)=>plan.dist.get(a.tile)-plan.dist.get(b.tile)||a.id-b.id)[0];
- const step=next&&plan.route(next.tile).filter(k=>plan.dist.get(k)<=hero.mp).at(-1);return step===undefined?null:{type:'move',unit:hero.id,tile:step,knownOnly:true}
+ const plan=travelPlan(engine,s,map,hero.tile,{knownOnly:true,maxEdge:commitRoute?movement(hero):Infinity}),next=s.cities.filter(c=>!now.seen.includes(c.id)&&c.tile!==hero.tile&&plan.dist.has(c.tile)).sort((a,b)=>plan.dist.get(a.tile)-plan.dist.get(b.tile)||a.id-b.id)[0];
+ if(!next)return null;
+ const step=plan.route(next.tile)?.filter(k=>plan.dist.get(k)<=hero.mp).at(-1);
+ return {city:next.id,waiting:step===undefined,order:step===undefined?null:{type:'move',unit:hero.id,tile:step,knownOnly:true}}
 }
+export const vowVisitOrder=(engine,s,map)=>vowVisitPlan(engine,s,map)?.order??null;
 const keepVows=(engine,old,s,action)=>advanceVows(engine,old,s,action,{military:isMilitary,society,tell:text=>log(s,text)});
 const RIVAL_FOCUS=['commerce','science','expansion'];
 function migrateRival(s,j){

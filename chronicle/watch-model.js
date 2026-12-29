@@ -15,10 +15,10 @@ export function watchStart(engine,seed,{story=false,scenario=null}={}){
  const out=G.transition(engine,landing,map,{type:'settle',unit:settler.id});if(out.error)throw Error(out.error);
  return {state:out.state,map,events:collectWatchEvents(landing,out.state,map,[])}
 }
-function heroOrder(engine,s,map,focus){
+export function watchHeroOrder(engine,s,map,focus,stable=true){
  const hero=s.units.find(u=>u.type==='traveler');if(!hero?.mp)return null;
  const command=G.heroCommandOrder(engine,s,map,focus);if(command)return command;
- const call=G.vowVisitOrder(engine,s,map);if(call)return call;
+ const call=G.vowVisitPlan(engine,s,map,{commitRoute:stable});if(call&&(stable||call.order))return call.order;
  const routes=G.expeditionOptions(s,map);
  if(routes.length){
   let best=null,score=-Infinity;
@@ -29,10 +29,13 @@ function heroOrder(engine,s,map,focus){
   }
   if(best)return best
  }
- const seek=G.heroJourneyOrder(engine,s,map);if(seek)return seek;
+ const seek=G.heroJourneyPlan(engine,s,map,{commitRoute:stable});if(seek)return seek.order; // A waiting route is not a reason to wander.
  // Once known gateways are accounted for, explore the visible frontier.
  const shown=new Set(s.explored),reachable=knownReachable(engine,s,map,hero);
- const ranked=[...reachable].map(([tile,cost])=>({tile,score:engine.runPolicy('scout-priority',[G.geometryOf(s).around(tile,2).filter(k=>!shown.has(k)).length,cost,!!map[tile].site])})).filter(q=>q.score>0).sort((a,b)=>b.score-a.score||a.tile-b.tile);
+ const visited=new Set(s.sites||[]),sight=stable?G.sightRadius(hero,engine):2,geo=G.geometryOf(s),ranked=[...reachable].flatMap(([tile,cost])=>{
+  const fresh=geo.around(tile,sight).filter(k=>!shown.has(k)).length,site=!!map[tile].site&&(!stable||!visited.has(tile));
+  return !stable||fresh||site?[{tile,score:engine.runPolicy('scout-priority',[fresh,cost,site])}]:[];
+ }).filter(q=>q.score>0).sort((a,b)=>b.score-a.score||a.tile-b.tile);
  return ranked.length?{type:'move',unit:hero.id,tile:ranked[0].tile,knownOnly:true}:null
 }
 // At most one discovery finishes each turn, however much science is stored. Once
@@ -168,14 +171,14 @@ export function watchStep(engine,initial,map,focus='balanced',{encounters=false,
  // If the same optional find policy chooses a search, spend the hero’s moves before travel.
  let searched=false;
  if(G.pendingFinds(s).some(q=>{const r=G.ruinAdventure(s,q);return r?.canSearch||encounters&&r?.encounter?.canStart})){const order=G.findOrder(engine,s,doing,G.PROJECTS,{encounters});if(['ruin-search','ruin-encounter'].includes(order?.type)){const out=G.transition(engine,s,map,order);if(!out.error){s=out.state;searched=true}}}
- for(let n=0;n<3;n++){const order=heroOrder(engine,s,map,doing);if(!order)break;const r=G.transition(engine,s,map,order);if(r.error||r.state===s)break;s=r.state;if(r.motion)motions.push(r.motion);if(r.battle)battles.push(r.battle)}
+ for(let n=0;n<3;n++){const order=watchHeroOrder(engine,s,map,doing,adaptive);if(!order)break;const r=G.transition(engine,s,map,order);if(r.error||r.state===s)break;s=r.state;if(r.motion)motions.push(r.motion);if(r.battle)battles.push(r.battle)}
  const found=searched?null:G.findOrder(engine,s,doing,G.PROJECTS,{encounters});if(found){const out=G.transition(engine,s,map,found);if(!out.error)s=out.state}
  if(adaptive&&scienceRoute&&style==='science')s=watchScienceOrders(engine,s,map).state
  if(adaptive&&defense){const order=watchReadiness(engine,s,map);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
  const plan=planAutomation(engine,s,map,doing===style?settings(style):{...settings(style),cityGovernors:Object.fromEntries(s.cities.map(c=>[c.id,{mode:'governor',focus:doing}]))},new Set(),{},96);
  s=plan.state;if(!found&&!searched){const next=G.findOrder(engine,s,doing,G.PROJECTS,{encounters});if(next){const out=G.transition(engine,s,map,next);if(!out.error)s=out.state}}motions.push(...plan.motions);battles.push(...plan.battles);
  // Watch swears and keeps vows through the same transition as the player.
- for(const pick of [()=>G.chooseVow(engine,s,map,style),()=>{const now=G.activeVow(s);if(now?.kind!=='hand')return null;const to=G.vowPartners(s).sort((a,b)=>(s.rivals[a].gold||0)-(s.rivals[b].gold||0)||a-b)[0];return to===undefined?null:{type:'vow-give',rival:to,gold:Math.min(s.gold,now.need-now.done)}}]){
+ for(const pick of [()=>G.chooseVow(engine,s,map,style,{exclude:adaptive&&G.worldMilestonePending(s)?['lamp']:[]}),()=>{const now=G.activeVow(s);if(now?.kind!=='hand')return null;const to=G.vowPartners(s).sort((a,b)=>(s.rivals[a].gold||0)-(s.rivals[b].gold||0)||a-b)[0];return to===undefined?null:{type:'vow-give',rival:to,gold:Math.min(s.gold,now.need-now.done)}}]){
   const order=pick(),out=order&&G.transition(engine,s,map,order);if(out&&!out.error)s=out.state
  }
  // The spectator also makes diplomatic choices instead of fighting forever.

@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.35',
+ version:'1.36',
  cards:Object.freeze([
+  {kind:'Long campaigns',title:'The road to the next world',detail:'Atlas waits when needed and prioritizes required crossings over optional vows.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Civilization discoveries',title:'Grow cities worth exploring',detail:'Twelve illustrated civilian discoveries and works reward geography, industry and learning.',art:'art/works-expansion-v135.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'One rail on wide screens',detail:'Resources, journal tabs and the menu share a row when there is enough room.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
   {kind:'Portrait interface',title:'More world, less chrome',detail:'One resource rail, a smaller selection panel, and fully visible city actions on phones.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
