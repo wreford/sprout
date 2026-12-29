@@ -46,6 +46,9 @@
  .atlas-compact .atlas-step{padding:4px 6px;font-size:10px}
  .atlas-compact .atlas-status{padding:3px 4px;gap:3px}
 }
+/* The menu tabs keep their words inside, and the governor’s focus is as easy to tap as the choice below it. */
+@media(max-width:359px){dialog#dialog .menu-tabs button{font-size:12px;padding-inline:1px}}
+dialog #city-focus{width:100%;min-height:42px;padding:7px 9px;background:#1b1812;color:#f1e5c8;border:1px solid #6f624a;border-radius:4px;margin-bottom:9px}
 /* Motion expresses entry/confirmation rather than constantly repainting the map. */
 @keyframes chrono-dialog-open{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:no-preference){
