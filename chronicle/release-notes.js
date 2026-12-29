@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.91',
+ version:'0.92',
  cards:Object.freeze([
+  {kind:'New gameplay',title:'Culture, civics and institutions',detail:'19 civics, inspirations, three policy paths and shared CPU automation.',art:'art/civic-folio-v89.webp',layout:'landscape'},
   {kind:'Connected campaign',title:'Atlas’s six-world saga',detail:'Travel across six chapters. Take relics, a companion and a memory. Revisit any unlocked world.',art:'art/saga-folio-v88.webp',layout:'landscape'},
   {kind:'Interface polish',title:'A full-screen unit encyclopedia',detail:'More room for artwork, compact controls and side-by-side unit details.',art:'art/codex-folio-v86.webp',layout:'landscape'},
   {kind:"Illustrated encyclopedia",title:"Units of the ages",detail:"32 unit types and variants. Search, inspect stats, find owned units and compare upgrades.",art:"art/codex-folio-v86.webp",layout:"landscape"},

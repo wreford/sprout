@@ -1,5 +1,5 @@
-import {SAGA_CHAPTERS,carryoverOffer} from './atlas-saga.js?v=91-scouts-20261228'
-import {enteredChapter,sagaFinished,artifactBenefit} from './saga-engine.js?v=91-scouts-20261228'
+import {SAGA_CHAPTERS,carryoverOffer} from './atlas-saga.js?v=92-culture'
+import {enteredChapter,sagaFinished,artifactBenefit} from './saga-engine.js?v=92-culture'
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const art=(c,cls='saga-painting')=>'<img class="'+cls+'" src="art/'+e(c.art)+'" alt="" loading="lazy" decoding="async">'
 export function sagaHtml(G,archive,progress){

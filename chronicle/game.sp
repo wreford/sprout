@@ -552,3 +552,18 @@ gateway-plan : [size | size match [
   any, [8, 4, 20, 8, 6, 5, 9]
 ]]
 gateway-restore-cost : [restored | restored * 60 + 120]
+
+-- A separate culture economy rewards population and cultural buildings.
+culture-yield : [pop monument library academy |
+  1 + (if (pop >= 3) [1, 0]) + (if (pop >= 6) [1, 0]) + (monument * 2) + library + academy
+]
+civic-cost : [cost scale inspired |
+  base : cost * scale
+  base - ((base / 4) * inspired)
+]
+civic-bonus : [food prod gold sci a b c d |
+  [food + a, prod + b, gold + c, sci + d]
+]
+civic-priority : [preferred tier benefit cost |
+  preferred * 10 + (benefit * 2) + (tier * 2) - (cost / 20)
+]

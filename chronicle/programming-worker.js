@@ -1,5 +1,5 @@
-import {createEngine} from './engine.js?v=91-scouts-20261228';
-import {validateRules,MAX_SOURCE} from './mods.js?v=91-scouts-20261228';
+import {createEngine} from './engine.js?v=92-culture';
+import {validateRules,MAX_SOURCE} from './mods.js?v=92-culture';
 self.onmessage=async function({data}){
  try{
   if(typeof data.source!=='string'||new TextEncoder().encode(data.source).length>MAX_SOURCE)throw Error('Source too large.');

@@ -1,7 +1,7 @@
 // A reference catalog, not a second roster or rules table. The live rules supply
 // costs, unlocks, movement, combat and variants; the browser never commits orders.
-import {UPGRADES,ARMS} from './military.js?v=91-scouts-20261228'
-import {ORIGINAL_LEADERS,EXTRA_LEADERS} from './leaders.js?v=91-scouts-20261228'
+import {UPGRADES,ARMS} from './military.js?v=92-culture'
+import {ORIGINAL_LEADERS,EXTRA_LEADERS} from './leaders.js?v=92-culture'
 const base=['warrior','archer','cavalry','scout','builder','settler','envoy','traveler']
 const role={warrior:'Melee',archer:'Ranged',cavalry:'Mounted',scout:'Civilian',builder:'Civilian',settler:'Civilian',envoy:'Civilian',traveler:'Hero'}
 const filters=[['all','All'],['army','Combat'],['civilian','Civilian'],['signature','Unique'],['companion','Companions'],['owned','Owned']]

@@ -15,7 +15,7 @@ export function turnRunner(open,patience=20000){
  }
  return {
   // Loads the rules ahead of the first turn.
-  warm(source){if(ready())try{worker.postMessage({id:0,source})}catch{stop()}},
+  warm(source,baseSource=source){if(ready())try{worker.postMessage({id:0,source,baseSource})}catch{stop()}},
   run(job){
    if(waiting||!ready())return Promise.resolve(null);
    return new Promise(done=>{const id=++serial;waiting={id,done,timer:setTimeout(stop,patience)};try{worker.postMessage({...job,id})}catch{stop()}})

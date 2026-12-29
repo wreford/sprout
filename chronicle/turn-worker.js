@@ -1,13 +1,13 @@
 // Plays one whole Next turn, every rival included, away from the page. It runs
 // the same endTurn on the same rules, so its answer is the one the page would
 // have reached itself.
-import {createEngine} from './engine.js?v=91-scouts-20261228';
-import * as G from './game-model.js?v=91-scouts-20261228';
-import {endTurn} from './turn-flow.js?v=91-scouts-20261228';
+import {createEngine} from './engine.js?v=92-culture';
+import * as G from './game-model.js?v=92-culture';
+import {endTurn} from './turn-flow.js?v=92-culture';
 let engine=null,land=null,landKey='',line=Promise.resolve();
-async function play({id,source,state,auto,fresh}){
+async function play({id,source,baseSource,state,auto,fresh}){
  try{
-  if(!engine)engine=await createEngine(source);else if(engine.source!==source)engine.replaceSource(source);
+  if(!engine)engine=await createEngine(baseSource||source);if(engine.source!==source)engine.replaceSource(source);
   if(!state)return;
   const key=JSON.stringify([state.seed,state.world||null,state.arrival?.region??null,state.gateSites||null]);
   if(key!==landKey){land=G.campaignMap(state);landKey=key}

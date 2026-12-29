@@ -1,11 +1,11 @@
-import {playSound,changeAudio,audioSettings} from './audio.js?v=91-scouts-20261228';
-import {sceneCue} from './sound-policy.js?v=91-scouts-20261228';
-import {portraitAtlas} from './leaders.js?v=91-scouts-20261228';
-import {HOME_SCENES} from './home-art.js?v=91-scouts-20261228';
-import * as G from './game-model.js?v=91-scouts-20261228';
-import {mountMap} from './map-view.js?v=91-scouts-20261228';
-import {ATLAS_SCENES} from './atlas-scenes.js?v=91-scouts-20261228';
-import {sceneRecipe} from './watch-model.js?v=91-scouts-20261228';
+import {playSound,changeAudio,audioSettings} from './audio.js?v=92-culture';
+import {sceneCue} from './sound-policy.js?v=92-culture';
+import {portraitAtlas} from './leaders.js?v=92-culture';
+import {HOME_SCENES} from './home-art.js?v=92-culture';
+import * as G from './game-model.js?v=92-culture';
+import {mountMap} from './map-view.js?v=92-culture';
+import {ATLAS_SCENES} from './atlas-scenes.js?v=92-culture';
+import {sceneRecipe} from './watch-model.js?v=92-culture';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
@@ -55,7 +55,7 @@ function displayFrame(frame){
  view.clearMotion();renderMap();if(frame.initial)view.center(G.originTile(state));else if(!document.hidden){if(frame.motions?.length)view.animateFriendlies(frame.motions,before||state);if(frame.rivalMotions?.length)view.animateRivals(frame.rivalMotions,before||state);if(frame.battles?.length)view.animateBattles(frame.battles);view.draw()}
  $('watch-turn').textContent=String(state.turn).padStart(2,'0');$('watch-gold').textContent=state.gold;$('watch-science').textContent=state.science;$('watch-score').textContent=state.score;
  $('watch-location').textContent=G.formatYear(G.campaignYear(state))+' · '+state.arrival.name;
- $('watch-status').textContent=state.victory||state.cities.length+' cities · '+state.techs.length+' discoveries · '+(state.expeditions||[]).length+' other worlds';
+ $('watch-status').textContent=state.victory||state.cities.length+' cities · '+state.techs.length+' discoveries · '+(state.culture?state.culture.completed.length+' civics · ':'')+(state.expeditions||[]).length+' other worlds';
  $('watch-loading').hidden=true;queue=frame.events||[];
  if(frame.initial){busy=false;updateControls();intro();return}
  // Give each completed turn its actual movement before the illustration or next
@@ -73,10 +73,10 @@ function displayFrame(frame){
 }
 function start(nextSeed){
  clearTimers();clearTimeout(animationTimer);animationTimer=null;queue=[];latest=null;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
- const token=++sequence;worker=new Worker('watch-worker.js?v=91-scouts-20261228',{type:'module'});
+ const token=++sequence;worker=new Worker('watch-worker.js?v=92-culture',{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
- scenario={...scenario,pace:$('watch-pace').value};worker.postMessage({type:'start',seed,story:$('watch-story').checked,scenario})
+ scenario={...scenario,pace:$('watch-pace').value,culture:true};worker.postMessage({type:'start',seed,story:$('watch-story').checked,scenario})
 }
 function step(){if(busy||!state||state.victory)return;clearTimers();$('watch-scene').hidden=true;queue=[];busy=true;updateControls();worker.postMessage({type:'step',focus:$('watch-focus').value})}
 $('watch-play').onclick=()=>{playing=!playing;updateControls();if(playing){if(!$('watch-scene').hidden)sceneClock();else schedule(turnDelay())}else{clearTimers()}};

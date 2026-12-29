@@ -1,8 +1,8 @@
-import {relicFamily} from './dimensions.js?v=91-scouts-20261228'
+import {relicFamily} from './dimensions.js?v=92-culture'
 // A saga contains several independent playable timelines. The active chapter
 // uses the original archive shape; inactive chapters retain their own forks.
 // Never copy the entire archive into itself, or reuse a previous world's IDs.
-import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories} from './atlas-saga.js?v=91-scouts-20261228'
+import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories} from './atlas-saga.js?v=92-culture'
 const activeBook=a=>({active:a.active,branches:a.branches})
 export const activeChapter=a=>a.saga?.active??null
 export const enteredChapter=(a,id)=>a.saga?.active===id||!!a.saga?.worlds?.[id]
@@ -66,7 +66,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  const next=p.next.id,seed=sagaSeed(archive.saga.rootSeed,next)
  // Use the chapter's own specific region, era, world size and rivals. Preserve
  // the player's bonus choices, difficulty, and editable Sprout rule version.
- const settings=chapterSettings(next,{difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1})
+ const settings=chapterSettings(next,{culture:true,difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1})
  const newBook=G.newArchive(seed,true,settings),n=G.clone(G.current(newBook))
  n.sagaChapter=next;n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
  n.ruleKey=s.ruleKey

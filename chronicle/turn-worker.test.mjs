@@ -38,3 +38,12 @@ test('a dropped turn is cancelled at once, and its late answer never reaches the
  const second=r.run({state:2});assert.equal(made.length,2);made[0].onmessage({data:{id:made[1].sent.at(-1).id,out:'stale'}});assert(r.busy);made[0].onerror({});assert(!r.broken);
  made[1].onmessage({data:{id:made[1].sent.at(-1).id,out:'fresh'}});assert.equal(await second,'fresh');
 });
+test('culture enabled uses identical worker and main rules on a saved pre-civics source',async()=>{
+ const {s,map}=start('compact',824201),legacy=source.split('-- A separate culture economy')[0],F=await createEngine(source)
+ F.replaceSource(legacy)
+ const now=G.transition(F,s,map,{type:'culture-start'}).state
+ const expected=endTurn(F,now,map,null,{fresh:true})
+ const {out,fault}=await ask(1111,{source:legacy,baseSource:source,state:now,auto:null,fresh:true})
+ assert(!fault);assert.deepEqual(out.state,JSON.parse(JSON.stringify(expected.state)))
+ assert(out.state.culture.points>0);assert(out.state.rivals.every(r=>r.defeated||r.culture))
+});

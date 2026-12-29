@@ -1,9 +1,10 @@
+import {initialCulture} from './civics.js?v=92-culture';
 // Deterministic autoplay of the actual game model, not a surrogate formula.
 // Optional SIMD/GPU accelerates only the map's pure settlement site ranking.
-import {createEngine} from './engine.js?v=91-scouts-20261228'
-import * as G from './game-model.js?v=91-scouts-20261228'
+import {createEngine} from './engine.js?v=92-culture'
+import * as G from './game-model.js?v=92-culture'
 import {scoreSIMD,scoreGPU,scoreJS} from './kernels.js'
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=91-scouts-20261228'
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=92-culture'
 const now=()=>performance.now()
 const defaultRule='settlement-value : [food prod gold dist | food * 4 + (prod * 3) + (gold * 2) - dist]'
 export const POLICIES=['balanced','expansion','science','industry']
@@ -17,7 +18,7 @@ export function policyTurn(engine,s,map,rank,policy){
  s=planAutomation(engine,s,map,{...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:policy},new Set(),{},96,rank).state
  return action(engine,s,map,{type:'turn'})
 }
-export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,campaign=false,onProgress=()=>{}}={}){
+export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,campaign=false,culture=false,onProgress=()=>{}}={}){
   games=Math.max(1,Math.min(128,Math.trunc(games)));turns=Math.max(1,Math.min(campaign?120:100,Math.trunc(turns)))
   if(!Number.isFinite(seed))throw Error('Seed must be finite')
   const accelerated=mode==='simd'||mode==='gpu'||mode==='js',start=now()
@@ -38,14 +39,15 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
   let results=[],totalTurns=0,loopStart=now()
   for(let i=0;i<games;i++){
     const mi=Math.floor(i/perSeed);let s=campaign?G.newLanding(seed+mi*991):G.newWorld(seed+mi*991),chosen=policy==='mixed'||policy==='paired'?POLICIES[i%POLICIES.length]:policy
+    if(culture)s=G.freeze({...s,culture:{...initialCulture(true),focus:chosen}});
     if(campaign)s=action(engine,s,maps[mi],{type:'settle',unit:s.units.find(u=>u.type==='settler').id});
     let rank=kernel.values.subarray(mi*G.N,(mi+1)*G.N)
     let t=0
     for(;t<turns&&!s.victory;t++){const next=policyTurn(engine,s,maps[mi],rank,chosen);if(next===s)break;s=next;totalTurns++}
-    results.push({seed:s.seed,policy:chosen,turn:s.turn,score:s.score,cities:s.cities.length,population:s.cities.reduce((n,c)=>n+c.pop,0),techs:s.techs.length,megaprojects:s.cities.flatMap(c=>c.buildings).filter(p=>G.PROJECTS[p]?.type==='megaproject').length,victory:s.victory||'In progress',hash:engine.hash(s),...(includeState?{state:s}:{})})
+    results.push({seed:s.seed,policy:chosen,turn:s.turn,score:s.score,cities:s.cities.length,population:s.cities.reduce((n,c)=>n+c.pop,0),techs:s.techs.length,...(culture?{civics:s.culture.completed.length}:{}),megaprojects:s.cities.flatMap(c=>c.buildings).filter(p=>G.PROJECTS[p]?.type==='megaproject').length,victory:s.victory||'In progress',hash:engine.hash(s),...(includeState?{state:s}:{})})
     onProgress({done:i+1,games,turns:totalTurns,results:results.slice()})
     if(typeof setTimeout==='function'&&i%4===3)await new Promise(resolve=>setTimeout(resolve,0))
   }
   const simulationMs=now()-loopStart
-  return {games,seedCount,campaign,paired:policy==='paired',requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs:kernel.ms,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/simulationMs,rankings:rows.length,backend:kernel.backend,device:kernel.device||'',stats:engine.stats,results}
+  return {games,seedCount,campaign,...(culture?{culture:true}:{}),paired:policy==='paired',requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs:kernel.ms,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/simulationMs,rankings:rows.length,backend:kernel.backend,device:kernel.device||'',stats:engine.stats,results}
 }
