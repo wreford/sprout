@@ -10,6 +10,8 @@ const fixtures=[
  ['rush-price',[34,12]],['harvest-food',[8,'none',1,0,0]],['harvest-food',[8,'reserve',1,0,0]],['harvest-food',[8,'trade',0,1,1]],['harvest-choice-value',[3,12,12]],
  ['city-state-yield',[3,2,2,2,10]],['pantheon-yield',[0,2,1,10]],['pantheon-yield',[3,3,1,3]],
  ['vow-need',[3,1,true,4]],['vow-gold',[400,1]],['vow-terms',1],['vow-fame',[9,2]],['vow-worth',[5,10,4,.8,12,6,3]],['vow-word',[2,0]],['vow-wound',[12,1,3]],...['soil','beams','kin','doors','learn','roads','edge','stones','lamp','drill','watch','hand'].map(k=>['vow-gift',[k,5,7,true,9,4,true,2,true,1,2,true]]),
+ ['works-yield',[1,2,3,4]],
+ ['culture-yield',[6,1,1,1]],['civic-cost',[8,3,1]],['civic-bonus',[9,7,2,3,1,1,1,1]],['civic-priority',[1,2,3,8]],
  ['tile-yield',['grass','grain','farm',0]],
  ['tile-yield',['water','fish','none',1]],
  ['tile-yield',['hill','ore','mine',1]],

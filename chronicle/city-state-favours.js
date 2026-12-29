@@ -24,7 +24,7 @@ export function cityStateFavourRules(G){
  // Each gives the ways to ask: {choice?,label,detail,ready,run(draft)}. run returns the words for the log.
  const FAVOURS={
   scholar(engine,s,map,c,size){
-   const open=G.TECHS.filter(t=>!s.techs.includes(t.id)&&(!t.req||s.techs.includes(t.req))&&!s.researchInsights?.[t.id]).sort((a,b)=>(b.id===s.research)-(a.id===s.research)||a.tier-b.tier),trial={...s},taught=[];
+   const open=G.TECHS.filter(t=>G.availableTech(s,t)&&!s.researchInsights?.[t.id]).sort((a,b)=>(b.id===s.research)-(a.id===s.research)||a.tier-b.tier),trial={...s},taught=[];
    for(const t of open){if(taught.length>=size)break;if(G.teach(engine,trial,t.id,c))taught.push(t)}
    return [{label:'Ask them to teach you',...(taught.length?{ready:true,detail:'Inspires '+taught.map(t=>t.name+' ('+(trial.researchInsights[t.id].quotedSaving??trial.researchInsights[t.id].saving)+' science saved)').join(' and '),run:d=>{for(const t of taught)G.teach(engine,d,t.id,c);return 'teaches you '+taught.map(t=>t.name).join(' and ')}}:no('Nothing you can study next is new to them'))}]
   },

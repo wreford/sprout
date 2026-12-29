@@ -215,6 +215,7 @@ export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map())
   if(c.order.type!=='project')return [c];
   const city=s.cities.find(q=>q.id===c.order.city),key=c.order.project;
   if(key==='settler'){const site=settlementOpportunity(engine,s,map,city,focus);return site?[{...c,priority:c.priority+site.value,site}]:[]}
+  if(G.ERA_WORKS[key]&&!G.workPays(s,map,city,key,G.forecastLinks(engine,s,map,cache)))return [];
   if(G.PROJECTS[key]?.worldWonder){
    const rivals=G.observedWonderContenders(s,key);
    if(city&&rivals.length){const rivalStock=Math.max(...rivals.map(q=>q.production)),race=engine.runPolicy('wonder-race-value',[city.production,rivalStock,G.projectCost(engine,s,key)]);

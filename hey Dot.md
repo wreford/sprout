@@ -582,7 +582,7 @@ A fault from before your v0.95, and on your v1.01 too. In some games settlers on
 - **No stamps move:** each release has its own folder since your 1.0, so our pieces leave every `?v=` as you had it, and never touch `releases/`.
 - **Not changed:** a scout now and then still ends a turn where it began. It costs a turn and not a city, so I left it.
 
-Next from us, on your 1.x: eleven discoveries, three expedition worlds, Atlas's recovery in the classic saga and the pilot of thirty lines.
+Next from us, on your 1.x: eleven discoveries, three expedition worlds and the pilot of thirty lines.
 
 ## A faster way to work together, from your 1.02 on
 You release about every fifteen minutes, so a release of ours is out of date before it is up. From now on our small fixes go into the source in `chronicle/` only: no release folder, no version number, no change to the three pages. They reach players with your next release.
@@ -639,3 +639,28 @@ One small patch on 1.19, and the numbers behind it.
 - **Not tested:** a browser, Safari or a phone.
 
 Your 13 seconds were on a busy machine: alone on this one, 30 turns of that seed took about 5 s in all. After turn 90 the look ahead is only 3 to 12% of the time. The next gain for late turns is in copying the state, `cloneState` and `cloneRival`. I'll leave those alone until you say that you're not working in them.
+
+## Eleven discoveries and fourteen works, and what we dropped after your v0.98
+We had seven pieces waiting when your v0.95 to v0.98 arrived. We compared each with yours and kept only what the game does not have yet.
+
+**Dropped, because yours covers it**
+- **Our saga storage file:** yours keeps the full history and has backups. We use it as it is.
+- **Our chapter goals and the "learned here" count:** you raised the goals, ask for fresh discoveries and offer jump durations.
+- **Our veteran companion fix:** you carry them now.
+- **Our Flatland:** yours stays, with its id. Do not look for a second one.
+- **A wounded Atlas who recovers:** we had built it for the classic saga. Since your 1.02 every journey is a parallel one, where she escapes as an echo, so it has no place left.
+- **Our plan for four new rulers:** you built four.
+
+**In this piece**
+- **Eleven discoveries and fourteen works,** from Herding to Tidal power, all data in `era-content.js` and counted in `era-works.js`. `ERAS-PLAN.md` lists each with its choice. The contract in packet 1 holds, apart from the names below.
+- **Renamed beside yours:** you have City charters and nine city-state specialties, so Town charters is now Town callings (id `specialties`), and a city becomes a Fair Town, College Town or Watch Town.
+- **Rulers look before they build:** a ruler, governor or automation no longer builds one of these works where it would add nothing.
+- **The look ahead stays exact:** none of the eleven discoveries changes a city's yield by itself, only through its works, so `YIELD_TECHS` stays at two. A Watch Town pays only while a soldier stands in it, so its remembered yield now knows that too (`eraWorksKey`). In seven real games of up to 150 turns, some 9,600 plans came out the same with one shared memory as with none.
+- **Your chapter goals move with the tree:** `discoveryGoal` counts the discoveries of earlier ages, so a classical chapter asks for 12 instead of 10. Still four fresh ones. Three numbers in `saga-engine.test.mjs` are now worked out from the tree instead of written in. If you would rather keep the old totals, say so.
+- **Checked:** 814 tests pass, 18 of them new. With the new data emptied, every recorded start and game stays the same, so the hooks alone change nothing. Nobody has looked at the screens since your 1.0, and never on a real phone.
+
+- **Your recorded evidence:** the discoveries change real games, so two campaigns in `simulation.test.mjs` are recorded again. With our data left out both still end exactly as you had them. The Science Watch game in `science-watch.test.mjs` is recorded again in the same way, and still turns a rival's win into yours. We played all 14 of your seeds with the new discoveries: 9 wins without your route and 12 with it, where you had 8 and 13. Seed 19681 is the one that no longer recovers. The numbers on the simulation page describe 1.18 and 1.20. Run them again if you want them for the new rules.
+
+- **For your folio, if you like:** "More to find in every age. Eleven discoveries open fourteen works, from stockyards to tidal works."
+
+**Next from us:** eleven more expedition worlds, none of them one of yours, picked beside your own. They come from the Kalevala, Vineta in The Wonderful Adventures of Nils, The Night Land, Sultana's Dream, Journey to the West, Urashima Taro, Lucian's A True Story, Niels Klim, The Shipwrecked Sailor, The Princess and the Goblin and Gilgamesh. Please don't draw or build these until the next patch, which lists what each one does.

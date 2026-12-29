@@ -41,10 +41,11 @@ test('live simulation uses the same direct diplomacy mode as the normal game and
 
 import * as G from './game-model.js';
 import {settlementRows,simulationWorldSettings} from './simulation.js';
+// The second hash was recorded again when the eleven discoveries joined the tree. With their data left out it is 2ade70a2cd8f3da2, as before.
 test('original Compact no-option benchmark and historical API campaign hashes remain unchanged',async()=>{
  const p={games:1,turns:4,policy:'balanced',mode:'cached'};
  const a=await simulateBatch(source,p),b=await simulateBatch(source,{...p,campaign:true});
- assert.equal(a.results[0].hash,'d72e0107392a9cff');assert.equal(b.results[0].hash,'2ade70a2cd8f3da2');
+ assert.equal(a.results[0].hash,'d72e0107392a9cff');assert.equal(b.results[0].hash,'d82f04f026d2a5d8');
  assert.equal(a.rankings,285);assert.equal(b.rankings,285);
 });
 test('selected Huge, 12 rivals and Marathon run the real campaign on both verified backends',async()=>{
@@ -110,11 +111,12 @@ test('new Marathon campaign in lab uses the same versioned opening and tactical 
  await assert.rejects(simulateBatch(source,{games:1,tacticalRules:2}),/require a full campaign/);
 });
 
+// Recorded again as the new discoveries and worlds came in. With their data left out this campaign is 46677b275f80de37, as before.
 test('Watch simulation reproduces the actual same-seed spectator campaign, without injecting settlement ranks',async()=>{
  const options={games:1,turns:80,seed:824199,mode:'cached',policy:'balanced',driver:'watch',campaign:true,size:'compact',rivals:2,pace:'standard',scenario:'random',campaignTurnLimit:80,culture:true,openingPace:1,tacticalRules:2,encounters:true,includeState:true};
  const r=await simulateBatch(source,options),x=r.results[0];
  assert.equal(r.driver,'watch');assert.equal(r.rankings,0);assert.equal(r.kernelMs,0);assert.equal(r.validationMs,0);
- assert.match(r.backend,/Sprout Watch/);assert(x.completed);assert.equal(x.victory,'Federation victory');assert.equal(x.played,13);assert.equal(x.hash,'46677b275f80de37');assert.equal(x.state.expeditions.length,3);
+ assert.match(r.backend,/Sprout Watch/);assert(x.completed);assert.equal(x.victory,'Heritage victory');assert.equal(x.played,13);assert.equal(x.hash,'890896db55eb59ff');assert.equal(x.state.expeditions.length,3);
  // No story-mode rival grace and no extra artificial rank/move policy.
  assert.equal(x.state.campaign.rivalGrace,0);
 });
@@ -135,7 +137,7 @@ test('long external caps are opt-in, old API caps and outcomes remain exact, and
  const base={games:1,seed:824199,policy:'balanced',driver:'watch',campaign:true,size:'compact',rivals:2,pace:'standard',scenario:'random',campaignTurnLimit:80,culture:true,openingPace:1,tacticalRules:2,encounters:true,mode:'cached'};
  const progress=[],old=await simulateBatch(source,{...base,turns:480}),epic=await simulateBatch(source,{...base,turns:800,longCampaign:true,onTurnProgress:p=>progress.push(p)});
  assert.equal(old.requestedTurns,120);assert.equal(epic.requestedTurns,800);assert.equal(epic.longCampaign,true);
- assert.equal(old.results[0].hash,epic.results[0].hash);assert.equal(epic.results[0].hash,'46677b275f80de37');
+ assert.equal(old.results[0].hash,epic.results[0].hash);assert.equal(epic.results[0].hash,'890896db55eb59ff');
  assert.equal(epic.results[0].played,13);assert.equal(epic.results[0].stopReason,'campaign-ended');
  assert.equal(progress.length,epic.totalTurns);assert.equal(progress.at(-1).active.played,13);assert.equal(progress.at(-1).active.limit,800);
  for(let i=0;i<progress.length;i++){const p=progress[i];assert.equal(p.turns,i+1);assert.equal(p.done,0);assert(!('state'in p)&&!('results'in p))}

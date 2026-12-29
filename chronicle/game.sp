@@ -632,3 +632,7 @@ watch-science-research : [stock cost | stock >= cost]
 watch-science-project : [kind cities turns site |
  if (kind = "settler") [if (cities < 3) [30 + site - (turns * 3), 0], 100 - (turns * 4)]
 ]
+
+-- One line of what an era work gives a city: a base, and a share for each thing
+-- counted around it, up to the most it can use. The lines are in era-content.js.
+works-yield : [base each count most | (count min most) * each + base]

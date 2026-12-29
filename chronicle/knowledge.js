@@ -1,4 +1,5 @@
 import {pacedCost,earlyPacing,researchScale} from './pace.js?v=92-culture';
+import {ERA_INSIGHTS,ERA_EVIDENCE} from './era-works.js?v=99-harvest';
 // Research is cheaper when your civilization has actually done related work.
 // These are optional routes to knowledge, not objectives required to end turns.
 export const RESEARCH_INSIGHTS=Object.freeze({
@@ -23,11 +24,13 @@ export const RESEARCH_INSIGHTS=Object.freeze({
  machinery:'Complete a Foundry',
  chivalry:'Train or recruit Cavalry',
  printing:'Complete an Academy',
- radio:'Complete a Printing House'
+ radio:'Complete a Printing House',
+ ...ERA_INSIGHTS
 });
 // Chronological narration uses completed-action text rather than instructions.
 export const INSIGHT_EVIDENCE=Object.freeze({
- irrigation:'A farm was built',masonry:'A mine was built',pottery:'A city reached population 2',sailing:'Open water or a coastal settlement discovered',writing:'An ancient ruin was visited',currency:'A second city was founded',bronze:'An ore deposit was mined',metallurgy:'A Workshop was completed',mathematics:'A Library was completed',navigation:'A Harbor was completed',architecture:'Three ordinary buildings completed',astronomy:'Astronomical knowledge uncovered',medicine:'A city reached population 4',sanitation:'A city reached population 5',banking:'A treaty was established',steam:'Two Workshops were completed',steel:'A Foundry was completed',iron:'A Spearman joined the army',machinery:'A Foundry was completed',chivalry:'Cavalry joined the army',printing:'An Academy was completed',radio:'A Printing House was completed'
+ irrigation:'A farm was built',masonry:'A mine was built',pottery:'A city reached population 2',sailing:'Open water or a coastal settlement discovered',writing:'An ancient ruin was visited',currency:'A second city was founded',bronze:'An ore deposit was mined',metallurgy:'A Workshop was completed',mathematics:'A Library was completed',navigation:'A Harbor was completed',architecture:'Three ordinary buildings completed',astronomy:'Astronomical knowledge uncovered',medicine:'A city reached population 4',sanitation:'A city reached population 5',banking:'A treaty was established',steam:'Two Workshops were completed',steel:'A Foundry was completed',iron:'A Spearman joined the army',machinery:'A Foundry was completed',chivalry:'Cavalry joined the army',printing:'An Academy was completed',radio:'A Printing House was completed',
+ ...ERA_EVIDENCE
 });
 export const hasInsights=s=>s?.researchInsights!==undefined;
 export const earnedInsight=(s,id)=>s.researchInsights?.[id]||null;

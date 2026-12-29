@@ -251,3 +251,6 @@ Sent to a known gate, Atlas travels there over ordinary turns (`travelToGate` in
 
 ### v1.02 — Automatic settlers arrive
 A settler on automatic picks the best of the nearest sites and takes the cheapest road there. When it is too tired for the next step on that road it now waits for the morning (`wait` in `towardKnown`, `automation.js`), instead of trying the road to the next best site. Player automation, governors, Watch and rivals share this order.
+
+### After 1.02 — More to find in every age
+Eleven discoveries and fourteen works, from Herding to Tidal power. All of them are data in `era-content.js`: a work's `gives` says what it adds to a city and what it counts, and `works-yield` in `game.sp` turns that into a number. `era-works.js` does the counting. A discovery can need two others (`also`). A city takes one calling: fair, college or watch. The Night of Lanterns is held once per civilization and pays only at peace. Older campaigns keep everything and simply have eleven more things to discover. `single` marks a work a nation has once, for the city that holds it. Rulers, governors and automation do not build a work that would add nothing where it stands (`workPays`).

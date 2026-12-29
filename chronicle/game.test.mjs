@@ -500,7 +500,7 @@ test('six new discoveries unlock six real projects and preserve existing technol
   assert(!G.availableProject(s,c,project));const route=G.researchPath(s,tech);assert.equal(route.at(-1),tech);
   s.techs.push(...route.filter(t=>!s.techs.includes(t)));assert(G.availableProject(s,c,project));
  }
- assert.equal(G.TECHS.length,27);assert.equal(G.technologyEras(s).at(-1).id,'modern');
+ assert.equal(G.TECHS.length,27+G.ERA_TECHS.length);assert.equal(G.technologyEras(s).at(-1).id,'modern');
  assert.deepEqual(G.researchPath(state(),'radio'),['masonry','currency','steam','electricity','radio']);
 });
 

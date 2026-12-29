@@ -25,12 +25,12 @@ test('chapter travel is explicit, deterministic, carries modest rewards and inde
  a=G.fork(a,0,1);const pre=JSON.stringify(a),q={artifacts:['eloi','roc','bad'],companions:['roc'],knowledge:['writing']}
  const b=advanceSaga(G,E,a,q);assert.equal(b.error,'');const s=G.current(b.archive)
  assert.equal(s.seed,sagaSeed(G.current(a).seed,'first-gate'));assert.equal(s.world.width??s.world.w,32)
- assert.equal(s.rivals.length,6);assert.equal(s.sagaDiscoveryGoal,10);assert(s.landing&&s.campaign.freeplay);assert.equal(s.cities.length,0);assert(s.gold<100);assert.equal(s.expeditions?.length??0,0)
+ assert.equal(s.rivals.length,6);assert.equal(s.sagaDiscoveryGoal,4+G.TECHS.filter(t=>G.ERAS.findIndex(e=>e.id===t.era)<G.ERAS.findIndex(e=>e.id===s.scenario.era)).length);assert(s.landing&&s.campaign.freeplay);assert.equal(s.cities.length,0);assert(s.gold<100);assert.equal(s.expeditions?.length??0,0)
  assert.equal(s.sagaCarryover.artifacts.length,2);assert.equal(s.ruleKey,'abc')
  const companion=s.units.find(u=>u.companion==='roc');assert(companion&&companion.id!==9999&&companion.hp===100&&companion.mastered&&companion.xp===9)
  assert.equal(s.scenario.cityStateStrength,3);assert.equal(s.scenario.pantheonStrength,10);assert.equal(JSON.stringify(a),pre)
  assert.equal(JSON.stringify(b.archive),JSON.stringify(advanceSaga(G,E,a,q).archive))
- const packed=readSave(saveText(b.archive));assert.deepEqual(packed,b.archive);assert.equal(G.current(packed).sagaDiscoveryGoal,10)
+ const packed=readSave(saveText(b.archive));assert.deepEqual(packed,b.archive);assert.equal(G.current(packed).sagaDiscoveryGoal,s.sagaDiscoveryGoal)
  const prev=openSagaChapter(G,packed,'stranded');assert.equal(prev.error,'');assert.deepEqual(prev.archive.branches,a.branches)
  const repeat=advanceSaga(G,E,prev.archive,q);assert.equal(repeat.error,'');assert.deepEqual(G.current(repeat.archive),s)
 })
@@ -102,11 +102,12 @@ test('a completed road remains open even after a later fork loses the milestones
 test('the modern chapter needs an actual research completion, not its given technologies',()=>{
  const a=G.newArchive(5,true,chapterSettings('home',{size:'compact',rivals:2})),road={...a,saga:{active:'home'}},map=G.campaignMap(G.current(road))
  let s=G.current(road),goal=book=>sagaProgress(G,book,map).goals.find(g=>g.key==='discoveries')
- assert.equal(goal(road).value,26);assert.equal(goal(road).target,27);assert(!goal(road).done)
+ assert.equal(goal(road).value,s.techs.length);assert.equal(goal(road).target,Math.min(G.TECHS.length,s.techs.length+4));assert(!goal(road).done)
  const settle=G.transition(E,s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});assert.equal(settle.error,'')
  const study=G.transition(E,settle.state,map,{type:'research',tech:'radio'});assert.equal(study.error,'')
  // Near-completion boundary fixture: the actual research reducer must earn the final technology.
- s=G.clone(study.state);s.science=G.researchQuote(E,s,G.TECHS.find(t=>t.id==='radio')).cost-1
+ // All but one of the fresh discoveries stand already; the last is earned.
+ const fresh=goal(road).target-s.techs.length-1;s=G.clone(study.state);s.techs.push(...G.TECHS.filter(t=>t.era==='modern'&&t.id!=='radio').slice(0,fresh).map(t=>t.id));assert(!goal(G.commit(road,G.freeze(G.clone(s)),true)).done);s.science=G.researchQuote(E,s,G.TECHS.find(t=>t.id==='radio')).cost-1
  const turned=G.transition(E,G.freeze(s),map,{type:'turn'});assert.equal(turned.error,'')
  assert(turned.state.techs.includes('radio'));assert(goal(G.commit(road,turned.state,true)).done)
 })
