@@ -77,6 +77,8 @@ test('actual map pointer events inspect food pips, preserve resource taps and pr
   s.explored=[known];s.rivals=[];s.units=[];
   const view=mountMap(canvas,{resource:k=>picked=k,yield:k=>orders.push(['yield',k]),select:k=>orders.push(['move',k]),context:t=>contexts.push(t),route:k=>{routes.push(k);return [hidden,k]},tileYields:(snapshot,tiles,k)=>{calls.push(k);return G.yields(E,snapshot,tiles,k)},yieldVersion:()=>E.source},null);
   view.update(s,map,-1,null);view.center(known);draws.length=0;fillColors.length=0;pips.length=0;view.draw();
+  assert.equal(view.getMode(),'landscape');assert.deepEqual(calls,[],'normal landscape performs no yield rule reads');assert.equal(draws.length,1,'resources remain visible');assert.equal(pips.length,0);
+  view.setMode('yields');draws.length=0;fillColors.length=0;pips.length=0;view.draw();
   assert.deepEqual(calls,[known]);assert.equal(draws.length,1);assert.deepEqual(draws[0].slice(0,4),[0,0,256,256]);
   const expected=G.yields(E,s,map,known);assert.deepEqual(YIELD_PIP_COLORS.map(c=>fillColors.filter(x=>x===c).length),expected);
   const [, , , , x,y,w,h]=draws[0],event={button:0,pointerId:1,pointerType:'touch',clientX:x+w/2,clientY:y+h/2};
@@ -105,12 +107,14 @@ test('actual map pointer events inspect food pips, preserve resource taps and pr
   view.update(occupied,map,known,unit.id);view.center(known);paintOrder.length=0;view.draw();
   const figure=paintOrder.indexOf('text:⌖'),lastYield=paintOrder.lastIndexOf('yield');
   assert(figure>=0,'unit fallback rendered');assert(lastYield>=0,'nearby visible yields rendered');assert(lastYield<figure,'all yield ground pips precede the unit drawing');
+  view.setMode('landscape');paintOrder.length=0;view.draw();assert(!paintOrder.includes('yield'),'switching back removes all pips');
+  view.setMode('tactical');paintOrder.length=0;view.draw();assert(!paintOrder.includes('yield'),'tactical movement view also stays clear');
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
 
 test('legend labels and shapes agree with the renderer and remain discoverable without opening the map key',()=>{
  const html=readFileSync(new URL('index.html',import.meta.url),'utf8'),css=readFileSync(new URL('style.css',import.meta.url),'utf8');
- assert.match(html,/id="yield-legend"[^>]*>.*Food.*Production.*Gold/);assert.match(css,/#yield-legend\{position:absolute;top:calc\(var\(--chrome-bottom, 120px\) \+ 5px\)/,'legend is below the measured mast/HUD/tabs, not on the absolute canvas origin');
+ assert.match(html,/id="yield-legend" hidden[^>]*>.*Food.*Production.*Gold/);assert.match(html,/id="yield-toggle"[^>]*aria-pressed="false"/);assert.match(css,/#yield-legend\{position:absolute;top:calc\(var\(--chrome-bottom, 120px\) \+ 5px\)/,'legend is below the measured mast/HUD/tabs, not on the absolute canvas origin');
  for(const [name,color] of ['food','production','gold'].map((n,k)=>[n,YIELD_PIP_COLORS[k]]))assert(css.includes(`.yield-${name}{background:${color}`));
  const strokes=[];const ctx=new Proxy({fillStyle:'',fill(){strokes.push(this.fillStyle)},arc(){strokes.push('circle')},rect(){strokes.push('square')},moveTo(){strokes.push('diamond')}},{get:(o,k)=>k in o?o[k]:()=>{}});
  for(let i=0;i<3;i++)drawYieldPip(ctx,i,10,10,2);
@@ -125,3 +129,11 @@ test('yield inspection reuses named game yields without new persistent chrome an
  assert.match(js,/y\[0\]\+' food · '\+y\[1\]\+' production · '\+y\[2\]\+' gold/);
  assert.match(js,/entry\('Move '\+G.unitTitle\(chosen\)\+' here/);
 })
+
+test('exact labelled selected tile and city income strips replace the always-on overlay',()=>{
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8');
+ assert.match(js,/function yieldStrip\(values,city=false\)/);assert.match(js,/y\?yieldStrip\(y\)/);
+ assert.match(js,/yieldStrip\(\[e.food,e.prod,e.gold,e.science\],true\)/);
+ assert.match(js,/\$\('yield-legend'\).hidden=mapMode!=='yields'/);
+ assert.match(js,/case 'toggle-yields':case 'map-style'/);
+});

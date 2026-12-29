@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import * as G from './game-model.js';import {createEngine} from './engine.js';import {knownReachable} from './automation.js';import {mapStyle,TACTICAL_PALETTE,movementCostLabel,rosterUnits,rosterStatus} from './map-options.js';
 test('map modes are visual-only and every actual terrain has a tactical color',()=>{
- assert.equal(mapStyle('tactical'),'tactical');assert.equal(mapStyle('invalid'),'landscape');assert.deepEqual(Object.keys(TACTICAL_PALETTE).sort(),Object.keys(G.TERRAIN).sort());
+ assert.equal(mapStyle('tactical'),'tactical');assert.equal(mapStyle('yields'),'yields');assert.equal(mapStyle('invalid'),'landscape');assert.deepEqual(Object.keys(TACTICAL_PALETTE).sort(),Object.keys(G.TERRAIN).sort());
 });
 test('movement annotations are exact legal route costs from Sprout, not hex distance',async()=>{
  const e=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),s=G.newWorld(),m=G.makeMap(s.seed),u=s.units.find(x=>x.mp>0),destinations=knownReachable(e,s,m,u);

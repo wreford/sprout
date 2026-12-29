@@ -900,9 +900,9 @@ dialog#dialog:not(.programming-workspace) .menu-tabs,dialog#dialog .production-t
 #yield-legend{position:absolute;top:calc(var(--chrome-bottom, 120px) + 5px);left:7px;z-index:1;display:flex;align-items:center;gap:9px;padding:4px 6px;border:1px solid #675b43;border-radius:4px;background:#171712e8;color:#f5eed9;font-size:11px;font-weight:650;line-height:1;pointer-events:none;white-space:nowrap}
 #yield-legend span{display:flex;align-items:center;gap:4px}
 #yield-legend i{display:inline-block;width:7px;height:7px;box-shadow:0 0 0 1px #121610}
-#yield-legend .yield-food{background:#91ef93;border-radius:50%}
-#yield-legend .yield-production{background:#ff9c5e;border-radius:1px}
-#yield-legend .yield-gold{background:#ffe162;transform:rotate(45deg);width:6px;height:6px;margin-inline:1px}
+#yield-legend .yield-food{background:#a9c69b;border-radius:50%}
+#yield-legend .yield-production{background:#d4ae88;border-radius:1px}
+#yield-legend .yield-gold{background:#e4c879;transform:rotate(45deg);width:6px;height:6px;margin-inline:1px}
 #app:not([data-screen=orders]) #yield-legend{display:none}
 @media(max-width:759px){#app[data-screen=orders] #map-info{top:calc(var(--chrome-bottom) + 27px)}}
 
@@ -979,3 +979,16 @@ dialog#dialog .expedition-lore .expedition-field-note h3{font-size:14px;line-hei
 .calling-note { margin:6px 0 10px; }
 /* Warn inline, before committing a different permanent calling. */
 .build-option .build-replacement { color:#f2c578!important; font-weight:700; }
+
+/* Brass instrument panel: named exact yields, not neon dots over the artwork. */
+#yield-legend[hidden]{display:none!important}
+.map-style-choice{grid-template-columns:repeat(3,minmax(0,1fr))}
+#yield-toggle[aria-pressed=true]{color:#f3d797;background:#362b1a;border-color:#be9c5c}
+.yield-strip{display:flex;align-items:center;margin:5px 0 6px;border-top:1px solid #a58e5838;border-bottom:1px solid #a58e5838;padding:5px 0;gap:0}
+.yield-stat{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;line-height:1.1;font-variant-numeric:tabular-nums}
+.yield-stat+.yield-stat{border-left:1px solid #a58e5838}
+.yield-stat>span{display:inline-flex;align-items:center;gap:3px;font-size:14px;white-space:nowrap}
+.yield-stat small{font-size:10px;color:#c4bcae;text-transform:capitalize}
+.yield-stat .resource-icon{width:15px;height:15px}
+.yield-stat.food{color:#bbd1a1}.yield-stat.production{color:#d8b18c}.yield-stat.gold{color:#efd395}.yield-stat.science{color:#a8cbd3}
+@media(max-width:360px){.yield-stat{flex-direction:column;gap:2px}.yield-stat small{font-size:9px}}

@@ -206,7 +206,7 @@ export function createTileYieldCache(read){
   }
  };
 }
-export const YIELD_PIP_COLORS=Object.freeze(['#91ef93','#ff9c5e','#ffe162']);
+export const YIELD_PIP_COLORS=Object.freeze(['#a9c69b','#d4ae88','#e4c879']);
 export const YIELD_PIP_SHAPES=Object.freeze(['circle','square','diamond']);
 export function drawYieldPip(ctx,kind,x,y,radius){
  ctx.fillStyle=YIELD_PIP_COLORS[kind];ctx.beginPath();
@@ -221,7 +221,7 @@ const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 // Sprout outputs become a coloured dot followed by the exact numeric value,
 // rather than overflowing into an adjacent hex or misrepresenting the rule.
 export function yieldPipRow(values,r,compact=false){
- const radius=clamp(r*.054,1.65,2.7),gap=1.3,font=clamp(r*.20,8.5,12),height=Math.max(radius*2+1,compact?font+2:0);
+ const radius=clamp(r*.045,1.45,2.35),gap=1.4,font=clamp(r*.20,8.5,12),height=Math.max(radius*2+1,compact?font+2:0);
  let left=0;const dots=[],labels=[];
  for(let kind=0;kind<3;kind++){
   const value=values?.[kind];if(!Number.isFinite(value)||value===0)continue;
@@ -514,6 +514,8 @@ export function mountMap(canvas,callbacks,mini){
    if(!tactical&&imp&&(!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═',timber:'L'}[imp],x,y,Math.max(12,r*.27),'#e1f5d9');
    if(work?.tile===k){const z=.2+.8*(1-build);hexPath([x,y],r*(.45+build*.52));ctx.strokeStyle='rgba(255,234,157,'+z+')';ctx.lineWidth=3*(1-build)+.8;ctx.stroke()}
  }
+ // A quiet cartographic vignette frames the landscape, not the figures or labels.
+ if(!tactical){const shade=ctx.createRadialGradient(w*.5,h*.46,Math.min(w,h)*.30,w*.5,h*.46,Math.hypot(w,h)*.59);shade.addColorStop(0,'rgba(9,13,15,0)');shade.addColorStop(1,'rgba(9,13,15,.28)');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h)}
  // Short local effects stay below figures, labels and resource markers.
  if(eventFX.length){const now=performance.now();for(const event of eventFX){
   const q=mapEventFrame(event.kind,now-event.start);if(!q)continue
@@ -542,8 +544,8 @@ export function mountMap(canvas,callbacks,mini){
    const [ax,ay,bx,by]=hexEdge(x,y,r,j);outline.moveTo(ax,ay);outline.lineTo(bx,by);
   }
  }
- ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=4.2;ctx.strokeStyle='#193928bb';for(const path of frontiers.values())ctx.stroke(path);
- ctx.lineWidth=2.2;for(const [country,path] of frontiers.entries()){ctx.strokeStyle=country===0?'#a9eb91':rivalLook(country-1).color;ctx.stroke(path)}ctx.restore();
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';ctx.lineWidth=tactical?4.2:2.8;ctx.strokeStyle='#18251dbb';for(const path of frontiers.values())ctx.stroke(path);
+ ctx.lineWidth=tactical?2.2:1.6;for(const [country,path] of frontiers.entries()){ctx.strokeStyle=country===0?'#a9eb91':rivalLook(country-1).color;ctx.stroke(path)}ctx.restore();
  // Trade roads only appear for a selected city (or opt-in Watch overview).
  const routeCity=selectedUnit===null?world.state.cities.find(c=>c.tile===selection):null,ambientRoutes=new Set();
  if(showRoutes||routeCity){
@@ -610,13 +612,13 @@ export function mountMap(canvas,callbacks,mini){
  // The base food/production/gold values come from the same rule as the tile
  // inspector. Lay yields on the ground BEFORE shadows, unit art and labels.
  // Reserve every projected figure including moving units and health bars.
- if(callbacks.tileYields&&(yieldReadableScale(r,tactical)||yieldReadableScale(r,tactical,true))){
+ if(mode==='yields'&&callbacks.tileYields&&(yieldReadableScale(r,tactical)||yieldReadableScale(r,tactical,true))){
   for(const k of onScreen(1)){
    if(!seen.has(k)||!yieldReadableScale(r,tactical,k===selection))continue;
    const [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;
    const values=yieldCache.get(k);if(!values)continue;
    const nearby=[...badgeBoxes,...figureBoxes].filter(o=>o.x<x+r&&o.x+o.w>x-r&&o.y<y+r&&o.y+o.h>y-r),slot=yieldPipSlot(x,y,r,values,nearby);if(!slot)continue;
-   const {row,cx,cy}=slot,left=cx-row.width/2;ctx.save();ctx.lineWidth=1.05;ctx.strokeStyle='#181c17';ctx.shadowColor='#0a0b08';ctx.shadowBlur=1;
+   const {row,cx,cy}=slot,left=cx-row.width/2;ctx.save();ctx.lineWidth=.85;ctx.strokeStyle='#171a13d9';ctx.shadowColor='#0a0b08';ctx.shadowBlur=.6;
    for(const d of row.dots)drawYieldPip(ctx,d.kind,left+d.x,cy,row.radius);
    if(row.labels.length){ctx.font='750 '+row.font+'px monospace';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=1.7;for(const q of row.labels){ctx.fillStyle=YIELD_PIP_COLORS[q.kind];ctx.strokeText(q.text,left+q.x,cy);ctx.fillText(q.text,left+q.x,cy)}}
    ctx.restore();badgeBoxes.push(slot);yieldTargets.push({...slot,tile:k});
@@ -640,7 +642,7 @@ export function mountMap(canvas,callbacks,mini){
   if(!drawn)label(u.type==='traveler'?'AT':unitGlyph[u.type],x,y,Math.max(18,rr*1.5),active?'#ffefb6':'#e5f2df');
   else if(!embarked&&MAP_ART[n]){body=figureHitRect(MAP_ART[n],x,y,size,mountedFigure(n));badgeBoxes.push(body)}
  }
- if(isMilitary(u)&&(tactical||active||health(u)<100)){const bw=Math.max(19,r*.56),hh=4,px=x-bw/2,py=tactical?y-rr-8:foot-size*(mountedFigure(n)?1.05:.84)-7;ctx.fillStyle='#081522';ctx.fillRect(px-1,py-1,bw+2,hh+2);ctx.fillStyle=u.faction?'#ed7d68':'#93e4aa';ctx.fillRect(px,py,bw*health(u)/100,hh);const rank=veteranRank(u);if(rank&&r>=28&&(active||tactical)){ctx.fillStyle='#ffdf88';for(let k=0;k<rank;k++){const cx=x+(k-(rank-1)/2)*5;ctx.beginPath();ctx.moveTo(cx-2.5,py-3);ctx.lineTo(cx,py-6.5);ctx.lineTo(cx+2.5,py-3);ctx.closePath();ctx.fill()}}badgeBoxes.push({x:px,y:py-(rank&&r>=28&&(active||tactical)?7:0),w:bw,h:hh+(rank&&r>=28&&(active||tactical)?7:0)})}
+ if(isMilitary(u)&&(tactical||active||health(u)<100)){const bw=Math.max(19,r*.56),hh=4,px=x-bw/2,py=tactical?y-rr-8:foot-size*(mountedFigure(n)?1.05:.84)-7;ctx.fillStyle='#101510';ctx.fillRect(px-1,py-1,bw+2,hh+2);ctx.strokeStyle=active?'#e3ca85':'#9a8a6c';ctx.lineWidth=.7;ctx.strokeRect(px-1,py-1,bw+2,hh+2);ctx.fillStyle=u.faction?'#d17a64':'#8cceac';ctx.fillRect(px,py,bw*health(u)/100,hh);const rank=veteranRank(u);if(rank&&r>=28&&(active||tactical)){ctx.fillStyle='#ffdf88';for(let k=0;k<rank;k++){const cx=x+(k-(rank-1)/2)*5;ctx.beginPath();ctx.moveTo(cx-2.5,py-3);ctx.lineTo(cx,py-6.5);ctx.lineTo(cx+2.5,py-3);ctx.closePath();ctx.fill()}}badgeBoxes.push({x:px,y:py-(rank&&r>=28&&(active||tactical)?7:0),w:bw,h:hh+(rank&&r>=28&&(active||tactical)?7:0)})}
  unitTargets.push({id:u.id,faction:u.faction||0,tile:u.tile,x,y:tactical?y:y-size*.42,r:tactical?Math.max(14,rr):Math.max(15,size*.44),body});
  }
  // The numbers are actual Sprout path costs, not distance estimates.

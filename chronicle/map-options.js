@@ -1,5 +1,5 @@
 // View preferences never affect world snapshots or movement legality.
-export const MAP_STYLES=['landscape','tactical'];
+export const MAP_STYLES=['landscape','yields','tactical'];
 export const mapStyle=value=>MAP_STYLES.includes(value)?value:'landscape';
 export const TACTICAL_PALETTE=Object.freeze({grass:'#73976a',forest:'#365e4f',hill:'#988c57',mountain:'#878d8b',desert:'#c1a572',water:'#3b7190',tundra:'#9fb6b6'});
 export const movementCostLabel=(reachable,tile)=>{const cost=reachable instanceof Map?reachable.get(tile):undefined;return Number.isFinite(cost)&&cost>0?String(cost):''};

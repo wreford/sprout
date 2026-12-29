@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.26',
+ version:'1.27',
  cards:Object.freeze([
+  {kind:'Map refinement',title:'Let the landscape breathe',detail:'See exact yields on selected land or cities. Turn on Yields view only when comparing terrain.',art:'art/world-ladyland-v126.webp',layout:'landscape'},
   {kind:'New expedition',title:'The Gardens of Captured Sunlight',detail:'Recover a solar workshop or rain gardens, or bring Nabila the engineer home.',art:'art/world-ladyland-v126.webp',layout:'landscape'},
   {kind:'New expedition',title:'The Moon of Impossible Stories',detail:'Sail with Lucian, chart the Moon, or recruit Thales to explore new shores.',art:'art/world-lucian-v126.webp',layout:'landscape'},
   {kind:'New companions',title:'New friends, new skills',detail:'Nabila earns science through building and Thales through discovery. Both master their craft.',art:'art/companions-v126.webp',layout:'figures'},
