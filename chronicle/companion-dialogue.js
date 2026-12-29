@@ -12,6 +12,8 @@ export const SOURCES=Object.freeze({
  sampo:{title:'The Kalevala',by:'collected by Elias Lönnrot',year:1849,url:'https://www.gutenberg.org/ebooks/5186'},
  vineta:{title:'The Wonderful Adventures of Nils',by:'Selma Lagerlöf',year:1906,url:'https://www.gutenberg.org/ebooks/10935'},
  redoubt:{title:'The Night Land',by:'William Hope Hodgson',year:1912,url:'https://www.gutenberg.org/ebooks/10662'},
+ ladyland:{title:'Sultana’s Dream',by:'Rokeya Sakhawat Hossain',year:1905,url:'https://digital.library.upenn.edu/women/sultana/dream/dream.html'},
+ lucian:{title:'True History',by:'Lucian, translated by Francis Hickes',year:1902,url:'https://www.gutenberg.org/ebooks/45858'},
  gibbon:{title:'History of the Decline and Fall of the Roman Empire, volume 3',by:'Edward Gibbon',year:1781,url:'https://www.gutenberg.org/ebooks/892'},
  cassiodorus:{title:'The Letters of Cassiodorus',by:'translated by Thomas Hodgkin',year:1886,url:'https://www.gutenberg.org/ebooks/18590'},
  lyell:{title:'Principles of Geology',by:'Sir Charles Lyell',year:1830,url:'https://www.gutenberg.org/ebooks/33224'}
@@ -584,6 +586,66 @@ const GROUPS=[
   page:'You kept a watch as we do, and the page is dull and beautiful.'}],
  ['hesper-legacy','redoubt','legacy',['won'],{
   unborn:'We kept our log for readers who might never come, and here you all are.'}],
+
+ // The engineer and navigator are original characters with literary origins.
+ ['nabila-joins','ladyland','ladyland',['road:2'],{
+  hinge:'I brought one good hinge and a notebook of university experiments.',
+  rain:'We collected rain above the roofs, but your wells will do.',
+  kitchen:'Show me the kitchens first, because there is where invention begins.'}],
+ ['nabila-mastery','ladyland','companion',['own-mastery'],{
+  teach:'My apprentices now correct my calculations before the kettle has boiled.',
+  sunlight:'Every workshop has found a useful way to borrow the sunlight.'}],
+ ['nabila-found','ladyland','foundation',['cities:1'],{
+  courtyard:'That empty courtyard would make an excellent school when the walls are up.'}],
+ ['nabila-expand','ladyland','expansion',['cities-from:2'],{
+  branch:'Another town means another place where a student can try something.'}],
+ ['nabila-discover','ladyland','research',['discoveries-from:1'],{
+  prove:'A fine theory deserves a small experiment before a large building.'}],
+ ['nabila-war','ladyland','war',['at-war'],{
+  cost:'An army consumes all the clever inventions that might have fed a village.'}],
+ ['nabila-peace','ladyland','peace',['truce','no-war'],{
+  repair:'Let us use the quiet days to mend whatever was damaged.'}],
+ ['nabila-trade','ladyland','trade',['treaty-any'],{
+  tools:'Exchange useful drawings with them, not merely the objects we manufacture.'}],
+ ['nabila-gate','ladyland','gate',['gates-from:2'],{
+  question:'Another doorway means another answer to a question nobody has asked yet.'}],
+ ['nabila-wonder','ladyland','wonder',['built:observatory'],{
+  glass:'A careful lens costs less than a hundred years of guessing.'}],
+ ['nabila-loss','ladyland','loss',['city-lost'],{
+  copies:'I kept copies of the drawings, and there are survivors who remember.'}],
+ ['nabila-hurt','ladyland','survival',['atlas-hurt'],{
+  rest:'Tomorrow can wait until you have eaten and slept somewhere warm.'}],
+ ['nabila-won','ladyland','legacy',['won'],{
+  lesson:'I hope our pupils will remember the questions more than the answers.'}],
+ ['thales-joins','lucian','lucian',['road:2'],{
+  ship:'Your doorway is quieter than the storm that carried our ship.',
+  lies:'I promise an accurate chart, but cannot promise an accurate story.',
+  captain:'The captain never believed me until the clouds appeared beneath us.'}],
+ ['thales-mastery','lucian','companion',['own-mastery'],{
+  blank:'I have finally learned that leaving the unknown blank takes courage.',
+  reckon:'We measured this land with our feet, and not our imaginations.'}],
+ ['thales-found','lucian','foundation',['cities:1'],{
+  roof:'A roof that stays still under the stars is a remarkable luxury.'}],
+ ['thales-expand','lucian','expansion',['cities-from:2'],{
+  scroll:'The new settlement needs a fresh scroll and an honest scale.'}],
+ ['thales-discover','lucian','research',['discoveries-from:1'],{
+  correction:'Cross out the old answer and leave the correction where everyone can read.'}],
+ ['thales-war','lucian','war',['at-war'],{
+  kings:'Kings on the Moon found reasons for quarrels just like these.'}],
+ ['thales-peace','lucian','peace',['truce','no-war'],{
+  passage:'Peace is the best weather a traveller can reasonably hope for.'}],
+ ['thales-trade','lucian','trade',['treaty-any'],{
+  merchants:'Merchants know many roads that never appear on the royal charts.'}],
+ ['thales-gate','lucian','gate',['gates-from:2'],{
+  astonished:'I thought one impossible voyage would be quite sufficient for a lifetime.'}],
+ ['thales-wonder','lucian','wonder',['built:observatory'],{
+  distance:'Perhaps these instruments can tell us how far our stories have wandered.'}],
+ ['thales-loss','lucian','loss',['city-lost'],{
+  ink:'Mark the settlement in black ink, and remember who lived there.'}],
+ ['thales-hurt','lucian','survival',['atlas-hurt'],{
+  anchor:'Even the soundest ship sometimes needs a day riding at anchor.'}],
+ ['thales-won','lucian','legacy',['won'],{
+  verdict:'No embellishment is necessary this time, since what happened was quite enough.'}],
 
  // Two turning points that really happened, 476 and 1816, as these people meet them
  ['elian-rome-town','eloi','foundation',['cities:1','earth:roman-crossroads'],{

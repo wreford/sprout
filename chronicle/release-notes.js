@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.25',
+ version:'1.26',
  cards:Object.freeze([
+  {kind:'New expedition',title:'The Gardens of Captured Sunlight',detail:'Recover a solar workshop or rain gardens, or bring Nabila the engineer home.',art:'art/world-ladyland-v126.webp',layout:'landscape'},
+  {kind:'New expedition',title:'The Moon of Impossible Stories',detail:'Sail with Lucian, chart the Moon, or recruit Thales to explore new shores.',art:'art/world-lucian-v126.webp',layout:'landscape'},
+  {kind:'New companions',title:'New friends, new skills',detail:'Nabila earns science through building and Thales through discovery. Both master their craft.',art:'art/companions-v126.webp',layout:'figures'},
   {kind:'Smarter Watch',title:'Defend before the siege',detail:'Watch prepares for nearby armies; threatened cities train defenders then resume their earlier work.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Atlas journey',title:'One tap, then travel',detail:'Plan the next gate even when tired. Atlas waits during cooldown and travels on ordinary turns.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
   {kind:'City and combat polish',title:'Commitment without clutter',detail:'Replace a queued calling cleanly. Threats open unit production now; combat shows certain losses.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},

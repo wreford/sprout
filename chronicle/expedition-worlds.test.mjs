@@ -197,5 +197,39 @@ test('Watch plays whole campaigns through the new worlds and finishes errands on
  assert(visited>=2,'visited '+visited);assert(done>=1,'done '+done);assert.deepEqual(play(824201),play(824201))
 })
 test('the encyclopedia shows every new companion with a portrait that exists',()=>{
- const rows=catalogEntries(G,E,G.newLanding(824201,{id:'sandbox'}));for(const w of WORLDS){const r=rows.find(r=>r.id==='companion-'+w.id);assert.equal(r.name,COMPANION(w).name);assert(r.description.includes(G.companionPerk({companion:w.id},E)));assert(unitArt(r).includes('companions-v123.webp'));assert(unitArt(r).includes('--size:300% 100%'));assert.equal(r.mastery.goal,COMPANION(w).goal)}
+ const rows=catalogEntries(G,E,G.newLanding(824201,{id:'sandbox'}));for(const w of WORLDS){const r=rows.find(r=>r.id==='companion-'+w.id);assert.equal(r.name,COMPANION(w).name);assert(r.description.includes(G.companionPerk({companion:w.id},E)));const fresh=['ladyland','lucian'].includes(w.id);assert(unitArt(r).includes(fresh?'companions-v126.webp':'companions-v123.webp'));assert(unitArt(r).includes(fresh?'--size:200% 100%':'--size:300% 100%'));assert.equal(r.mastery.goal,COMPANION(w).goal)}
+})
+
+test('Ladyland and Lucian leave the original 22-world save pool and all its gate links unchanged',()=>{
+ const old=chain(824201,{wellsWorlds:true,moreWorlds:3});
+ assert.equal(old.length,22);assert(!old.includes('ladyland')&&!old.includes('lucian'));
+ const fresh=chain(824201,{wellsWorlds:true,moreWorlds:5});
+ assert.equal(fresh.length,24);assert(fresh.includes('ladyland')&&fresh.includes('lucian'));
+})
+test('Nabila earns science on her own improvements and masters the solar workshop',()=>{
+ const f=fixture('ladyland');let s=enter(f,2);const id=s.units.find(u=>u.companion==='ladyland').id;
+ const spots=G.adjacent(s.cities[0].tile).filter(k=>G.owners(s)[k]===0&&!wet(f.map[k]));
+ assert(spots.length>=4);
+ for(let i=0;i<4;i++){const q=edit(s,v=>{Object.assign(v.units.find(u=>u.id===id),{tile:spots[i],mp:2})});
+  s=go(q,f.map,{type:'improve',unit:id});assert.equal(s.science,q.science+4);
+ }
+ const n=s.units.find(u=>u.id===id);assert(n.mastered);assert.equal(G.companionStats(n,E)[2],4);assert.equal(G.companionGift(n,E).science,8)
+})
+test('Thales earns science only for hexes his own exploration reveals',()=>{
+ const f=fixture('lucian');let s=enter(f,2),id=s.units.find(u=>u.companion==='lucian').id;
+ const u=()=>s.units.find(u=>u.id===id);
+ assert.equal(G.sightRadius(u(),E),3);
+ for(let i=0;i<6&&!u().mastered;i++){
+  let moved=false;search:for(const tile of f.map.filter(t=>t.terrain==='grass'&&!s.explored.includes(t.i)))for(const k of G.geometryOf(s).adjacent(tile.i)){
+   if(f.map[k].terrain!=='grass')continue;
+   const q=edit(s,v=>{Object.assign(v.units.find(x=>x.id===id),{tile:k,mp:3});v.explored=[...new Set([...v.explored,k,tile.i])].sort((a,b)=>a-b)});
+   const r=G.transition(E,q,f.map,{type:'move',unit:id,tile:tile.i});
+   if(r.error||r.state.explored.length<=q.explored.length)continue;
+   const gained=r.state.explored.length-q.explored.length,before=q.units.find(x=>x.id===id);
+   assert.equal(r.state.science,q.science+Math.floor(((before.work||0)+gained)/5)*3);
+   s=r.state;moved=true;break search
+  }
+  if(!moved)throw Error('No frontier for navigator')
+ }
+ assert(u().mastered);assert.equal(G.companionGift(u(),E).science,6)
 })

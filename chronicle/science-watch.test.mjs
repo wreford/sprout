@@ -20,13 +20,13 @@ test('science route is isolated to opt-in adaptive Science Watch',()=>{
  assert.equal(experimentSettings({driver:'watch',adaptive:true,'science-route':true}).scienceRoute,true);
  assert.equal(experimentSettings({driver:'watch',adaptive:true}).scienceRoute,undefined);
 });
-// Recorded again as the new discoveries and worlds came in. With their data left out both games are 0eff0c122e7a4626 and 414a33bb6c907baf, as before.
+// New campaigns now include Ladyland and Lucian (24 worlds). The two endings remain identical; current hashes are measured again. Historical reports below retain their exact original hashes.
 test('actual lab Watch path matches recovered development seed, preserving previous adaptive final hash',async()=>{
  const opts={games:1,turns:80,seed:825190,mode:'cached',policy:'science',driver:'watch',campaign:true,culture:true,openingPace:1,tacticalRules:2,encounters:true,adaptive:true,size:'compact',rivals:2,pace:'standard',scenario:'random',campaignTurnLimit:80};
  await assert.rejects(simulateBatch(source,{...opts,adaptive:false,scienceRoute:true}),/requires adaptive Watch/);
  const old=await simulateBatch(source,opts),candidate=await simulateBatch(source,{...opts,scienceRoute:true});
- assert.equal(old.results[0].hash,'aae01b5ac3a29ada');assert.equal(old.results[0].ending.kind,'rival');
- assert.equal(candidate.results[0].hash,'e9b3085b9b7fe1fb');assert.equal(candidate.results[0].ending.kind,'won');assert.equal(candidate.results[0].stopReason,'campaign-ended');assert.equal(candidate.scienceRoute,true);
+ assert.equal(old.results[0].hash,'7988b249456375b5');assert.equal(old.results[0].ending.kind,'rival');
+ assert.equal(candidate.results[0].hash,'70f9179070990ab4');assert.equal(candidate.results[0].ending.kind,'won');assert.equal(candidate.results[0].stopReason,'campaign-ended');assert.equal(candidate.scienceRoute,true);
 });
 test('paired Science evidence has exact prior hashes, disjoint seeds and 28 real endings',async()=>{
  const {createHash}=await import('node:crypto'),json=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
@@ -59,6 +59,6 @@ test('actual spectator worker default Science focus plays the recovered developm
    await self.onmessage({data:{type:'step',focus:'science',encounters:true}});
    assert.equal(frame.type,'frame');turns++;
   }
-  assert.equal(G.endingFacts(frame.state).kind,'won');assert.equal(E.hash(frame.state),'e9b3085b9b7fe1fb');assert(turns<80);
+  assert.equal(G.endingFacts(frame.state).kind,'won');assert.equal(E.hash(frame.state),'70f9179070990ab4');assert(turns<80);
  }finally{if(oldSelf===undefined)delete globalThis.self;else globalThis.self=oldSelf;globalThis.fetch=oldFetch}
 });

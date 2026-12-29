@@ -415,7 +415,7 @@ gateway-campaign-goal : [cities techs worlds target |
 -- Sight radius, food and production for improvements, combat defence.
 companion-stats : [kind |
  kind match ["eloi", [0, 4, 0, 0], "plateau", [1, 0, 0, 0], "barsoom", [0, 0, 5, 0], "roc", [0, 0, 0, 12],
-  "sampo", [0, 0, 0, 0], "vineta", [0, 0, 0, 0], "redoubt", [1, 0, 0, 8], any, [0, 0, 0, 0]]
+  "sampo", [0, 0, 0, 0], "vineta", [0, 0, 0, 0], "redoubt", [1, 0, 0, 8], "ladyland", [0, 0, 2, 0], "lucian", [1, 0, 0, 0], any, [0, 0, 0, 0]]
 ]
 
 -- A rescued specialist is worth more when their permanent skill fits the plan.
@@ -435,11 +435,11 @@ hero-command-value : [mode attacks threatened wounded focus |
 -- extra skill are separately editable; earned mastery stays with the unit.
 companion-goal : [kind |
  kind match ["eloi", 3, "plateau", 30, "barsoom", 3, "roc", 3,
-  "sampo", 3, "vineta", 2, "redoubt", 10, any, 0]
+  "sampo", 3, "vineta", 2, "redoubt", 10, "ladyland", 4, "lucian", 25, any, 0]
 ]
 companion-mastery : [kind |
  kind match ["eloi", [0, 4, 0, 0], "plateau", [1, 0, 0, 0], "barsoom", [0, 0, 5, 0], "roc", [0, 0, 0, 6],
-  "sampo", [0, 0, 0, 0], "vineta", [0, 0, 0, 0], "redoubt", [1, 0, 0, 6], any, [0, 0, 0, 0]]
+  "sampo", [0, 0, 0, 0], "vineta", [0, 0, 0, 0], "redoubt", [1, 0, 0, 6], "ladyland", [0, 0, 2, 0], "lucian", [0, 0, 0, 2], any, [0, 0, 0, 0]]
 ]
 
 -- Early narrative choices use actual city stock and unit rewards, not a scripted AI story.
