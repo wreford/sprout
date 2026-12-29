@@ -1,0 +1,449 @@
+{
+ "campaigns": [
+  {
+   "id": "compact",
+   "seed": 1816,
+   "by": "steward",
+   "left": {
+    "turn": 15,
+    "hash": "48f4e8021eee1334"
+   },
+   "back": {
+    "turn": 27,
+    "hash": "7a4ae431e60ffae9"
+   },
+   "untouched": true,
+   "roads": {
+    "the same turns again": true,
+    "a new start of the game": true,
+    "a saved and opened game": true,
+    "a plain JSON copy": true,
+    "a backup": true,
+    "after another future was tried": true,
+    "four turns earlier, played again": true,
+    "after three turns in the next world": true
+   },
+   "changes": {
+    "turns": [
+     15,
+     27
+    ],
+    "discoveries": [
+     "architecture",
+     "astronomy",
+     "steel",
+     "steam",
+     "banking",
+     "machinery",
+     "parts",
+     "navigation",
+     "iron",
+     "herding",
+     "electricity",
+     "printing"
+    ],
+    "founded": [
+     "Haven (Yours)",
+     "Mali 5 (Mali)",
+     "Inca 5 (Inca)",
+     "Zhou 4 (Zhou)",
+     "Zhou 5 (Zhou)"
+    ],
+    "lost": [],
+    "taken": [],
+    "relations": [],
+    "people": [
+     16,
+     39
+    ],
+    "gold": [
+     55,
+     721
+    ],
+    "score": [
+     204,
+     456
+    ],
+    "end": ""
+   },
+   "hashes": [
+    "16:2ee63bd0e8795968",
+    "17:ee0aa07bed1a8902",
+    "18:6a1419f2914c3545",
+    "19:844c2d076f30e9de",
+    "20:5100b89498850369",
+    "21:dd84d0c149d50538",
+    "22:359bda568e01621e",
+    "23:e3c92c7b0157b3e2",
+    "24:ab7fb7931c4f5bb1",
+    "25:d6592c04f2ca772a",
+    "26:87d169e26b409a89",
+    "27:7a4ae431e60ffae9"
+   ],
+   "ms": 27441
+  },
+  {
+   "id": "compact",
+   "seed": 1816,
+   "by": "nobody",
+   "left": {
+    "turn": 15,
+    "hash": "48f4e8021eee1334"
+   },
+   "back": {
+    "turn": 27,
+    "hash": "0d0c1815b7fe2d76"
+   },
+   "untouched": true,
+   "roads": {
+    "the same turns again": true,
+    "a new start of the game": true,
+    "a saved and opened game": true,
+    "a plain JSON copy": true,
+    "a backup": true,
+    "after another future was tried": true,
+    "four turns earlier, played again": true,
+    "after three turns in the next world": true
+   },
+   "changes": {
+    "turns": [
+     15,
+     27
+    ],
+    "discoveries": [],
+    "founded": [
+     "Mali 5 (Mali)",
+     "Inca 5 (Inca)",
+     "Zhou 4 (Zhou)",
+     "Zhou 5 (Zhou)"
+    ],
+    "lost": [],
+    "taken": [],
+    "relations": [],
+    "people": [
+     16,
+     29
+    ],
+    "gold": [
+     55,
+     370
+    ],
+    "score": [
+     204,
+     270
+    ],
+    "end": ""
+   },
+   "hashes": [
+    "16:41de7b95e3287593",
+    "17:6aa97834220d5593",
+    "18:e3cc609abf6f1792",
+    "19:23ca0bb6b387e0b7",
+    "20:7e2d7c02752db9bb",
+    "21:de4675c3cd6ead4e",
+    "22:49a3b16b8d7c639e",
+    "23:931158fd3110484d",
+    "24:de6f2958be5dec6f",
+    "25:ec190ff53342d510",
+    "26:d1e973305604e344",
+    "27:0d0c1815b7fe2d76"
+   ],
+   "ms": 19650
+  },
+  {
+   "id": "large",
+   "seed": 1299,
+   "by": "steward",
+   "left": {
+    "turn": 9,
+    "hash": "a9268fe21ab8ee99"
+   },
+   "back": {
+    "turn": 17,
+    "hash": "01b6a5d90e1b10b7"
+   },
+   "untouched": true,
+   "roads": {
+    "the same turns again": true,
+    "a new start of the game": true,
+    "a saved and opened game": true,
+    "a plain JSON copy": true,
+    "a backup": true,
+    "after another future was tried": true,
+    "four turns earlier, played again": true,
+    "after three turns in the next world": true
+   },
+   "changes": {
+    "turns": [
+     9,
+     17
+    ],
+    "discoveries": [
+     "irrigation"
+    ],
+    "founded": [
+     "Meridian (Yours)",
+     "Ayyubids 3 (Ayyubids)",
+     "Mali 3 (Mali)",
+     "Japan 3 (Japan)",
+     "Egypt 3 (Egypt)"
+    ],
+    "lost": [],
+    "taken": [],
+    "relations": [],
+    "people": [
+     2,
+     5
+    ],
+    "gold": [
+     26,
+     68
+    ],
+    "score": [
+     16,
+     40
+    ],
+    "end": ""
+   },
+   "hashes": [
+    "10:0bc9a516707c94fd",
+    "11:dfc5c9d8f1885647",
+    "12:7692bf7d7a020505",
+    "13:ea9bdf7a9fc428ce",
+    "14:e36ed0e3eea0439a",
+    "15:ce05a92f41c1e049",
+    "16:888a0dee1d0073b5",
+    "17:01b6a5d90e1b10b7"
+   ],
+   "ms": 3967
+  },
+  {
+   "id": "large",
+   "seed": 1299,
+   "by": "nobody",
+   "left": {
+    "turn": 9,
+    "hash": "a9268fe21ab8ee99"
+   },
+   "back": {
+    "turn": 17,
+    "hash": "8cb6708a72a83094"
+   },
+   "untouched": true,
+   "roads": {
+    "the same turns again": true,
+    "a new start of the game": true,
+    "a saved and opened game": true,
+    "a plain JSON copy": true,
+    "a backup": true,
+    "after another future was tried": true,
+    "four turns earlier, played again": true,
+    "after three turns in the next world": true
+   },
+   "changes": {
+    "turns": [
+     9,
+     17
+    ],
+    "discoveries": [
+     "irrigation"
+    ],
+    "founded": [
+     "Ayyubids 3 (Ayyubids)",
+     "Mali 3 (Mali)",
+     "Japan 3 (Japan)",
+     "Egypt 3 (Egypt)"
+    ],
+    "lost": [],
+    "taken": [],
+    "relations": [],
+    "people": [
+     2,
+     3
+    ],
+    "gold": [
+     26,
+     50
+    ],
+    "score": [
+     16,
+     24
+    ],
+    "end": ""
+   },
+   "hashes": [
+    "10:61a02028d375d97e",
+    "11:3afafceb45480d19",
+    "12:b5dfe439318240af",
+    "13:c7673c991b7f9150",
+    "14:b8f244b4ecd9dba4",
+    "15:414dfa31d5fb0c22",
+    "16:b9338a21911d6fdc",
+    "17:8cb6708a72a83094"
+   ],
+   "ms": 3491
+  }
+ ],
+ "old": [
+  {
+   "version": "0.50",
+   "shape": "one world, plain JSON, a fork",
+   "same": true,
+   "books": [
+    {
+     "name": "Origin",
+     "from": 13,
+     "to": 17,
+     "end": "A rival claims the era",
+     "same": true,
+     "hash": "4b83a1ffd3252b2d"
+    },
+    {
+     "name": "Fork 1",
+     "from": 7,
+     "to": 12,
+     "end": "",
+     "same": true,
+     "hash": "ef1f080f772d3176"
+    }
+   ]
+  },
+  {
+   "version": "0.67",
+   "shape": "one world, plain JSON, a fork, Marathon pace",
+   "same": true,
+   "books": [
+    {
+     "name": "Origin",
+     "from": 9,
+     "to": 11,
+     "end": "Gateway victory",
+     "same": true,
+     "hash": "1f93b6f1d09b624d"
+    },
+    {
+     "name": "Fork 1",
+     "from": 7,
+     "to": 11,
+     "end": "Gateway victory",
+     "same": true,
+     "hash": "e1646c176cf11d46"
+    }
+   ]
+  },
+  {
+   "version": "0.90",
+   "shape": "a saga in its third world, packed",
+   "same": true,
+   "books": [
+    {
+     "name": "archive",
+     "from": 4,
+     "to": 9,
+     "end": "",
+     "same": true,
+     "hash": "c03f743a5ce8d490"
+    },
+    {
+     "name": "stranded",
+     "from": 5,
+     "to": 10,
+     "end": "",
+     "same": true,
+     "hash": "33590f295bae097f"
+    },
+    {
+     "name": "first-gate",
+     "from": 4,
+     "to": 9,
+     "end": "",
+     "same": true,
+     "hash": "8164dd68f51e3e1f"
+    },
+    {
+     "name": "roads",
+     "from": 4,
+     "to": 9,
+     "end": "",
+     "same": true,
+     "hash": "590635344741aa5b"
+    }
+   ]
+  }
+ ],
+ "damage": {
+  "tries": 460,
+  "refused": 325,
+  "cutsRefused": 10,
+  "same": 4,
+  "changed": 131,
+  "broken": []
+ },
+ "cost": [
+  {
+   "size": "compact",
+   "rivals": 4,
+   "from": 31,
+   "runs": [
+    {
+     "by": "steward",
+     "turns": 15,
+     "end": "Defeat · Ayyubids captures the capital",
+     "msPerTurn": 101.1,
+     "keptMB": 16.4,
+     "saveKB": 229
+    },
+    {
+     "by": "nobody",
+     "turns": 13,
+     "end": "Defeat · Ayyubids captures the capital",
+     "msPerTurn": 76.9,
+     "keptMB": 2.6,
+     "saveKB": 205
+    }
+   ]
+  },
+  {
+   "size": "large",
+   "rivals": 8,
+   "from": 31,
+   "runs": [
+    {
+     "by": "steward",
+     "turns": 15,
+     "msPerTurn": 329.2,
+     "keptMB": 38.2,
+     "saveKB": 632
+    },
+    {
+     "by": "nobody",
+     "turns": 15,
+     "msPerTurn": 294.7,
+     "keptMB": 0,
+     "saveKB": 602
+    }
+   ]
+  },
+  {
+   "size": "huge",
+   "rivals": 12,
+   "from": 21,
+   "runs": [
+    {
+     "by": "steward",
+     "turns": 8,
+     "msPerTurn": 206.9,
+     "keptMB": 13.2,
+     "saveKB": 427
+    },
+    {
+     "by": "nobody",
+     "turns": 8,
+     "msPerTurn": 197.5,
+     "keptMB": 3.8,
+     "saveKB": 419
+    }
+   ]
+  }
+ ]
+}
