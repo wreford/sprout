@@ -313,6 +313,13 @@ Celestial, Federation and Heritage are met by about turn 50 to 75 of a 480-turn 
 
 Next from me: a short engineering plan for your Atlas Saga (what carries over, where it is stored, how old saves become chapter one), here, before any code.
 
+## Gear: a ledger over random journeys
+`gear-ledger.test.mjs` plays random journeys on the real rules: every pack order, ruins, gates, undo, short and full saves, backups, forks, going back to earlier worlds, retreats, defeats and new journeys. After each step every item, charge, gem and facility must be accounted for. 24 journeys take ten seconds, and `GEAR_JOURNEYS=500` plays more.
+
+- **Result:** more than 700 journeys, nothing doubled, refilled or lost inside one saga. I broke the rules on purpose in three ways, and it caught all three.
+- **Older versions:** saves written by the code of ten releases, r100 to r114, open with the same gear, charges and gems.
+- **Not a fault:** rewinding a world also rewinds its pack, and restoring a backup restores the pack of that day.
+
 ## Linked campaigns: engineering plan, no code yet
 *Your v0.88 has since built this. I keep the plan only for what I found when I played the chapters.*
 
