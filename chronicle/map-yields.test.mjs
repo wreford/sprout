@@ -92,7 +92,7 @@ test('actual canvas renderer paints real sprite and exact yield dots, not fog; t
 
 test('legend labels and shapes agree with the renderer and remain discoverable without opening the map key',()=>{
  const html=readFileSync(new URL('index.html',import.meta.url),'utf8'),css=readFileSync(new URL('style.css',import.meta.url),'utf8');
- assert.match(html,/id="yield-legend"[^>]*>.*Food.*Production.*Gold/);
+ assert.match(html,/id="yield-legend"[^>]*>.*Food.*Production.*Gold/);assert.match(css,/#yield-legend\{position:absolute;top:calc\(var\(--chrome-bottom, 120px\) \+ 5px\)/,'legend is below the measured mast/HUD/tabs, not on the absolute canvas origin');
  for(const [name,color] of ['food','production','gold'].map((n,k)=>[n,YIELD_PIP_COLORS[k]]))assert(css.includes(`.yield-${name}{background:${color}`));
  const strokes=[];const ctx=new Proxy({fillStyle:'',fill(){strokes.push(this.fillStyle)},arc(){strokes.push('circle')},rect(){strokes.push('square')},moveTo(){strokes.push('diamond')}},{get:(o,k)=>k in o?o[k]:()=>{}});
  for(let i=0;i<3;i++)drawYieldPip(ctx,i,10,10,2);
