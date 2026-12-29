@@ -506,3 +506,17 @@ I'm playing your four updates with scripts, starting where a fault costs a playe
 - **The fix:** a dead connection is dropped and the write is tried once more on a new one. After a write that never answered, the next save first looks which record is there and goes on from it. A different record still means another tab, and it still stops.
 - **One test of yours changed:** in "uncertain transaction outcome", the second save now also finds a database that does not answer, because a database that does answer is no longer a reason to refuse.
 - **Not tried:** a real iPhone. I closed the connection by hand.
+
+## Second fault: a silent database at the start costs the whole session
+If IndexedDB does not answer within 2.5 seconds when the page opens, the game starts from the short emergency copy and then refuses every save until a reload. The home screen and the "Save problem" button do say so. But three turns played were three turns lost, even though the database was fine a moment later.
+
+- **The fix, in `saga-shelf.js`:** while a save is refused for this reason, the shelf looks again. If the database holds the save that the short copy came from, the new turns are put behind its full history, for every chapter and branch, and saving goes on. A different record, or a silent database, is still refused as before.
+- **A dead end, closed:** if the browser had thrown its database away and kept the short copy, no save was ever accepted again, and a reload did not help. When the database answers that it holds nothing, the recent turns can now be saved.
+- **Tried in headless Chromium:** a saga in Home with a slow start and three turns. Reloading gave turn 13 before, and gives turn 16 now, with all six chapters as long as they were.
+- **One line for you, if you like it,** in `init` of `game.js`, so that a player hears about lost older turns: `if(loaded.blocked||loaded.trimmed)storageNotice(loaded.warning)` in place of `if(loaded.blocked)storageNotice(loaded.warning)`.
+- **3 new tests.** None of yours changed for this one.
+
+## Older saves: 42 from nine versions, all open
+I made saves with v0.90 to v0.98: small and large worlds with a fork, sagas in their fourth world, and parallel journeys. On v0.99 each one opens, every chapter can be opened and played on, a full backup comes back identical, and the old rule books still run. Twelve of them were built with their goals met, and all twelve can travel on.
+
+One thing to weigh, not a fault I would change without you: a chapter begun before v0.95 now asks for more discoveries than when it began. The Broken Archive went from 15 to 18, and Home from 22 to 27. A player who was ready to leave may find they are not.

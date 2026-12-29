@@ -43,6 +43,18 @@ function trimArchive(a,keep){
  if(a.saga)copy.saga={...a.saga,worlds:Object.fromEntries(Object.entries(a.saga.worlds).map(([id,b])=>[id,trimBook(b,keep)]))};
  return copy
 }
+// Play that began from the short emergency copy, put back on the full history it
+// came from. Every book is found by its chapter, every branch by its place, and
+// only turns older than the short copy's first are added. A new campaign is left alone.
+function rejoin(full,played){
+ const books=a=>({...(a.saga?.worlds||{}),[a.saga?.active??'']:a}),older=books(full);
+ const book=(b,id)=>{const was=older[id]??(id==='stranded'?older['']:null);return was?{...b,branches:b.branches.map((v,i)=>{
+  const h=was.branches[i]?.history,first=v.history[0];
+  return h&&was.branches[i].name===v.name&&h[0].seed===first.seed?{...v,history:[...h.filter(s=>s.turn<first.turn),...v.history].slice(-Math.max(100,v.history.length))}:v
+ })}:b};
+ const out=book(played,played.saga?.active??'');
+ return played.saga?{...out,saga:{...played.saga,worlds:Object.fromEntries(Object.entries(played.saga.worlds).map(([id,b])=>[id,book(b,id)]))}}:out
+}
 function historyDepth(a){
  const books=[a,...Object.values(a.saga?.worlds||{})];
  return Math.max(...books.flatMap(b=>b.branches.map(branch=>branch.history.length)))
@@ -117,7 +129,7 @@ export function indexedShelfBackend(indexedDB=globalThis.indexedDB,{openTimeout=
 // - A trimmed fallback is NEVER promoted over an available full IDB save.
 export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalThis.indexedDB,backend=indexedShelfBackend(indexedDB),validate=shelfArchiveOK,room=ROOM,idFactory=defaultID}={}){
  if(typeof key!=='string'||!key)throw new TypeError('Shelf requires a save key');
- let tail=Promise.resolve(),loaded=false,revision=null,revisionKnown=false,seenHash=null,seenMarker=null,blocked=false,unsure=null;
+ let tail=Promise.resolve(),loaded=false,revision=null,revisionKnown=false,seenHash=null,seenMarker=null,blocked=false,unsure=null,short=null,whole=null;
  const serial=fn=>{const result=tail.then(fn);tail=result.catch(()=>{});return result};
  const localWrite=(text,hash)=>{
   // Another tab or the previous app version may have changed this key while
@@ -133,7 +145,7 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
   const local=localRead(storage,key,validate);seenHash=local.hash;seenMarker=local.marker;
   let full=null,shelfError='';
   try{full=await backend.read(key);revision=full?.id??null;revisionKnown=true}catch(e){revision=null;revisionKnown=false;shelfError=errorText(e)}
-  loaded=true;blocked=false;unsure=null;
+  loaded=true;blocked=false;unsure=short=whole=null;
   const good=validRecord(full);
   const localMatches=good&&(local.marker?.id===full.id||local.hash===full.baseHash);
   // A legacy writer may have made a different local save after our last
@@ -143,8 +155,10 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
   if(good&&!localNewer)return {archive:full.archive,source:'indexeddb',trimmed:false,warning:'',blocked:false};
   if(local.archive){
    const trimmed=!!local.marker?.trimmed;
-   blocked=trimmed; // only explicit, informed recovery can replace full history
-   const warning=trimmed?'Full history is unavailable. This emergency copy contains recent turns only; reload to recover the shelf before saving.':
+   // Only explicit, informed recovery can replace full history. When the database
+   // answers that it holds nothing, there is nothing left to protect.
+   blocked=trimmed&&!(revisionKnown&&!full);if(blocked)short=local.marker.id;
+   const warning=trimmed&&!blocked?'The browser lost the full history. Recent turns were recovered.':trimmed?'Full history is unavailable. This emergency copy contains recent turns only; reload to recover the shelf before saving.':
     localNewer?'A newer local save was recovered.':shelfError?'IndexedDB unavailable; loaded the local save.':full?'The full save is unreadable; the local save was recovered.':'';
    return {archive:local.archive,source:trimmed?'fallback':'local',trimmed,warning,blocked}
   }
@@ -176,7 +190,14 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
    // go on from it, so one silent moment does not end saving until a reload.
    try{const found=(await backend.read(key))?.id??null;if(found===unsure.id||found===unsure.parent){revision=found;revisionKnown=true;blocked=false;unsure=null}}catch{}
   }
+  if(short&&!replace){
+   // The database was silent when the page opened. If it now holds the save that
+   // the short copy was made from, go on from there with nothing left out.
+   try{const found=await backend.read(key);if(found?.id===short&&validRecord(found)){whole=found.archive;revision=found.id;revisionKnown=true;blocked=false;short=null}}catch{}
+  }
+  if(replace)short=whole=null;
   if(blocked&&!replace)return fail('The full campaign is unavailable. Reload before saving or explicitly restore the emergency copy.','recovery-required');
+  if(whole)archive=rejoin(whole,archive);
   const before=readLocalHead(storage,key);
   if(!before.unavailable&&before.hash!==seenHash)return fail('A different tab saved this world. Reload before saving.','conflict');
   const baseHash=before.unavailable?seenHash:before.hash;

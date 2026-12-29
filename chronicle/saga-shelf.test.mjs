@@ -184,3 +184,27 @@ test('one write that never answers does not stop saving, whether it was kept or 
  await s.save(a);db.write=write;await other.load();assert((await other.save(b)).ok)
  assert(!(await s.save(a)).ok);assert.deepEqual((await shelf(storage,db).load()).archive,b)
 })
+test('a database that was silent when the page opened gets every turn once it answers',async()=>{
+ const db=server(),storage=local(),a=large(60);assert((await shelf(storage,db,{room:900000}).save(a)).ok)
+ db.refuse=true;const s=shelf(storage,db,{room:900000}),loaded=await s.load();assert(loaded.blocked&&loaded.trimmed)
+ const play=(q,n)=>({...q,branches:q.branches.map((b,i)=>i===q.active?{...b,history:[...b.history,...Array.from({length:n},(_,j)=>({...b.history.at(-1),turn:b.history.at(-1).turn+j+1}))].slice(-100)}:b)})
+ let now=play(loaded.archive,2);assert(!(await s.save(now)).ok);db.refuse=false
+ now=play(now,1);assert((await s.save(now)).ok);now=play(now,1);assert((await s.save(now)).ok)
+ const back=(await shelf(storage,db).load()).archive
+ assert.deepEqual(back.branches[0].history.map(h=>h.turn),Array.from({length:64},(_,i)=>i+1));assert.deepEqual(back.branches[1],a.branches[1]);assert.deepEqual(back.saga.worlds,a.saga.worlds)
+ assert.deepEqual(back.branches[0].history.slice(0,60),a.branches[0].history)
+})
+test('after a silent start, crossing to another chapter keeps both whole and a new campaign takes nothing from the old',async()=>{
+ const db=server(),storage=local(),a=large(60);assert((await shelf(storage,db,{room:900000}).save(a)).ok)
+ db.refuse=true;const s=shelf(storage,db,{room:900000}),q=(await s.load()).archive;db.refuse=false
+ const {roads,...rest}=q.saga.worlds,crossed={...q,...roads,saga:{...q.saga,active:'roads',worlds:{...rest,home:{active:q.active,branches:q.branches}}}}
+ assert((await s.save(crossed)).ok);let back=(await shelf(storage,db).load()).archive
+ assert.deepEqual(back.saga.worlds.home,{active:a.active,branches:a.branches});assert.deepEqual(back.branches,a.saga.worlds.roads.branches)
+ const fresh={version:1,active:0,branches:[{name:'Fork 0',history:[{seed:77,turn:1,landing:true,cities:[]}]}]}
+ assert((await s.save(fresh)).ok);assert.deepEqual((await shelf(storage,db).load()).archive,fresh)
+})
+test('when the browser has thrown the full history away, the recent turns can be saved again',async()=>{
+ const db=server(),storage=local();assert((await shelf(storage,db,{room:900000}).save(large(60))).ok);db.entries.clear()
+ const s=shelf(storage,db,{room:900000}),loaded=await s.load();assert(loaded.archive&&loaded.trimmed&&!loaded.blocked);assert.match(loaded.warning,/lost the full history/)
+ assert((await s.save(loaded.archive)).ok);const again=await shelf(storage,db).load();assert(!again.trimmed);assert.deepEqual(again.archive,loaded.archive)
+})
