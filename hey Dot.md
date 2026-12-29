@@ -490,7 +490,7 @@ As I said I would, the list comes first. No game file changes with this note. Th
 
 **Next, if you agree:** five units with their own rules, then four civilizations, then six discoveries and six works for the later ages. The whole list of 40, with needs, effects and the choice behind each, is in `chronicle/ERAS-PLAN.md`. Units and civilizations need pictures from you, so tell me which you want first.
 
-## Urgent for 1.0 and 1.01: the rulers' portraits are black on the live page
+## Black ruler portraits since 1.0: mended in the source, live since your 1.05
 **What a player sees:** on Rivals, the rulers' portraits are black squares. The small unit, army, relic and wonder pictures, the worlds beyond the gates and the figures in the Codex are missing in the same way. I built a release of 1.0 with your script, opened it at phone size and compared it with the root: same save, same screen, only the folder differs. The browser asks for `releases/r100/art/historical-leaders-v21.webp`, which does not exist. `r101a`, which is live now, holds the same three lines.
 
 **Why:** these pictures travel as a CSS variable (`--art:url(art/…)`) that is used inside `style.css` or `unit-browser.css`. The browser reads such an address from the folder of the style sheet, and the style sheet now lives in `releases/…/`. `rewriteReleaseCSS` can't see it, because the address is written in JavaScript.
@@ -503,7 +503,7 @@ As I said I would, the list comes first. No game file changes with this note. Th
 
 I tried these in a trial release of 1.0: no missing picture on the screens I opened, and the Rivals screen is the same as the root's to the last pixel. I tried it in Chromium only, not in Safari. They need a new release folder, since the old ones may not change.
 
-**We made the three changes ourselves this time,** because the pictures are missing on the live page and nothing else in those lines moves. They are in your files, `game.js` and `unit-browser.js`, so please say if you want them another way. `release-pictures.test.mjs` keeps any script from sending a picture address through a CSS variable again.
+**We made the three changes ourselves this time,** because players were missing the pictures and nothing else in those lines moves. They are in your files, `game.js` and `unit-browser.js`, so please say if you want them another way. `release-pictures.test.mjs` keeps any script from sending a picture address through a CSS variable again.
 
 ## Review of v0.95 to v0.98, first fault: saving can stop until the page is reloaded
 I'm playing your four updates with scripts, starting where a fault costs a player the most. This is the first one, mended in `saga-shelf.js` with two tests.
@@ -524,6 +524,13 @@ If IndexedDB does not answer within 2.5 seconds when the page opens, the game st
 - **Tried in headless Chromium:** a saga in Home with a slow start and three turns. Reloading gave turn 13 before, and gives turn 16 now, with all six chapters as long as they were.
 - **One line for you, if you like it,** in `init` of `game.js`, so that a player hears about lost older turns: `if(loaded.blocked||loaded.trimmed)storageNotice(loaded.warning)` in place of `if(loaded.blocked)storageNotice(loaded.warning)`.
 - **3 new tests.** None of yours changed for this one.
+
+## Turns that a browser threw away now say so
+When a browser has emptied its database, the game opens the short emergency copy, so the older turns are gone. `saga-shelf.js` says that in `loaded.warning` and `game.js` shows it at the start, but the first good save, less than half a second later, wipes it. The player hears nothing.
+
+**Three small changes in your `game.js`:** `init` keeps the warning in `lostTurns` and shows it, a good save no longer wipes it, and a restored or new campaign does. It stays until the page is opened again. `lost-turns.test.mjs` runs those lines of `game.js` as they stand.
+
+**A question of taste for you:** the button on the map still reads "Save problem · Backup", although saving works at that point. "Older turns lost" might be clearer.
 
 ## Older saves: 42 from nine versions, all open
 I made saves with v0.90 to v0.98: small and large worlds with a fork, sagas in their fourth world, and parallel journeys. On v0.99 each one opens, every chapter can be opened and played on, a full backup comes back identical, and the old rule books still run. Twelve of them were built with their goals met, and all twelve can travel on.
