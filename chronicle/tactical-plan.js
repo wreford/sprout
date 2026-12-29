@@ -1,7 +1,7 @@
 // Tactical planning is shared by governors, Watch and rivals through unitOrder.
 // It estimates the known board, never simulates hidden opponents or grants orders.
 // Actual attacks still use the game's Sprout damage, cover and formation rules.
-import * as G from './game-model.js?v=97-mastery'
+import * as G from './game-model.js?v=99-harvest'
 const dry=t=>t!=='water'&&t!=='mountain'
 const attackOrder=(u,t)=>({type:'attack',unit:u.id,rival:t.rival,target:t.id,kind:t.kind})
 const moveOrder=(u,tile)=>({type:'move',unit:u.id,tile,knownOnly:true})

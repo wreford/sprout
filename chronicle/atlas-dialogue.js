@@ -3,6 +3,10 @@
 // no unearned achievements, no names in unexplored territory, no repeated
 // turn filler. Variants select deterministically by seed and event, not time.
 const lines=Object.freeze({
+ harvest:['The sky has forgotten summer. We must remember how to share.','The gate cannot ripen the wheat. Our choices matter now.'],
+ harvestReserve:['The storehouse has never looked so much like a promise.'],
+ harvestTrade:['The ships carry more than grain. They carry the courage to trust strangers.'],
+ harvestEnd:['The sun is returning. I hope we remember who kept us alive.'],
  arrival:['The compass still points north. The gate points somewhere else.','I know the stars, but not the names people give them here.','The doorway went silent. That does not mean it is dead.'],
  foundation:['A roof, a hearth, a name. Perhaps I can begin again.','They asked where I came from. Today they ask where we are going.'],
  expansion:['The roads are getting longer. My idea of home is getting larger.','One city was an accident. Two are a choice.'],
@@ -49,6 +53,7 @@ const alive=s=>(s.units||[]).some(u=>u.type==='traveler')
 export function snapshotThoughts(s,G){
  if(!s||!alive(s))return []
  const q=[],add=(key,kind,title,art,turn=null)=>{const text=voiceLine(s.seed,key,kind);if(text)q.push({key,kind,title,art,text,turn})}
+ if(s.harvestCrisis){add('harvest','harvest','The summer that failed','summer-failed-v99.webp',1);if(s.harvestCrisis.choice)add('harvest-choice',s.harvestCrisis.choice==='reserve'?'harvestReserve':'harvestTrade','A choice for the harvest','summer-failed-v99.webp',s.harvestCrisis.chosenTurn);if(s.turn>s.harvestCrisis.ends)add('harvest-end','harvestEnd','The returning summer','summer-failed-v99.webp',s.harvestCrisis.ends+1)}
  if(s.arrival)add('arrival','arrival','An unfamiliar sky','atlas-gate-v29.webp',1)
  if(s.cities?.length)add('foundation','foundation','A place to begin','atlas-foundation-v29.webp')
  if(s.cities?.length>=2)add('expansion','expansion','A larger home','atlas-domestic-commerce-v60.webp')

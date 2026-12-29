@@ -579,3 +579,11 @@ expanded-leader-yield : [leader treaties war pop hills water library monument |
     any, [0, 0, 0, 0]
   ]
 ]
+
+-- The Year Without a Summer: real production adjustment, shared by all
+-- civilizations, with reserve infrastructure or an actual provision treaty.
+harvest-food : [food choice granary market provision |
+  relief : (choice match ["reserve", (if (granary = 1) [3, 1]), "trade", market + (provision * 3), any, 0])
+  food - 3 + relief max 0
+]
+harvest-choice-value : [relief turns cost | relief * turns - cost * 0.5]

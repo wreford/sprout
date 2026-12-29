@@ -1,7 +1,7 @@
-import {bankUnfinished} from './legacy-profile.js?v=98-legacy'
-import {chooseChronoJump,chronoDuration,jumpDiscoveryGoal,jumpBonusMarks} from './chrono-jumps.js?v=97-mastery';
-import {masteryStatus,applyMasteryLanding} from './atlas-mastery.js?v=98-legacy';
-import {parallelForChapter,parallelMarks,parallelLegacy} from './parallel-histories.js?v=97-mastery';
+import {bankUnfinished} from './legacy-profile.js?v=99-harvest'
+import {chooseChronoJump,chronoDuration,jumpDiscoveryGoal,jumpBonusMarks} from './chrono-jumps.js?v=99-harvest';
+import {masteryStatus,applyMasteryLanding} from './atlas-mastery.js?v=99-harvest';
+import {parallelForChapter,parallelMarks,parallelLegacy} from './parallel-histories.js?v=99-harvest';
 import {relicFamily} from './dimensions.js?v=96-journeys'
 // A saga contains several independent playable timelines. The active chapter
 // uses the original archive shape; inactive chapters retain their own forks.

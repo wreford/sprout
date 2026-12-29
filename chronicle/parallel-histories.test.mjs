@@ -23,7 +23,7 @@ test('all optional worlds are real deterministic starts with valid technology an
   assert.equal(parallelSummary(s),h);assert(existsSync(new URL('art/'+h.art,import.meta.url)));
   assert(h.techs.every(t=>s.techs.includes(t)));
   for(const tech of G.TECHS.filter(t=>s.techs.includes(t.id)))if(tech.req)assert(s.techs.includes(tech.req));
-  if(h.era){assert.equal(s.scenario.era,'modern');assert.equal(s.arrival.year,1945)}
+  if(h.era){assert.equal(s.scenario.era,h.era);assert.equal(s.arrival.year,h.year)}
   assert.equal(s.gold,Math.max(0,ordinary.gold+h.gold));assert.equal(s.science,h.science);
   if(h.unit)assert(s.units.some(u=>u.type===h.unit));
   assert.equal(s.culture.points,h.culture||0);

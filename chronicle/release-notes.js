@@ -1,12 +1,14 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.98',
+ version:'0.99',
  cards:Object.freeze([
+  {kind:'New historical jump',title:'The Summer That Failed',detail:'1816: crop failures, rival harvest choices and a shared-reserves or grain-trade council.',art:'art/summer-failed-v99.webp',layout:'landscape'},
+  {kind:'Visual clarity',title:'The illustrated Gate Archive',detail:'A cinematic cover, clear progress and a readable evidence gallery.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
   {kind:'Every journey matters',title:'Mastery across campaigns',detail:'Bank a defeated world. Start a new Earth with all your learned masteries.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
   {kind:'The Gate Archive',title:'What the gate remembers',detail:'Unlock twelve story fragments from real achievements. No spoilers until you earn them.',art:'art/saga-archive-v88.webp',layout:'landscape'},
   {kind:'Permanent progression',title:'Atlas’s mastery tree',detail:'Twenty unlockable abilities. Earn points from journeys; carry lasting benefits into new worlds.',art:'art/mastery-explorer-v97.webp',layout:'landscape'},
   {kind:'Choose your jump',title:'From a micro-world to an epic',detail:'Safer or riskier routes, actual goals and maps, with estimated manual play times.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
-  {kind:'New way to play',title:'Parallel Earths · 4X roguelike',detail:'Six divergent histories, earned legacy ranks, and memories that survive a lost chapter.',art:'art/saga-roads-v88.webp',layout:'landscape'},
+  {kind:'New way to play',title:'Parallel Earths · 4X roguelike',detail:'Seven divergent histories, earned legacy ranks, and memories that survive a lost chapter.',art:'art/saga-roads-v88.webp',layout:'landscape'},
   {kind:'New civilizations',title:'Four rulers, four signature units',detail:'Edo Japan, Ayyubids, Mexica and Aquitaine. Distinct abilities and real CPU opponents.',art:'art/historical-leaders-v96.webp',layout:'figures'},
   {kind:'New gateways',title:'Four worlds beyond history',detail:'Twelve new expedition choices, unique relics and illustrations inspired by old books.',art:'art/world-borderland-v96.webp',layout:'landscape'},
   {kind:'New strategy',title:'Plan a city’s future',detail:'Compare real 12- or 24-turn strategies; choose one, or let the governor handle it.',art:'art/atlas-library-v49.webp',layout:'landscape'},

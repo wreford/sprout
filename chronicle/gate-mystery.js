@@ -1,6 +1,6 @@
 // The evidence is original fiction. A fragment appears only when a real
 // achievement has been recorded; loading an older world cannot erase evidence.
-import {ledgerOf} from './legacy-profile.js?v=98-legacy'
+import {ledgerOf} from './legacy-profile.js?v=99-harvest'
 const structure=[
  ['stranded','discovery','The glass that remembers','At first I thought the symbol cut into the glass was a maker’s mark. Then I recognized one of my own mistakes, the crooked line I draw when I am tired.','saga-stranded-v88.webp'],
  ['stranded','world','A door without a destination','The doorway did not behave like a machine built to get somewhere. It behaved like a question looking for an answer.','saga-first-gate-v88.webp'],
@@ -28,5 +28,5 @@ export function mysterySummaryHtml(archive){
 }
 export function mysteryHtml(archive){
  const p=mysteryProgress(archive);
- return '<section class="mastery-tree"><button class="choice mastery-back" data-do="codex-close">Back to journey</button><h2>What the gate remembers</h2><p>'+p.count+' of '+p.total+' fragments · retained across journeys</p><p>Complete or bank real chapters with discoveries, settlements, diplomacy and gateway expeditions to uncover evidence. Unfound fragments are not revealed.</p>'+p.found.map(q=>'<article class="saga-feature"><img class="saga-painting" src="art/'+e(q.art)+'" alt="" loading="lazy"><div class="saga-overlay"><small>FRAGMENT '+q.id+'</small><h3>'+e(q.title)+'</h3><p>'+e(q.text)+'</p></div></article>').join('')+(p.complete?'<p class="mastery-arrival">The archive is never finished. Another Earth awaits.</p>':p.count?'':'<p class="small-note">No evidence yet. Play your first chapter and carry what you learn through the gate.</p>')+'</section>'
+ return '<section class="mystery-journal"><button class="choice mastery-back" data-do="codex-close">Back to journey</button><header class="mystery-intro"><img src="art/mastery-gate-v97.webp" alt="" decoding="async"><div><small>ATLAS JACKSON · THE GATE ARCHIVE</small><h2>What the gate remembers</h2><p>'+p.count+' of '+p.total+' fragments · retained across journeys</p><progress max="'+p.total+'" value="'+p.count+'" aria-label="Gate archive progress"></progress><p>Complete or bank chapters with discoveries, settlements, diplomacy and gateway expeditions. Unfound fragments are not revealed.</p></div></header><div class="mystery-fragments">'+p.found.map(q=>'<article class="saga-feature"><img class="saga-painting" src="art/'+e(q.art)+'" alt="" loading="lazy"><div class="saga-overlay"><small>FRAGMENT '+q.id+'</small><h3>'+e(q.title)+'</h3><p>'+e(q.text)+'</p></div></article>').join('')+(p.complete?'<p class="mastery-arrival">The archive is never finished. Another Earth awaits.</p>':p.count?'':'<p class="small-note">No evidence yet. Play your first chapter and carry what you learn through the gate.</p>')+'</div></section>'
 }

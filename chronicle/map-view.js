@@ -1,12 +1,12 @@
 import {shorelineWavelets,waterGlints,createWaterLayer} from './map-atmosphere.js?v=96-journeys';
 import {EVENT_DURATION,mapEventFrame} from './map-events.js?v=92-culture';
-import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture} from './terrain-style.js?v=92-culture';
+import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost} from './terrain-style.js?v=99-harvest';
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
 import {ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {LEGACY_LEADERS,NEW_LEADERS} from './leaders.js?v=96-journeys';
 import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
 import {UNIT_MARKERS,RESOURCES} from './map-symbols.js?v=92-culture';
-import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork} from './game-model.js?v=97-mastery';
+import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork} from './game-model.js?v=99-harvest';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,envoy:7};
 // Old signature IDs remain 16–27; advanced units stay 28–35.
@@ -341,7 +341,7 @@ export function mountMap(canvas,callbacks,mini){
  function materialSource(a){if(patternTiles.has(a))return patternTiles.get(a);let c=makeCanvas(288),g=c.getContext('2d'),stamp=makeCanvas(144),b=stamp.getContext('2d');const columns=atlasVariety?4:3,sw=atlas.naturalWidth/columns,sh=atlas.naturalHeight/columns;b.drawImage(atlas,(a%columns)*sw+2,Math.floor(a/columns)*sh+2,sw-4,sh-4,0,0,144,144);for(let y=0;y<2;y++)for(let x=0;x<2;x++){g.save();g.translate(x?288:0,y?288:0);g.scale(x?-1:1,y?-1:1);g.drawImage(stamp,0,0);g.restore()}patternTiles.set(a,c);return c}
  function paintMaterial(g,a,wx,wy){const source=materialSource(a);const pat=g.createPattern(source,'repeat');g.save();g.translate(-wx,-wy);g.fillStyle=pat;g.fillRect(wx,wy,TEX,TEX);g.restore()}
  function terrainImage(k){
-   let mt=material(k),ns=edgeNeighbors(k),adj=ns.map(n=>n>=0&&world.seen.has(n)?material(n):-1),heights=ns.map(n=>n>=0&&world.seen.has(n)?LAND_HEIGHT[world.map[n].terrain]:-1),height=LAND_HEIGHT[world.map[k].terrain],key=k+':'+mt+':'+adj.join('.')+':'+heights.join('.');
+   let mt=material(k),ns=edgeNeighbors(k),adj=ns.map(n=>n>=0&&world.seen.has(n)?material(n):-1),heights=ns.map(n=>n>=0&&world.seen.has(n)?LAND_HEIGHT[world.map[n].terrain]:-1),height=LAND_HEIGHT[world.map[k].terrain],frost=harvestFrost(world.state,world.map[k]),key=k+':'+mt+':'+adj.join('.')+':'+heights.join('.')+(frost?':f':'');
    const small=smallTiles(),name=small?'s'+key:key;let c=terrainCache.get(name);if(c){terrainCache.delete(name);terrainCache.set(name,c);return c}
    if(paintBudget<=0){schedule();return null}paintBudget--;
    c=small?terrainScratch??=makeCanvas(TEX):makeCanvas(TEX);const g=c.getContext('2d'),[tx,ty]=xy(k),wx=mapX(tx,ty,TR)-TR,wy=ty*1.5*TR-TR;
@@ -359,6 +359,7 @@ export function mountMap(canvas,callbacks,mini){
     g.beginPath();g.moveTo(TR+p[0],TR+p[1]);g.quadraticCurveTo(TR+q[0],TR+q[1],TR+s[0],TR+s[1]);
     g.lineCap='round';g.strokeStyle='rgba(212,236,205,'+(alpha*.72)+')';g.lineWidth=1.55;g.stroke()
    }
+   if(frost){g.fillStyle='rgba(201,222,232,'+frost+')';g.fillRect(0,0,TEX,TEX)}
    if(small){const full=c;c=makeCanvas(64);c.getContext('2d').drawImage(full,0,0,64,64)}
    terrainCache.set(name,c);if(terrainCache.size>(small?3000:world.geo.compact?144:420))terrainCache.delete(terrainCache.keys().next().value);return c
  }

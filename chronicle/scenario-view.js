@@ -1,8 +1,8 @@
-import {PARALLEL_HISTORIES,parallelHistory,chooseParallel} from './parallel-histories.js?v=97-mastery';
+import {PARALLEL_HISTORIES,parallelHistory,chooseParallel} from './parallel-histories.js?v=99-harvest';
 // Small presentation layer: preset/size selection and explicit, editable setup.
 // Artwork is resized from the existing game paintings, not a second large
 // download of each portrait. Simulation and save state remain unchanged.
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES} from './scenarios.js?v=97-mastery';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES} from './scenarios.js?v=99-harvest';
 import {WORLD_SIZES,worldSize} from './world-geometry.js?v=92-culture';
 import {PACES} from './pace.js?v=92-culture';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

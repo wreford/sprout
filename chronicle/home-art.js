@@ -8,6 +8,7 @@ export const HOME_SCENES=Object.freeze([
  {id:'underworld',name:'The sea beneath',file:'home-underworld-v47.webp',portal:[12,46],story:['Atlas Jackson descends into the hidden world.','The sun is not the only source of light.']},
  {id:'barsoom',name:'The red canals',file:'home-barsoom-v26.webp',portal:[37,78],story:['Atlas Jackson kneels beneath two unfamiliar moons.','The gate has carried her beyond her world.']},
  {id:'aegean',name:'The city at moonrise',file:'home-aegean-v26.webp',portal:[90,39],story:['Atlas Jackson studies an unfamiliar map.','History is a road she can choose to change.']},
+ {id:'failed-summer',name:'The summer that failed',file:'summer-failed-v99.webp',portal:[43,68],story:['A summer of ice. A harvest that never comes.','Atlas Jackson must help a world choose what to preserve.']},
  {id:'winter',name:'The gate in winter',file:'home-winter-v26.webp',portal:[86,55],story:['Atlas Jackson finds a gate sealed in ice.','Even the coldest age hides a spark.']}
 ]);
 export const HOME_TAGLINES=['THE AGE YOU WERE NEVER MEANT TO SEE','HISTORY IS NOT YET WRITTEN','EVERY AGE HAS A DOORWAY'];
