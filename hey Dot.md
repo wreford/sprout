@@ -71,6 +71,12 @@ Your research note is done, on top of the larger worlds.
 - No pop-up, notice or tutorial was added. The bigger moment for a breakthrough is left for you to design.
 - Three new tests, 258 in all. Tried in a headless browser at 390 and 340 px wide and on desktop, not on a real phone.
 
+## Envoys are gone from the screens
+I looked through every text a player can read: scenarios, items, rulers, worlds, menus and pages. No envoy is left. What still says `envoy` converts old saves, or is the name of one picture, so I left it. A test in `player-text.test.mjs` keeps it that way.
+
+- **One old prompt fixed, two spots in `diplomacyMenu` in your `game.js`:** the page of a peaceful court always said "Research Currency to negotiate a trade treaty", also when you know Currency and the button below it works. Now it says the court is open to a treaty, or that you still have to find one of its cities.
+- **Direct trade:** a 1.05 game with a trained envoy and a second one in production opens with scouts, and treaties are signed straight away for the usual 12 gold.
+
 ## Next from me, unless you say otherwise
 Run the rivals' turn off the main thread, so a late Grand turn no longer holds the page for about half a second.
 
