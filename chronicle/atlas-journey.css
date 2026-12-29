@@ -79,3 +79,33 @@
 .pack-crossing{padding:10px 12px}
 .pack-crossing summary{cursor:pointer;font-weight:700;color:#e4c88b}
 .pack-crossing .saga-option{align-items:center}
+.chrono-gem-row{display:flex;align-items:center;gap:7px 12px;flex-wrap:wrap;background:#24202b;border:1px solid #a68ab9;border-radius:5px;padding:10px;margin:10px 0;color:#e4d0f5}
+.chrono-gem-row strong{font-size:1.15rem}
+.chrono-gem-row small{flex-basis:100%;font-size:12px;color:#d5c7e2}
+.chrono-gem,.pack-affix.socketed{color:#e4d0f5}
+.pack-affix{margin-top:3px;color:#c8dec1}
+.pack-item .pack-actions{flex-wrap:wrap}
+.pack-actions .socket-button{color:#e4d0f5;background:#2e243c;border-color:#a68ab9}
+
+.pack-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
+.pack-shortcuts button{min-height:42px;border:1px solid #9c8153;background:#201a11;color:#e8d3a1;border-radius:5px}
+.sanctuary-art{position:relative;overflow:hidden;border:1px solid #9a7d4b;border-radius:7px;aspect-ratio:16/9;background:#16130e}
+.sanctuary-art img{display:block;width:100%;height:100%;object-fit:cover}
+.sanctuary-art h2{position:absolute;bottom:0;left:0;right:0;margin:0;padding:24px 12px 10px;background:linear-gradient(transparent,#0c0b08ed);color:#f4dfa8}
+.sanctuary-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.sanctuary-stats span{padding:10px;border:1px solid #786241;border-radius:5px;color:#e6d5af;background:#201a12}
+.sanctuary-stats b{color:#f0ce83}
+
+/* An actual painted item sprite atlas; the whole sheet is one small asset. */
+.pack-art{display:inline-block;width:100%;height:100%;aspect-ratio:1;background-image:url(art/atlas-gear-v107.webp);background-size:300% 300%;background-position:var(--gear-x) var(--gear-y);background-repeat:no-repeat;border-radius:4px;vertical-align:middle}
+.pack-icon .pack-art{width:100%;height:100%}.pack-icon{overflow:hidden}
+.pack-spaces{grid-auto-rows:clamp(39px,10vw,68px);align-items:stretch}
+.pack-spaces i{aspect-ratio:auto}
+.pack-slot-filled{display:grid;place-items:center;position:relative;min-width:0;border:1px solid #ad9971;border-radius:5px;background:#1b1610;overflow:hidden}
+.pack-slot-filled .pack-art{height:100%;width:auto;max-width:100%}
+.pack-slot-filled.rare{border-color:#6db6ba}.pack-slot-filled.uncommon{border-color:#83ad8b}.pack-slot-filled.legendary{border-color:#d1a75b}
+.pack-entry-title{display:flex;align-items:center;gap:8px;min-width:0}
+.pack-entry-title .pack-art,.chrono-gem-row .pack-art{width:36px;height:36px;flex:none;border:1px solid #846b42}
+
+.optional-memories>summary{padding:5px 0;font-weight:650;color:#e6c88d;cursor:pointer}
+.optional-memories .saga-pack{border:0;border-top:1px solid #5c4b33;margin-top:8px;padding-inline:0}

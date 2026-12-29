@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as G from './game-model.js';
 import {createEngine} from './engine.js';
-import {GEAR,PACK_CAPACITY,packItems,packLoot,stashItems,packTravelPlan,slotsUsed} from './atlas-pack.js';
-import {backpackHtml,packTravelHtml,pulseTargetHtml} from './atlas-pack-view.js';
+import {GEAR,PACK_CAPACITY,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelPlan,slotsUsed} from './atlas-pack.js';
+import {backpackHtml,packTravelHtml,pulseTargetHtml,socketMenuHtml,sanctuaryHtml} from './atlas-pack-view.js';
 import {beginSaga,advanceSaga,sagaProgress,openSagaChapter,restartParallelSaga} from './saga-engine.js';
 import {readSave,saveText} from './world-saves.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
@@ -30,7 +30,7 @@ test('actual expedition earns gear; capacity and claim receipt prevent duplicate
  let n=go(withFind,{type:'gear-take',key:first.id},map);assert(packItems(n).some(x=>x.id===first.id));assert(!packLoot(n).some(x=>x.id===first.id));assert(step(n,{type:'gear-take',key:first.id},map).error);
  const forge=packLoot(n).find(x=>x.type==='forge');
  const trial=step(n,{type:'gear-take',key:forge.id},map);
- if(slotsUsed(packItems(n))+2>6)assert.match(trial.error,/full/);
+ if(slotsUsed(packItems(n))+gearStats(forge).size>6)assert.match(trial.error,/full/);
  else{assert.equal(trial.error,'');n=trial.state;assert(slotsUsed(packItems(n))<=6)}
  // Stored item never becomes loot again, and survives the next jump.
  const moved=go(n,{type:'gear-discard',key:first.id},map);assert(stashItems(moved).some(x=>x.id===first.id));assert(!packItems(moved).some(x=>x.id===first.id));assert(!packLoot(moved).some(x=>x.id===first.id));
@@ -84,4 +84,59 @@ test('gate rejects overfilled or forged choices; sanctuary gear can be selected 
  const all=[...packItems(s),...packLoot(s)].map(x=>x.id);assert(packTravelPlan(s,all).error);
  const pulse=packItems(s).find(x=>x.type==='pulse');s=go(s,{type:'gear-discard',key:pulse.id});
  assert(stashItems(s).some(x=>x.id===pulse.id));const plan=packTravelPlan(s,[pulse.id]);assert.equal(plan.error,'');assert.equal(plan.items[0].id,pulse.id);assert(!plan.stash.some(x=>x.id===pulse.id));
+});
+test('seeded loot rolls have real variation and no reload/preview reroll; old stored gear remains plain',()=>{
+ const old=settled(),starter=packItems(old);
+ const rolls=new Set();
+ for(let seed=1;seed<=128;seed++){
+  const s=G.clone(old);s.seed=seed;s.fieldFinds=[{key:'ruin:123',kind:'caravan',tile:123,turn:1,resolved:2,choice:0}];
+  const [x]=packLoot(s);assert.deepEqual(packLoot(G.clone(s)),[x]);assert.deepEqual(packLoot(s),[x]);rolls.add([x.rarity,x.affix,x.gemAward].join(':'));
+ }
+ assert(rolls.size>=5,'expected rarity, affix and gem variety');
+ const legacy=G.clone(old);legacy.backpack={version:1,items:starter,stash:[],claimed:[]};assert.deepEqual(packItems(legacy),starter);assert.equal(chronoGems(legacy),0);
+});
+test('gem reward comes from actual gate, collected once on claim or crossing; spent gem enhances exactly once',()=>{
+ let s=settled(),map=G.campaignMap(s),tile=s.gateSites[0];
+ Object.assign(hero(s),{tile,mp:3,hp:100});s.attunedGates=[tile];s.gatewayLinks={[tile]:'eloi'};s.explored=G.geometryOf(s).around(tile,3);s.traveler.charge=6;
+ const before=go(s,{type:'expedition',tile,choice:0},map),loot=packLoot(before)[0];assert(loot.gemAward);assert.equal(chronoGems(before),0);
+ assert.match(backpackHtml(G,before),/Chrono gem/);
+ const plan=packTravelPlan(before,[]);assert.equal(plan.gems,1);assert.equal(plan.stash.length,3);
+ let n=go(before,{type:'gear-take',key:loot.id},map);assert.equal(chronoGems(n),1);
+ assert(step(n,{type:'gear-take',key:loot.id},map).error);assert.equal(packTravelPlan(n,[]).gems,1);
+ const pulse=packItems(n).find(x=>x.type==='pulse');assert(socketOptions(n,pulse.id).find(x=>x.key==='charged'));assert.match(socketMenuHtml(n,pulse.id),/3 charges instead of 2 charges/);
+ const charged=go(n,{type:'gear-socket',key:pulse.id,socket:'charged'},map);assert.equal(chronoGems(charged),0);
+ const upgraded=packItems(charged).find(x=>x.id===pulse.id);assert.equal(upgraded.charges,3);assert.equal(gearStats(upgraded).max,3);assert.equal(upgraded.socket,'charged');assert.equal(packItems(n).find(x=>x.id===pulse.id).charges,2);
+ assert(step(charged,{type:'gear-socket',key:pulse.id,socket:'compact'},map).error);
+ const canAfford=G.clone(charged);canAfford.backpack.gems=2;assert(step(canAfford,{type:'gear-socket',key:pulse.id,socket:'compact'},map).error);assert.equal(chronoGems(canAfford),2);
+ assert(!socketOptions(canAfford,pulse.id).length);
+});
+test('compact socket changes actual pack space and enhanced pulse preview matches actual combat',()=>{
+ const setup=settled(),initial=packItems(setup);setup.backpack={version:1,items:initial,stash:[],claimed:[],gems:2};
+ const pulse=initial.find(x=>x.type==='pulse'),salve=initial.find(x=>x.type==='salve');
+ assert(step(setup,{type:'gear-socket',key:salve.id,socket:'compact'}).error);
+ let n=go(setup,{type:'gear-socket',key:pulse.id,socket:'compact'});assert.equal(slotsUsed(packItems(n)),2);assert.equal(gearStats(packItems(n).find(x=>x.id===pulse.id)).size,1);
+ assert.equal(chronoGems(n),1);
+ let fresh=G.clone(setup);fresh=G.clone(go(fresh,{type:'gear-socket',key:pulse.id,socket:'potent'}));
+ const target={id:fresh.nextId++,type:'warrior',tile:hero(fresh).tile,mp:2,hp:90};fresh.rivals[0].units.push(target);fresh.rivals[0].war=true;hero(fresh).mp=3;
+ assert.match(pulseTargetHtml(G,fresh,pulse.id),/90 → 15 HP/);
+ const out=step(fresh,{type:'gear-use',key:pulse.id,rival:0,target:target.id});assert.equal(out.error,'');assert.equal(out.battle.damage,75);assert.equal(out.state.rivals[0].units.find(x=>x.id===target.id).hp,15);assert.equal(packItems(out.state).find(x=>x.id===pulse.id).charges,1);
+});
+test('gems, affixes and charges survive failure, save/reopen and restart; sanctuary does not mint twice',()=>{
+ let a=beginSaga(G,make(),{parallel:true,duration:'short'}).archive,s=G.clone(G.current(a));
+ s.expeditions=[{world:'eloi',choice:0,artifact:'Eloi find',turn:20}];
+ const loot=packLoot(s)[0];s=G.clone(go(s,{type:'gear-take',key:loot.id}));
+ const salve=packItems(s).find(x=>x.type==='salve');s=G.clone(go(s,{type:'gear-socket',key:salve.id,socket:'potent'}));
+ s.expeditions.push({world:'roc',choice:0,artifact:'Roc find',turn:24});
+ const expected=packTravelPlan(s,[salve.id]);s.units=s.units.filter(u=>u.type!=='traveler');s.victory='Defeat · lost';a=G.commit(a,G.freeze(s));
+ const out=advanceSaga(G,E,a,{evacuate:true,gear:[salve.id]});assert.equal(out.error,'');
+ const n=G.current(out.archive);assert.deepEqual(packItems(n),expected.items);assert.deepEqual(stashItems(n),expected.stash);assert.equal(chronoGems(n),expected.gems);
+ const save=readSave(saveText(out.archive,10000));assert.deepEqual(G.current(save).backpack,n.backpack);
+ const old=openSagaChapter(G,save,'stranded'),repeat=advanceSaga(G,E,old.archive,{evacuate:true,gear:[loot.id]});assert.equal(repeat.error,'');assert.deepEqual(G.current(repeat.archive).backpack,n.backpack);
+ const re=restartParallelSaga(G,save,make(),{duration:'short'});assert.equal(re.error,'');assert.equal(chronoGems(G.current(re.archive)),expected.gems);assert.deepEqual(packItems(G.current(re.archive)),expected.items);
+});
+
+test('sanctuary is an illustrated read-only view of the actual stored collection, accessible from the pack',()=>{
+ const s=settled(),item=packItems(s).find(x=>x.type==='salve'),n=go(s,{type:'gear-discard',key:item.id});
+ const html=sanctuaryHtml(n);assert.match(html,/atlas-sanctuary-v107.webp/);assert.match(html,/Healing kit/);assert.match(html,/2 charges/);assert.match(html,/<b>1<\/b> stored/);assert.match(backpackHtml(G,n),/Sanctuary · 1/);
+ assert(!html.includes('data-do="gear-take"'));assert.match(readFileSync(new URL('game.js',import.meta.url),'utf8'),/quick\('kit','Pack','atlas-pack'\)/);
 });

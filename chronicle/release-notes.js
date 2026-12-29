@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.06',
+ version:'1.07',
  cards:Object.freeze([
+  {kind:'Sanctuary',title:'A home outside time',detail:'Your gear collection, random rarities and Chrono gems. Each jump carries only six spaces.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
   {kind:'New gear system',title:'One backpack across the ages',detail:'Six spaces. Find gear, spend its charges, and leave the rest in the sanctuary for future jumps.',art:'art/saga-first-gate-v88.webp',layout:'landscape'},
   {kind:'Adventure journal',title:'Atlas: Chronoexplorer',detail:'A story-first Journal, optional timeline tools, and a different pace for each jump.',art:'art/saga-archive-v88.webp',layout:'landscape'},
   {kind:'Diplomacy',title:'Diplomacy without errands',detail:'Negotiate treaties and exchange maps, gold or knowledge directly with contacted courts.',art:'art/envoy-exchange-v105.webp',layout:'landscape'},

@@ -1,4 +1,4 @@
-import {GEAR,packItems,packLoot,packTake,packDiscard,packSpend,gearOffer} from './atlas-pack.js?v=106-pack';
+import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,gearOffer} from './atlas-pack.js?v=106-pack';
 import {ENVOY_MISSIONS,envoyPartner,envoyVisited,envoyExperience,envoyRank,envoyReward} from './envoy-missions.js?v=105-envoys';
 export {ENVOY_MISSIONS,envoyVisited,envoyRank,envoyExperience} from './envoy-missions.js?v=105-envoys';
 import {romanYield,romanActive,chooseRomanPolicy,applyRomanPolicy,ROMAN_CHOICES} from './roman-crisis.js?v=104-rome';
@@ -1491,29 +1491,34 @@ case 'gear-take':case 'gear-discard':{
  if(s.factionName||!s.units.some(q=>q.type==='traveler'))return bad('Atlas must be present.');
  const item=(action.type==='gear-take'?packLoot(s):packItems(s)).find(x=>x.id===action.key);
  const error=action.type==='gear-take'?packTake(s,action.key):packDiscard(s,action.key);
- if(error)return bad(error);log(s,GEAR[item.type].name+(action.type==='gear-take'?' packed for the journey.':' sent to the sanctuary stash.'));break;
+ if(error)return bad(error);log(s,GEAR[item.type].name+(action.type==='gear-take'?' packed for the journey.'+(item.gemAward?' Chrono gem recovered!':''):' sent to the sanctuary stash.'));break;
+}
+case 'gear-socket':{
+ if(s.factionName||!s.units.some(q=>q.type==='traveler'))return bad('Atlas must be present.');
+ const item=packItems(s).find(x=>x.id===action.key),error=packSocket(s,action.key,action.socket);
+ if(error)return bad(error);log(s,GEAR[item.type].name+' enhanced with '+CHRONO_SOCKETS[action.socket].name+'.');break;
 }
 case 'gear-use':{
  const hero=s.units.find(q=>q.type==='traveler'),item=packItems(s).find(x=>x.id===action.key);
  if(!item)return bad('That item is not in the pack.');
  const offer=gearOffer({geometryOf,knownTiles,isMilitary,health,unitTitle,movement},s,item);
  if(!offer.ready)return bad(offer.reason);
- let detail='';
+ const stats=gearStats(item);let detail='';
  if(item.type==='pulse'){
   const t=offer.targets.find(q=>q.id===action.target&&q.rival===action.rival);
   if(!t)return bad('Choose a hostile unit in range.');
-  const r=s.rivals[t.rival],target=r.units.find(q=>q.id===t.id),damage=Math.min(60,health(target));
+  const r=s.rivals[t.rival],target=r.units.find(q=>q.id===t.id),damage=Math.min(stats.power,health(target));
   target.hp=health(target)-damage;if(!target.hp)r.units=r.units.filter(q=>q.id!==target.id);
   hero.mp=0;battle={from:hero.tile,to:target.tile,damage,counter:0,attacker:unitTitle(hero),defender:unitTitle(target),attackerFaction:'Northstar',defenderFaction:r.name};
   detail=damage+' damage to '+unitTitle(target)+(target.hp?'':' · defeated');
  }else if(item.type==='compass'){hero.mp=movement(hero);detail='movement restored'}
  else{
   hero.mp--;
-  if(item.type==='salve'){const gain=Math.min(40,100-health(hero));hero.hp=health(hero)+gain;detail='+'+gain+' HP'}
-  if(item.type==='lens'){const before=s.explored.length;reveal(s,hero.tile,4);detail=(s.explored.length-before)+' hexes revealed'}
-  if(item.type==='folio'){s.science+=30;detail='+30 science'}
-  if(item.type==='forge'){s.cities[0].production+=24;detail='+24 capital production'}
-  if(item.type==='ward'){hero.warded=24;const gain=Math.min(30,100-health(hero));hero.hp=health(hero)+gain;detail='warded · +'+gain+' HP'}
+  if(item.type==='salve'){const gain=Math.min(stats.power,100-health(hero));hero.hp=health(hero)+gain;detail='+'+gain+' HP'}
+  if(item.type==='lens'){const before=s.explored.length;reveal(s,hero.tile,stats.power);detail=(s.explored.length-before)+' hexes revealed'}
+  if(item.type==='folio'){s.science+=stats.power;detail='+'+stats.power+' science'}
+  if(item.type==='forge'){s.cities[0].production+=stats.power;detail='+'+stats.power+' capital production'}
+  if(item.type==='ward'){hero.warded=stats.ward;const gain=Math.min(stats.power,100-health(hero));hero.hp=health(hero)+gain;detail='warded · +'+gain+' HP'}
  }
  delete hero.held;delete hero.standingFortify;hero.fortified=false;
  packSpend(s,item.id);log(s,GEAR[item.type].name+': '+detail+'. '+(item.charges-1)+' charges left.');break;

@@ -1,6 +1,6 @@
 import {journalTabs,adventureJournal,advancedJournalActions,timelineWorkshop,visibleJournalPane} from './journal-view.js?v=106-journal';
 import {packItems} from './atlas-pack.js?v=106-pack';
-import {packEntry,backpackHtml,pulseTargetHtml} from './atlas-pack-view.js?v=106-pack';
+import {packEntry,backpackHtml,pulseTargetHtml,socketMenuHtml,sanctuaryHtml} from './atlas-pack-view.js?v=106-pack';
 import {romanStatus,ROME_ART} from './roman-crisis.js?v=104-rome';
 import {romanCard,romanDialog} from './roman-view.js?v=104-rome';
 import {spendingLedger,validGold} from './automation-budget.js';
@@ -632,7 +632,7 @@ function renderOrders(){
  const terrain=known?safe(G.TERRAIN[tile.terrain][0]):'Uncharted land',ready=readyUnits();
  if(u&&u.type==='traveler'){
   const t=G.travelerStatus(state);
-  return '<div class="selection-line hero-selection">'+unitThumb(u)+'<div class="identity"><strong>Atlas Jackson</strong><small>'+u.mp+'/'+G.movement(u)+' moves · '+G.health(u)+' HP'+(G.standingFortified(u)?' · Fortified':u.held?' · Resting':'')+'</small></div></div><div class="quick-actions hero-actions">'+(G.resting(u)?quick('move','Wake','wake','','recommended'):quick('move',moving?'Cancel':'Move','move',moving?'aria-label="Cancel movement"':'',moving?'active':'',!u.mp))+quick('kit','Relics '+t.charge,'traveler-kit')+quick('units','Orders','hero-orders','',G.heroCommandOrder(engine,state,map,auto.focus)?'recommended':'')+'</div>'+atlasCompactJourney(engine,state,map)
+  return '<div class="selection-line hero-selection">'+unitThumb(u)+'<div class="identity"><strong>Atlas Jackson</strong><small>'+u.mp+'/'+G.movement(u)+' moves · '+G.health(u)+' HP'+(G.standingFortified(u)?' · Fortified':u.held?' · Resting':'')+'</small></div></div><div class="quick-actions hero-actions">'+(G.resting(u)?quick('move','Wake','wake','','recommended'):quick('move',moving?'Cancel':'Move','move',moving?'aria-label="Cancel movement"':'',moving?'active':'',!u.mp))+quick('kit','Pack','atlas-pack')+quick('units','Orders','hero-orders','',G.heroCommandOrder(engine,state,map,auto.focus)?'recommended':'')+'</div>'+atlasCompactJourney(engine,state,map)
  }
  if(u){
   const disabled=!u.mp,own=G.owners(state)[u.tile],dry=!['water','mountain'].includes(map[u.tile].terrain),canSettle=dry&&own<=0&&[...state.cities,...state.rivals.flatMap(r=>r.cities)].every(q=>geo().distance(q.tile,u.tile)>=3)&&G.cityStateSettlementClear(state,u.tile,geo()),canImprove=!!u.mp&&dry&&own===0&&!state.improvements[u.tile];const buildChoices=u.type==='builder'&&canImprove?G.improvementPreviews(engine,state,map,u.tile):[],improvement=buildChoices[0]?improvementDisplay(buildChoices[0]):null;let note=improvement?improvement.name+' · '+improvement.benefit+(improvement.connects?' · Connects resource':'')+(buildChoices.length>1?' · <button class="quiet-action land-choice" data-do="build-options" data-id="'+u.id+'">Other choices</button>':' · uses remaining movement.'):moving?'':u.type==='settler'&&!canSettle?'Found on dry land, at least 3 hexes from cities.':u.type==='builder'&&!canImprove&&u.mp?'Choose unimproved land within your border.':'';
@@ -883,10 +883,12 @@ case 'city-state-locate':{const q=G.cityStateOffer(state,id,engine);if(q){dlg.cl
 case 'declare-war':if(act({type:'war',rival:id})){dlg.close();chooseTab('intel')}break;
 case 'make-peace':if(act({type:'peace',rival:id})){dlg.close();chooseTab('intel')}break;
 case 'society-pane':societyPane=d.mode;render();sheet.scrollTop=0;break;case 'council-filter':councilFilter=['all','available','rivals'].includes(d.mode)?d.mode:'all';render();break;case 'city-workers':cityWorkers(id);break;case 'pin-work-tile':if(act({type:'pin-work-tile',city:id,tile:Number(d.tile)}))cityWorkers(id);break;case 'clear-work-pins':if(act({type:'clear-work-pins',city:id}))cityWorkers(id);break;case 'work-policy':cityId=id;act({type:'work-policy',city:id,key:d.key});break;case 'pantheon-menu':pantheonMenu();break;
-case 'atlas-pack':backpackMenu();break;
+case 'atlas-pack':backpackMenu();break;case 'sanctuary':dialog(sanctuaryHtml(state));break;
 case 'gear-take':if(act({type:'gear-take',key:d.key})){backpackMenu();toast(state.log[0]?.text||'Gear packed.')}break;
 case 'gear-leave':if(act({type:'gear-discard',key:d.key})){backpackMenu();toast(state.log[0]?.text||'Gear stored at the sanctuary.')}break;
 case 'gear-choose':usePackedGear(d.key);break;
+case 'gear-enhance':{const h=socketMenuHtml(state,d.key);if(h)dialog(h);break;}
+case 'gear-socket':if(act({type:'gear-socket',key:d.key,socket:d.socket})){backpackMenu();toast(state.log[0]?.text||'Gear enhanced.')}break;
 case 'gear-target':if(act({type:'gear-use',key:d.key,rival:Number(d.rival),target:id})){dlg.close();chooseTab('orders');toast(state.log[0]?.text||'Emergency pulse used.')}break;
 case 'pantheon-review':{if(!Object.hasOwn(G.PANTHEONS,d.key))break;const html=pantheonReviewHtml(d.key,G.pantheonStrength(state),G.pantheonPreview(state,map,d.key,G.owners(state),engine),G.pantheonOf(state));if(html)dialog(html);break;}
 case 'pantheon-confirm':if(act({type:'pantheon',key:d.key})){dlg.close();toast('Founding tradition established.')}break;
