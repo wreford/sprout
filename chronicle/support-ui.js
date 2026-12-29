@@ -55,13 +55,21 @@ function journalMenu(){
  show('<h2>Atlas’s field journal</h2><p class="field-opening">'+esc(JOURNAL_OPENING)+'</p>'+(notes.length?notes.map(({world,entry,turn,artifact})=>'<article class="field-entry"><small>Turn '+esc(turn)+' · '+esc(artifact)+'</small><h3>'+esc(entry.title)+'</h3><p>'+esc(entry.note)+'</p><a href="'+esc(world.url)+'" target="_blank" rel="noopener noreferrer">'+esc(world.source)+'</a></article>').join(''):'<p class="small-note">Explore a gateway to add a new page. The journal never interrupts a turn.</p>'))
 }
 document.addEventListener('click',e=>{const target=e.target instanceof Element?e.target.closest('[data-support]'):null;if(!target)return;switch(target.dataset.support){case 'report':reportMenu();break;case 'journal':journalMenu();break;case 'share':exportReport(true);break;case 'download':exportReport(false);break}})
-function enhanceDialog(){
+export function enhanceDialog(){
  if(content.querySelector('h2')?.textContent==='Chrono Traveller'&&!content.querySelector('[data-support=report]')){
   const pane=document.createElement('div');pane.className='support-menu';pane.innerHTML=button('Game report','report','Save and share a bug report')+button('Atlas’s field journal','journal','The stories behind the gateways')
   const first=content.querySelector('button.choice');if(first)first.before(pane)
  }
  const story=content.querySelector('.dimension-content');if(!story||story.querySelector('.field-note'))return
  const world=DIMENSIONS.find(w=>w.name===story.querySelector('h2')?.textContent),note=world&&fieldNote(world.id);if(!note)return
+ // Compact gate choices already contain one optional World notes
+ // disclosure after the routes. Put Atlas's full note inside it, not in a
+ // second nested disclosure or above the player's available choices.
+ const source=story.querySelector('.expedition-source');
+ if(source){
+  const section=document.createElement('section');section.className='field-note expedition-field-note';
+  section.innerHTML='<h3>Atlas’s notes · '+esc(note.title)+'</h3><p>'+esc(note.note)+'</p>';source.before(section);return
+ }
  const detail=document.createElement('details');detail.className='field-note';detail.innerHTML='<summary>Atlas’s notes</summary><h3>'+esc(note.title)+'</h3><p>'+esc(note.note)+'</p>'
  story.querySelector('p.small-note')?.before(detail)
 }

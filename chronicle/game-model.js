@@ -1,4 +1,4 @@
-import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,packMove,packRotate,packAuto,gearOffer,fieldLoot,sellNewDuplicate,setAutoSellDuplicates,packReplace,buildSanctuary} from './atlas-pack.js?v=106-pack';
+import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,packMove,packRotate,packAuto,gearOffer,fieldLoot,expeditionLootPreview,sellNewDuplicate,setAutoSellDuplicates,packReplace,buildSanctuary} from './atlas-pack.js?v=106-pack';
 import {COURT_EXCHANGES,courtPartner,courtVisited,courtReward,courtReceipts} from './court-exchanges.js?v=109-courts';
 export {COURT_EXCHANGES,courtVisited,courtReceipts} from './court-exchanges.js?v=109-courts';
 import {romanYield,romanActive,chooseRomanPolicy,applyRomanPolicy,ROMAN_CHOICES} from './roman-crisis.js?v=104-rome';
@@ -1515,6 +1515,7 @@ case 'expedition':{
  if(!hero||!g||!pick||!Number.isInteger(action.choice))return bad('Atlas needs a charged awakened gateway, movement and an unvisited world');
  if(health(hero)<=pick.hp)return bad('Atlas is too injured for this expedition');
  if(!pick.affordable)return bad('This expedition requires '+pick.charge+' relic charges');if(pick.requiresCity)return bad('Settle a city before bringing this reward home');
+ const gear=action.loot==='pack'?expeditionLootPreview(s,g.world.id,action.choice,pick.artifact):null;
  const t=travelerStatus(s);hero.mp=0;hero.hp=Math.min(100,health(hero)-pick.hp+pick.heal);s.traveler={anchor:hero.id,charge:t.charge-pick.charge,max:t.max,used:t.used+pick.charge};s.science+=pick.science;s.gold+=pick.gold;if(pick.production&&s.cities[0])s.cities[0].production+=pick.production;
  if(pick.food&&s.cities[0])s.cities[0].food+=pick.food;if(pick.radius)reveal(s,g.tile,pick.radius);
  if(pick.recruit){const companion=unit(s,pick.recruit,s.cities[0].tile);companion.mp=0;if(pick.companion)companion.companion=pick.companion;s.units.push(companion)}
@@ -1524,7 +1525,9 @@ case 'expedition':{
   s.traveler.charge=Math.min(t.max,s.traveler.charge+1);
   s.relicMoments=[...(s.relicMoments||[]),{family:pick.family.id,world:g.world.id,turn:s.turn}];
   log(s,pick.family.name+' resonance awakened. '+pick.family.effect+'; one charge restored.')
- }break;
+ }
+ if(gear){const why=packTake(s,gear.id);log(s,GEAR[gear.type].name+(why?' recovered · available in Pack for later.':' packed for the journey.'))}
+ break;
 }
 case 'sanctuary-build':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=buildSanctuary(s,action.key);if(why)return bad(why);log(s,'Sanctuary facility built. It will support the next jump.');return {state:sealDiplomacy(s),error:''};}
 case 'gear-auto-sell':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=setAutoSellDuplicates(s,action.on);if(why)return bad(why);break;}

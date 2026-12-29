@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.18',
+ version:'1.19',
  cards:Object.freeze([
+  {kind:'Literary expeditions',title:'The Gardens of 802,701',detail:'Three original paintings, exact artifact and gear previews, and optional instant packing.',art:'art/world-eloi-v119.webp',layout:'landscape'},
+  {kind:'New world art',title:'The Sea Beneath',detail:'Glowing subterranean caverns, now illustrated for expeditions, Watch and the Journal.',art:'art/world-hollow-v119.webp',layout:'landscape'},
+  {kind:'New world art',title:'The Lost Plateau',detail:'A prehistoric wilderness. See the actual artifact and rewards before crossing.',art:'art/world-plateau-v119.webp',layout:'landscape'},
   {kind:'Smarter Watch',title:'Spend gold when it matters',detail:'Atlas invests surplus gold in useful settlers and crucial wonders, without extra prompts.',art:'art/governor-council-v115.webp',layout:'landscape'},
   {kind:'Simulation research',title:'Let full campaigns play out',detail:'Optional 480/800-turn experiments with live turn progress, Stop, and honest end reasons.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},
   {kind:'Simulation experiments',title:'Watch versus Economy',detail:'Compare full Atlas strategy against economic automation on identical seeded worlds.',art:'art/governor-council-v115.webp',layout:'landscape'},

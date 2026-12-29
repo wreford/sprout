@@ -13,3 +13,14 @@ v0.59: generated four original regional city centre miniatures with built-in ima
 v0.60: generated one original wide cinematic caravan chapter with built-in image generation, using the resource-accord painting solely for character and style. Prompt requested two ancient settlements joined by a winding stone road and distant caravan, Atlas in foreground seen from behind with concealed hands, warm realistic natural light, no modern technology, UI or text. Source and compressed 1100×550 WebP (195 KiB) reviewed at full and display size: coherent natural silhouettes, no apparent extra limbs or duplicate traveler. The first real road connection uses the new art; a first real rail connection instead uses the existing railway painting. No forced scene in manual play. New 390×844 recording-canvas route tests keep the map unobtrusive and hide fog/selection conflicts; sampled live screenshots pending.
 
 v0.61: built-in image generation created one consistent four-cell original maritime atlas (Harbor, Lighthouse, classical cargo sailboat, later two-masted merchant ship) using the existing city quarter atlas as style reference. Requested realistic textured bird's-eye miniatures, fully transparent background without rectangular seascape bases or people. Source checked, detached alpha cleaned per quadrant, independently cropped and padded; final 640×640 WebP 144 KiB reviewed over blue simulated water, isolated proper bounds. Harbor art at real coast, lighthouse takes its place only when completed, tiny ship only on shown actual sea lane, no decorative ships over land or tactical view. Same atlas used for high-detail port production cards. Separate original 1100×550 Atlas story painting (211 KiB) shows two coastal cities, departing merchant ship, natural young woman silhouette, hands concealed, warm light and sea. Source and compressed art reviewed, no apparent malformed limbs. Actual phone-size recording canvas checks real assets and no premature request; live visual check pending.
+
+### 1.19 individual literary world paintings
+- Three original 1536×1024 generated landscapes, encoded at 1200×800 WebP:
+  Gardens of 802,701, The Sea Beneath, The Lost Plateau. Separate files are
+  reused by the world encounter, Journal, Watch and home release folio.
+- Reviewed each full source visually. Two paintings show a single rear-facing
+  cloaked Atlas with one backpack and concealed arms; the plateau has no
+  foreground person and the distant herd is deliberately small. No obvious
+  extra limbs or text artifacts. The previous shared atlas remains for the
+  other three initial destinations.
+- Public-domain literary inspiration only; no adaptation-specific designs.

@@ -239,12 +239,23 @@ export function packReplace(s,id,oldId){
  store(s,[...packItems(s).filter(x=>x.id!==oldId),pair.incoming],[...claims(s),id],[...stashItems(s),pair.old],chronoGems(s)+Number(pair.incoming.gemAward));
  return '';
 }
+const gateLoot=(s,world,choice,artifact,firstGate)=>{
+ const id='loot:'+seed(s)+':world:'+world;
+ return validId(id)?rolledLoot(id,expeditionGear[relicFamily(world,choice)]||'lens',artifact||'Gate expedition',true,firstGate):null;
+};
+// Gate loot is deterministic even before the crossing. The preview is not a
+// claim: ownership can only change after a successful expedition.
+export function expeditionLootPreview(s,worldId,choice,artifact){
+ if(!s?.units?.some(u=>u.type==='traveler')||!Number.isInteger(choice)||!relicFamily(worldId,choice)||(s.expeditions||[]).some(q=>q.world===worldId))return null;
+ const id='loot:'+seed(s)+':world:'+worldId;
+ if(!validId(id)||claims(s).includes(id)||packItems(s).some(x=>x.id===id)||stashItems(s).some(x=>x.id===id))return null;
+ return gateLoot(s,worldId,choice,artifact,!(s.expeditions||[]).some(q=>q.world&&Number.isInteger(q.choice)));
+}
 export function packLoot(s){
  if(!s.units?.some(u=>u.type==='traveler')&&!s.arrival)return [];
  const seen=new Set([...claims(s),...packItems(s).map(x=>x.id),...stashItems(s).map(x=>x.id)]),out=[];
- const add=(source,type,label,gate=false,firstGate=false)=>{if(!Object.hasOwn(GEAR,type))return;const id='loot:'+seed(s)+':'+source;if(!validId(id)||seen.has(id))return;seen.add(id);out.push(rolledLoot(id,type,label,gate,firstGate))};
  for(const q of s.fieldFinds||[])if(q.resolved!==undefined){const item=fieldLoot(s,q);if(item&&!seen.has(item.id)){seen.add(item.id);out.push(item)}}
- let firstGate=true;for(const q of s.expeditions||[])if(q.world&&Number.isInteger(q.choice)){add('world:'+q.world,expeditionGear[relicFamily(q.world,q.choice)]||'lens',q.artifact||'Gate expedition',true,firstGate);firstGate=false}
+ let firstGate=true;for(const q of s.expeditions||[])if(q.world&&Number.isInteger(q.choice)){const item=gateLoot(s,q.world,q.choice,q.artifact,firstGate);if(item&&!seen.has(item.id)){seen.add(item.id);out.push(item)}firstGate=false}
  return out;
 }
 export const sanctuaryOf=s=>sanctuaryProgress(s,[...packItems(s),...stashItems(s)]);
