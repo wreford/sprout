@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.34',
+ version:'1.35',
  cards:Object.freeze([
+  {kind:'Civilization discoveries',title:'Grow cities worth exploring',detail:'Twelve illustrated civilian discoveries and works reward geography, industry and learning.',art:'art/works-expansion-v135.webp',layout:'landscape'},
+  {kind:'Interface refinement',title:'One rail on wide screens',detail:'Resources, journal tabs and the menu share a row when there is enough room.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
   {kind:'Portrait interface',title:'More world, less chrome',detail:'One resource rail, a smaller selection panel, and fully visible city actions on phones.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
   {kind:'New units and discoveries',title:'Twelve new roles across the ages',detail:'Train slingers, peltasts, pikemen, lancers and more through twelve new discoveries.',art:'art/arms-expansion-v133.webp',layout:'landscape'},
   {kind:'Epic campaigns',title:'Great empires take time',detail:'One pace for every journey. Short goals or huge Epic worlds with hundreds of turns.',art:'art/world-grand-v69.webp',layout:'landscape'},

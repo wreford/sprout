@@ -21,7 +21,7 @@ export function productionBlock(s,c,k,map,planning=false){
  return '';
 }
 export function productionOptions(engine,s,map,c,category,planning,view){
- const entries=Object.keys(G.PROJECTS).filter(k=>projectCategory(k)===category&&(s.expandedArms===1||!EXPANDED_ARM_KEYS.includes(k))),rate=view.get(c).prod;
+ const entries=Object.keys(G.PROJECTS).filter(k=>projectCategory(k)===category&&(s.expandedArms===1||!EXPANDED_ARM_KEYS.includes(k))&&(s.expandedWorks===1||!G.PROJECTS[k].expandedWorks)),rate=view.get(c).prod;
  return entries.map(k=>{
   const p=G.PROJECTS[k],reason=productionBlock(s,c,k,map,planning),enabled=!reason;
   const benefit=enabled&&p.type!=='unit'?G.projectBenefit(engine,s,map,c,k,view):null;
@@ -36,7 +36,10 @@ export function productionOptions(engine,s,map,c,category,planning,view){
 export function productionDefaults(s,options,category){
  const ready=options.filter(q=>q.enabled),locked=options.filter(q=>!q.enabled),shown=new Set(options.filter(q=>q.enabled||q.current).map(q=>q.k));
  const earlier=category==='unit'&&s.expandedArms===1?ready.filter(q=>!q.current&&shown.has(UPGRADES[q.k])):[];
- const tucked=new Set(earlier.map(q=>q.k));return {available:ready.filter(q=>!tucked.has(q.k)),earlier,locked};
+ // New economy works can be valid future investments even if their
+ // local conditions generate nothing today. Keep them one tap away.
+ const situational=category==='building'&&s.expandedWorks===1?ready.filter(q=>!q.current&&q.p?.expandedWorks&&q.benefit?.delta.every(n=>n===0)):[];
+ const tucked=new Set([...earlier,...situational].map(q=>q.k));return {available:ready.filter(q=>!tucked.has(q.k)),earlier,situational,locked};
 }
 export function callingSummary(c){
  const completed=c.buildings.find(calling),building=calling(c.project)?c.project:null,queued=G.queuedProjects(c).find(calling);

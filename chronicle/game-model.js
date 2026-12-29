@@ -40,8 +40,8 @@ import {GATE_STAGES,staged,stagesDone,restoredGates,gatewayPlan,restoreCost,stag
 export {GATE_STAGES,staged,stagesDone,restoredGates,restoreCost};
 import {victoryRule,settleClaims,claimedVictory,claimWins,claimant,pathName,PATHS} from './victory-claims.js?v=92-culture';
 export {victoryRule,claimWins,claimant,pathName};
-import {ERA_TECHS,ERA_WORKS,eraWorksYield,hasEraWorks,eraWorkBlock,eraWorkPays,eraSparks,eraWorksKey} from './era-works.js?v=99-harvest';
-export {ERA_TECHS,ERA_WORKS,eraWorkBlock};
+import {ERA_TECHS,ERA_WORKS,EXPANDED_WORK_TECHS,EXPANDED_WORKS,ALL_ERA_WORKS,eraWorksYield,hasEraWorks,eraWorkBlock,eraWorkPays,eraSparks,eraWorksKey} from './era-works.js?v=99-harvest';
+export {ERA_TECHS,ERA_WORKS,EXPANDED_WORK_TECHS,EXPANDED_WORKS,ALL_ERA_WORKS,eraWorkBlock};
 // The same question with a city's own land and links filled in.
 export const workPays=(s,map,c,key,{own,network})=>eraWorkPays(s,map,c,key,{near:geometryOf(s).adjacent(c.tile),own,links:network.counts[c.id]||0,military:isMilitary});
 import {planAutomation,DEFAULT_AUTO} from './automation.js?v=99-harvest';
@@ -75,8 +75,10 @@ export const TECHS=[
 ...ARM_TECHS,
 ...ERA_TECHS
 ];
-export const ALL_TECHS=Object.freeze([...TECHS,...EXPANDED_ARM_TECHS]);
-export const techCatalog=s=>s?.expandedArms===1?ALL_TECHS:TECHS;
+const ARMED_TECHS=Object.freeze([...TECHS,...EXPANDED_ARM_TECHS]);
+const WORK_TECHS=Object.freeze([...TECHS,...EXPANDED_WORK_TECHS]);
+export const ALL_TECHS=Object.freeze([...ARMED_TECHS,...EXPANDED_WORK_TECHS]);
+export const techCatalog=s=>s?.expandedWorks===1?(s?.expandedArms===1?ALL_TECHS:WORK_TECHS):s?.expandedArms===1?ARMED_TECHS:TECHS;
 export const techById=id=>ALL_TECHS.find(t=>t.id===id);
 export const ERAS=Object.freeze([
  {id:'foundations',name:'Foundations'},
@@ -124,7 +126,7 @@ export const PROJECTS={
  observatory:{name:'Great Observatory',cost:60,type:'megaproject',icon:'✦',req:'architecture',desc:'+1 science per city; another +1 with an Academy; awakened gates yield twice the science'},
  archive:{name:'National Archive',cost:82,type:'megaproject',icon:'▤',req:'printing',desc:'+1 science to every city; +2 more in cities with a Printing House'},
  celestial:{name:'Celestial Atlas',cost:80,type:'megaproject',icon:'☼',req:'astronomy',desc:'Complete to win with 3 cities'},
- ...ERA_WORKS
+ ...ALL_ERA_WORKS
 };
 export const RIVALS=[{name:'Aster',color:'#d6a66a',symbol:'A',leader:'Empress Lyra',trait:'Merchant · favours trade'}, {name:'Vale',color:'#c99ccd',symbol:'V',leader:'Sage Iona',trait:'Scholar · researches rapidly'}, {name:'Marrow',color:'#ec826b',symbol:'M',leader:'King Rowan',trait:'Expansionist · builds fast'}];
 // Twelve rival colours. The first three are the ones every old campaign already uses.
@@ -568,7 +570,7 @@ export function newLanding(seed=824199,options=null){
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
  if(options){
   const era=START_ERAS[config.era],level=DIFFICULTIES[config.difficulty];
-  s.scenario=config;s.pace=config.pace;if(config.expandedArms===1)s.expandedArms=1;if(config.openingAdventure===1)s.openingAdventure=1;if(config.openingPace===1)s.openingPace=1;s.rivals=s.rivals.slice(0,config.rivals);
+  s.scenario=config;s.pace=config.pace;if(config.expandedArms===1)s.expandedArms=1;if(config.expandedWorks===1)s.expandedWorks=1;if(config.openingAdventure===1)s.openingAdventure=1;if(config.openingPace===1)s.openingPace=1;s.rivals=s.rivals.slice(0,config.rivals);
   if(config.region!=='random'){const region=REGIONS.find(r=>r.key===config.region);s.arrival={...s.arrival,region:region.key,name:region.name}}
   if(era.year!==null)s.arrival.year=era.year;
   const cutoff=ERAS.findIndex(e=>e.id===config.era);
@@ -606,7 +608,7 @@ export function ensureHero(old){
 // Some discoveries need two others. `missingTechs` names what is still ahead.
 export const techNeeds=t=>[t?.req,t?.also].filter(Boolean);
 export const missingTechs=(s,t)=>techNeeds(t).filter(id=>!s.techs.includes(id));
-const techInWorld=(s,t)=>!!t&&(!t.expandedArms||s.expandedArms===1);
+const techInWorld=(s,t)=>!!t&&(!t.expandedArms||s.expandedArms===1)&&(!t.expandedWorks||s.expandedWorks===1);
 export const availableTech=(s,t)=>techInWorld(s,t)&&!s.techs.includes(t.id)&&!missingTechs(s,t).length;
 // A research plan is a prerequisite-ordered list, stored in immutable snapshots.
 export const queuedResearch=s=>Array.isArray(s?.researchQueue)?s.researchQueue:[];
@@ -647,7 +649,7 @@ export function coastalCity(s,c,map=null){
 }
 export function availableProject(s,c,p,map=null){
  const project=PROJECTS[p];
- return !!project&&project.type!=='hero'&&(!project.req||s.techs.includes(project.req))&&
+ return !!project&&project.type!=='hero'&&(!project.expandedWorks||s.expandedWorks===1)&&(!project.req||s.techs.includes(project.req))&&
   (project.type==='unit'||!c.buildings.includes(p))&&(!project.buildingReq||c.buildings.includes(project.buildingReq))&&(!project.coastal||coastalCity(s,c,map))&&!eraWorkBlock(s,c,p)&&
   (!project.worldWonder||!worldWonderHolder(s,p))&&
   (project.type!=='megaproject'||!s.cities.some(q=>q.buildings.includes(p)||q.id!==c.id&&(q.project===p||queuedProjects(q).includes(p))))
@@ -1393,7 +1395,7 @@ function migrateRival(s,j){
 }
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
- return {...r,directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
+ return {...r,directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
  factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
 }
 // Rivals at war with each other: what one turn's fighting did to the others.

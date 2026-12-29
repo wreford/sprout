@@ -352,3 +352,47 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
  #app .hud .rate{font-size:9px}
  #app .nav button span{font-size:9.5px}
 }
+
+/* On a wider display, spend width before height. Medium displays share
+   the resource/title rail; wide displays fit the six direct tabs on it. */
+@media(min-width:760px){
+ #app{--header-height:0px;--hud-height:46px;--tab-height:44px;--chrome-bottom:calc(env(safe-area-inset-top) + var(--header-height) + var(--hud-height) + var(--tab-height))}
+ #app .mast{inset:0 0 auto 0;height:calc(46px + env(safe-area-inset-top));min-height:0;padding:env(safe-area-inset-top) 5px 0;pointer-events:none;box-shadow:none;border:0;background:transparent}
+ #app .mast .brand{flex:0 0 152px;max-width:152px;gap:5px;white-space:nowrap}
+ #app .mast .brand img{width:25px;height:25px}
+ #app .mast .brand h1{font-size:15px}
+ #app .mast .brand #era{font-size:10px}
+ #app .mast #practice-badge{font-size:9px;padding:2px 3px}
+ #app .mast:has(#practice-badge:not([hidden])) .brand #era{display:none}
+ #app .mast .header-tools{pointer-events:auto}
+ #app .mast .header-tools .quiet{width:44px;min-height:44px;height:44px;padding:0}
+ #app::before{content:'';position:absolute;top:0;left:0;right:0;height:calc(46px + env(safe-area-inset-top));background:linear-gradient(#19150f,#100e0a);border-bottom:1px solid var(--atlas-edge);z-index:2;pointer-events:none}
+ #app .hud{top:env(safe-area-inset-top);left:158px;right:96px;height:46px;min-height:46px;max-height:46px;padding:0 4px;gap:0;background:none;border-bottom:0;grid-template-columns:repeat(4,minmax(0,1fr));justify-content:stretch}
+ #app .hud.has-culture{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #app .hud>div{min-width:0;padding:0 3px;gap:3px}
+ #app .hud>div+div{padding-left:3px}
+ #app .hud-value{gap:3px;min-width:0;flex-wrap:wrap;justify-content:center;line-height:13px}
+ #app .hud-value svg{display:none}
+ #app .hud-value strong{font-size:14px;line-height:14px}
+ #app .hud small{font-size:10px;line-height:11px}
+ #app .hud .rate{font-size:10px;line-height:11px}
+ #app .hud #gold-budget,#app .hud #culture-budget{height:44px;min-height:44px;padding:0}
+ #app .nav{padding-top:0;gap:3px}
+ #app .nav button{min-height:44px;height:44px;gap:3px;padding:3px 4px}
+ #app .nav button::before,#app .nav button::after{display:none}
+}
+@media(min-width:1150px){
+ #app{--tab-height:0px}
+ #app .hud{left:158px;right:528px}
+ #app .hud>div,#app .hud #gold-budget,#app .hud #culture-budget{flex-direction:row;flex-wrap:wrap;align-content:center;gap:2px 4px}
+ #app .nav{top:env(safe-area-inset-top);left:auto;right:96px;width:430px;height:46px;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;padding:0 2px;border:0;background:none;box-shadow:none;gap:2px}
+ #app .nav button{border-radius:4px;height:44px;min-height:44px;border-bottom:1px solid var(--divider-edge);font-size:12px;flex-direction:row}
+ #app .nav button svg{display:none}
+ #app .nav button[aria-selected=true]{border-bottom:1px solid var(--divider-rule)}
+ #app .nav button[aria-selected=true]::after{display:none}
+ #app:not([data-screen=orders]) .sheet{padding-top:9px}
+}
+@media(min-width:760px){
+ /* News belongs in the open landscape, never underneath a city card. */
+ #app[data-screen=orders] #map-toast{left:calc((100% - 410px)/2);max-width:calc(100% - 430px);bottom:22px}
+}

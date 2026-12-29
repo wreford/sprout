@@ -27,3 +27,12 @@ test('the selection collapse target occupies the existing portrait, not another 
  assert.match(portrait,/map-info\{top:calc\(var\(--chrome-bottom\) \+ 5px\)\}/);
  assert.match(portrait,/#yield-legend:not\(\[hidden\]\)/);
 });
+test('wide displays share rows without taking away the six direct journal tabs',()=>{
+ const css=file('atlas-journey.css');
+ const wide=css.slice(css.indexOf('/* On a wider display'));
+ assert.match(wide,/@media\(min-width:760px\)/);
+ assert.match(wide,/--header-height:0px;--hud-height:46px;--tab-height:44px;--chrome-bottom/);
+ assert.match(wide,/@media\(min-width:1150px\)\{\s*#app\{--tab-height:0px\}/);
+ assert.match(wide,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+ assert.match(wide,/min-height:44px/);
+});

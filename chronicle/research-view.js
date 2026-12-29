@@ -1,3 +1,4 @@
+import {EXPANDED_TECH_ART,expandedWorkPicture} from './era-looks.js?v=99-harvest';
 import {EXPANDED_ARM_TECHS} from './military.js?v=92-culture';
 // How the research screen words its forecast, shortens long unlock lists and
 // finds the painted thumbnails. No game rules live here.
@@ -5,7 +6,7 @@ export const TECH_ART=Object.freeze({irrigation:'tech-irrigation-v69.webp',mason
  writing:'tech-writing-v94.webp',currency:'tech-currency-v94.webp',metallurgy:'tech-metallurgy-v94.webp',navigation:'tech-navigation-v94.webp',printing:'tech-printing-v94.webp',sanitation:'tech-sanitation-v94.webp',steam:'tech-steam-v94.webp',electricity:'tech-electricity-v94.webp',radio:'tech-radio-v94.webp'});
 // The drawn symbol stays underneath, so a missing painting leaves the symbol.
 // The browser fetches a painting only once the card holding it is on show.
-export const techPicture=(id,symbol)=>{const i=EXPANDED_ARM_TECHS.findIndex(t=>t.id===id);if(i>=0)return '<span class="tech-icon" aria-hidden="true" style="background-image:url(art/arms-expansion-v133.webp);background-size:400% 300%;background-position:'+100*(i%4)/3+'% '+50*Math.floor(i/4)+'%"></span>';return '<span class="tech-icon">'+symbol+(Object.hasOwn(TECH_ART,id)?'<img class="tech-art" src="art/'+TECH_ART[id]+'" loading="lazy" decoding="async" alt="">':'')+'</span>';}
+export const techPicture=(id,symbol)=>{const w=EXPANDED_TECH_ART.indexOf(id);if(w>=0)return '<span class="tech-icon" aria-hidden="true" style="'+expandedWorkPicture(w)+'"></span>';const i=EXPANDED_ARM_TECHS.findIndex(t=>t.id===id);if(i>=0)return '<span class="tech-icon" aria-hidden="true" style="background-image:url(art/arms-expansion-v133.webp);background-size:400% 300%;background-position:'+100*(i%4)/3+'% '+50*Math.floor(i/4)+'%"></span>';return '<span class="tech-icon">'+symbol+(Object.hasOwn(TECH_ART,id)?'<img class="tech-art" src="art/'+TECH_ART[id]+'" loading="lazy" decoding="async" alt="">':'')+'</span>';}
 // A turn count is only what today's science would take, never a promised date.
 export const atCurrentRate=(estimate,text)=>estimate?.turns>1?text+' at the current rate':text;
 export const rateNote=rate=>rate>0?'Turns at the current rate, +'+rate+' science':'No science income yet';

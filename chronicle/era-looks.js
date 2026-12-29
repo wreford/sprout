@@ -15,3 +15,7 @@ export const ERA_GLYPHS=Object.freeze({
  weather:'<path d="M7 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.4 1.5A3.3 3.3 0 0 1 17 15zM9 18l-1 2.5M13 18l-1 2.5M17 18l-1 2.5"/>',
  tides:'<path d="M3 8c3-3 6 3 9 0s6 3 9 0M3 13c3-3 6 3 9 0s6 3 9 0M3 18c3-3 6 3 9 0s6 3 9 0"/>'
 });
+
+export const EXPANDED_WORK_ART=Object.freeze(['orchardnursery','claykiln','caravanserai','surveyoffice','watermill','schoolhouse','seedexchange','toolworks','tramdepot','substation','researchinstitute','naturepreserve']);
+export const EXPANDED_TECH_ART=Object.freeze(['orchards','ceramic-firing','caravan-routes','surveying','water-mills','public-education','crop-rotation','machine-tools','urban-transit','power-distribution','computing','conservation']);
+export function expandedWorkPicture(index){return index<0?'':'background-image:url(art/works-expansion-v135.webp);background-size:400% 300%;background-position:'+100*(index%4)/3+'% '+50*Math.floor(index/4)+'%'}
