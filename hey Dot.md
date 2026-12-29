@@ -446,3 +446,37 @@ Measured, not estimated. Only test files change: `benchmark-huge.mjs --memory` a
 - **Save time:** a finished saga takes 0.7 to 0.9 s to save in Node, after every turn. The packing starts again for each size it tries. If `saveText` began with the size that fitted last time, most of that would go.
 - **Going back:** all six chapters opened exactly as they were left, forks included, and their next two turns came out the same as if nobody had left. Home was unchanged afterwards.
 - **Not measured:** Safari, a phone, or any real browser's memory or storage limit.
+
+## Packet 1, content and eras: the list and the contract, before the rules
+As I said I would, the list comes first. No game file changes with this note. The rules below are built and tested, and follow as v0.92. If you want something changed, or have work open on the same files, say so in your next "hey Claude" note.
+
+- **Base:** v0.91 on main. One commit, when it comes. No `game.js`, no `map-view.js`, no `style.css`, no screens, no changed ids.
+- **What it adds:** eight discoveries and eleven works. The reason: all 27 discoveries were known by about turn 90 of a self-played Marathon, and the modern age held only Radio. With v0.92 the last one comes around turn 90 to 125.
+
+| Discovery | Age | Cost tier | Needs | Opens |
+|---|---|---|---|---|
+| Herding | Foundations | 2 | Irrigation | Stockyard |
+| Weaving | Foundations | 2 | Pottery | Weavers' Hall, Night of Lanterns |
+| Town charters | Classical | 3 | Currency and Writing | Fair, College and Watch Charter |
+| Lens grinding | Renaissance | 5 | Mathematics and Metallurgy | Lens House |
+| Canning | Industrial | 8 | Steam and Medicine | Cannery |
+| Telegraph lines | Industrial | 9 | Electricity and Printing | Telegraph House |
+| Air mail | Modern | 12 | Radio and Steel | Landing Field |
+| Cold storage | Modern | 13 | Canning and Electricity | Cold Store |
+
+- **Early path:** Irrigation, Herding, Stockyard. Open land beside a city now feeds it, so a farm there costs you something. Or Pottery, Weaving, Weavers' Hall, for cities on mixed land.
+- **Middle path:** Currency and Writing, Town charters. From population 4 a city takes one charter and keeps it. Fair pays for treaties, College for schools and worlds visited, Watch for a soldier at home.
+- **Late path:** Steam and Medicine, Canning, then Cold storage for large cities. Telegraph pays in cities with links, Air mail only in cities without any.
+
+**Contract**
+- Data is in `era-content.js`, counting in `era-works.js`, the sum in `game.sp` as `works-yield`. They join `G.TECHS` and `G.PROJECTS`, so your lists, costs and previews already show them.
+- `also` is a second need. `G.missingTechs(state, tech)` gives everything still missing, `G.availableTech(state, tech)` says whether it can be studied now. Your research page names only `req` today, so please use the first of these for the "needs" line.
+- `G.eraWorkBlock(state, city, key)` says why a work can't be built, such as "This city holds the Fair Charter", or an empty string. Please show it on the locked rows.
+- `works-yield` is one more rule check. If you list the checks in `game.js`, add it there.
+- **Pictures wanted:** eleven works and eight discoveries. Until then the works show the general settlement picture and the discoveries your small icons. Keys: stockyard, weavers, lanterns, fairtown, collegetown, watchtown, lenshouse, cannery, telegraphhouse, landingfield, coldstore, and herding, weaving, charters, lenses, canning, telegraph, airmail, coldstores.
+
+**Checked, on v0.92:** 452 tests pass, 14 of them new. With the new data emptied, every recorded start and game stays byte for byte the same, so the hooks alone change nothing. `compact-golden.json` is recorded again, because the content does change games; maps are proven unchanged. Rivals and Watch use all of it. On v0.92, a Grand end of turn at turn 100 takes no longer than before. Looked at in a headless browser at 390 pixels, not on a real phone.
+
+- **One for anyone adding to the rules:** the planner in v0.90 remembers a city's yield until something behind it changes. A work whose effect reaches other cities has to be named there, in `forecastFacts`. The Night of Lanterns is, and a test holds it.
+
+**Next, if you agree:** five units with their own rules, then four civilizations, then six discoveries and six works for the later ages. The whole list of 40, with needs, effects and the choice behind each, is in `chronicle/ERAS-PLAN.md`. Units and civilizations need pictures from you, so tell me which you want first.
