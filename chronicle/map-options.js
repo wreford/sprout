@@ -19,6 +19,23 @@ export function cityArtStage(city,techs=[]){
  if(['library','market','monument','observatory','academy'].some(k=>built.has(k))||(city.pop>=2&&known.has('masonry')))return 1;
  return 0;
 }
+// A physical footprint, not a population label. The established
+// central miniature anchor stays fixed while the silhouette grows. House clusters
+// appear only when population supports them, and use the existing drawn
+// landscape vocabulary. Neutral settlements and the tactical map stay quiet.
+export function cityGrowthLayout(city,r,workScale=1){
+ const pop=Math.max(1,Number(city.pop)||1),neutral=!!city.neutral;
+ const scale=neutral?1.48:pop>=7?1.86:pop>=4?1.75:pop>=2?1.64:1.52;
+ const size=r*scale*workScale;
+ // Match the established skyline center, especially the mature city.
+ const core={x:0,y:-r*.18,size};
+ const housing=[];
+ if(!neutral&&r>=28&&pop>=2){
+  housing.push({x:-r*.51,y:r*.29,size:r*(pop>=4?.64:.51)});
+  if(pop>=4)housing.push({x:r*.51,y:r*.28,size:r*(pop>=7?.68:.58)});
+ }
+ return {core,housing};
+}
 const LANDMARK_PRIORITY=['observatory','railway','powergrid','gardens','pyramid','greatlibrary','aqueduct','canal']
 export function cityLandmarks(city,limit=2){return LANDMARK_PRIORITY.filter(k=>(city.buildings||[]).includes(k)).slice(0,Math.max(0,limit))}
 

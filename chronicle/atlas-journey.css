@@ -396,3 +396,5 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
  /* News belongs in the open landscape, never underneath a city card. */
  #app[data-screen=orders] #map-toast{left:calc((100% - 410px)/2);max-width:calc(100% - 430px);bottom:22px}
 }
+
+.pack-combo-hints{display:grid;gap:4px;margin-top:6px}.pack-combo{display:block;line-height:1.35;padding:7px 8px;border-left:2px solid #6a665b;background:#1d1b17;color:#c7c1b2}.pack-combo.linked{border-color:#79bfa7;color:#c4e3d5}.pack-combo strong{font-size:inherit}

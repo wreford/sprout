@@ -51,3 +51,15 @@ test('newly settled city records the selected historical region and rival founde
  for(const r of settled.state.rivals)assert.equal(r.cities[0].heritage,cityHeritage(r.leaderId));
  assert.equal(JSON.parse(JSON.stringify(settled.state)).cities[0].heritage,'andean');
 });
+import {cityGrowthLayout} from './map-options.js';
+test('living city footprint is bounded, population driven and grounded at every scale',()=>{
+ for(const r of [18,27,28,40,64,100]){
+  const layouts=[1,2,4,7,12].map(pop=>cityGrowthLayout({pop},r));
+  assert(layouts[0].core.size<layouts[1].core.size&&layouts[1].core.size<layouts[2].core.size&&layouts[2].core.size<layouts[3].core.size);
+  assert.equal(layouts[3].core.size,layouts[4].core.size);
+  for(const {core,housing} of layouts){assert.equal(core.y,-r*.18);assert(housing.length<=2);for(const p of housing)assert(Math.abs(p.x)+p.size/2<r*.87);}
+  assert.deepEqual(layouts.map(l=>l.housing.length),r<28?[0,0,0,0,0]:[0,1,2,2,2]);
+  const neutral=cityGrowthLayout({pop:12,neutral:true},r);assert.equal(neutral.housing.length,0);assert.equal(neutral.core.size,r*1.48);assert.equal(neutral.core.y,-r*.18);assert(Math.abs(layouts[3].core.y+r*.18)<r*.002);
+  const animated=cityGrowthLayout({pop:4},r,.75);assert.equal(animated.core.y,-r*.18);
+ }
+});

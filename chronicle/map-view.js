@@ -6,7 +6,7 @@ import {MAP_EXPANSION_ART} from './map-expansion-art.js';
 const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART};
 import {ARM_KEYS,EXPANDED_ARM_KEYS,ALL_ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {LEGACY_LEADERS,NEW_LEADERS} from './leaders.js?v=96-journeys';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,cityGrowthLayout,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
 import {UNIT_MARKERS} from './map-symbols.js?v=92-culture';
 import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork} from './game-model.js?v=99-harvest';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
@@ -590,10 +590,17 @@ export function mountMap(canvas,callbacks,mini){
  const cityList=[...world.state.cities.map(c=>({...c,faction:0})),...world.state.rivals.flatMap((ra,j)=>ra.cities.map(c=>({...c,name:c.name||ra.name,faction:j+1}))),...cityStates(world.state).map(c=>({...c,faction:-1,pop:1,buildings:[],neutral:true}))];
  const visibleCities=cityList.filter(c=>seen.has(c.tile)).sort((a,b)=>Number(b.tile===selection)-Number(a.tile===selection)||Number(a.faction!==0)-Number(b.faction!==0)||b.pop-a.pop||a.tile-b.tile);
  for(const c of visibleCities){let [x,y]=pos(c.tile);if(x<-r||x>w+r||y<-r||y>h+r)continue;let clr=c.neutral?hasCityStatePact(world.state,c.id)?'#c7e3b1':'#e3d6b6':c.faction===0?'#a4efd2':rivalLook(c.faction-1).color;ctx.fillStyle='#0f272dc9';ctx.beginPath();ctx.ellipse(x,y+r*.06,r*.51,r*.26,0,0,Math.PI*2);ctx.fill();
- let techs=c.neutral?[]:c.faction===0?world.state.techs:world.state.rivals[c.faction-1].techs;let era=cityArtStage(c,techs);let cityScale=work?.tile===c.tile&&!world.state.improvements[c.tile]?(.75+.25*build):1;const culture=cityHeritageArt(c,c.neutral?null:c.faction?world.state.rivals[c.faction-1].leaderId:world.state.leaderId,world.state.arrival?.region);let drawn=!tactical&&(heritage(culture,x,y-r*.18,r*(c.neutral?1.48:1.86)*cityScale)||sprite(era,x,y-r*.18,r*(c.neutral?1.48:1.86)*cityScale));if(!drawn){ctx.fillStyle='#c2b9a0';ctx.strokeStyle='#333f3b';ctx.lineWidth=1.4;ctx.fillRect(x-r*.34,y-r*.27,r*.68,r*.48);ctx.strokeRect(x-r*.34,y-r*.27,r*.68,r*.48);for(let d of [-.28,0,.28]){ctx.fillStyle='#d2cbb4';ctx.fillRect(x+r*d-r*.11,y-r*.45,r*.23,r*.55);ctx.fillStyle=clr;ctx.beginPath();ctx.moveTo(x+r*d-r*.13,y-r*.45);ctx.lineTo(x+r*d,y-r*.64);ctx.lineTo(x+r*d+r*.13,y-r*.45);ctx.fill()}}
+ let techs=c.neutral?[]:c.faction===0?world.state.techs:world.state.rivals[c.faction-1].techs;let era=cityArtStage(c,techs);let cityScale=work?.tile===c.tile&&!world.state.improvements[c.tile]?(.75+.25*build):1;const culture=cityHeritageArt(c,c.neutral?null:c.faction?world.state.rivals[c.faction-1].leaderId:world.state.leaderId,world.state.arrival?.region),growth=cityGrowthLayout(c,r,cityScale);let drawn=!tactical&&(heritage(culture,x+growth.core.x,y+growth.core.y,growth.core.size)||sprite(era,x+growth.core.x,y+growth.core.y,growth.core.size));if(!drawn){ctx.fillStyle='#c2b9a0';ctx.strokeStyle='#333f3b';ctx.lineWidth=1.4;ctx.fillRect(x-r*.34,y-r*.27,r*.68,r*.48);ctx.strokeRect(x-r*.34,y-r*.27,r*.68,r*.48);for(let d of [-.28,0,.28]){ctx.fillStyle='#d2cbb4';ctx.fillRect(x+r*d-r*.11,y-r*.45,r*.23,r*.55);ctx.fillStyle=clr;ctx.beginPath();ctx.moveTo(x+r*d-r*.13,y-r*.45);ctx.lineTo(x+r*d,y-r*.64);ctx.lineTo(x+r*d+r*.13,y-r*.45);ctx.fill()}}
  if(!tactical&&r>=27&&c.buildings.includes('harbor')){const coast=adjacent(c.tile).find(k=>seen.has(k)&&world.map[k].terrain==='water');if(coast!==undefined){const [bx,by]=pos(coast);maritime(c.buildings.includes('lighthouse')?1:0,x+(bx-x)*.56,y+(by-y)*.56-r*.07,r*1.05)}}
  if(!tactical&&r>=27){const lm=cityLandmarks(c,r>=48?2:1);for(let j=0;j<lm.length;j++)landmark(lm[j],x+(j===0?.62:-.62)*r,y-r*.48,r*.84)}
- if(!tactical&&c.pop>1&&r>28){const role=cityDistrict(c);if(!role||!district(role.art,x-r*.53,y+r*.19,r*.86))prop(7,x-r*.56,y+r*.29,Math.min(r*.69,r*(.44+c.pop*.035)));if(c.pop>3)prop(7,x+r*.6,y+r*.27,r*.61)}
+ if(!tactical&&growth.housing.length){
+  // New housing belongs to the known city hex only. This keeps the expanding
+  // silhouette out of adjacent unknown terrain and does not add any markers.
+  ctx.save();hexPath([x,y],r-.7);ctx.clip();const role=cityDistrict(c);
+  growth.housing.forEach((piece,j)=>{const px=x+piece.x,py=y+piece.y;
+   if(j!==0||!role||!district(role.art,px,py-piece.size*.25,piece.size))prop(7,px,py,piece.size)
+  });ctx.restore()
+ }
  const name=c.name.toUpperCase(),fs=Math.max(11,Math.min(15,r*.30));ctx.font='700 '+fs+'px system-ui';const bh=Math.max(23,fs*1.6),preferredY=y-r*.97;
  const obstacles=[...pinBoxes,...figureBoxes,...cityTargets],fullW=Math.max(68,ctx.measureText(name).width+fs*3.9);
  const maxShift=Math.max(28,r*(c.faction===0||c.tile===selection?1.55:1.25));

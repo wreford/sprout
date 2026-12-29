@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.36',
+ version:'1.37',
  cards:Object.freeze([
+  {kind:'Backpack combinations',title:'Gear works together',detail:'Four physical pairings activate when the right charged tools touch inside Atlas’s backpack.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
+  {kind:'Living map',title:'See your city grow',detail:'Settlements visibly grow, adding housing clusters alongside actual built landmarks.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},
   {kind:'Long campaigns',title:'The road to the next world',detail:'Atlas waits when needed and prioritizes required crossings over optional vows.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Civilization discoveries',title:'Grow cities worth exploring',detail:'Twelve illustrated civilian discoveries and works reward geography, industry and learning.',art:'art/works-expansion-v135.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'One rail on wide screens',detail:'Resources, journal tabs and the menu share a row when there is enough room.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},

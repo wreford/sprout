@@ -1673,6 +1673,17 @@ case 'gear-use':{
   if(item.type==='surgeon'){for(const target of offer.targets){const u=s.units.find(q=>q.id===target.id);u.hp=health(u)+target.gain}detail='+'+offer.targets.reduce((n,u)=>n+u.gain,0)+' HP across '+offer.targets.length+' friendly units'}
   if(item.type==='ward'){hero.warded=stats.ward;const gain=Math.min(stats.power,100-health(hero));hero.hp=health(hero)+gain;detail='warded · +'+gain+' HP'}
  }
+ // Bonuses are derived from the same pre-use pack adjacency and quoted
+ // effect as the inspector. The support tool is not consumed or refilled.
+ const combo=offer.combo;
+ if(combo){
+  const extra=[];
+  if(combo.hp){hero.hp=health(hero)+combo.hp;extra.push('+'+combo.hp+' Atlas HP')}
+  if(combo.production){s.cities[0].production+=combo.production;extra.push('+'+combo.production+' capital production')}
+  if(combo.charge){const t=travelerStatus(s);s.traveler={anchor:t.anchor?.id??null,charge:Math.min(t.max,t.charge+combo.charge),max:t.max,used:t.used};extra.push('+'+combo.charge+' relic charge')}
+  if(combo.refund){hero.mp=Math.min(movement(hero),hero.mp+combo.refund);extra.push('move retained')}
+  if(extra.length)detail+=' · '+combo.name+': '+extra.join(' · ');
+ }
  delete hero.held;delete hero.standingFortify;hero.fortified=false;
  packSpend(s,item.id);log(s,GEAR[item.type].name+': '+detail+'. '+(item.charges-1)+' charges left.');break;
 }

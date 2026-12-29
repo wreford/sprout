@@ -37,7 +37,9 @@ test('condenser restores only missing relic power, cannot waste at full, potenti
  const charged=go(s,{type:'gear-use',key:'craft:824201:condenser:2'});assert.equal(charged.traveler.charge,3);
 });
 test('surgeon chest heals three most wounded friendly nearby military only; actual preview matches once',()=>{
- let s=G.clone(craft(unlocked(),'surgeon')),id='craft:824201:surgeon:1';assert(packItems(s).some(x=>x.id===id));
+ const equipped=unlocked(),salve=packItems(equipped).find(x=>x.type==='salve');
+ // Base chest explicitly tested without the new physical Field clinic support.
+ let s=G.clone(craft(go(equipped,{type:'gear-discard',key:salve.id}),'surgeon')),id='craft:824201:surgeon:1';assert(packItems(s).some(x=>x.id===id));
  const h=hero(s),g=G.geometryOf(s),tile=h.tile,far=G.campaignMap(s).find(t=>g.distance(tile,t.i)>2).i;
  h.hp=10;h.mp=3;s.units.push(...[12,25,60,90].map((hp,i)=>({id:900+i,type:'warrior',hp,mp:2,tile,home:s.cities[0].id})),{id:910,type:'warrior',hp:5,mp:2,tile:far,home:s.cities[0].id},{id:911,type:'builder',hp:10,mp:2,tile});
  const item=packItems(s).find(x=>x.id===id),offer=gearOffer(G,s,item);assert.deepEqual(offer.targets.map(x=>x.id),[900,901,902]);assert.equal(offer.targets.reduce((n,v)=>n+v.gain,0),90);

@@ -115,6 +115,48 @@ export function fitPack(items,preferred={}){
  return solve(true)||solve(false);
 }
 export function packLayout(s){return fitPack(packItems(s),s.backpack?.layout)||{}}
+// A combination is a physical edge between occupied cells, not a stored
+// character buff. Rotation, moving, spending or storing a tool changes it
+// immediately. One support per active tool, regardless of duplicate copies.
+export const PACK_COMBINATIONS=Object.freeze({
+ surgeon:Object.freeze({name:'Field clinic',support:'salve',detail:'Treat nearby soldiers and heal Atlas up to 15 HP.'}),
+ seedvault:Object.freeze({name:'Garden workshop',support:'forge',detail:'Plant seeds and add 8 capital production.'}),
+ lens:Object.freeze({name:'Aether survey',support:'condenser',detail:'Survey new land and recover 1 missing relic charge.'}),
+ folio:Object.freeze({name:'Travelling scholar',support:'compass',detail:'Study without spending Atlas’s movement.'}),
+});
+const touching=(a,b)=>a.some(i=>b.some(j=>Math.abs(i%PACK_WIDTH-j%PACK_WIDTH)+Math.abs(Math.floor(i/PACK_WIDTH)-Math.floor(j/PACK_WIDTH))===1));
+export function packCombos(s){
+ const items=packItems(s),layout=packLayout(s),out=[];
+ for(const active of items){
+  const rule=PACK_COMBINATIONS[active.type];if(!rule)continue;
+  const occupied=cellIndices(active,placement(layout,active.id));if(!occupied)continue;
+  const supports=items.filter(x=>x.type===rule.support).sort((a,b)=>a.id.localeCompare(b.id));
+  const support=supports.find(x=>touching(occupied,cellIndices(x,placement(layout,x.id))||[]));
+  if(support)out.push({active:active.id,support:support.id,type:active.type,name:rule.name,detail:rule.detail});
+ }
+ return out;
+}
+export function packComboHints(s,id){
+ const items=packItems(s),item=items.find(x=>x.id===id);if(!item)return [];
+ const active=packCombos(s),out=active.filter(c=>c.active===id||c.support===id).map(c=>({...c,adjacent:true,partner:items.find(x=>x.id===(c.active===id?c.support:c.active))?.type,using:c.active===id}));
+ // Show a useful placement suggestion only when the partner is actually
+ // packed; no extra menu listing nonexistent equipment.
+ for(const [type,rule] of Object.entries(PACK_COMBINATIONS)){
+  const using=type===item.type;if(!using&&rule.support!==item.type)continue;
+  const partner=using?rule.support:type;
+  if(items.some(x=>x.type===partner)&&!out.some(x=>x.type===type))out.push({type,name:rule.name,detail:rule.detail,adjacent:false,partner,using});
+ }
+ return out;
+}
+function comboEffect(G,s,gear){
+ const c=packCombos(s).find(x=>x.active===gear.id);if(!c)return null;
+ const h=s.units.find(u=>u.type==='traveler');
+ if(c.type==='surgeon'){const hp=Math.max(0,Math.min(15,100-G.health(h)));return {...c,hp,preview:hp?'Atlas +'+hp+' HP':'Atlas already at full HP.'}}
+ if(c.type==='seedvault')return {...c,production:8,preview:'+8 capital production'};
+ if(c.type==='lens'){const t=G.travelerStatus(s),charge=Math.max(0,Math.min(1,t.max-t.charge));return {...c,charge,preview:charge?'+1 relic charge':'Relic charges already full.'}}
+ if(c.type==='folio')return {...c,refund:1,preview:'Keep this move'};
+ return null;
+}
 export function packGridCells(items,layout){
  const cells=Array(PACK_CAPACITY).fill(null);for(const item of items){const p=placement(layout,item.id);for(const k of cellIndices(item,p)||[])cells[k]=item.id}
  return cells;
@@ -373,7 +415,7 @@ export function packTargets(G,s,hero){
  const {distance}=G.geometryOf(s),seen=G.knownTiles(s);
  return s.rivals.flatMap((r,j)=>!r.war?[]:(r.units||[]).filter(u=>G.isMilitary(u)&&G.health(u)>0&&seen.has(u.tile)&&distance(hero.tile,u.tile)<=2).map(u=>({rival:j,id:u.id,tile:u.tile,name:G.unitTitle(u),hp:G.health(u)})));
 }
-export function gearOffer(G,s,gear){
+function baseGearOffer(G,s,gear){
  const h=s.units.find(u=>u.type==='traveler');if(!h||s.victory||s.factionName)return {ready:false,reason:'Atlas must be present.'};
  if(gear.type==='compass')return {ready:h.mp<G.movement(h),reason:'Atlas already has full movement.'};
  if(!h.mp)return {ready:false,reason:'Atlas needs movement remaining.'};
@@ -390,3 +432,5 @@ export function gearOffer(G,s,gear){
  if(gear.type==='ward')return {ready:!h.warded,reason:'Atlas is already warded.'};
  return {ready:false,reason:'Unknown item.'};
 }
+
+export function gearOffer(G,s,gear){const offer=baseGearOffer(G,s,gear);if(!offer.ready)return offer;const combo=comboEffect(G,s,gear);return combo?{...offer,combo}:offer}
