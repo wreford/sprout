@@ -4,13 +4,14 @@ import {readFileSync} from 'node:fs';
 import {createEngine} from './engine.js';
 import * as G from './game-model.js';
 import * as Pack from './atlas-pack.js';
+import {EXPEDITION_WORLDS} from './expedition-worlds.js';
 import {expeditionRoute,expeditionScreenHtml,expeditionReceiptText,expeditionGearText} from './expedition-view.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
 function fixture(world){
  const initial=G.newLanding(824201,{id:'gateway',region:'aegean',victory:'sandbox'}),map=G.campaignMap(initial),site=initial.gateSites[0],settler=initial.units.find(u=>u.type==='settler');
  const settled=G.transition(E,initial,map,{type:'settle',unit:settler.id});assert.equal(settled.error,'');
  const s=G.clone(settled.state),hero=s.units.find(u=>u.type==='traveler');
- hero.tile=site;hero.hp=45;hero.mp=3;s.traveler.charge=4;s.attunedGates=[site];s.gatewayLinks={[site]:world.id};s.explored=G.geometryOf(s).around(site,3).slice();s.arrivalQuestRewarded=true;
+ hero.tile=site;hero.hp=45;hero.mp=3;s.traveler.charge=4;s.attunedGates=[site];s.gatewayLinks={[site]:world.id};s.explored=G.geometryOf(s).around(site,3).slice();s.arrivalQuestRewarded=true;s.gold=Math.max(s.gold,40);
  return {s,map,site,hero}
 }
 function route(s,world,i,site,gear=null){
@@ -18,8 +19,8 @@ function route(s,world,i,site,gear=null){
  return expeditionRoute(p,{hp:G.health(hero),charges:t.charge,max:t.max,legacy:p.legacy?G.LEGACY_LABELS[p.legacy]:'',boon:G.expeditionBoonText(p,false,E),gear,alreadyAwakened:(s.relicMoments||[]).some(m=>m.family===p.family.id)})
 }
 const gearView=x=>{if(!x)return null;const g=Pack.gearStats(x);return {id:x.id,name:g.name,rarity:g.rarity,size:g.size,gemAward:!!x.gemAward}};
-test('all 57 literary routes name their actual artifact, reward and after-cost; exact real reducer and deterministic gear receipt agree',()=>{
- assert.equal(G.DIMENSIONS.length,19);
+test('every literary route names its actual artifact, reward and after-cost; exact real reducer and deterministic gear receipt agree',()=>{
+ assert.equal(G.DIMENSIONS.length,19+EXPEDITION_WORLDS.length);
  for(const w of G.DIMENSIONS){
   const {s,map,site}=fixture(w),routes=[];
   for(let i=0;i<3;i++){
@@ -52,6 +53,11 @@ test('locks show exact reasons in reducer order, and never advertise survival th
  s.traveler.charge=4;r=route(s,w,2,site);assert.equal(r.locked,'Settle a city first');assert.match(G.transition(E,s,map,{type:'expedition',tile:site,choice:2}).error,/Settle a city/);
  const html=expeditionScreenHtml({art:'',world:w,hp:100,charges:4,max:6,routes:[r],tile:site});
  assert.match(html,/data-choice="0" disabled/);assert.match(html,/Locked: Settle a city first/);
+});
+test('a route that costs gold says so, and is locked with that reason when the treasury is short',()=>{
+ const w=G.DIMENSIONS.find(q=>q.id==='vineta'),{s,map,site}=fixture(w),{price}=w.choices[0];
+ let r=route(s,w,0,site);assert.equal(r.locked,'');assert(r.cost.endsWith(' · '+price+' gold'));assert(r.rewards.includes('Errand: '));assert.equal(G.transition(E,s,map,{type:'expedition',tile:site,choice:0}).state.gold,s.gold-price);
+ s.gold=price-1;r=route(s,w,0,site);assert.equal(r.locked,'Costs '+price+' gold');assert.match(G.transition(E,s,map,{type:'expedition',tile:site,choice:0}).error,/costs 15 gold/);
 });
 test('a real resonance refund is reflected in charge preview and the receipt uses exact after-state totals',()=>{
  const w=G.DIMENSIONS.find(q=>q.id==='hollow'),{s,map,site}=fixture(w);

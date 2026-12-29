@@ -3,6 +3,7 @@ import {normalizeCityStateDensity,normalizeCityStateStrength} from './city-state
 import {normalizePantheonStrength} from './pantheons.js?v=92-culture';
 import {WORLD_SIZES,worldSize} from './world-geometry.js?v=92-culture';
 import {PACES} from './pace.js?v=92-culture';
+import {EXPEDITION_WORLDS} from './expedition-worlds.js?v=99-harvest';
 // Scenario presets are data, not alternative engines. All use the same game rules.
 export const START_ERAS=Object.freeze({
  random:{name:'Random age',year:null,step:25},
@@ -28,6 +29,11 @@ export const SCENARIOS=Object.freeze([
  {id:'gateway',name:'The Twelve Doorways',description:'Twelve reachable gateways; the first two are nearby. Explore six worlds and build two cities to win, or continue toward all twelve.',art:'home-atlantis-v26.webp',region:'random',era:'foundations',difficulty:'easy',rivals:2,victory:'gateway',turnLimit:150},
  {id:'sandbox',name:'History Without End',description:'An open-ended timeline with no victory deadline. Build, explore or fight as you wish.',art:'home-underworld-v47.webp',region:'random',era:'random',difficulty:'easy',rivals:1,victory:'sandbox',turnLimit:150}
 ])
+// A new journey notes how many of the worlds in expedition-worlds.js it knows. One that began
+// before they were added has no such number, and keeps the worlds it knew.
+function moreWorlds({moreWorlds:known,expandedWorlds,wellsWorlds,culture}){
+ const n=Number.isInteger(known)?known:expandedWorlds===undefined&&wellsWorlds===undefined&&culture===true?EXPEDITION_WORLDS.length:0;return n>0?{moreWorlds:n}:{}
+}
 export function scenarioSettings(input={},regions=[]){
  const preset=SCENARIOS.find(s=>s.id===input.id)||SCENARIOS[0];
  const x={...preset,...input},size=Object.hasOwn(WORLD_SIZES,x.size)?x.size:'compact',room=worldSize(size),asked=Number(x.rivals);
@@ -37,7 +43,7 @@ export function scenarioSettings(input={},regions=[]){
   era:parallelHistory(x.parallel)?.era||(Object.hasOwn(START_ERAS,x.era)?x.era:preset.era),
   difficulty:Object.hasOwn(DIFFICULTIES,x.difficulty)?x.difficulty:preset.difficulty,
   // Current journeys opt into expanded real content; legacy fixtures preserve the original roster and gate order.
-  rivals,...(Number(input.openingPace)===1?{openingPace:1}:{}),...(parallelChoice(x.parallel)?{parallel:parallelChoice(x.parallel)}:{}),...(size==='compact'?{}:{size}),...(input.expandedRoster===true||input.expandedRoster===undefined&&input.culture===true?{expandedRoster:true}:{}),...(input.expandedWorlds===true||input.expandedWorlds===undefined&&input.culture===true?{expandedWorlds:true}:{}),...(input.wellsWorlds===true||input.wellsWorlds===undefined&&input.culture===true&&input.expandedWorlds!==false?{wellsWorlds:true}:{}),...(input.pantheonStrength!==undefined?{pantheonStrength:normalizePantheonStrength(input.pantheonStrength)}:{}),
+  rivals,...(Number(input.openingPace)===1?{openingPace:1}:{}),...(parallelChoice(x.parallel)?{parallel:parallelChoice(x.parallel)}:{}),...(size==='compact'?{}:{size}),...(input.expandedRoster===true||input.expandedRoster===undefined&&input.culture===true?{expandedRoster:true}:{}),...(input.expandedWorlds===true||input.expandedWorlds===undefined&&input.culture===true?{expandedWorlds:true}:{}),...(input.wellsWorlds===true||input.wellsWorlds===undefined&&input.culture===true&&input.expandedWorlds!==false?{wellsWorlds:true}:{}),...moreWorlds(input),...(input.pantheonStrength!==undefined?{pantheonStrength:normalizePantheonStrength(input.pantheonStrength)}:{}),
   ...(input.cityStateDensity!==undefined?{cityStateDensity:normalizeCityStateDensity(input.cityStateDensity),cityStateStrength:normalizeCityStateStrength(input.cityStateStrength)}:{}),
   victory:Object.hasOwn(VICTORIES,x.victory)?x.victory:preset.victory,
   turnLimit:[80,100,120,150,200].includes(Number(x.turnLimit))?Number(x.turnLimit):preset.turnLimit}

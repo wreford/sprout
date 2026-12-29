@@ -116,7 +116,7 @@ test('Watch simulation reproduces the actual same-seed spectator campaign, witho
  const options={games:1,turns:80,seed:824199,mode:'cached',policy:'balanced',driver:'watch',campaign:true,size:'compact',rivals:2,pace:'standard',scenario:'random',campaignTurnLimit:80,culture:true,openingPace:1,tacticalRules:2,encounters:true,includeState:true};
  const r=await simulateBatch(source,options),x=r.results[0];
  assert.equal(r.driver,'watch');assert.equal(r.rankings,0);assert.equal(r.kernelMs,0);assert.equal(r.validationMs,0);
- assert.match(r.backend,/Sprout Watch/);assert(x.completed);assert.equal(x.victory,'Heritage victory');assert.equal(x.played,13);assert.equal(x.hash,'890896db55eb59ff');assert.equal(x.state.expeditions.length,3);
+ assert.match(r.backend,/Sprout Watch/);assert(x.completed);assert.equal(x.victory,'Heritage victory');assert.equal(x.played,13);assert.equal(x.hash,'8a84ec80dd8c9ea4');assert.equal(x.state.expeditions.length,3);
  // No story-mode rival grace and no extra artificial rank/move policy.
  assert.equal(x.state.campaign.rivalGrace,0);
 });
@@ -137,7 +137,7 @@ test('long external caps are opt-in, old API caps and outcomes remain exact, and
  const base={games:1,seed:824199,policy:'balanced',driver:'watch',campaign:true,size:'compact',rivals:2,pace:'standard',scenario:'random',campaignTurnLimit:80,culture:true,openingPace:1,tacticalRules:2,encounters:true,mode:'cached'};
  const progress=[],old=await simulateBatch(source,{...base,turns:480}),epic=await simulateBatch(source,{...base,turns:800,longCampaign:true,onTurnProgress:p=>progress.push(p)});
  assert.equal(old.requestedTurns,120);assert.equal(epic.requestedTurns,800);assert.equal(epic.longCampaign,true);
- assert.equal(old.results[0].hash,epic.results[0].hash);assert.equal(epic.results[0].hash,'890896db55eb59ff');
+ assert.equal(old.results[0].hash,epic.results[0].hash);assert.equal(epic.results[0].hash,'8a84ec80dd8c9ea4');
  assert.equal(epic.results[0].played,13);assert.equal(epic.results[0].stopReason,'campaign-ended');
  assert.equal(progress.length,epic.totalTurns);assert.equal(progress.at(-1).active.played,13);assert.equal(progress.at(-1).active.limit,800);
  for(let i=0;i<progress.length;i++){const p=progress[i];assert.equal(p.turns,i+1);assert.equal(p.done,0);assert(!('state'in p)&&!('results'in p))}

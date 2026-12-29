@@ -37,7 +37,7 @@ test('blocked crossing cannot grant gear, charge, or an expedition',()=>{
  const {s,map,tile,w}=ready();hero(s).hp=1;s.traveler.charge=1;const before=JSON.stringify(s);
  const r=G.transition(E,s,map,{type:'expedition',tile,choice:2,loot:'pack'});assert(r.error);assert.equal(JSON.stringify(s),before);assert(!packLoot(s).some(x=>x.id.includes('world:')));
 });
-test('all 57 routes share exact deterministic loot derivation, including subsequent gates',()=>{
+test('all routes share exact deterministic loot derivation, including subsequent gates',()=>{
  const {s,map,tile}=ready();let n=0;
  for(const w of G.DIMENSIONS){
   const a=G.clone(s);a.gatewayLinks[tile]=w.id;
@@ -48,7 +48,7 @@ test('all 57 routes share exact deterministic loot derivation, including subsequ
    const q=expeditionLootPreview(a,w.id,choice,p.artifact);assert(q);
    const b=go(G.clone(a),map,{type:'expedition',tile,choice});assert.deepEqual(packLoot(b).find(x=>x.id===q.id),q);n++;
   }
- }assert.equal(n,57);
+ }assert.equal(n,G.DIMENSIONS.length*3);
 });
 test('the three new full illustrations are used by real dimension records and Watch recipes',async()=>{
  const {dimensionImage,DIMENSIONS}=await import('./dimensions.js');

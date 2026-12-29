@@ -1,3 +1,4 @@
+import {EXPEDITION_WORLDS} from './expedition-worlds.js?v=99-harvest';
 // Original encounters inspired by public-domain literary works, not film adaptations.
 const BASE_DIMENSIONS=[
  {id:'eloi',name:'The Gardens of 802,701',source:'The Time Machine · H. G. Wells, 1895',url:'https://www.gutenberg.org/ebooks/35',text:'A white sphinx watches over gardens where the Eloi live. Beneath the marble, a machinery shaft hums. The last light is fading.',choices:[
@@ -64,7 +65,8 @@ export const COMPANIONS=Object.freeze({
  eloi:{name:'Elian',role:'Eloi artisan',unit:'builder',art:0,stats:[0,4,0,0],journey:'improve',goal:3,objective:'Improvements built',mastery:'The living garden',bonus:[0,4,0,0]},
  plateau:{name:'Mara',role:'Expedition guide',unit:'scout',art:1,stats:[1,0,0,0],journey:'reveal',goal:30,objective:'New hexes charted',mastery:'The horizon opens',bonus:[1,0,0,0]},
  barsoom:{name:'Sera',role:'Canal engineer',unit:'builder',art:2,stats:[0,0,5,0],journey:'improve',goal:3,objective:'Improvements built',mastery:'The master engineer',bonus:[0,0,5,0]},
- roc:{name:'Idris',role:'Shipwrecked guardian',unit:'warrior',art:3,stats:[0,0,0,12],journey:'attack',goal:3,objective:'Attacks led and survived',mastery:'A shield for the ages',bonus:[0,0,0,6]}
+ roc:{name:'Idris',role:'Shipwrecked guardian',unit:'warrior',art:3,stats:[0,0,0,12],journey:'attack',goal:3,objective:'Attacks led and survived',mastery:'A shield for the ages',bonus:[0,0,0,6]},
+ ...Object.fromEntries(EXPEDITION_WORLDS.map(w=>[w.id,Object.freeze({...w.companion,world:w.id})]))
 });
 const DEEP_ROUTES={
  eloi:{name:'Lead a stranded craftsman to safety',detail:'A dangerous descent; a rescued artisan joins your capital.',science:4,gold:0,hp:18,artifact:'Eloi artisan’s token',recruit:'builder',family:'guardian'},
@@ -87,11 +89,15 @@ const DEEP_ROUTES={
  morlock:{name:'Follow the deeper passage',detail:'Mark the old well network and project its pattern onto your own world.',science:5,gold:8,hp:16,artifact:'Morlock well compass',boon:'survey',amount:6,family:'wayfinder'},
  farther:{name:'Stay for the last eclipse',detail:'Risk the cold and the advancing shore for a record of the changing sky and the gate’s distant echoes.',science:18,gold:0,hp:20,artifact:'Last eclipse chronogram',boon:'survey',amount:7,family:'wayfinder'}
 };
-export const DIMENSIONS=Object.freeze(BASE_DIMENSIONS.map(w=>Object.freeze({...w,choices:Object.freeze([...w.choices,Object.freeze({...DEEP_ROUTES[w.id],charge:2})])})));
-const ORIGINAL_COUNT=6,CLASSIC_COUNT=12,EXPANDED_COUNT=16;
+export const DIMENSIONS=Object.freeze([...BASE_DIMENSIONS.map(w=>Object.freeze({...w,choices:Object.freeze([...w.choices,Object.freeze({...DEEP_ROUTES[w.id],charge:2})])})),...EXPEDITION_WORLDS]);
+const ORIGINAL_COUNT=6,CLASSIC_COUNT=12,EXPANDED_COUNT=16,WELLS_COUNT=BASE_DIMENSIONS.length;
 const CLASSIC_WORLDS=Object.freeze(DIMENSIONS.slice(0,CLASSIC_COUNT));
 const EXPANDED_WORLDS=Object.freeze(DIMENSIONS.slice(0,EXPANDED_COUNT));
-export const gatewayWorldPool=s=>s?.scenario?.wellsWorlds?DIMENSIONS:s?.scenario?.expandedWorlds?EXPANDED_WORLDS:CLASSIC_WORLDS;
+// How many of the worlds in expedition-worlds.js a new campaign knows. The number is written
+// into its scenario, so a world added later never moves the gates of a campaign under way.
+export const MORE_WORLDS=EXPEDITION_WORLDS.length;
+const WELLS_WORLDS=Array.from({length:MORE_WORLDS+1},(_,n)=>Object.freeze(DIMENSIONS.slice(0,WELLS_COUNT+n)));
+export const gatewayWorldPool=s=>s?.scenario?.wellsWorlds?WELLS_WORLDS[Math.max(0,Math.min(MORE_WORLDS,Math.floor(Number(s.scenario.moreWorlds)||0)))]:s?.scenario?.expandedWorlds?EXPANDED_WORLDS:CLASSIC_WORLDS;
 export const gatewayWorldCount=s=>gatewayWorldPool(s).length;
 const mod=(n,d)=>((n%d)+d)%d;
 export const LEGACY_LABELS={food:'+1 food',production:'+1 production',gold:'+1 gold',science:'+1 science'};
@@ -108,10 +114,12 @@ export function nextGatewayWorld(s){
  if(s.scenario?.wellsWorlds){
   // Three new Wells destinations appear early and at known natural intervals.
   // Preserve every recorded link; other authors still occupy the remaining gates.
-  const wells=candidates.filter(w=>DIMENSIONS.indexOf(w)>=EXPANDED_COUNT),
+  // The worlds of expedition-worlds.js take three gates of the classic ones.
+  const wells=candidates.filter(w=>DIMENSIONS.indexOf(w)>=EXPANDED_COUNT&&DIMENSIONS.indexOf(w)<WELLS_COUNT),
+   more=candidates.filter(w=>DIMENSIONS.indexOf(w)>=WELLS_COUNT),
    older=candidates.filter(w=>DIMENSIONS.indexOf(w)>=CLASSIC_COUNT&&DIMENSIONS.indexOf(w)<EXPANDED_COUNT),
    classic=candidates.filter(w=>DIMENSIONS.indexOf(w)<CLASSIC_COUNT);
-  const preferred=[1,4,7].includes(idx)?wells:[2,5,8,10].includes(idx)?older:classic;
+  const preferred=[1,4,7].includes(idx)?wells:[2,5,8,10].includes(idx)?older:[3,6,9].includes(idx)&&more.length?more:classic;
   const pool=preferred.length?preferred:candidates;return pool[mod(s.seed+idx*7,pool.length)];
  }
  if(s.scenario?.expandedWorlds){
@@ -129,6 +137,7 @@ export function nextGatewayWorld(s){
  return pool[mod(s.seed+idx*7,pool.length)];
 }
 export function dimensionImage(world){
+ if(world.art)return world.art;
  const index=DIMENSIONS.indexOf(world);
  if(index>=0&&index<3)return {file:'world-'+world.id+'-v119.webp',index:0,cols:1,rows:1};
  return index>=EXPANDED_COUNT?{file:'world-'+world.id+'-v100.webp',index:0,cols:1,rows:1}:index>=CLASSIC_COUNT?{file:'world-'+world.id+'-v96.webp',index:0,cols:1,rows:1}:index>=ORIGINAL_COUNT?{file:'world-'+world.id+'-v44.webp',index:0,cols:1,rows:1}:{file:'gateway-worlds-v25.webp',index,cols:2,rows:3};
@@ -159,7 +168,8 @@ const FAMILY_CHOICES=Object.freeze({
  emerald:['scholar','guardian'],erewhon:['scholar','artificer'],circe:['guardian','wayfinder'],
  flatland:['scholar','artificer'],blazing:['guardian','wayfinder'],borderland:['scholar','artificer'],purple:['scholar','guardian'],porcelain:['scholar','artificer'],morlock:['artificer','wayfinder'],farther:['scholar','guardian']
 });
-export function relicFamily(world,choice){return choice===2?DEEP_ROUTES[world]?.family??null:FAMILY_CHOICES[world]?.[choice]??null}
+const NEW_FAMILIES=Object.fromEntries(EXPEDITION_WORLDS.map(w=>[w.id,w.choices.map(q=>q.family)]));
+export function relicFamily(world,choice){return Object.hasOwn(NEW_FAMILIES,world??'')?NEW_FAMILIES[world][choice]??null:choice===2?DEEP_ROUTES[world]?.family??null:FAMILY_CHOICES[world]?.[choice]??null}
 const collectionCache=new WeakMap();
 export function relicCollections(s){
  const source=s.expeditions;

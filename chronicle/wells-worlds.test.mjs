@@ -14,7 +14,7 @@ const link=(s,tile,w)=>{s.attunedGates=[...(s.attunedGates||[]),tile];s.gatewayL
 test('new journeys reach all three Wells worlds and all four earlier expansions on twelve gates, while old worlds retain their exact pool',()=>{
  for(const seed of [1,5,824201,2147483647]){
   const s=G.clone(G.newLanding(seed,{id:'gateway',culture:true,region:'aegean'}))
-  assert.equal(gatewayWorldCount(s),19);assert.equal(s.gateSites.length,12)
+  assert.equal(gatewayWorldCount({...s,scenario:{...s.scenario,moreWorlds:undefined}}),19);assert.equal(s.gateSites.length,12)
   assert.equal(gatewayWorldCount({...s,scenario:{expandedWorlds:true}}),16)
   assert.equal(gatewayWorldCount({...s,scenario:{}}),12)
   for(const [idx,tile] of s.gateSites.entries()){

@@ -1,3 +1,4 @@
+import {EXPEDITION_WORLDS} from './expedition-worlds.js?v=99-harvest'
 // Atlas's own fictional field notes, not quotations from the source books.
 // The encounter remains playable without opening a single note.
 export const FIELD_NOTES=Object.freeze({
@@ -19,7 +20,8 @@ export const FIELD_NOTES=Object.freeze({
  purple:{title:'The lights we leave burning',note:'Shiel imagined a world emptied beneath a strange violet cloud. The deserted observatory makes me appreciate the noise in my own cities. A finished machine cannot repair itself, and an empty library cannot explain its books.'},
  porcelain:{title:'The museum of us',note:'Wells’s traveller found the remnants of knowledge in this palace. The visitors who once admired these specimens are themselves long gone. I copied the catalogue because leaving a tool without its instructions is another way of losing it.'},
  morlock:{title:'The inheritance underground',note:'The mechanics beneath the gardens unsettle me more than the dark. The people who have inherited the machines seem separated from the people who inherited their benefits. When I return, I want both groups represented at the same council.'},
- farther:{title:'The last shore',note:'The red sun barely moved while I stood there. Wells took his traveller farther than the Eloi, beyond the last familiar human landscape. I have spent years worrying about the fate of my cities. Perhaps that is precisely why a single good season matters.'}
+ farther:{title:'The last shore',note:'The red sun barely moved while I stood there. Wells took his traveller farther than the Eloi, beyond the last familiar human landscape. I have spent years worrying about the fate of my cities. Perhaps that is precisely why a single good season matters.'},
+ ...Object.fromEntries(EXPEDITION_WORLDS.map(w=>[w.id,w.note]))
 })
 export const JOURNAL_OPENING='I thought the gate was broken. Then I found a second world, and recognized a story that should never have been real. Maybe the books were not predictions. Maybe someone had already made this journey.'
 export function fieldNote(id){return FIELD_NOTES[id]??null}

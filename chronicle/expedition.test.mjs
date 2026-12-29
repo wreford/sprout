@@ -13,10 +13,10 @@ function fixture(id){
  atlas.tile=site;atlas.hp=45;atlas.mp=3;settled.traveler.charge=4;settled.attunedGates=[site];settled.gatewayLinks={[site]:id};settled.explored=G.around(site,3).slice();settled.arrivalQuestRewarded=true;
  return {s:settled,map,site,hero:atlas}
 }
-test('all nineteen worlds have a distinct third optional deep route; one-charge choices keep original effects',()=>{
+test('every world has a distinct third optional deep route; one-charge choices keep original effects',()=>{
  const names=new Set(),artifacts=new Set()
  for(const w of G.DIMENSIONS){assert.equal(w.choices.length,3);const {s,site}=fixture(w.id),p=G.expeditionChoice(E,s,w,2,site);assert.equal(p.charge,2);assert(p.affordable);assert(p.family);assert(p.recruit||p.boon);names.add(p.name);artifacts.add(p.artifact);for(let i=0;i<2;i++){const original=G.expeditionChoice(E,s,w,i,site);assert.equal(original.charge,1);assert.equal(original.science,w.choices[i].science);assert.equal(original.hp,w.choices[i].hp)}}
- assert.equal(names.size,19);assert.equal(artifacts.size,19);
+ assert.equal(names.size,G.DIMENSIONS.length);assert.equal(artifacts.size,G.DIMENSIONS.length);
 })
 test('third route exact previews and actual rewards for food, production, healing, survey and recruits; no double spend or retroactive effect',()=>{
  for(const w of G.DIMENSIONS){
@@ -81,7 +81,7 @@ test('shared Sprout expedition planner values a missing appropriate companion mo
  assert(E.runPolicy('expedition-boon-value',[20,0,0,0,0,0,'',2,'growth'])>E.runPolicy('expedition-boon-value',[20,0,0,0,0,0,'',2,'science']))
 })
 
-test('four distinct named companions come home from actual deep expeditions with lasting editable traits and unique portraits',async()=>{
+test('every named companion comes home from actual deep expeditions with lasting editable traits and unique portraits',async()=>{
  const old=await createEngine(src);old.replaceSource(src.split('-- Named companions')[0]);
  for(const [key,profile] of Object.entries(G.COMPANIONS)){
   const {s,map,site}=fixture(key),p=G.expeditionChoice(E,s,world(key),2,site),n=go(E,s,map,{type:'expedition',tile:site,choice:2});

@@ -4,13 +4,13 @@ const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const count=(n,one)=>n+' '+one+(n===1?'':'s');
 const join=xs=>xs.filter(Boolean).join(' · ');
 export function expeditionRoute(p,{hp,charges,max,legacy='',boon='',gear=null,alreadyAwakened=false}){
- const awaken=p.unlocks&&!alreadyAwakened,locked=hp<=p.hp?'Atlas needs more than '+p.hp+' HP':!p.affordable?'Requires '+count(p.charge,'charge')+' ('+charges+' available)':p.requiresCity?'Settle a city first':'';
+ const awaken=p.unlocks&&!alreadyAwakened,locked=hp<=p.hp?'Atlas needs more than '+p.hp+' HP':!p.affordable&&charges>=p.charge&&p.price?'Costs '+p.price+' gold':!p.affordable?'Requires '+count(p.charge,'charge')+' ('+charges+' available)':p.requiresCity?'Settle a city first':'';
  // Same preview fields the reducer already supplies: the injury must be
  // survivable before healing, and an earned resonance refunds one charge.
  const hpAfter=Math.min(100,hp-p.hp+p.heal),chargeAfter=Math.min(max,charges-p.charge+Number(awaken));
  const healthCost=p.hp?'−'+p.hp+' HP':'';
  return {title:p.name,detail:p.detail,artifact:p.artifact,locked,gear,awaken,
-  cost:count(p.charge,'charge')+(p.affordable?' → '+chargeAfter+' left':''),
+  cost:count(p.charge,'charge')+(p.affordable?' → '+chargeAfter+' left':'')+(p.price?' · '+p.price+' gold':''),
   health:locked&&hp<=p.hp?'−'+p.hp+' HP':join([healthCost,hpAfter+' HP after']),
   rewards:join([p.science?'+'+p.science+' science':'',p.gold?'+'+p.gold+' gold':'',legacy?legacy+'/turn in capital':'',boon]),
   family:awaken?'Awaken '+p.family.name+' · '+p.family.effect+' · +1 charge restored':p.family.name+' collection · '+count(p.family.count+1,'relic')};

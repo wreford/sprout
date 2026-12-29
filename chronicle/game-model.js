@@ -24,6 +24,8 @@ import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './sc
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
 import {recordChapter} from './atlas-scenes.js?v=92-culture';
 import {DIMENSIONS,gatewayWorldCount,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=96-journeys';
+import {errandText,errandOffer,advanceErrands} from './expedition-errands.js?v=99-harvest';
+export {errandText};
 export {DIMENSIONS,gatewayWorldCount,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
 import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
 export {LEADERS,leader,unitVariant};
@@ -271,6 +273,8 @@ export function relicGadgetEffects(engine,s){
  const [survey,archive,heal,gateCharge]=engine.runPolicy('relic-gadget-yield',relicResonance(engine,s).slice(0,3));
  return {survey,archive,heal,gateCharge}
 }
+// The few facts an errand may ask about, for the world this state lives in.
+const errandFacts=s=>{const {distance,adjacent,n}=geometryOf(s);return {distance,adjacent,hexes:n,treaty:activeTreaty}};
 export function expeditionChoice(engine,s,world,index,tile=null){
  const pick=world?.choices[index],family=relicFamily(world?.id,index);if(!pick||!family)return null;
  const families=relicCollections(s),fi=families.findIndex(f=>f.id===family),counts=families.map(f=>f.count),flags=relicResonance(engine,s);
@@ -279,12 +283,13 @@ export function expeditionChoice(engine,s,world,index,tile=null){
  const hero=s.units?.find(u=>u.type==='traveler'),capital=s.cities[0],charge=pick.charge||1;
  const [food,craft,heal,radius]=pick.boon?engine.runPolicy('expedition-boon',[pick.boon,pick.amount,hero?health(hero):100,hp,!!capital]):[0,0,0,0];
  const revealed=radius&&tile!==null?geometryOf(s).around(tile,radius).filter(k=>!s.explored.includes(k)).length:0,recruit=capital&&pick.recruit?pick.recruit:null,companion=recruit&&COMPANIONS[world.id]?world.id:null;
- return {...pick,companion,perk:companion?companionPerk({companion},engine):null,science,gold,hp,production:capital?production+craft:0,food,heal,radius,revealed,recruit,charge,affordable:(s.traveler?.charge??0)>=charge,requiresCity:!!(pick.recruit||['food','production'].includes(pick.boon))&&!capital,family:families[fi],unlocks}
+ const price=pick.price||0,short=price>(s.gold||0),detail=price?pick.detail+' Costs '+price+' gold'+(short?', and you have '+Math.max(0,Math.floor(s.gold||0)):'')+'.':pick.detail,errand=errandOffer(engine,errandFacts(s),s,pick,gamePace(s).chapterScale);
+ return {...pick,detail,price,errand,companion,perk:companion?companionPerk({companion},engine):null,science,gold,hp,production:capital?production+craft:0,food,heal,radius,revealed,recruit,charge,affordable:(s.traveler?.charge??0)>=charge&&!short,requiresCity:!!(pick.recruit||['food','production'].includes(pick.boon))&&!capital,family:families[fi],unlocks}
 }
 
 export function expeditionBoonText(p,past=false,engine=null){
  if(!p)return '';
- return [p.food?('+'+p.food+' capital food'):'',p.production?('+'+p.production+' capital production'):'',p.heal?('+'+p.heal+' Atlas HP'):'',p.revealed?((past?'Revealed ':'Reveal ')+p.revealed+' new hexes'):'',p.recruit?((past?'Recruited ':'Recruit ')+(COMPANIONS[p.companion]?.name||PROJECTS[p.recruit].name)+' at capital'+(p.companion?' · '+(p.perk||companionPerk({companion:p.companion},engine)):'')):''].filter(Boolean).join(' · ')
+ return [p.food?('+'+p.food+' capital food'):'',p.production?('+'+p.production+' capital production'):'',p.heal?('+'+p.heal+' Atlas HP'):'',p.revealed?((past?'Revealed ':'Reveal ')+p.revealed+' new hexes'):'',p.recruit?((past?'Recruited ':'Recruit ')+(COMPANIONS[p.companion]?.name||PROJECTS[p.recruit].name)+' at capital'+(p.companion?' · '+(p.perk||companionPerk({companion:p.companion},engine)):'')):'',errandText(p.errand,past)].filter(Boolean).join(' · ')
 }
 export function nearbyGates(s,map){const {distance}=geometryOf(s);const hero=s.units.find(u=>u.type==='traveler');if(!hero||gateCooldown(s))return [];return map.filter(t=>t.site&&s.explored.includes(t.i)&&distance(hero.tile,t.i)<=1&&!(s.attunedGates||[]).includes(t.i)).map(t=>t.i)}
 export function gateScience(s,engine=null){
@@ -328,11 +333,18 @@ export function recoverEcho(engine,archive,tech,branch){
 export const movement=u=>(MILITARY[u.type]?.mp||(u.type==='scout'?3:2))+(unitVariant(u)?.mp||0)
 export const companionOf=u=>COMPANIONS[u?.companion]||null;
 const NO_COMPANION=Object.freeze([0,0,0,0]);
-const companionBonus=(u,engine)=>engine?engine.runPolicy('companion-mastery',u.companion):companionOf(u).bonus;
-const companionGoal=(u,engine)=>Math.max(1,Math.floor(engine?engine.runPolicy('companion-goal',u.companion):companionOf(u).goal));
+// Rule books written before a companion existed don't know their name. Those read the
+// numbers beside the companion's own world instead.
+let namedIn={source:null,ids:new Map()};
+function knownTo(engine,u){
+ if(!companionOf(u).world)return true;if(namedIn.source!==engine.source)namedIn={source:engine.source,ids:new Map()};
+ let known=namedIn.ids.get(u.companion);if(known===undefined)namedIn.ids.set(u.companion,known=engine.source.includes('"'+u.companion+'"'));return known
+}
+const companionBonus=(u,engine)=>engine&&knownTo(engine,u)?engine.runPolicy('companion-mastery',u.companion):companionOf(u).bonus;
+const companionGoal=(u,engine)=>Math.max(1,Math.floor(engine&&knownTo(engine,u)?engine.runPolicy('companion-goal',u.companion):companionOf(u).goal));
 export function companionStats(u,engine=null){
  const p=companionOf(u);if(!p)return NO_COMPANION;
- const base=engine?engine.runPolicy('companion-stats',u.companion):p.stats;
+ const base=engine&&knownTo(engine,u)?engine.runPolicy('companion-stats',u.companion):p.stats;
  if(!u.mastered)return base;const bonus=companionBonus(u,engine);return base.map((n,i)=>n+bonus[i])
 }
 export function companionJourney(u,engine=null){
@@ -344,10 +356,26 @@ export function companionJourney(u,engine=null){
 export function companionJourneyText(u,engine=null){
  const j=companionJourney(u,engine);return !j?'':j.complete?'Mastered · '+j.title:j.objective+' '+j.progress+'/'+j.goal+' · Mastery: '+j.reward
 }
+// Some companions send something home for every so much of their own work.
+const GIFT_NAMES={gold:'gold',science:'science',cohesion:'cohesion'};
+const GIFT_PER={improve:n=>'per improvement',reveal:n=>'per '+n+' new hexes',attack:n=>'per attack survived',trade:n=>'per first treaty with a court',guard:n=>'per '+n+' turns in a city'};
+export function companionGift(u,engine=null){
+ const p=companionOf(u);if(!p?.gift)return null;
+ return Object.fromEntries(Object.entries(p.gift).map(([k,n])=>{const more=p.more?.[k]||0;return [k,engine?engine.runPolicy('companion-gift',[n,more,!!u.mastered]):n+(u.mastered?more:0)]}))
+}
+function giftText(u,engine){
+ const gift=Object.entries(companionGift(u,engine)||{}).map(([k,n])=>'+'+n+' '+GIFT_NAMES[k]).join(' and '),p=companionOf(u);return gift?gift+' '+GIFT_PER[p.journey](p.each):''
+}
+function sendGift(engine,s,u,p,amount){
+ const work=(u.work||0)+amount,times=Math.floor(work/p.each),gift=companionGift(u,engine);if(p.each>1)u.work=work%p.each;if(!times)return;
+ s.gold+=(gift.gold||0)*times;s.science+=(gift.science||0)*times;
+ if(gift.cohesion){const b=society(s);s.society={...b,cohesion:Math.min(100,b.cohesion+gift.cohesion*times)}}
+}
 // All progression comes from a successful action. No advancement by waiting,
 // selecting, failed orders, another unit’s work, or old saved history.
 function companionAdvance(engine,s,u,action,amount){
- const p=companionOf(u);if(!p||u.mastered||p.journey!==action||amount<=0)return;
+ const p=companionOf(u);if(!p||p.journey!==action||amount<=0)return;
+ if(p.gift)sendGift(engine,s,u,p,amount);if(u.mastered)return;
  const goal=companionGoal(u,engine);u.journeyProgress=Math.min(goal,(u.journeyProgress||0)+amount);
  if(u.journeyProgress<goal)return;
  u.mastered=true;const title=p.mastery,detail=p.name+' earned mastery · '+companionPerk(u,engine);
@@ -356,7 +384,7 @@ function companionAdvance(engine,s,u,action,amount){
 }
 export function companionPerk(u,engine=null){
  const [sight,food,craft,defense]=companionStats(u,engine);
- return [sight?'+'+sight+' sight radius':'',food?'+'+food+' home food per improvement':'',craft?'+'+craft+' home production per improvement':'',defense?'+'+defense+' defence':''].filter(Boolean).join(' · ')
+ return [sight?'+'+sight+' sight radius':'',food?'+'+food+' home food per improvement':'',craft?'+'+craft+' home production per improvement':'',defense?'+'+defense+' defence':'',giftText(u,engine)].filter(Boolean).join(' · ')
 }
 export const sightRadius=(u,engine=null)=>(u.type==='scout'?2:1)+Math.max(0,Math.min(3,companionStats(u,engine)[0]));
 export const unitTitle=u=>companionOf(u)?.name||unitVariant(u)?.name||PROJECTS[u?.type]?.name||'Unit'
@@ -1203,6 +1231,12 @@ function economicInsights(engine,s){
  if(!s.techs.includes('iron')&&!earnedInsight(s,'iron')){const spearman=s.units.find(u=>u.type==='spearman');if(spearman)insight(engine,s,'iron',spearman.tile)}
  if(!s.techs.includes('chivalry')&&!earnedInsight(s,'chivalry')){const cavalry=s.units.find(u=>u.type==='cavalry');if(cavalry)insight(engine,s,'chivalry',cavalry.tile)}
 }
+function payErrand(s,q){
+ if(q.pays==='gold')s.gold+=q.amount;else if(q.pays==='science')s.science+=q.amount;
+ else if(q.pays==='charge'){const t=travelerStatus(s);s.traveler={anchor:t.anchor?.id??null,charge:Math.min(t.max,t.charge+q.amount),max:t.max,used:t.used||0}}
+ else if(q.pays==='cohesion'){const b=society(s);s.society={...b,cohesion:Math.min(100,b.cohesion+q.amount)}}
+ else if(s.cities[0])s.cities[0][q.pays]+=q.amount
+}
 function actionInsights(engine,old,s,map,action){
  if(!hasInsights(s)||!s.cities.length)return;
  const u=s.units.find(q=>q.id===action.unit)||old.units.find(q=>q.id===action.unit),tile=u?.tile??s.cities[0].tile;
@@ -1529,12 +1563,12 @@ case 'expedition':{
  const hero=s.units.find(q=>q.type==='traveler'),g=expeditionOptions(s,map).find(g=>g.tile===action.tile),pick=expeditionChoice(engine,s,g?.world,action.choice,g?.tile??null);
  if(!hero||!g||!pick||!Number.isInteger(action.choice))return bad('Atlas needs a charged awakened gateway, movement and an unvisited world');
  if(health(hero)<=pick.hp)return bad('Atlas is too injured for this expedition');
- if(!pick.affordable)return bad('This expedition requires '+pick.charge+' relic charges');if(pick.requiresCity)return bad('Settle a city before bringing this reward home');
+ if(!pick.affordable)return bad((s.traveler?.charge??0)<pick.charge?'This expedition requires '+pick.charge+' relic charges':'This costs '+pick.price+' gold');if(pick.requiresCity)return bad('Settle a city before bringing this reward home');
  const gear=action.loot==='pack'?expeditionLootPreview(s,g.world.id,action.choice,pick.artifact):null;
- const t=travelerStatus(s);hero.mp=0;hero.hp=Math.min(100,health(hero)-pick.hp+pick.heal);s.traveler={anchor:hero.id,charge:t.charge-pick.charge,max:t.max,used:t.used+pick.charge};s.science+=pick.science;s.gold+=pick.gold;if(pick.production&&s.cities[0])s.cities[0].production+=pick.production;
+ const t=travelerStatus(s);hero.mp=0;hero.hp=Math.min(100,health(hero)-pick.hp+pick.heal);s.traveler={anchor:hero.id,charge:t.charge-pick.charge,max:t.max,used:t.used+pick.charge};s.science+=pick.science;s.gold+=pick.gold-pick.price;if(pick.production&&s.cities[0])s.cities[0].production+=pick.production;
  if(pick.food&&s.cities[0])s.cities[0].food+=pick.food;if(pick.radius)reveal(s,g.tile,pick.radius);
  if(pick.recruit){const companion=unit(s,pick.recruit,s.cities[0].tile);companion.mp=0;if(pick.companion)companion.companion=pick.companion;s.units.push(companion)}
- s.expeditions=[...(s.expeditions||[]),{world:g.world.id,tile:g.tile,choice:action.choice,artifact:pick.artifact,turn:s.turn,...(pick.charge>1?{boon:{food:pick.food,production:pick.production,heal:pick.heal,revealed:pick.revealed,recruit:pick.recruit,...(pick.companion?{companion:pick.companion,perk:pick.perk}:{}),charge:pick.charge}}:{})}];
+ s.expeditions=[...(s.expeditions||[]),{world:g.world.id,tile:g.tile,choice:action.choice,artifact:pick.artifact,turn:s.turn,...(pick.charge>1||pick.errand||g.world.companion?{boon:{food:pick.food,production:pick.production,heal:pick.heal,revealed:pick.revealed,recruit:pick.recruit,...(pick.companion?{companion:pick.companion,perk:pick.perk}:{}),...(pick.errand?{errand:pick.errand}:{}),charge:pick.charge}}:{})}];
  log(s,'Beyond the gate: '+g.world.name+' · '+pick.artifact+' recovered.');if(pick.companion)log(s,COMPANIONS[pick.companion].name+' joins the journey. '+companionPerk({companion:pick.companion},engine)+'.');
  if(pick.unlocks&&!(s.relicMoments||[]).some(m=>m.family===pick.family.id)){
   s.traveler.charge=Math.min(t.max,s.traveler.charge+1);
@@ -1689,7 +1723,10 @@ case 'court-exchange':{
  s.gold+=q.gold;s.science+=q.science;if(q.radius)reveal(s,q.tile,q.radius);
  s.courtVisits=[...courtReceipts(s),{partner:courtPartner(r),name:r.name,kind:q.kind,turn:s.turn}];log(s,q.name+' completed with '+r.name+'.');break;
 }
-case 'trade':{const r=s.rivals[action.rival];if(!directTreatyReady(s,action.rival))return bad('Contact a peaceful court and research Currency first');if(s.gold<12)return bad('Treaty costs 12 gold');const kind=action.kind??treatyChoice(s.focus);if(!Object.hasOwn(TREATY_TYPES,kind))return bad('Unknown treaty type');s.gold-=12;r.treaty=true;r.tradeType=kind;r.tradeSince=s.turn;rememberResourceAccord(s,r,kind);log(s,TREATY_TYPES[kind].name+' signed with '+r.name+'.');break;}
+case 'trade':{const r=s.rivals[action.rival];if(!directTreatyReady(s,action.rival))return bad('Contact a peaceful court and research Currency first');if(s.gold<12)return bad('Treaty costs 12 gold');const kind=action.kind??treatyChoice(s.focus);if(!Object.hasOwn(TREATY_TYPES,kind))return bad('Unknown treaty type');s.gold-=12;r.treaty=true;r.tradeType=kind;r.tradeSince=s.turn;rememberResourceAccord(s,r,kind);log(s,TREATY_TYPES[kind].name+' signed with '+r.name+'.');
+ // A merchant companion answers the first treaty with each court, never a renewed one.
+ for(const q of s.units)if(companionOf(q)?.journey==='trade'&&!q.courts?.includes(courtPartner(r))){q.courts=[...(q.courts||[]),courtPartner(r)];companionAdvance(engine,s,q,'trade',1)}
+ break;}
 case 'renegotiate':{const r=s.rivals[action.rival];if(!renegotiateReady(s,r))return bad('Wait five turns before renegotiating an active treaty');if(!Object.hasOwn(TREATY_TYPES,action.kind)||action.kind===treatyKind(r))return bad('Choose a different treaty');if(s.gold<6)return bad('Renegotiation costs 6 gold');s.gold-=6;r.tradeType=action.kind;r.tradeSince=s.turn;rememberResourceAccord(s,r,action.kind);log(s,TREATY_TYPES[action.kind].name+' replaces the treaty with '+r.name+'.');break;}
 case 'roman-choice':{const err=applyRomanPolicy(engine,s,action.key);if(err)return bad(err);log(s,ROMAN_CHOICES[action.key].name+' adopted after the empire.');break;}
 case 'harvest-choice':{const err=applyHarvestChoice(engine,s,action.key);if(err)return bad(err);log(s,HARVEST_CHOICES[action.key].name+' adopted for the harvest crisis.');break;}
@@ -1703,6 +1740,8 @@ case 'turn':{
  const alreadyBuilt=new Set(WORLD_WONDERS.filter(k=>worldWonderHolder(s,k)));
  for(let j=0;j<s.rivals.length&&!s.victory;j++)advanceRival(engine,s,map,j,rivalMotions,battles);
  if(s.world&&!s.victory)rivalAffairs(engine,s);
+ // Companions who keep watch: a turn counts when it ends in one of your cities.
+ for(const u of s.units)if(companionOf(u)?.journey==='guard'&&s.cities.some(c=>c.tile===u.tile))companionAdvance(engine,s,u,'guard',1);
  for(const u of s.units)if(u.warded)delete u.warded;
  let newWonder=false;
  for(const key of WORLD_WONDERS){const holder=worldWonderHolder(s,key);if(holder&&!alreadyBuilt.has(key)){
@@ -1726,6 +1765,7 @@ if(WAKING.has(action.type)||action.type==='journey'){const v=u||s.units.find(q=>
 {const v=s.units.find(q=>q.type==='traveler');if(v?.journey)if(action.type==='expedition')delete v.journey;else if(v.journey.on&&(['attune-gate','restore-gate'].includes(action.type)||action.type==='move'&&action.unit===v.id&&action.gate!==v.journey.gate))v.journey={gate:v.journey.gate,on:false}}
 if(['turn','settle','attack'].includes(action.type))rememberDomesticTrade(old,s,map);
 if(['turn','settle','trade','attack','expedition'].includes(action.type))awardGoldenAge(engine,s,goldenFacts(old));
+if(!s.factionName&&s.expeditions?.length)advanceErrands(errandFacts(s),old,s,map,action,{pay:q=>payErrand(s,q),tell:text=>log(s,text),name:id=>DIMENSIONS.find(w=>w.id===id)?.name||'Another world'});
 // The turn that ends a game still counts for a vow: the player may play on.
 if(!s.victory||!old.victory&&canContinueCampaign(s))keepVows(engine,old,s,action);
 if(action.type==='trade'&&!s.factionName){

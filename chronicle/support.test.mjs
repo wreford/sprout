@@ -26,7 +26,7 @@ test('trace is bounded, oldest removed, error URLs/account strings redacted',()=
  assert.equal(a.length,TRACE_LIMIT);assert.equal(a[0].i,220);assert.equal(a.at(-1).i,399)
  assert.equal(safeError('https://example.org/?token=secret person@example.com'),'[url] [email]')
 })
-test('all sixteen worlds have original notes; journal exposes only visited expeditions, deduped',()=>{
+test('all existing worlds have original notes; journal exposes only visited expeditions, deduped',()=>{
  assert.deepEqual(Object.keys(FIELD_NOTES),DIMENSIONS.map(w=>w.id))
  const a=visitedNotes(DIMENSIONS,[{world:'eloi',turn:3,artifact:'seeds'},{world:'eloi',turn:4},{world:'circe',turn:5},{world:'missing'}])
  assert.deepEqual(a.map(x=>[x.world.id,x.turn]),[['eloi',3],['circe',5]])

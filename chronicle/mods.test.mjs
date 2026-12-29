@@ -21,7 +21,7 @@ test('fork stores exact mod source and preserves original branch and state',asyn
 });
 test('contract validation rejects invalid rule result and missing rules',async()=>{
  const engine=await createEngine(base);engine.replaceSource(base.replace('tier * 8 + 8','"broken"'));assert.throws(()=>validateRules(engine,base),/research-cost/);
- assert.ok(CHECKS.length>=103);
+ assert.ok(CHECKS.length>=106);
  assert.equal(CHECKS.filter(([word])=>word==='expanded-leader-yield').length,4);
  const malformed=base.replace('"eleanor", [0, 0, if war [0, if monument [2, 0]], treaties min 2]','"eleanor", [1]');
  engine.replaceSource(malformed);assert.throws(()=>validateRules(engine,malformed),/expanded-leader-yield/);

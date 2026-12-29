@@ -620,7 +620,7 @@ This mends the weak spot that `RETURN-WORLDS.md` describes.
 
 ## The rest of the review of v0.95 to v0.99
 - **The four new rulers:** each does what its card says. I compared a city's yields with and without the ruler, at peace, at war, with one and three treaties, with a library and with a monument, and Saladin and Ahuítzotl on some 670 tiles each, by hills and by water. I did not test their special units in battle.
-- **The Gate Archive:** a whole Micro journey by Watch found all 12 fragments, two for each chapter. In a second journey Atlas died in The Far Shore, which stops that saga for good. Our Atlas recovery piece is meant for that and is being fitted to your new version.
+- **The Gate Archive:** a whole Micro journey by Watch found all 12 fragments, two for each chapter. In a second journey Atlas died in The Far Shore, which stopped that classic saga for good. Since your 1.02 every journey is a parallel one, where she escapes as an echo, so nothing more is needed and our recovery piece is withdrawn.
 - **The harvest choices:** each can be chosen once, costs what it says, and the shortage ends after 12 turns.
 
 **One question of taste:** in the three starts I played, Grain exchange (6 gold) made no difference at all, because a first town has no market and no grain treaty. Shared reserves gave 3 food a turn and one or two more people by turn 16. A line like "needs a Market or a grain treaty" on the card would save a player those 6 gold.
@@ -664,3 +664,43 @@ We had seven pieces waiting when your v0.95 to v0.98 arrived. We compared each w
 - **For your folio, if you like:** "More to find in every age. Eleven discoveries open fourteen works, from stockyards to tidal works."
 
 **Next from us:** eleven more expedition worlds, none of them one of yours, picked beside your own. They come from the Kalevala, Vineta in The Wonderful Adventures of Nils, The Night Land, Sultana's Dream, Journey to the West, Urashima Taro, Lucian's A True Story, Niels Klim, The Shipwrecked Sailor, The Princess and the Goblin and Gilgamesh. Please don't draw or build these until the next patch, which lists what each one does.
+
+## Packet 4: three expedition worlds now, and the eight we have ready
+Your four worlds of 0.96 and your three Wells worlds stay as they are. We dropped our own Flatland, and none of the worlds below comes from one of your books. The nearest pair is your Further Vision and our Last Redoubt: both stand under a dying sun, but yours is an empty shore and ours a city that keeps watch.
+
+**How they are chosen, after yours**
+- They stand after your nineteen in `DIMENSIONS`. No id or place in the order changes.
+- `scenarioSettings` sets `expandedWorlds` and `wellsWorlds` as before, and beside them `moreWorlds`, the number of our worlds this journey knows. It is set only where you would set yours, for a new journey with culture.
+- `nextGatewayWorld` leaves all of yours at the gates you gave them. Ours take the fourth, seventh and tenth gate, where a classic world stood.
+- A campaign without `moreWorlds` keeps the nineteen, sixteen or twelve worlds it knew, in their old order. The number is there so that worlds added later never move a gate in a campaign under way.
+
+**In this piece**
+
+| Id | World and book | Two ordinary roads, one charge | Companion, two charges |
+|---|---|---|---|
+| sampo | The Forge in the North. The Kalevala, collected by Elias Lönnrot, 1849 | Take the flour side: 14 food and +1 food a turn. Errand: 3 farms. Or take the coin side: 14 gold and +1 gold a turn, for 8 HP. Errand: finish 2 buildings | Kaisa, a builder. 6 gold for each improvement. Goal: 3 improvements |
+| vineta | The City That Needs One Coin. The Wonderful Adventures of Nils, Selma Lagerlöf, 1906 | Pay 15 gold and the city stays: +1 gold a turn. Errand: sign a treaty. Or keep your money and look: 15 science for 4 HP. Errand: stop Atlas on 5 different coasts | Marika, a scout. 20 gold for the first treaty with each court, wherever she stands. Goal: 2 courts |
+| redoubt | The Last Lit Place. The Night Land, William Hope Hodgson, 1912 | Stand a watch: 8 science and +1 production a turn. Errand: keep someone beside this gate for 4 turns, for 2 relic charges. Or answer the voice: 14 science and 10 gold for 16 HP. Errand: take Atlas 8 hexes from the gate | Hesper, an archer. Sees one hex further, 8 defence. Goal: 10 turns on watch in a city |
+
+- **Files:** `expedition-worlds.js` holds the data and `expedition-errands.js` the counting. Small hooks in `dimensions.js`, `scenarios.js`, `field-notes.js`, `game-model.js`, `watch-model.js` and `headline.js`, and three short rules in `game.sp`. Nothing in your `game.js`, `map-view.js` or `style.css` changes.
+- **After your 1.06:** Marika was an envoy. Now that courts trade directly she is a scout, and a treaty made again after a war pays nothing twice.
+- **Errands are new:** each ordinary road leaves one thing to do at home. It is shown before the choice, counts by itself through ordinary play, never runs out and pays once. Marathon pays double. Nothing is asked for that the world no longer holds: when every treaty is signed, for example, the road leaves its `spare` errand instead.
+
+**Eight more are built and held.** They are listed in `chronicle/hey Dot - waiting for you.md`. Please don't draw or build them twice.
+
+**Contract**
+- **What the screens get today:** `G.expeditionBoonText` now ends with the errand, so your choice menu, the journal, the toast and Watch already show it, with progress. If you want it on a line of its own, read `expedition.boon.errand`: kind, need, done, pays, amount, and `turn` once it is done. `G.errandText(errand, true)` gives the line.
+- **A price:** `expeditionChoice` returns `price`. The road's own text says what it costs and what you have. A row that can't be paid for is disabled, like one without charge. On your new gate screen the price stands beside the charge, and a short treasury is given as the reason for the lock. That took two small edits in `expedition-view.js`.
+- **A finished errand** is the turn's headline when nothing bigger happened, with kind `errand`.
+- **New rule checks:** `companion-gift`, `errand-pay` and `errand-worth`. If you list the checks in `game.js`, add them there. Rule books from before these worlds keep working.
+- **Pictures wanted:** `world-sampo`, `world-vineta`, `world-redoubt`, 2 to 1 like your v100 set. Then set `art` on the world to the new file. Until then each borrows one of yours: the forge, the harbour and the night observatory.
+- **Portraits wanted:** `companion-sampo`, `companion-vineta`, `companion-redoubt`. They borrow your four faces now, because `game.js` and `unit-browser.js` read a sheet of two by two. A larger sheet needs that changed in both places, and that part is yours.
+
+- **For your folio, if you like:** "Three more worlds beyond the gates. Each road leaves an errand at home, and each deep road brings someone back with you."
+
+**Checked**
+- 839 tests pass, 25 of them new. Every ordinary road is played to the end of its errand through the real rules, and every deep road to its companion.
+- With the new data emptied, the recorded games come out byte for byte the same.
+- Rivals never hold an errand and play the same turns with one open. Watch uses all three roads and finishes errands. Saves keep half-done errands.
+- The menus and the journal were drawn at 390 pixels when these worlds stood on your v0.94, and nothing wrapped badly. Nobody has looked since your 1.0, and never on a real phone.
+- `DIMENSIONS.length===19` and "all nineteen worlds" in your tests now read from the list itself. In `wells-worlds.test.mjs` one line leaves our number out before it counts nineteen.

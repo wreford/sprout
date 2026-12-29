@@ -23,7 +23,7 @@ function heroOrder(engine,s,map,focus){
   let best=null,score=-Infinity;
   for(const g of routes)for(let i=0;i<g.world.choices.length;i++){
    const p=G.expeditionChoice(engine,s,g.world,i,g.tile);if(!p.affordable||p.requiresCity||G.health(hero)<=p.hp+20)continue;
-   const value=engine.runPolicy('expedition-value',[p.science,p.gold,p.hp,p.legacy||'',focus])+engine.runPolicy('relic-family-value',[p.family.count,p.family.id,focus])+engine.runPolicy('expedition-boon-value',[p.food,p.production,p.heal,p.revealed,p.recruit?G.projectCost(engine,s,p.recruit):0,p.recruit?s.units.filter(u=>u.type===p.recruit).length:0,p.recruit||'',p.charge,focus])+(p.companion?engine.runPolicy('companion-value',[...G.companionStats({companion:p.companion},engine),focus]):0);
+   const value=engine.runPolicy('expedition-value',[p.science,p.gold,p.hp,p.legacy||'',focus])+engine.runPolicy('relic-family-value',[p.family.count,p.family.id,focus])+engine.runPolicy('expedition-boon-value',[p.food,p.production,p.heal,p.revealed,p.recruit?G.projectCost(engine,s,p.recruit):0,p.recruit?s.units.filter(u=>u.type===p.recruit).length:0,p.recruit||'',p.charge,focus])+(p.companion?engine.runPolicy('companion-value',[...G.companionStats({companion:p.companion},engine),focus]):0)+(p.errand?engine.runPolicy('errand-worth',[p.errand.pays,p.errand.amount,focus]):0);
    if(value>score){score=value;best={type:'expedition',tile:g.tile,choice:i,unit:hero.id}}
   }
   if(best)return best

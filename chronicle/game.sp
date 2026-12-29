@@ -399,7 +399,8 @@ gateway-campaign-goal : [cities techs worlds target |
 -- Named companions from distant worlds bring lasting, passive skills.
 -- Sight radius, food and production for improvements, combat defence.
 companion-stats : [kind |
- kind match ["eloi", [0, 4, 0, 0], "plateau", [1, 0, 0, 0], "barsoom", [0, 0, 5, 0], "roc", [0, 0, 0, 12], any, [0, 0, 0, 0]]
+ kind match ["eloi", [0, 4, 0, 0], "plateau", [1, 0, 0, 0], "barsoom", [0, 0, 5, 0], "roc", [0, 0, 0, 12],
+  "sampo", [0, 0, 0, 0], "vineta", [0, 0, 0, 0], "redoubt", [1, 0, 0, 8], any, [0, 0, 0, 0]]
 ]
 
 -- A rescued specialist is worth more when their permanent skill fits the plan.
@@ -418,10 +419,12 @@ hero-command-value : [mode attacks threatened wounded focus |
 -- Companions earn mastery naturally through real actions. Threshold and
 -- extra skill are separately editable; earned mastery stays with the unit.
 companion-goal : [kind |
- kind match ["eloi", 3, "plateau", 30, "barsoom", 3, "roc", 3, any, 0]
+ kind match ["eloi", 3, "plateau", 30, "barsoom", 3, "roc", 3,
+  "sampo", 3, "vineta", 2, "redoubt", 10, any, 0]
 ]
 companion-mastery : [kind |
- kind match ["eloi", [0, 4, 0, 0], "plateau", [1, 0, 0, 0], "barsoom", [0, 0, 5, 0], "roc", [0, 0, 0, 6], any, [0, 0, 0, 0]]
+ kind match ["eloi", [0, 4, 0, 0], "plateau", [1, 0, 0, 0], "barsoom", [0, 0, 5, 0], "roc", [0, 0, 0, 6],
+  "sampo", [0, 0, 0, 0], "vineta", [0, 0, 0, 0], "redoubt", [1, 0, 0, 6], any, [0, 0, 0, 0]]
 ]
 
 -- Early narrative choices use actual city stock and unit rewards, not a scripted AI story.
@@ -636,3 +639,15 @@ watch-science-project : [kind cities turns site |
 -- One line of what an era work gives a city: a base, and a share for each thing
 -- counted around it, up to the most it can use. The lines are in era-content.js.
 works-yield : [base each count most | (count min most) * each + base]
+
+-- Some companions send something home for their own work: a gift, and more once
+-- they have mastered it. The numbers are in expedition-worlds.js.
+companion-gift : [gift more mastered | gift + (if mastered [more, 0])]
+
+-- An errand is what a journey leaves to do at home. A slower campaign pays more
+-- for the same errand. The last rule is how much Watch thinks one is worth.
+errand-pay : [amount scale | amount * scale]
+errand-worth : [kind amount focus |
+ wanted : (focus match ["science", "science", "commerce", "gold", "industry", "production", "growth", "food", any, "none"])
+ (if (kind = "charge") [amount * 8, amount * 0.5]) + (if (kind = wanted) [8, 0])
+]

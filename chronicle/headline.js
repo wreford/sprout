@@ -22,6 +22,7 @@ export function turnHeadline(before,after){
  if(found.length)return {kind:'discovery',text:listed(found.map(t=>t.name))+' discovered'+(found.length===1?' · '+found[0].description.split(';')[0]:'')+'.'};
  const hero=after.units.find(u=>u.type==='traveler'),old=before.units.find(u=>u.id===hero?.id);if(hero?.journey?.why&&(old?.journey?.on||old?.journey?.gate!==hero.journey.gate))return {kind:'journey',text:JOURNEY_NEWS[hero.journey.why](gateName(after,hero.journey.gate))};
  const vow=after.vows?.last;if(vow?.turn===after.turn&&before.vows?.last?.turn!==vow.turn){const line=after.log.find(l=>l.turn===after.turn&&l.text.startsWith('A vow '));if(line)return {kind:'vow',text:line.text}}
+ const errand=(after.expeditions||[]).find((e,i)=>e.boon?.errand?.turn===after.turn&&before.expeditions?.[i]?.boon?.errand?.turn===undefined);if(errand){const line=after.log.find(l=>l.turn===after.turn&&l.text.startsWith('Errand done'));if(line)return {kind:'errand',text:line.text}}
  const news=after.log[0];return news?.turn===after.turn?{kind:'news',text:news.text}:{kind:'plain',text:'Turn '+after.turn+' begins.'}
 }
 
