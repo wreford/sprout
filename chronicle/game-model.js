@@ -29,8 +29,8 @@ import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGAC
 export {LEADERS,leader,unitVariant};
 import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=92-culture';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
-import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=92-culture';
-export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder};
+import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder,ruinAdventure,beginRuinSearch} from './opening.js?v=92-culture';
+export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder,ruinAdventure};
 import {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowOffers,swearVow,advanceVows,vowRenown,vowWord,vowRanks,vowGiftYield,vowGiftKey} from './vows.js?v=92-culture';
 export {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowRenown,vowWord};
 import {GATE_STAGES,staged,stagesDone,restoredGates,gatewayPlan,restoreCost,stageGoals,advanceStage} from './gateway-stages.js?v=92-culture';
@@ -1405,9 +1405,11 @@ case 'vow':{const sworn=Number.isInteger(action.size)?swearVow(engine,s,vowRoom(
 case 'vow-give':{const now=activeVow(s),r=s.rivals[action.rival];if(now?.kind!=='hand'||!vowPartners(s).includes(action.rival)||!Number.isInteger(action.gold)||action.gold<1||action.gold>now.need-now.done||action.gold>s.gold)return bad('Give up to what you promised, to a civilization you have met and are not fighting');s.gold-=action.gold;r.gold=(r.gold||0)+action.gold;log(s,action.gold+' gold given to '+r.name+'.');break;}
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
 case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length;for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;if(discoverFind(s,k,rnd(s.seed+k*71)))log(s,'A discovery awaits your decision.');const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
+case 'ruin-search':{const why=beginRuinSearch(s,action.key);if(why)return bad(why);log(s,'Atlas searches the deeper chamber. The cache will be ready next turn.');break;}
 case 'opening-find':{
  const q=pendingFinds(s).find(v=>v.key===action.key),p=q&&Number.isInteger(action.choice)&&OPENING_FINDS[q.kind].choices[action.choice];
  if(!p)return bad('Choose one available discovery reward');
+ if(ruinAdventure(s,q)?.waiting)return bad('The deeper cache will be ready next turn.');
  const capital=s.cities[0];s.gold+=p.gold||0;s.science+=p.science||0;capital.food+=p.food||0;capital.production+=p.production||0;
  if(p.recruit)s.units.push(unit(s,p.recruit,capital.tile,capital.id));
  const detail=findRewardText(p,PROJECTS);s.fieldFinds=s.fieldFinds.map(v=>v===q?{...v,resolved:s.turn,choice:action.choice,detail}:v);

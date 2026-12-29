@@ -9,7 +9,7 @@ const names=Object.freeze({
  research:'research choice','plan-research':'plan research',
  'clear-research-plan':'clear research plan','remove-research-plan':'remove planned research',
  buy:'rush production','upgrade-unit':'unit upgrade',journey:'Atlas’s journey',
- 'attune-gate':'gate awakening',expedition:'expedition',gadget:'relic use','gear-take':'pack gear','gear-discard':'leave gear','gear-use':'use gear','gear-socket':'enhance gear','gear-move':'move gear','gear-rotate':'rotate gear','gear-autopack':'pack gear',
+ 'ruin-search':'ruin search','attune-gate':'gate awakening',expedition:'expedition',gadget:'relic use','gear-take':'pack gear','gear-discard':'leave gear','gear-use':'use gear','gear-socket':'enhance gear','gear-move':'move gear','gear-rotate':'rotate gear','gear-autopack':'pack gear',
  recharge:'recharge relics',trade:'trade agreement','court-exchange':'diplomatic exchange',war:'declare war',peace:'armistice',
  'work-policy':'city work policy','assign-home':'unit assignment'
 })

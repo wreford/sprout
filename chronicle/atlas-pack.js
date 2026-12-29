@@ -176,11 +176,23 @@ export function stashItems(s){
 export const slotsUsed=items=>items.reduce((n,x)=>n+(Object.hasOwn(GEAR,x.type)?gearStats(x).size:0),0);
 const fieldGear=Object.freeze({caravan:'salve',archive:'folio',workshop:'forge',observatory:'lens',crossroads:'compass',horizon:'forge',exchange:'folio',testament:'ward'});
 const expeditionGear=Object.freeze({guardian:'ward',artificer:'forge',scholar:'folio',wayfinder:'compass'});
+// A ruin has exactly one receipt. Searching changes its recovery quality, not
+// its ID; both preview and pack claim use this same seeded derivation.
+export function ruinLoot(s,q,deep=false){
+ if(!q||typeof q.key!=='string'||!q.key.startsWith('ruin:')||!Object.hasOwn(fieldGear,q.kind))return null;
+ const id='loot:'+seed(s)+':field:'+q.key;if(!validId(id))return null;
+ const basic=rolledLoot(id,fieldGear[q.kind],'Field discovery',false,false);
+ if(!deep)return basic;
+ const options=modifiers.filter(m=>legalAffix(basic.type,m)),affix=basic.affix||options[Math.floor(roll(id,'deep-affix')*options.length)];
+ const found={...basic,rarity:RARITIES[Math.max(2,RARITIES.indexOf(basic.rarity))],affix,gemAward:true};
+ found.charges=gearStats(found).max;return found;
+}
+
 export function packLoot(s){
  if(!s.units?.some(u=>u.type==='traveler')&&!s.arrival)return [];
  const seen=new Set([...claims(s),...packItems(s).map(x=>x.id),...stashItems(s).map(x=>x.id)]),out=[];
  const add=(source,type,label,gate=false,firstGate=false)=>{if(!Object.hasOwn(GEAR,type))return;const id='loot:'+seed(s)+':'+source;if(!validId(id)||seen.has(id))return;seen.add(id);out.push(rolledLoot(id,type,label,gate,firstGate))};
- for(const q of s.fieldFinds||[])if(q.resolved!==undefined&&q.key&&Object.hasOwn(fieldGear,q.kind))add('field:'+q.key,fieldGear[q.kind],'Field discovery');
+ for(const q of s.fieldFinds||[])if(q.resolved!==undefined&&q.key&&Object.hasOwn(fieldGear,q.kind)){const item=ruinLoot(s,q,Number.isInteger(q.searchTurn)&&q.resolved>q.searchTurn);if(item){if(!seen.has(item.id)){seen.add(item.id);out.push(item)}}else add('field:'+q.key,fieldGear[q.kind],'Field discovery')}
  let firstGate=true;for(const q of s.expeditions||[])if(q.world&&Number.isInteger(q.choice)){add('world:'+q.world,expeditionGear[relicFamily(q.world,q.choice)]||'lens',q.artifact||'Gate expedition',true,firstGate);firstGate=false}
  return out;
 }

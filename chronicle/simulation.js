@@ -15,7 +15,9 @@ function rowFor(engine,map,k){
 function action(engine,state,map,order){const r=G.transition(engine,state,map,order);return r.error?state:r.state}
 export function policyTurn(engine,s,map,rank,policy){
  if(s.victory)return s
+ const find=G.findOrder(engine,s,policy,G.PROJECTS,{onlyRuins:true});if(find)s=action(engine,s,map,find);
  s=planAutomation(engine,s,map,{...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:policy},new Set(),{},96,rank).state
+ if(!find){const next=G.findOrder(engine,s,policy,G.PROJECTS,{onlyRuins:true});if(next)s=action(engine,s,map,next)}
  return action(engine,s,map,{type:'turn'})
 }
 export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,campaign=false,culture=false,onProgress=()=>{}}={}){

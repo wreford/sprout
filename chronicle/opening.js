@@ -1,3 +1,5 @@
+import {geometryOf} from './world-geometry.js';
+import {ruinLoot} from './atlas-pack.js?v=106-pack';
 import {gamePace,pacedCost} from './pace.js?v=92-culture';
 // Optional early adventure opportunities, earned by actual milestones.
 // No timers, randomness outside the seed, compulsory alerts, or repeated claims.
@@ -53,6 +55,28 @@ export const OPENING_FINDS=Object.freeze({
 const RUINS=['caravan','archive','workshop','observatory'];
 export const allFinds=s=>Array.isArray(s.fieldFinds)?s.fieldFinds:[];
 export const pendingFinds=s=>s.victory||!s.cities?.length?[]:allFinds(s).filter(q=>q.resolved===undefined&&Object.hasOwn(OPENING_FINDS,q.kind));
+// A search is an optional expedition action, not a new outstanding order.
+// Only Atlas can search a nearby known ruin. A completed search remains
+// available until explicitly claimed, or the traveler leaves this world.
+export function ruinAdventure(s,q){
+ const gear=ruinLoot(s,q);if(!gear||q.resolved!==undefined||s.victory||s.factionName)return null;
+ const searched=Number.isInteger(q.searchTurn)&&q.searchTurn>=q.turn&&q.searchTurn<=s.turn;
+ const waiting=searched&&s.turn<=q.searchTurn,better=ruinLoot(s,q,true);
+ const hero=s.units?.find(u=>u.type==='traveler');
+ const meaningful=gear.affix!==better.affix||gear.gemAward!==better.gemAward;
+ const nearby=!!hero&&Number.isInteger(q.tile)&&q.tile>=0&&q.tile<geometryOf(s).n&&geometryOf(s).distance(hero.tile,q.tile)<=1;
+ const located=!!s.sites?.includes(q.tile);
+ const reason=searched?(waiting?'The deeper cache will be ready next turn.':'This cache has already been searched.'):!meaningful?'This cache is already unusually well preserved.':!hero?'Atlas is unavailable.':!located?'This old discovery cannot be searched again.':!nearby?'Atlas is too far away. Search beside the ruin.':!hero.mp?'Atlas has no movement left. Search next turn.':'';
+ const canSearch=!reason&&!s.landing;
+ return {item:searched?better:gear,better,searched,waiting,canSearch,hero,nearby,located,meaningful,reason};
+}
+export function beginRuinSearch(s,key){
+ const q=pendingFinds(s).find(v=>v.key===key),info=ruinAdventure(s,q);
+ if(!info?.canSearch)return info?.reason||'Choose an available ruin beside Atlas.';
+ info.hero.mp=0;
+ s.fieldFinds=s.fieldFinds.map(v=>v===q?{...v,searchTurn:s.turn}:v);
+ return '';
+}
 export function addFind(s,key,kind,tile){
  if(!s.arrival||s.factionName||s.turn>50*gamePace(s).chapterScale||!s.cities.length||allFinds(s).some(q=>q.key===key))return false;
  const gap=gamePace(s).findGap,last=allFinds(s).at(-1);if(gap&&last&&s.turn-last.turn<gap)return false;
@@ -77,8 +101,9 @@ export function findRewardText(p,projects){
  return [p.recruit&&projects[p.recruit].name+' joins',p.food&&'+'+p.food+' food',p.production&&'+'+p.production+' production',p.gold&&'+'+p.gold+' gold',p.science&&'+'+p.science+' science'].filter(Boolean).join(' · ')
 }
 // Watch uses precisely the same offered choices and real reducer as the player.
-export function findOrder(engine,s,focus,projects){
- const q=pendingFinds(s)[0];if(!q)return null;
+export function findOrder(engine,s,focus,projects,{onlyRuins=false}={}){
+ const q=pendingFinds(s).find(q=>(!onlyRuins||!!ruinAdventure(s,q))&&!ruinAdventure(s,q)?.waiting);if(!q)return null;
+ const ruin=ruinAdventure(s,q);if(ruin?.canSearch&&({science:['folio','lens'],industry:['forge'],growth:['salve'],expansion:['lens'],military:['salve'],balanced:['lens','folio','forge']}[focus]||[]).includes(ruin.item.type))return {type:'ruin-search',key:q.key};
  const choices=OPENING_FINDS[q.kind].choices;
  let best=0,value=-Infinity;
  for(let i=0;i<choices.length;i++){

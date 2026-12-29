@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.10',
+ version:'1.11',
  cards:Object.freeze([
+  {kind:'Ruin adventures',title:'Search a little deeper',detail:'Preview real gear. Spend Atlas’s remaining moves and one turn for an enhanced find.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
   {kind:'Map clarity',title:'Read the land',detail:'Named, brighter yield pips sit below units and city labels; crowded tiles remain tappable.',art:'art/map-resources-v109.webp',layout:'figures'},
   {kind:'Map clarity',title:'Map first',detail:'Less interface on phones. Map tools unfold when needed, and Atlas only shows useful orders.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
   {kind:'Illustrated resources',title:'Resources, not badges',detail:'Wheat, ore, gems and fish on the land itself. Tiny colored dots show actual tile yields.',art:'art/map-resources-v109.webp',layout:'figures'},

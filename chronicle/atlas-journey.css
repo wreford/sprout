@@ -200,3 +200,11 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 @media(max-width:759px){
  #app[data-screen=orders][data-moving=true] #map-info #map-label:not(:empty){display:inline-block}
 }
+
+/* A discovery is a single illustrated choice, not a new inventory screen. */
+.ruin-adventure .ruin-loot{padding:8px 9px;margin:8px 0;border:1px solid #9c8051;border-radius:6px;background:linear-gradient(135deg,#2a2419,#151510);align-items:center;gap:9px}
+.ruin-adventure .ruin-loot .pack-icon{width:54px;height:54px;flex:none}
+.ruin-adventure .ruin-loot .copy{min-width:0}
+.ruin-adventure .ruin-loot strong{color:#f3d9a2}
+.ruin-adventure .small-note{margin:6px 0;line-height:1.3}
+@media(max-width:759px){.opening-art.ruin-art{aspect-ratio:2.3/1;max-height:145px;margin-bottom:7px}.ruin-adventure>p{font-size:13px;line-height:1.35;margin:5px 0}.ruin-adventure h2{font-size:21px;margin:4px 0}.ruin-adventure .opening-choice{padding-block:7px;min-height:48px}.ruin-adventure .opening-choice small{line-height:1.2}}

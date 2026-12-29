@@ -5,6 +5,16 @@ const charges=n=>n+' '+(n===1?'charge':'charges');
 const ART_POS=Object.freeze({pulse:[0,0],salve:[50,0],lens:[100,0],folio:[0,50],forge:[50,50],compass:[100,50],ward:[0,100],gem:[50,100],pack:[100,100]});
 const art=type=>{const [x,y]=ART_POS[type];return '<span class="pack-art" aria-hidden="true" style="--gear-x:'+x+'%;--gear-y:'+y+'%"></span>'};
 const icon=item=>'<i aria-hidden="true" class="pack-icon '+e(gearStats(item).rarity.toLowerCase())+'">'+art(item.type)+'</i>';
+// Reuse the exact item sprite and real derived statistics from the bag.
+export function ruinLootHtml(info,key){
+ if(!info)return '';
+ const item=info.item,g=gearStats(item),deep=gearStats(info.better);
+ const traits=[g.rarity,charges(item.charges),size(g.size),g.affix?CHRONO_SOCKETS[g.affix].name:'',item.gemAward?'Chrono gem':''].filter(Boolean).join(' · ');
+ const upgrade=[!g.affix&&deep.affix?CHRONO_SOCKETS[deep.affix].detail:'',!item.gemAward&&info.better.gemAward?'Chrono gem':''].filter(Boolean).join(' + ');
+ return '<div class="row ruin-loot">'+icon(item)+'<span class="copy"><strong>'+e(g.name)+'</strong><small>'+e(traits)+'</small><small>'+e(g.detail)+'</small></span></div>'+
+ (info.waiting?'<p class="small-note" role="status">Searching · ready next turn</p>':info.canSearch?'<button class="choice" data-do="ruin-search" data-key="'+e(key)+'"><span><strong>Search deeper</strong><small>'+e(upgrade)+' · spend Atlas’s '+info.hero.mp+' remaining moves</small></span><span>1 turn ›</span></button>':!info.searched&&info.meaningful?'<p class="small-note">'+e(info.reason)+(info.hero&&info.located&&!info.nearby?' <button class="quiet-action" data-do="ruin-locate" data-key="'+e(key)+'">Locate ruin ›</button>':'')+'</p>':'')+
+ '<p class="small-note">'+(info.waiting?'The cache stays here if you jump before collecting it.':'Choose a reward below to recover this gear. Pack it later, or keep it in the sanctuary after your jump.')+'</p>';
+}
 export function packSummary(s){
  const items=packItems(s),loot=packLoot(s);
  return slotsUsed(items)+'/'+PACK_CAPACITY+' spaces'+(loot.length?' · '+loot.length+' '+(loot.length===1?'find':'finds'):'');
