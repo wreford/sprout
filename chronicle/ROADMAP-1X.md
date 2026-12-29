@@ -4,6 +4,26 @@ Design rule: every release must produce a playable improvement, preserve existin
 journeys and remain usable on a portrait phone. Automate routine execution while
 leaving decisions to the player. Each milestone has a specific acceptance gate.
 
+## One game, one jump contract
+The main game is always the 4X roguelike. Practice, simulation, standalone
+watching and mod tools are advanced settings, not competing campaigns.
+A jump has the same phase model in every world:
+1. **Arrival:** stable seed, location and era, one sentence about the difference.
+2. **Foothold:** settle, reunite with companions if carried, pick initial priority.
+3. **Discovery:** reveal the world's defining historical or fictional twist.
+4. **Milestones:** a few real goals that arise from gameplay, with quiet progress.
+5. **Crossing:** earn access to the next gate; choose route, portable items,
+   companion and knowledge; record real memories and mastery.
+6. **Continuity:** retain the old world, branch history and earned progress.
+
+Every jump uses the same save format, action reducer, UI and exit mechanics.
+Some worlds have authored geography, named leaders and tightly scripted event
+sequences; others draw heavily from the seeded simulation. The amount of
+authorship is content data, never a separate mode. Historical claims are clearly
+separated from the fictional counterfactual, and scripted events must change
+actual model state. Use the same route preview and completion screen in both
+cases. Do not force unsolicited cutscenes or reset a player's existing world.
+
 ## 1. Civilizations with a mandate
 * **1A — bulk execution:** preview all legal unit upgrades and active project
   rushes, reserve gold, choose a batch, commit only an exact confirmed quote.

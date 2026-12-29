@@ -1,3 +1,4 @@
+import {validMandate,recordPurchase} from './automation-budget.js';
 import {harvestFood,harvestActive,chooseHarvest,applyHarvestChoice,HARVEST_CHOICES} from './harvest-crisis.js?v=99-harvest';
 import {prepareParallelLanding,grantParallelCapital} from './parallel-histories.js?v=99-harvest';
 import {initialCulture,applyCivicBonuses,advanceCulture,civicAction} from './civics.js?v=96-journeys';
@@ -1311,6 +1312,14 @@ export function transition(engine,old,map,action){
   return {state:next,error:'',bulk:{count:plan.orders.length,total:plan.total}}
  }
  const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:old,error:msg});if(s.victory&&!['noop','continue-campaign'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
+ let paid=null;
+ if(action.autoBudget){
+  if(s.factionName||!u||!['upgrade-unit','trade'].includes(action.type))return bad('Invalid automatic purchase');
+  const home=s.cities.find(q=>q.id===u.home)||s.cities.slice().sort((a,b)=>distance(a.tile,u.tile)-distance(b.tile,u.tile)||a.id-b.id)[0];
+  const cost=action.type==='trade'?12:upgradeOffer(engine,s,u)?.cost;
+  if(!home||!validMandate(s,home.id,cost,action.autoBudget))return bad('Automatic purchase exceeds its treasury mandate');
+  paid={city:home.id,cost};
+ }
 switch(action.type){
 case 'set-pace':{
  if(s.factionName||!Object.hasOwn(PACES,action.pace)||paceKey(s)===action.pace)return bad('Choose a different campaign pace');
@@ -1481,7 +1490,7 @@ case 'renegotiate':{const r=s.rivals[action.rival];if(!renegotiateReady(s,r))ret
 case 'harvest-choice':{const err=applyHarvestChoice(engine,s,action.key);if(err)return bad(err);log(s,HARVEST_CHOICES[action.key].name+' adopted for the harvest crisis.');break;}
 case 'turn':{
  if(s.landing)return bad('Found your first city before ending the turn');
- s.turn++;
+ s.turn++;delete s.autoSpending;
  if(s.harvestCrisis&&s.turn===s.harvestCrisis.ends+1)log(s,'The failed summer is over. Harvests recover.');
  for(const u of s.units)if(!s.cities.some(c=>c.id===u.home))u.home=s.cities.slice().sort((a,b)=>distance(a.tile,u.tile)-distance(b.tile,u.tile)||a.id-b.id)[0]?.id;
  advanceEconomy(engine,s,map);
@@ -1504,6 +1513,7 @@ case 'turn':{
  s.victory=campaignOutcome(engine,s,map);if(s.victory){const legacy={'Conquest victory':'All rival empires surrendered.','Celestial victory':'Your civilization has charted the skies.','Prestige victory':'Your civilization enters the annals of history.','A rival claims the era':'The chronicle ends. Fork history and try a new strategy.'};log(s,s.campaign?.version===2?s.victory+' · The chronicle ends.':legacy[s.victory]||s.victory)}break;}
 default:return bad('Unknown order');
 }
+if(paid)s.autoSpending=recordPurchase(s,paid.city,paid.cost);
 // Any real order wakes the unit that carries it out.
 if(WAKING.has(action.type)||action.type==='journey'){const v=u||s.units.find(q=>q.type==='traveler');if(v?.held)delete v.held}
 // Any other move by hand ends a journey. The gate stays the one she is asked about.

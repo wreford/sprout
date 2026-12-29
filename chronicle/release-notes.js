@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.01',
+ version:'1.02',
  cards:Object.freeze([
+  {kind:'One game',title:'A single roguelike expedition',detail:'Resume or begin a new expedition. Linked worlds and permanent mastery are the main campaign.',art:'art/saga-roads-v88.webp',layout:'landscape'},
+  {kind:'Governor mandates',title:'Set a treasury reserve and city cap',detail:'Delegated purchases obey your reserve and each city’s spending cap, even after repeated orders.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'Undo the last order',detail:'Undo an in-turn mistake. Your research view and treasury reserve are remembered.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
   {kind:'Standing orders',title:'Repeat production and wake all',detail:'Keep a chosen unit in production, wake resting troops together and jump to idle orders.',art:'art/folio-units-v77.webp',layout:'figures'},
   {kind:'Quality of life',title:'Upgrade all and Rush all',detail:'Review a single gold quote, keep a reserve and execute multiple useful orders at once.',art:'art/world-porcelain-v100.webp',layout:'landscape'},

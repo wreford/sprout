@@ -38,6 +38,27 @@ export function beginSaga(G,archive,{parallel=false,duration=null}={}){
  if(parallelMode&&archive.legacyProfile){const mastery=masteryStatus(book).mastery,n=G.clone(G.current(book));applyMasteryLanding(G,n,mastery);book=G.commit({...book,saga:{...book.saga,mastery}},G.freeze(n))}
  return {archive:book,error:''}
 }
+// The main game is now a single roguelike expedition. Migration never
+// regenerates the world or wipes an earlier branch. Existing classic chapters
+// retain their receipts; only actual stored chapter heads can earn old marks.
+export function unifyRogueCampaign(G,archive,duration='marathon'){
+ if(!archive||archive.saga?.parallel)return archive;
+ const s=G.current(archive);if(!s)return archive;
+ if(!archive.saga){
+  const begun=beginSaga(G,archive,{parallel:true,duration});
+  if(!begun.error)return begun.archive;
+  // A defeated older campaign can still bank real memories and escape. Do not
+  // revive Atlas or clear defeat by migrating the save.
+  return {...G.commit(archive,G.freeze({...s,sagaChapter:'stranded'})),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},parallel:true,duration:chronoDuration(duration).id}}
+ }
+ const saga=archive.saga,completed={...saga.completed};
+ for(const [key,record] of Object.entries(completed)){
+  if(Array.isArray(record.parallelMarks))continue;
+  const book=key===saga.active?archive:saga.worlds?.[key],head=book?.branches?.[book.active]?.history?.findLast(q=>q.turn===record.turn);
+  if(head)completed[key]={...record,parallelMarks:parallelMarks(head,key)}
+ }
+ return keepSagaOpen(G,{...archive,saga:{...saga,completed,parallel:true,duration:chronoDuration(duration).id}})
+}
 export function sagaSeed(root,chapter){
  let n=(root>>>0)^0x65b9a911
  for(const c of chapter)n=Math.imul(n^c.charCodeAt(0),0x45d9f3b)>>>0
