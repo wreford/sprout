@@ -79,3 +79,44 @@ test('a completed alternate ruin route earns its cache trophy, but a started or 
  assert(!sanctuaryOf(started).trophies.includes('cache'));
  assert(sanctuaryOf({...started,fieldFinds:[{...q,choice:0,resolved:3}]}).trophies.includes('cache'));
 });
+
+import {restoreOffer,restorationOffers,gearStats,packLayout} from './atlas-pack.js';
+test('Supply house service restores one existing charge for precisely one earned gem, never refills on a jump',()=>{
+ let s=funded(),salve=packItems(s).find(x=>x.type==='salve');hero(s).hp=30;
+ s=go(s,{type:'gear-use',key:salve.id});assert.equal(packItems(s).find(x=>x.id===salve.id).charges,1);
+ assert.match(step(s,{type:'sanctuary-restore',key:salve.id}).error,/Requires the Supply house/);
+ s=go(s,{type:'sanctuary-build',key:'supply'});const before=JSON.stringify(s),gems=chronoGems(s),old=packItems(s).find(x=>x.id===salve.id);
+ const offer=restoreOffer(s,salve.id);assert(offer.ready);assert.equal(offer.before,1);assert.equal(offer.after,2);assert.equal(offer.cost,1);assert.equal(offer.stored,false);
+ const n=go(s,{type:'sanctuary-restore',key:salve.id});assert.equal(chronoGems(n),gems-1);assert.deepEqual(packItems(n).find(x=>x.id===salve.id),{...old,charges:2});
+ assert.deepEqual(packLayout(n),packLayout(s));assert.deepEqual(n.units,s.units);assert.deepEqual(n.cities,s.cities);assert.equal(n.turn,s.turn);assert.equal(n.gold,s.gold);assert.equal(JSON.stringify(s),before);
+ assert.match(step(n,{type:'sanctuary-restore',key:salve.id}).error,/fully charged/);
+ const saved=G.current(readSave(saveText(G.commit(make(),n))));assert.deepEqual(saved.backpack,n.backpack);
+ const plan=packTravelPlan(n,[salve.id]),fresh=G.clone(G.newLanding(1234));installTravelPack(fresh,plan.items,plan.stash,plan.gems,plan.layout,plan.autoSellDuplicates,plan.sanctuary,plan.craftSerials);
+ assert.equal(packItems(fresh)[0].charges,2);assert.equal(chronoGems(fresh),gems-1);assert(!restoreOffer(fresh,salve.id).ready);
+});
+test('storage resupply respects actual socket maximum, keeps physical receipt and never revives spent gear',()=>{
+ let s=funded(),salve=packItems(s).find(x=>x.type==='salve');
+ s=G.clone(go(s,{type:'sanctuary-build',key:'supply'}));s=G.clone(go(s,{type:'gear-socket',key:salve.id,socket:'charged'}));hero(s).hp=5;
+ s=G.clone(go(s,{type:'gear-use',key:salve.id}));s=go(s,{type:'gear-discard',key:salve.id});
+ const existing=stashItems(s).find(x=>x.id===salve.id),quote=restoreOffer(s,salve.id);assert(quote.stored);assert.equal(quote.max,3);
+ const restored=go(s,{type:'sanctuary-restore',key:salve.id});assert.deepEqual(stashItems(restored).find(x=>x.id===salve.id),{...existing,charges:3});assert.deepEqual(packItems(restored),packItems(s));assert.equal(chronoGems(restored),chronoGems(s)-1);
+ const broke=G.clone(s);broke.backpack.gems=0;assert.match(step(broke,{type:'sanctuary-restore',key:salve.id}).error,/Not enough/);assert(step(s,{type:'sanctuary-restore',key:'forged-gear'}).error);
+ const dead=G.clone(s);dead.units=dead.units.filter(u=>u.type!=='traveler');assert.match(step(dead,{type:'sanctuary-restore',key:salve.id}).error,/Atlas must be present/);
+ const closed=G.freeze({...s,victory:'Gateway victory'}),r=go(closed,{type:'sanctuary-restore',key:salve.id});assert.equal(r.victory,closed.victory);assert.equal(r.turn,closed.turn);
+});
+test('workshop previews exact charges, only shows partial gear, and hides service in previously handed-off worlds',()=>{
+ let s=funded();hero(s).hp=15;const salve=packItems(s).find(x=>x.type==='salve');s=go(s,{type:'gear-use',key:salve.id});assert.equal(restorationOffers(s).length,1);
+ assert.match(sanctuaryHtml(s),/Requires the Supply house/);s=go(s,{type:'sanctuary-build',key:'supply'});
+ const h=sanctuaryHtml(s);assert.match(h,/Restore a charge/);assert.match(h,/Packed · 1 → 2 \/ 2 charges/);assert.match(h,/data-do="sanctuary-restore"/);assert.match(h,/Restore · ◆ 1/);
+ assert.doesNotMatch(sanctuaryHtml(s,{craftAllowed:false}),/data-do="sanctuary-restore"/);
+ const n=go(s,{type:'sanctuary-restore',key:salve.id});assert.equal(restorationOffers(n).length,0);assert.doesNotMatch(sanctuaryHtml(n),/data-do="sanctuary-restore"/);
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8');assert.match(js,/case 'sanctuary-restore':if\(!sanctuaryWorkshopAllowed\(\)\)/);
+});
+
+test('consuming the final charge loses that item; restoration cannot recreate it',()=>{
+ let s=G.clone(go(funded(),{type:'sanctuary-build',key:'supply'}));hero(s).hp=5;
+ const salve=packItems(s).find(x=>x.type==='salve'),gems=chronoGems(s);
+ s=go(s,{type:'gear-use',key:salve.id});s=go(s,{type:'gear-use',key:salve.id});
+ assert(!packItems(s).some(x=>x.id===salve.id));assert.equal(restoreOffer(s,salve.id),null);
+ const refused=step(s,{type:'sanctuary-restore',key:salve.id});assert.match(refused.error,/no longer in your collection/);assert.equal(chronoGems(refused.state),gems);
+});

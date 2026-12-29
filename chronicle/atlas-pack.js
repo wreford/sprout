@@ -293,6 +293,23 @@ export function craftGear(s,key){
  s.backpack.craftSerials={...craftSerials(s),[key]:serial};
  return {error:'',item,stored};
 }
+// A finite sanctuary resupply is an explicit gem trade, not a free refill
+// on crossing. An exhausted item has already left the physical inventory.
+export function restoreOffer(s,id){
+ const packed=packItems(s),stored=stashItems(s),item=packed.find(x=>x.id===id)||stored.find(x=>x.id===id);
+ if(!item)return null;
+ const g=gearStats(item),cost=1,reason=!s.units.some(u=>u.type==='traveler')||s.factionName?'Atlas must be present.':!sanctuaryOf(s).facilities.includes('supply')?'Requires the Supply house.':item.charges>=g.max?'Already fully charged.':chronoGems(s)<cost?'Not enough Chrono gems.':'';
+ return {item,cost,before:item.charges,after:Math.min(g.max,item.charges+1),max:g.max,stored:stored.some(x=>x.id===id),ready:!reason,reason};
+}
+export function restorationOffers(s){
+ return [...packItems(s),...stashItems(s)].filter(x=>x.charges<gearStats(x).max).map(x=>restoreOffer(s,x.id));
+}
+export function restoreGear(s,id){
+ const o=restoreOffer(s,id);if(!o?.ready)return {error:o?.reason||'That item is no longer in your collection.'};
+ const recharge=x=>x.id===id?{...x,charges:o.after}:x;
+ store(s,packItems(s).map(recharge),claims(s),stashItems(s).map(recharge),chronoGems(s)-o.cost);
+ return {error:'',item:{...o.item,charges:o.after},stored:o.stored};
+}
 export function buildSanctuary(s,key){
  const facility=Object.hasOwn(FACILITIES,key)?FACILITIES[key]:null,home=sanctuaryOf(s);
  if(!facility)return 'Choose a sanctuary facility.';

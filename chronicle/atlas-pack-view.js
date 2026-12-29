@@ -1,4 +1,4 @@
-import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelOptions,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES,CRAFT_RECIPES,craftOffer} from './atlas-pack.js?v=106-pack';
+import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelOptions,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES,CRAFT_RECIPES,craftOffer,restorationOffers} from './atlas-pack.js?v=106-pack';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const size=n=>n+' '+(n===1?'space':'spaces');
 const charges=n=>n+' '+(n===1?'charge':'charges');
@@ -129,9 +129,10 @@ export function sanctuaryFacilityHtml(s,{travel=false}={}){
  return '<section class="sanctuary-facilities"><h3>Facilities · '+home.facilities.length+'/'+Object.keys(FACILITIES).length+'</h3>'+facilities+'</section>';
 }
 export function workshopHtml(s){
- const offers=Object.keys(CRAFT_RECIPES).map(key=>craftOffer(s,key));
- return '<details class="sanctuary-workshop"><summary>Workshop · craft gear</summary><p class="small-note">One of each at a time. Rebuild a consumed item at full gem cost. A full pack sends new gear safely to storage.</p>'+
- offers.map(o=>{const g=gearStats(o.item);return '<article class="pack-item workshop-recipe">'+icon(o.item)+'<div><strong>'+e(g.name)+'</strong><small>'+size(g.size)+' · '+charges(o.item.charges)+'</small><small>'+e(g.detail)+'</small><small class="small-note">'+e(o.ready?(o.stored?'Craft to storage':'Craft to backpack'):o.reason)+'</small></div><div class="pack-actions"><button data-do="sanctuary-craft" data-key="'+e(o.key)+'" '+(!o.ready?'disabled':'')+'>Craft · ◆ '+o.recipe.cost+'</button></div></article>'}).join('')+'</details>';
+ const offers=Object.keys(CRAFT_RECIPES).map(key=>craftOffer(s,key)),restores=restorationOffers(s);
+ return '<details class="sanctuary-workshop"><summary>Workshop · craft &amp; restore gear</summary><p class="small-note">One of each at a time. Rebuild a consumed item at full gem cost. A full pack sends new gear safely to storage.</p>'+
+ (restores.length?'<h3>Restore a charge</h3><p class="small-note">Spend one earned gem on one charge. Crossing never refills gear; consumed items cannot return.</p>'+restores.map(o=>{const g=gearStats(o.item);return '<article class="pack-item workshop-recipe">'+icon(o.item)+'<div><strong>'+e(g.name)+'</strong><small>'+e(o.stored?'Stored':'Packed')+' · '+o.before+' → '+o.after+' / '+o.max+' charges</small>'+(!o.ready?'<small>'+e(o.reason)+'</small>':'')+'</div><div class="pack-actions"><button data-do="sanctuary-restore" data-key="'+e(o.item.id)+'" '+(!o.ready?'disabled':'')+'>Restore · ◆ '+o.cost+'</button></div></article>'}).join(''):'')+
+ '<h3>Craft gear</h3>'+offers.map(o=>{const g=gearStats(o.item);return '<article class="pack-item workshop-recipe">'+icon(o.item)+'<div><strong>'+e(g.name)+'</strong><small>'+size(g.size)+' · '+charges(o.item.charges)+'</small><small>'+e(g.detail)+'</small><small class="small-note">'+e(o.ready?(o.stored?'Craft to storage':'Craft to backpack'):o.reason)+'</small></div><div class="pack-actions"><button data-do="sanctuary-craft" data-key="'+e(o.key)+'" '+(!o.ready?'disabled':'')+'>Craft · ◆ '+o.recipe.cost+'</button></div></article>'}).join('')+'</details>';
 }
 export function sanctuaryHtml(s,{craftAllowed=true}={}){
  const stash=stashItems(s),groups=[...stash].sort((a,b)=>a.type.localeCompare(b.type)||a.id.localeCompare(b.id)),home=sanctuaryOf(s),gems=chronoGems(s),alive=s.units.some(u=>u.type==='traveler');

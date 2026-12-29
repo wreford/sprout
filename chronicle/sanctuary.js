@@ -5,7 +5,7 @@ import {ruinEncounterReceipt} from './ruin-encounters.js';
 export const FACILITIES=Object.freeze({
  observatory:Object.freeze({name:'Cartographer’s observatory',cost:2,art:0,benefit:'Reveal one additional ring of land on each new arrival.'}),
  archive:Object.freeze({name:'Sanctuary archive',cost:3,art:1,benefit:'Begin every new jump with 12 extra science.'}),
- supply:Object.freeze({name:'Supply house',cost:2,art:2,benefit:'Begin every new jump with 18 extra gold.'}),
+ supply:Object.freeze({name:'Supply house',cost:2,art:2,benefit:'Begin each jump with 18 extra gold; restore gear for gems.'}),
 });
 export const TROPHIES=Object.freeze({
  gate:Object.freeze({name:'Gatewalker',detail:'Completed a dimensional expedition.',icon:'gate'}),

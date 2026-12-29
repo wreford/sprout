@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.28',
+ version:'1.29',
  cards:Object.freeze([
+  {kind:'Sanctuary workshop',title:'Keep treasured gear alive',detail:'The Supply house can restore one charge of existing gear for one earned Chrono gem.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
   {kind:'Research refinement',title:'Chart your discoveries',detail:'Explore actual linked discoveries, see what they unlock and queue the path without guesswork.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},
   {kind:'Map refinement',title:'Let the landscape breathe',detail:'See exact yields on selected land or cities. Turn on Yields view only when comparing terrain.',art:'art/world-ladyland-v126.webp',layout:'landscape'},
   {kind:'New expedition',title:'The Gardens of Captured Sunlight',detail:'Recover a solar workshop or rain gardens, or bring Nabila the engineer home.',art:'art/world-ladyland-v126.webp',layout:'landscape'},
