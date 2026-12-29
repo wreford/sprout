@@ -271,3 +271,84 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 /* Workshop objects have a separate three-column art strip. */
 .pack-art.crafted-gear-art{background-image:url(art/atlas-crafted-gear-v121.webp);background-size:300% 100%;background-position:var(--gear-x) 50%}
 .sanctuary-workshop{margin:12px 0}.sanctuary-workshop>summary{cursor:pointer;color:#e0c994;font-weight:700;padding:10px 4px}.workshop-recipe .pack-actions button{min-height:44px}.pack-preview{display:block;color:#b9d8bb;margin-top:5px;line-height:1.4}
+
+/* Portrait field notebook: the resources and menu share one rail. The
+   wordmark lives on the gorgeous home screen rather than occupying a row
+   in every playable view. Keep every resource value and all six tabs. */
+@media(max-width:759px){
+ #app{--header-height:0px;--hud-height:44px;--tab-height:44px;--chrome-bottom:calc(env(safe-area-inset-top) + var(--header-height) + var(--hud-height) + var(--tab-height))}
+ #app .mast{
+  inset:0 0 auto auto;width:calc(44px + env(safe-area-inset-right));
+  height:calc(44px + env(safe-area-inset-top));min-height:0;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 0;
+  overflow:visible;gap:0;border-left:1px solid var(--atlas-edge);box-shadow:none;
+ }
+ #app .mast .brand{display:contents}
+ #app .mast .brand img,#app .mast .brand h1,#app .mast #era,#app .mast #sound{display:none}
+ #app .mast #more{width:44px;height:44px;min-height:44px;padding:0;margin:0;border:0;font-size:17px;line-height:1}
+ #app .mast #practice-badge{position:absolute;right:env(safe-area-inset-right);bottom:2px;width:44px;padding:0;border:0;text-align:center;font-size:9px;pointer-events:none}
+ #app .mast:has(#practice-badge:not([hidden])) #more{padding-bottom:9px}
+ #app .hud{top:env(safe-area-inset-top);left:0;right:calc(44px + env(safe-area-inset-right));height:44px;min-height:44px;gap:1px;padding:1px 3px 1px max(3px,env(safe-area-inset-left))}
+ #app .hud>div{min-width:0;gap:1px;padding:0 1px}
+ #app .hud>div+div{padding-left:1px}
+ #app .hud small{font-size:10px;line-height:11px}
+ #app .hud-value{min-width:0;max-width:100%;justify-content:center;gap:1px 3px;flex-wrap:wrap;line-height:12px}
+ #app .hud-value svg{display:none} /* Exact labels make these repeated icons unnecessary. */
+ #app .hud-value strong{font-size:14px;line-height:14px}
+ #app .hud .rate{font-size:10px;line-height:10px}
+ #app .hud #gold-budget,#app .hud #culture-budget{height:42px;min-height:42px;justify-content:center;padding:0}
+ #app .nav{padding-top:0;gap:2px}
+ #app .nav button{height:44px;min-height:44px;padding:2px 0;gap:1px}
+ #app .nav button::before,#app .nav button::after{display:none}
+ #app .nav button svg{width:14px;height:14px}
+ #app .nav button span{font-size:10px;line-height:1.1}
+ /* Don't reserve a second line when the optional tile yield key isn't visible. */
+ #app[data-screen=orders] #map-info{top:calc(var(--chrome-bottom) + 5px)}
+ #app[data-screen=orders]:has(#yield-legend:not([hidden])) #map-info{top:calc(var(--chrome-bottom) + 25px)}
+ /* The portrait itself becomes the hide-panel control; no separate handle
+    row. On terrain-only selections reserve the same 44px for the chevron. */
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed):has(.selection-line) #sheet-toggle{
+  position:absolute;z-index:2;left:3px;top:3px;width:44px;height:44px;min-height:44px;
+  border:0;background:none;box-shadow:none;display:flex;align-items:flex-end;justify-content:flex-start;padding:1px;margin:0;
+ }
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed):has(.selection-line) #sheet-toggle span{
+  width:18px;height:18px;display:grid;place-items:center;background:#16140f;border:1px solid #997d4f;border-radius:4px;
+ }
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed):has(.selection-line) #sheet-toggle span::before{content:'⌄';font-size:15px;line-height:1;color:#e5c782}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed):has(.selection-line) .sheet{padding:3px 5px 5px}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .selection-line{min-height:44px;gap:5px}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .selection-line>:is(.picture-card,.art-thumb,.military-thumb,.map-resource-icon){width:44px;height:44px;flex:none;align-self:center}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .selection-line:not(:has(>:is(.picture-card,.art-thumb,.military-thumb,.map-resource-icon))){padding-left:44px}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .selection-line .identity strong{font-size:16px;line-height:1.12}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .selection-line .identity small{font-size:11px;line-height:1.2;margin-top:2px}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .selection-line .next-unit{width:44px;min-height:44px;height:44px}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .quick-actions{margin-top:3px;gap:3px}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .quick-action{min-height:44px;padding:3px 4px}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .yield-strip{margin:3px 0;padding:3px 0}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .yield-stat{flex-direction:column;gap:2px}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .yield-stat small{font-size:9.5px;line-height:1.1}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .yield-stat>span{font-size:13px;line-height:1.1}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .selection-line+.yield-strip+.progress{display:none}
+ #app[data-screen=orders] .inspector:not(.expanded){inset-inline:5px 73px}
+ #app[data-screen=orders] .inspector.collapsed{width:108px;height:44px;max-height:44px;inset:auto auto calc(9px + env(safe-area-inset-bottom)) 5px}
+ #app[data-screen=orders] .inspector.collapsed #sheet-toggle{height:44px;min-height:44px;background:#171510}
+ #app[data-screen=orders] .inspector.collapsed #sheet-toggle span{width:auto;height:auto;background:none;font:650 12px/1 system-ui;color:#e4d1a6}
+ #app[data-screen=orders] .inspector.collapsed #sheet-toggle span::before{content:'Selection ↑'}
+ #app[data-screen=orders] #next{width:62px;height:62px;min-height:62px}
+ #app:not([data-screen=orders]) .inspector,#app:not([data-screen=orders]) .inspector.expanded{bottom:50px}
+ #app:not([data-screen=orders]) #turn-control{height:50px;padding:3px 6px}
+ #app:not([data-screen=orders]) .sheet{padding:7px 8px 10px}
+ #app:not([data-screen=orders]) .sheet h2{font-size:21px;margin-top:0}
+ #app:not([data-screen=orders]) .sheet .row{padding-block:6px}
+ /* Keep the actual choices visible in short sheets; larger illustrations
+    and full details remain on their own pages. */
+ dialog#dialog:not(.programming-workspace){padding:10px 8px;max-height:92dvh}
+ dialog#dialog:not(.programming-workspace) #dialog-content{max-height:calc(92dvh - 62px)}
+ dialog#dialog:not(.programming-workspace) #close-dialog{margin-top:4px;min-height:44px}
+}
+@media(max-width:359px){
+ #app .hud small{font-size:9px}
+ #app .hud-value strong{font-size:12px}
+ #app .hud .rate{font-size:9px}
+ #app .nav button span{font-size:9.5px}
+}
