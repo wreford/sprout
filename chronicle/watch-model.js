@@ -66,6 +66,68 @@ export function watchInvestment(engine,s,map,focus){
  const best=options.sort((a,b)=>b.score-a.score||a.cost-b.cost||a.city-b.city)[0];
  return best?{type:'buy',city:best.city}:null
 }
+// Before a declaration of war, match only the visible nearby army of one
+// untreatied neighbor. Use a free production slot, never interrupt a project
+// or spend gold. Two defenders per city is the ceiling, not a daily quota.
+export function watchReadiness(engine,s,map){
+ if(s.victory||!s.cities.length||s.rivals.some(r=>r.war&&!r.defeated))return null;
+ const {distance}=G.geometryOf(s),seen=G.knownTiles(s),near=(u,radius)=>s.cities.some(c=>distance(c.tile,u.tile)<=radius);
+ const strength=Math.max(0,...s.rivals.filter(r=>!r.defeated&&!r.unavailable&&!G.activeTreaty(r)&&s.turn>=(r.peaceUntil||0)).map(r=>r.units.filter(u=>G.isMilitary(u)&&G.health(u)>0&&seen.has(u.tile)&&near(u,7)).length));
+ const troops=s.units.filter(u=>G.isMilitary(u)&&u.type!=='traveler'&&G.health(u)>0&&near(u,5)).length+s.cities.flatMap(c=>[c.project,...G.queuedProjects(c)]).filter(k=>G.MILITARY[k]).length;
+ if(!engine.runPolicy('watch-readiness-need',[strength,troops,s.cities.length]))return null;
+ const candidates=s.cities.filter(c=>![c.project,...G.queuedProjects(c),G.repeatingProject(c)].some(k=>k&&G.availableProject(s,c,k,map))).flatMap(c=>{
+  const rate=G.economy(engine,s,map,c).prod;
+  return Object.entries(G.MILITARY).filter(([k])=>k!=='traveler'&&G.availableProject(s,c,k,map)).flatMap(([key,p])=>{
+   const turns=G.projectEstimate(engine,c.production,rate,G.projectCost(engine,s,key)).turns;
+   return turns===null?[]:[{city:c.id,key,score:engine.runPolicy('watch-defense-value',[p.attack,p.defense,p.range,turns,0])}]
+  })
+ }).sort((a,b)=>b.score-a.score||a.city-b.city||a.key.localeCompare(b.key));
+ const best=candidates[0];return best?{type:'project',city:best.city,project:best.key}:null
+}
+// Adaptive Watch owns its decisions; ordinary player automation never calls
+// this. Assign known hostile troops and healthy defenders to their nearest
+// town, so one army is not counted as a separate siege of every town.
+export function watchDefense(engine,initial,map){
+ let s=initial;const actions=[];
+ if(s.victory||!s.cities.length||!s.rivals.some(r=>r.war&&!r.defeated))return {state:s,actions};
+ const seen=G.knownTiles(s),{distance}=G.geometryOf(s),nearest=tile=>s.cities.reduce((a,c)=>!a||distance(tile,c.tile)<distance(tile,a.tile)||distance(tile,c.tile)===distance(tile,a.tile)&&c.id<a.id?c:a,null);
+ const enemies=s.rivals.flatMap(r=>r.war&&!r.defeated?r.units.filter(u=>G.isMilitary(u)&&G.health(u)>0&&seen.has(u.tile)):[]);
+ const defenders=s.units.filter(u=>G.isMilitary(u)&&u.type!=='traveler'&&G.health(u)>0);
+ const crises=s.cities.map(c=>{
+  const hostile=enemies.filter(u=>nearest(u.tile)?.id===c.id&&distance(u.tile,c.tile)<=4);
+  const friendly=defenders.filter(u=>nearest(u.tile)?.id===c.id&&distance(u.tile,c.tile)<=3);
+  const strength=list=>list.reduce((n,u)=>n+G.health(u)/100,0);
+  return {id:c.id,need:engine.runPolicy('watch-defense-need',[strength(hostile),strength(friendly),G.health(c),Math.min(5,...hostile.map(u=>distance(u.tile,c.tile)))])}
+ }).filter(c=>c.need>0).sort((a,b)=>b.need-a.need||a.id-b.id);
+ for(const crisis of crises){
+  const c=s.cities.find(q=>q.id===crisis.id),old=c.project;
+  const rate=G.economy(engine,s,map,c).prod;
+  const army=Object.entries(G.MILITARY).filter(([key])=>key!=='traveler'&&G.availableProject(s,c,key,map));
+  // The existing military commitment is not displaced. A peaceful project can
+  // be interrupted only when its order can be kept at the front of the queue.
+  if(old&&G.MILITARY[old])army.splice(0,army.length,...army.filter(([key])=>key===old));
+  else if(old&&G.queuedProjects(c).length>=G.QUEUE_LIMIT&&!G.queuedProjects(c).includes(old))continue;
+  const options=army.flatMap(([key,stats])=>{
+   const cost=G.projectCost(engine,s,key),eta=G.projectEstimate(engine,c.production,rate,cost).turns;
+   const price=G.rushPrice(engine,s,{...c,project:key}),rush=eta!==1&&price>0&&s.gold-price>=25;
+   const turns=rush?1:eta;if(turns===null)return [];
+   return [{key,rush,price:rush?price:0,score:engine.runPolicy('watch-defense-value',[stats.attack,stats.defense,stats.range,turns,rush?price:0])}]
+  }).sort((a,b)=>b.score-a.score||a.price-b.price||a.key.localeCompare(b.key));
+  const pick=options[0];if(!pick)continue;
+  let draft=s,orders=[];
+  const apply=order=>{const out=G.transition(engine,draft,map,order);if(out.error||out.state===draft)return false;draft=out.state;orders.push(order);return true};
+  if(old!==pick.key){
+   if(!apply({type:'project',city:c.id,project:pick.key}))continue;
+   if(old&&!G.queuedProjects(draft.cities.find(q=>q.id===c.id)).includes(old)&&!apply({type:'queue-project',city:c.id,project:old}))continue;
+   let queue=G.queuedProjects(draft.cities.find(q=>q.id===c.id)),at=queue.indexOf(old),ok=true;
+   while(at>0){if(!apply({type:'queue-up',city:c.id,index:at--})){ok=false;break}}
+   if(!ok)continue;
+  }
+  if(pick.rush&&!apply({type:'buy',city:c.id}))continue;
+  s=draft;actions.push(...orders);
+ }
+ return {state:s,actions}
+}
 // An opt-in science spectator keeps its research directed at the actual
 // Celestial Atlas route instead of accumulating discoveries without reaching
 // the finishing project. Only idle cities are assigned; all actions are legal.
@@ -96,7 +158,7 @@ export function watchScienceOrders(engine,initial,map){
  }
  return {state:s,orders}
 }
-export function watchStep(engine,initial,map,focus='balanced',{encounters=false,adaptive=false,scienceRoute=false}={}){
+export function watchStep(engine,initial,map,focus='balanced',{encounters=false,adaptive=false,scienceRoute=false,defense=adaptive}={}){
  if(initial.victory)return {state:initial,events:[],motions:[],rivalMotions:[],battles:[]};
  const style=WATCH_FOCI.includes(focus)?focus:'balanced',motions=[],battles=[];let s=initial.culture?.auto?G.freeze({...initial,culture:{...initial.culture,focus:style}}):initial;
  const doing=adaptive&&scienceRoute?watchStyle(engine,s,map,style):style;
@@ -109,6 +171,7 @@ export function watchStep(engine,initial,map,focus='balanced',{encounters=false,
  for(let n=0;n<3;n++){const order=heroOrder(engine,s,map,doing);if(!order)break;const r=G.transition(engine,s,map,order);if(r.error||r.state===s)break;s=r.state;if(r.motion)motions.push(r.motion);if(r.battle)battles.push(r.battle)}
  const found=searched?null:G.findOrder(engine,s,doing,G.PROJECTS,{encounters});if(found){const out=G.transition(engine,s,map,found);if(!out.error)s=out.state}
  if(adaptive&&scienceRoute&&style==='science')s=watchScienceOrders(engine,s,map).state
+ if(adaptive&&defense){const order=watchReadiness(engine,s,map);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
  const plan=planAutomation(engine,s,map,doing===style?settings(style):{...settings(style),cityGovernors:Object.fromEntries(s.cities.map(c=>[c.id,{mode:'governor',focus:doing}]))},new Set(),{},96);
  s=plan.state;if(!found&&!searched){const next=G.findOrder(engine,s,doing,G.PROJECTS,{encounters});if(next){const out=G.transition(engine,s,map,next);if(!out.error)s=out.state}}motions.push(...plan.motions);battles.push(...plan.battles);
  // Watch swears and keeps vows through the same transition as the player.
@@ -123,7 +186,8 @@ export function watchStep(engine,initial,map,focus='balanced',{encounters=false,
    const peace=G.transition(engine,s,map,{type:'peace',rival:j});if(!peace.error)s=peace.state;
   }
  }
- if(adaptive){const order=watchInvestment(engine,s,map,style);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
+ const defended=adaptive&&defense?watchDefense(engine,s,map):{state:s,actions:[]};s=defended.state;
+ if(adaptive&&!defended.actions.length){const order=watchInvestment(engine,s,map,style);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
  const result=G.transition(engine,s,map,{type:'turn'});if(result.error)throw Error(result.error);if(result.battles)battles.push(...result.battles);
  return {state:result.state,events:collectWatchEvents(initial,result.state,map,battles),motions,rivalMotions:result.rivalMotions||[],battles}
 }

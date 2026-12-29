@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.24',
+ version:'1.25',
  cards:Object.freeze([
+  {kind:'Smarter Watch',title:'Defend before the siege',detail:'Watch prepares for nearby armies; threatened cities train defenders then resume their earlier work.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Atlas journey',title:'One tap, then travel',detail:'Plan the next gate even when tired. Atlas waits during cooldown and travels on ordinary turns.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
   {kind:'City and combat polish',title:'Commitment without clutter',detail:'Replace a queued calling cleanly. Threats open unit production now; combat shows certain losses.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'City decisions',title:'Build with purpose',detail:'Compare actual yields and permanent city callings; queue a project without extra prompts.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},

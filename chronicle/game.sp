@@ -228,6 +228,21 @@ watch-investment : [kind saved price treasury focus |
 ]
 
 
+-- The spectator may suspend its own economic order when a known army
+-- threatens a town. A reserve of gold is retained, and only actual project
+-- completion times and real prices influence the reinforcement choice.
+watch-readiness-need : [nearby troops cities |
+  ((nearby min (cities * 2)) - troops) max 0
+]
+watch-defense-need : [enemies allies hp nearest |
+  if ((enemies > 0) and (enemies > allies)) [
+    ((enemies - allies) * 20) + ((100 - hp) / 3) + ((5 - nearest) * 6), 0
+  ]
+]
+watch-defense-value : [attack defense range turns price |
+  ((attack + defense) / 3) + (range * 3) - (turns * 14) - (price / 6)
+]
+
 -- Terrain and comrades matter automatically; no additional turn chores.
 terrain-cover : [terrain mounted fortified |
   base : (terrain match ["forest", 11, "hill", 8, "mountain", 16, "tundra", 3, any, 0])
