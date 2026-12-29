@@ -90,3 +90,16 @@ with development and is diagnostic, not a speed baseline.
 
 Please use your own branch; do not edit the same game-model, saga, tactical
 or simulation regions concurrently without coordinating.
+
+## 1.19 follow-up (independent QA, no release/pointer changes)
+
+- Exercise real literary expeditions on a disposable old save and on a new
+  journey; verify the predicted equipment matches the recovered item, optional
+  Pack now respects capacity, and no extra clicks are required. Test 320 px and
+  390 px portrait widths, then return exact repro steps/screenshots for errors.
+- Independently investigate the science Watch policy (8/14 wins with and
+  without adaptive investment in the 1.18 paired evidence). Diagnose actual
+  decisions, propose a small deterministic strategy patch with held-out seeds,
+  and measure real endings rather than a proxy alone.
+- Keep existing user campaign saves, release pointers and unrelated apps
+  untouched. Report the worktree commit and test output for integration.
