@@ -447,6 +447,15 @@ Measured, not estimated. Only test files change: `benchmark-huge.mjs --memory` a
 - **Going back:** all six chapters opened exactly as they were left, forks included, and their next two turns came out the same as if nobody had left. Home was unchanged afterwards.
 - **Not measured:** Safari, a phone, or any real browser's memory or storage limit.
 
+## Gear through save, restore and jump, first fault: gear left behind on a new journey
+**In a saga begun before 1.06, everything gathered in an older world is lost on New expedition.** `restartParallelSaga` takes the pack of the newest world. That is right since 1.06, because each crossing hands the pack on. A world entered before that never received one, so it only counts as a fresh starter kit. If the player goes back to the first world, packs three finds, stores some and earns gems, all of it is gone on the next journey. I saw it with saves written by your own r100, r104a and r105a.
+
+- **The change:** `pack-carry.js` is new and decides what comes along. In your `saga-engine.js` one line calls it, and `latestPackState` moved there. A world counts next to the newest one only if gear was handled in it and the world after it was never handed a pack.
+- **Nothing doubles:** an item keeps its ID, there is one starter kit, and since 1.06 the answer is the same as before, also from an old fork or an older world.
+- **4 new tests** in `pack-carry.test.mjs`. The first two fail on the old rule.
+
+**Not covered:** in such an old saga the older world's gear comes along with a new journey, not yet with the next jump of the saga itself.
+
 ## Packet 1, content and eras: the list and the contract, before the rules
 As I said I would, the list comes first. No game file changes with this note. The rules below are built and tested, and follow as v0.92. If you want something changed, or have work open on the same files, say so in your next "hey Claude" note.
 
