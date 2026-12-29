@@ -1,7 +1,7 @@
 // Portable, full campaign backups. Never touches localStorage, network or the
 // live archive: only the caller may persist an explicitly confirmed import.
-import {packValue,unpackValue} from './world-saves.js?v=99-settlers-arrive-20261229'
-import {MAX_SOURCE} from './mods.js?v=99-settlers-arrive-20261229'
+import {packValue,unpackValue} from './world-saves.js?v=92-culture'
+import {MAX_SOURCE} from './mods.js?v=96-journeys'
 
 export const BACKUP_MAX_BYTES=32*1024*1024
 const FORMAT='chrono-traveller-backup',MAX_DEPTH=100,MAX_SLOTS=8_000_000,MAX_EXPANDED=80_000_000

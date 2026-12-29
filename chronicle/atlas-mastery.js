@@ -1,8 +1,8 @@
-import {lifetimeMarks,ledgerOf,runKey} from './legacy-profile.js?v=99-settlers-arrive-20261229'
-import {jumpBonusMarks} from './chrono-jumps.js?v=99-settlers-arrive-20261229'
+import {lifetimeMarks,ledgerOf,runKey} from './legacy-profile.js?v=98-legacy'
+import {jumpBonusMarks} from './chrono-jumps.js?v=97-mastery'
 // Atlas remembers the journey; each civilization starts over.
 // Points are derived solely from the immutable completed-chapter marks.
-import {parallelMarks,parallelLegacy} from './parallel-histories.js?v=99-settlers-arrive-20261229'
+import {parallelMarks,parallelLegacy} from './parallel-histories.js?v=97-mastery'
 export const MARKS_PER_MASTERY_POINT=4
 const path=(id,name,art,focus,nodes)=>Object.freeze({id,name,art,focus,nodes:Object.freeze(nodes)})
 const node=(id,name,tier,cost,requires,description,buff,options={})=>Object.freeze({

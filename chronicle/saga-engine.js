@@ -1,12 +1,12 @@
-import {bankUnfinished} from './legacy-profile.js?v=99-settlers-arrive-20261229'
-import {chooseChronoJump,chronoDuration,jumpDiscoveryGoal,jumpBonusMarks} from './chrono-jumps.js?v=99-settlers-arrive-20261229';
-import {masteryStatus,applyMasteryLanding} from './atlas-mastery.js?v=99-settlers-arrive-20261229';
-import {parallelForChapter,parallelMarks,parallelLegacy} from './parallel-histories.js?v=99-settlers-arrive-20261229';
-import {relicFamily} from './dimensions.js?v=99-settlers-arrive-20261229'
+import {bankUnfinished} from './legacy-profile.js?v=98-legacy'
+import {chooseChronoJump,chronoDuration,jumpDiscoveryGoal,jumpBonusMarks} from './chrono-jumps.js?v=97-mastery';
+import {masteryStatus,applyMasteryLanding} from './atlas-mastery.js?v=98-legacy';
+import {parallelForChapter,parallelMarks,parallelLegacy} from './parallel-histories.js?v=97-mastery';
+import {relicFamily} from './dimensions.js?v=96-journeys'
 // A saga contains several independent playable timelines. The active chapter
 // uses the original archive shape; inactive chapters retain their own forks.
 // Never copy the entire archive into itself, or reuse a previous world's IDs.
-import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories,chapterOf,discoveryGoal} from './atlas-saga.js?v=99-settlers-arrive-20261229'
+import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories,chapterOf,discoveryGoal} from './atlas-saga.js?v=97-mastery'
 const activeBook=a=>({active:a.active,branches:a.branches})
 export const activeChapter=a=>a.saga?.active??null
 export const enteredChapter=(a,id)=>a.saga?.active===id||!!a.saga?.worlds?.[id]

@@ -480,16 +480,3 @@ As I said I would, the list comes first. No game file changes with this note. Th
 - **One for anyone adding to the rules:** the planner in v0.90 remembers a city's yield until something behind it changes. A work whose effect reaches other cities has to be named there, in `forecastFacts`. The Night of Lanterns is, and a test holds it.
 
 **Next, if you agree:** five units with their own rules, then four civilizations, then six discoveries and six works for the later ages. The whole list of 40, with needs, effects and the choice behind each, is in `chronicle/ERAS-PLAN.md`. Units and civilizations need pictures from you, so tell me which you want first.
-
-## v0.99: automatic settlers who never left the city
-A fault from before your v0.95, and on your v0.98 too. In some games settlers on automatic walked out of the city and back in, every turn, and no second city was ever founded.
-
-- **The cause:** a settler took one step toward the best site and had one move left, with a hill or a forest next, which takes two. `towardKnown` then tried the next best site, and its road led back through the city.
-- **The fix:** three lines in `automation.js`. A settler too tired for the best road now waits for the morning. Scouts, builders, envoys and soldiers keep the old order.
-- **It reaches rivals too,** because they plan with the same code. In six Large games to their end they held 124 cities between them, against 117 before, and the games ended at most one turn later.
-- **The recorded games:** three of the four Compact games change, because settlers in them wait where they used to turn back. Starts and maps are the same.
-- **Checked:** 553 tests pass, 3 of them new, in `settlers.test.mjs`. In 11,000 starts on patchy maps every settler founded a city without stepping on the same hex twice. Before, about one in nineteen turned back.
-- **One stamp again:** seven different `?v=` stamps were in use, and eleven places still said `91-scouts`, so a browser could keep an old Watch page. Every file now carries the same one.
-- **Not changed:** a scout now and then still ends a turn where it began. It costs a turn and not a city, so I left it.
-
-Our other waiting pieces were made for your v0.94. I'm going through your v0.95 to v0.98 now and will only send what you don't have yet.

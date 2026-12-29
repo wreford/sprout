@@ -2,9 +2,9 @@
 // player between two snapshots, never from whatever happened to be logged last,
 // so it reads the same whether the turn was played in a worker or on the page.
 // Everything else stays in the Chronicle history.
-import {unitTitle,JOURNEY_NEWS,gateName} from './game-model.js?v=99-settlers-arrive-20261229';
-import {completedDiscoveries} from './breakthrough-view.js?v=99-settlers-arrive-20261229';
-import {cityThreats,newAlarms} from './turn-review.js?v=99-settlers-arrive-20261229';
+import {unitTitle,JOURNEY_NEWS,gateName} from './game-model.js?v=97-mastery';
+import {completedDiscoveries} from './breakthrough-view.js?v=97-mastery';
+import {cityThreats,newAlarms} from './turn-review.js?v=97-mastery';
 const listed=names=>names.length<2?names.join(''):names.slice(0,-1).join(', ')+' and '+names.at(-1);
 export function turnHeadline(before,after){
  // The end of the game, then danger, then a breakthrough, then the day's news.

@@ -1,6 +1,6 @@
 // The evidence is original fiction. A fragment appears only when a real
 // achievement has been recorded; loading an older world cannot erase evidence.
-import {ledgerOf} from './legacy-profile.js?v=99-settlers-arrive-20261229'
+import {ledgerOf} from './legacy-profile.js?v=98-legacy'
 const structure=[
  ['stranded','discovery','The glass that remembers','At first I thought the symbol cut into the glass was a maker’s mark. Then I recognized one of my own mistakes, the crooked line I draw when I am tired.','saga-stranded-v88.webp'],
  ['stranded','world','A door without a destination','The doorway did not behave like a machine built to get somewhere. It behaved like a question looking for an answer.','saga-first-gate-v88.webp'],

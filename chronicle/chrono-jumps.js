@@ -1,8 +1,8 @@
 // Parallel journey choices are fixed routes, not an invisible difficulty knob.
 // They share the existing scenario engine and chapter's historical divergence.
-import {chapterOf,discoveryGoal} from './atlas-saga.js?v=99-settlers-arrive-20261229';
-import {parallelForChapter,parallelHistory} from './parallel-histories.js?v=99-settlers-arrive-20261229';
-import {WORLD_SIZES,worldSize} from './world-geometry.js?v=99-settlers-arrive-20261229';
+import {chapterOf,discoveryGoal} from './atlas-saga.js?v=97-mastery';
+import {parallelForChapter,parallelHistory} from './parallel-histories.js?v=97-mastery';
+import {WORLD_SIZES,worldSize} from './world-geometry.js?v=92-culture';
 const sizes=Object.keys(WORLD_SIZES);
 const durations=[
  {id:'micro',name:'Micro journey',turns:30,seconds:40,size:'compact',limit:'compact',rivals:2,pace:'standard',turnLimit:80,goalSize:'micro',fresh:[1,2,3],discoveryShift:-4},

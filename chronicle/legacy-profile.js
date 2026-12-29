@@ -1,7 +1,7 @@
 // Atlas's records travel between campaigns, not the old civilizations.
 // One receipt per seed and completed chapter. Reopening a branch, restoring
 // an older same-campaign backup, or repeating a seed cannot multiply marks.
-import {parallelMarks} from './parallel-histories.js?v=99-settlers-arrive-20261229'
+import {parallelMarks} from './parallel-histories.js?v=97-mastery'
 export const runKey=saga=>Number.isInteger(saga?.rootSeed)&&saga.rootSeed>=0&&saga.rootSeed<=2147483647?'earth:'+saga.rootSeed:null
 const validRun=id=>typeof id==='string'&&/^earth:\d{1,10}$/.test(id)&&Number(id.slice(6))<=2147483647
 const validChapter=id=>['stranded','first-gate','roads','archive','far-shore','home'].includes(id)

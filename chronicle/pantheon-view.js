@@ -1,5 +1,5 @@
 // Visual layer only: the economy and rules remain the single source of truth.
-import {PANTHEONS,normalizePantheonStrength} from './pantheons.js?v=99-settlers-arrive-20261229';
+import {PANTHEONS,normalizePantheonStrength} from './pantheons.js?v=92-culture';
 const TYPES=['food','production','gold','science'];
 const TERRAIN={grain:'grain deposit',forest:'forest tile',hill:'hill tile',ore:'ore deposit',desert:'desert tile',gems:'gem deposit',fish:'fish deposit',mountain:'mountain tile',tundra:'tundra tile'};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -1,4 +1,4 @@
-import {MASTERY_PATHS,MASTERY_BY_ID,MARKS_PER_MASTERY_POINT,masteryStatus,masteryBenefitText} from './atlas-mastery.js?v=99-settlers-arrive-20261229'
+import {MASTERY_PATHS,MASTERY_BY_ID,MARKS_PER_MASTERY_POINT,masteryStatus,masteryBenefitText} from './atlas-mastery.js?v=98-legacy'
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const bonus=state=>masteryBenefitText(state.mastery).map(e).join(' · ')||'No masteries learned yet'
 export function masterySummaryHtml(archive){
