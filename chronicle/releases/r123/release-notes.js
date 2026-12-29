@@ -1,0 +1,123 @@
+// The home folio is deliberately presentation-only. Never added to save state.
+export const RELEASE_FOLIO=Object.freeze({
+ version:'1.23',
+ cards:Object.freeze([
+  {kind:'City decisions',title:'Build with purpose',detail:'Compare actual yields and permanent city callings; queue a project without extra prompts.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
+  {kind:'Companion portraits',title:'Faces from other worlds',detail:'Kaisa, Marika and Hesper have distinct portraits across the roster, Watch and gate travel.',art:'art/companions-v123.webp',layout:'figures'},
+  {kind:'New expeditions',title:'The Forge in the North',detail:'The mythical mill opens three distinct paths: food, coin, or bring its keeper home.',art:'art/world-sampo-v122.webp',layout:'landscape'},
+ {kind:'New expeditions',title:'The City That Needs One Coin',detail:'One sale can save Vineta. New errands and companions follow the choices you make.',art:'art/world-vineta-v122.webp',layout:'landscape'},
+ {kind:'New expeditions',title:'The Last Lit Place',detail:'Stand watch in the far future, answer a distant voice, or rescue a watcher.',art:'art/world-redoubt-v122.webp',layout:'landscape'},
+ {kind:'Era discoveries',title:'Cities with a calling',detail:'Eleven discoveries and fourteen works reward location, trade and different city specialities.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
+ {kind:'Sanctuary workshop',title:'Tools for the next jump',detail:'Craft a Seed vault, Aether condenser or Field surgeon’s chest with earned Chrono gems.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
+  {kind:'Companion stories',title:'Voices of the journey',detail:'Optional Journal conversations recall real discoveries, companions and encounters.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
+  {kind:'Smarter Watch',title:'A route to the stars',detail:'Science Watch plans the Celestial Atlas. Five more wins on fourteen paired maps.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},
+  {kind:'Original soundtrack',title:'The Unwritten Maps',detail:'A third original chamber-orchestral score, plus distinct gear and excavation effects.',art:'art/world-eloi-v119.webp',layout:'landscape'},
+  {kind:'Literary expeditions',title:'The Gardens of 802,701',detail:'Three original paintings, exact artifact and gear previews, and optional instant packing.',art:'art/world-eloi-v119.webp',layout:'landscape'},
+  {kind:'New world art',title:'The Sea Beneath',detail:'Glowing subterranean caverns, now illustrated for expeditions, Watch and the Journal.',art:'art/world-hollow-v119.webp',layout:'landscape'},
+  {kind:'New world art',title:'The Lost Plateau',detail:'A prehistoric wilderness. See the actual artifact and rewards before crossing.',art:'art/world-plateau-v119.webp',layout:'landscape'},
+  {kind:'Smarter Watch',title:'Spend gold when it matters',detail:'Atlas invests surplus gold in useful settlers and crucial wonders, without extra prompts.',art:'art/governor-council-v115.webp',layout:'landscape'},
+  {kind:'Simulation research',title:'Let full campaigns play out',detail:'Optional 480/800-turn experiments with live turn progress, Stop, and honest end reasons.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},
+  {kind:'Simulation experiments',title:'Watch versus Economy',detail:'Compare full Atlas strategy against economic automation on identical seeded worlds.',art:'art/governor-council-v115.webp',layout:'landscape'},
+  {kind:'Sprout research',title:'Reproducible campaign results',detail:'Real endings, exact hashes, saveable research batches and separate time limits.',art:'art/atlas-observatory-v56.webp',layout:'landscape'}, 
+  {kind:'Parallel Earths',title:'Three genuinely different histories',detail:'Each jump leads to a distinct world. Retreat with your gear and earned memories when necessary.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Tactical battles',title:'Hold the high ground',detail:'Guarded routes cost movement, and enemy counterattacks respect matchups, terrain and allies.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Sprout performance',title:'Smarter, less repeated planning',detail:'Shared city forecasts reuse exact results rather than recomputing the same economic facts.',art:'art/governor-council-v115.webp',layout:'landscape'},
+  {kind:'Smarter governors',title:'Delegate without wasting gold',detail:'Free diplomacy first, protected treasury limits, threatened cities defended, and clear advice.',art:'art/governor-council-v115.webp',layout:'landscape'},
+  {kind:'Early game progression',title:'A discovery worth waiting for',detail:'Quicker foundations, slower later research. Skipped ruin encounters remain available.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
+  {kind:'Simulation lab',title:'Simulate a real Huge world',detail:'6,996 hexes, twelve rivals, paired strategies. Optional workers; Sprout verifies every site.',art:'art/world-grand-v69.webp',layout:'landscape'}, 
+  {kind:'Sanctuary progression',title:'A home between worlds',detail:'Build three permanent facilities with earned Chrono gems. Collect trophies and store physical gear.',art:'art/sanctuary-facilities-v114.webp',layout:'figures'},
+  {kind:'Ruin encounters',title:'Four different ancient trials',detail:'Choose a risky optional route, preview the real costs and rare gear, then return to recover it.',art:'art/ruin-encounters-v114.webp',layout:'figures'},
+  {kind:'Backpack',title:'Keep, pack or compare',detail:'Take discoveries straight into your pack, compare swaps, or opt into ordinary duplicate sales.',art:'art/atlas-gear-v107.webp',layout:'landscape'},
+  {kind:'Map and feedback',title:'See the land and discoveries',detail:'Tap yields for their names, preview paths through artwork, and see brief earned-event effects.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
+  {kind:'Turn flow',title:'Less asking, more deciding',detail:'Standing orders remember your choices, city growth is clearer and turn news is condensed.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
+  {kind:'Map adventures',title:'Explore without a detour',detail:'Nearby ruins appear in Atlas’s orders. Tap painted resources to move when targeting a tile.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
+  {kind:'Ruin adventures',title:'Search a little deeper',detail:'Preview real gear. Spend Atlas’s remaining moves and one turn for an enhanced find.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
+  {kind:'Map clarity',title:'Read the land',detail:'Named, brighter yield pips sit below units and city labels; crowded tiles remain tappable.',art:'art/map-resources-v109.webp',layout:'figures'},
+  {kind:'Map clarity',title:'Map first',detail:'Less interface on phones. Map tools unfold when needed, and Atlas only shows useful orders.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
+  {kind:'Illustrated resources',title:'Resources, not badges',detail:'Wheat, ore, gems and fish on the land itself. Tiny colored dots show actual tile yields.',art:'art/map-resources-v109.webp',layout:'figures'},
+  {kind:'Phone-first research',title:'Choices, not dashboards',detail:'See available discoveries immediately. Open the planner only when you want to plan ahead.',art:'art/tech-steam-v94.webp',layout:'landscape'},
+  {kind:'Spatial inventory',title:'Pack for the next world',detail:'Rotatable gear fits a real six-cell backpack. Tap to inspect or arrange; auto-pack is one tap.',art:'art/atlas-gear-v107.webp',layout:'landscape'},
+  {kind:'Sanctuary',title:'A home outside time',detail:'Your gear collection, random rarities and Chrono gems. Each jump carries only six spaces.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
+  {kind:'New gear system',title:'One backpack across the ages',detail:'Six spaces. Find gear, spend its charges, and leave the rest in the sanctuary for future jumps.',art:'art/saga-first-gate-v88.webp',layout:'landscape'},
+  {kind:'Adventure journal',title:'Atlas: Chronoexplorer',detail:'A story-first Journal, optional timeline tools, and a different pace for each jump.',art:'art/saga-archive-v88.webp',layout:'landscape'},
+  {kind:'Diplomacy',title:'Diplomacy without errands',detail:'Negotiate treaties and exchange maps, gold or knowledge directly with contacted courts.',art:'art/envoy-exchange-v105.webp',layout:'landscape'},
+  {kind:'Reliability',title:'Saving, portraits and smarter settlers',detail:'Recover interrupted saves, restore missing portraits, fix settlement routes and sea milestones.',art:'art/saga-archive-v88.webp',layout:'landscape'},
+  {kind:'New historical Earth',title:'After the Empire · 476 CE',detail:'Rebuild roads or preserve records. Your economic choice brings a legacy to the next Earth.',art:'art/roman-crossroads-v104.webp',layout:'landscape'},
+  {kind:'Different Earths',title:'Some jumps are wilder than others',detail:'Seeded civilizations join authored histories. Every Earth follows the same expedition rules.',art:'art/world-farther-v100.webp',layout:'landscape'},
+  {kind:'One game',title:'A single roguelike expedition',detail:'Resume or begin a new expedition. Linked worlds and permanent mastery are the main campaign.',art:'art/saga-roads-v88.webp',layout:'landscape'},
+  {kind:'Governor mandates',title:'Set a treasury reserve and city cap',detail:'Delegated purchases obey your reserve and each city’s spending cap, even after repeated orders.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Interface refinement',title:'Undo the last order',detail:'Undo an in-turn mistake. Your research view and treasury reserve are remembered.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Standing orders',title:'Repeat production and wake all',detail:'Keep a chosen unit in production, wake resting troops together and jump to idle orders.',art:'art/folio-units-v77.webp',layout:'figures'},
+  {kind:'Quality of life',title:'Upgrade all and Rush all',detail:'Review a single gold quote, keep a reserve and execute multiple useful orders at once.',art:'art/world-porcelain-v100.webp',layout:'landscape'},
+  {kind:'New Wells expedition',title:'The Palace of Green Porcelain',detail:'Explore the forgotten museum of 802,701. Preserve its catalogue, instruments or orrery.',art:'art/world-porcelain-v100.webp',layout:'landscape'},
+  {kind:'New Wells expedition',title:'The Wells of the Morlocks',detail:'Descend into the hidden machine halls. Recover engineering, charts and a new relic.',art:'art/world-morlock-v100.webp',layout:'landscape'},
+  {kind:'New Wells expedition',title:'The Further Vision',detail:'Stand on the last shore beneath a red sun. Three choices and Atlas’s original field notes.',art:'art/world-farther-v100.webp',layout:'landscape'},
+  {kind:'Quality and reliability',title:'Safer game updates',detail:'Each release has its own verified runtime files. No mixed old and new game modules.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Interface refinement',title:'Choose before reading the lore',detail:'The harvest choices are upfront, with historical context tucked into an optional section.',art:'art/summer-failed-v99.webp',layout:'landscape'},
+  {kind:'New historical jump',title:'The Summer That Failed',detail:'1816: crop failures, rival harvest choices and a shared-reserves or grain-trade council.',art:'art/summer-failed-v99.webp',layout:'landscape'},
+  {kind:'Visual clarity',title:'The illustrated Gate Archive',detail:'A cinematic cover, clear progress and a readable evidence gallery.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Every journey matters',title:'Mastery across campaigns',detail:'Bank a defeated world. Start a new Earth with all your learned masteries.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'The Gate Archive',title:'What the gate remembers',detail:'Unlock twelve story fragments from real achievements. No spoilers until you earn them.',art:'art/saga-archive-v88.webp',layout:'landscape'},
+  {kind:'Permanent progression',title:'Atlas’s mastery tree',detail:'Twenty unlockable abilities. Earn points from journeys; carry lasting benefits into new worlds.',art:'art/mastery-explorer-v97.webp',layout:'landscape'},
+  {kind:'Choose your jump',title:'From a micro-world to an epic',detail:'Safer or riskier routes, actual goals and maps, with estimated manual play times.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'New way to play',title:'Parallel Earths · 4X roguelike',detail:'Seven divergent histories, earned legacy ranks, and memories that survive a lost chapter.',art:'art/saga-roads-v88.webp',layout:'landscape'},
+  {kind:'New civilizations',title:'Four rulers, four signature units',detail:'Edo Japan, Ayyubids, Mexica and Aquitaine. Distinct abilities and real CPU opponents.',art:'art/historical-leaders-v96.webp',layout:'figures'},
+  {kind:'New gateways',title:'Four worlds beyond history',detail:'Twelve new expedition choices, unique relics and illustrations inspired by old books.',art:'art/world-borderland-v96.webp',layout:'landscape'},
+  {kind:'New strategy',title:'Plan a city’s future',detail:'Compare real 12- or 24-turn strategies; choose one, or let the governor handle it.',art:'art/atlas-library-v49.webp',layout:'landscape'},
+  {kind:'Campaign reliability',title:'Keep your entire recorded journey',detail:'Full-history storage, local portable backups and explicit restore.',art:'art/saga-archive-v88.webp',layout:'landscape'},
+  {kind:'Atlas’s thoughts',title:'A traveller’s private journal',detail:'Original thoughts at meaningful moments, in your own timeline and Watch.',art:'art/saga-stranded-v88.webp',layout:'landscape'},
+  {kind:'Saga refinements',title:'The journey is yours to earn',detail:'Earn new discoveries, make peace with surviving rivals, and carry veteran companions.',art:'art/saga-roads-v88.webp',layout:'landscape'},
+  {kind:'Illustrated discoveries',title:'Discoveries that change the world',detail:'Nine new paintings, clearer requirements and illustrated Watch discoveries.',art:'art/tech-steam-v94.webp',layout:'landscape'},
+  {kind:'New diplomacy',title:'Nine independent city specialties',detail:'Track requests, collect free favours and compete for closest friendship.',art:'art/city-gate-v93.webp',layout:'landscape'},
+  {kind:'New gameplay',title:'Culture, civics and institutions',detail:'19 civics, inspirations, three policy paths and shared CPU automation.',art:'art/civic-folio-v89.webp',layout:'landscape'},
+  {kind:'Connected campaign',title:'Atlas’s six-world saga',detail:'Travel across six chapters. Take relics, a companion and a memory. Revisit any unlocked world.',art:'art/saga-folio-v88.webp',layout:'landscape'},
+  {kind:'Interface polish',title:'A full-screen unit encyclopedia',detail:'More room for artwork, compact controls and side-by-side unit details.',art:'art/codex-folio-v86.webp',layout:'landscape'},
+  {kind:"Illustrated encyclopedia",title:"Units of the ages",detail:"32 unit types and variants. Search, inspect stats, find owned units and compare upgrades.",art:"art/codex-folio-v86.webp",layout:"landscape"},
+  {kind:'Interface polish',title:'A clearer world and new journey',detail:'Readable units, lighter scenario art, compact setup and a fixed start button.',art:'art/scenario-navigation-v85.webp',layout:'landscape'},
+  {kind:'New gameplay',title:'Independent city-states',detail:'Explore, fulfill requests or send delegations. Choose 1×, 3× or 10× rewards.',art:'art/city-state-port-v84.webp',layout:'landscape'},
+  {kind:'Music & sound',title:'The Still Hours',detail:'New original score, quiet turns and distinct gate, discovery and terrain sounds.',art:'art/pantheon-stars-v82.webp',layout:'landscape'},
+  {kind:'New illustrations',title:'Choose your founding tradition',detail:'Ten original paintings, live rewards and a clearer choice of specialties.',art:'art/pantheon-harvest-v82.webp',layout:'landscape'},
+  {kind:'Map improvement',title:'Units stand on their own hex',detail:'Corrected ground contact, garrison placement and moving figures.',art:'art/folio-units-v77.webp',layout:'figures'},
+  {kind:'Atlas',title:'Pick a gate and she goes',detail:'Atlas travels there over several turns and stops when she arrives.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
+  {kind:'Vows',title:'Give your people your word',detail:'Swear one public promise at a time. Keep it for a gift and prestige.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
+  {kind:'Longer games',title:'A Gateway win in three stages',detail:'Discover, connect and restore. Rivals now have to hold a peaceful win.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},
+ ])
+});
+export const folioIndex=(index,count)=>count>0?((index%count)+count)%count:0;
+export const folioSwipe=(dx,dy)=>Math.abs(dx)>=42&&Math.abs(dx)>Math.abs(dy)*1.35?(dx<0?1:-1):0;
+export function renderReleaseFolio(host,folio=RELEASE_FOLIO){
+ if(!host||!folio.cards.length)return;
+ const d=host.ownerDocument,make=(tag,cls,content)=>{const n=d.createElement(tag);if(cls)n.className=cls;if(content)n.textContent=content;return n};
+ const heading=make('div','folio-heading'),title=make('strong','','What’s new'),version=make('small','','v'+folio.version);
+ heading.append(title,version);
+ const stage=make('div','folio-stage');stage.setAttribute('aria-label','Latest game additions — swipe to browse');stage.tabIndex=0;
+ const cards=folio.cards.map(card=>{
+  const item=make('article','folio-card');
+  const image=make('div','folio-art '+card.layout);image.setAttribute('aria-hidden','true');
+  const img=make('img');img.alt='';img.decoding='async';img.draggable=false;image.append(img);
+  const info=make('div','folio-copy');info.append(make('small','',card.kind),make('strong','',card.title),make('p','',card.detail));
+  item.append(image,info);stage.append(item);return item;
+ });
+ const prev=make('button','folio-arrow','‹'),next=make('button','folio-arrow','›'),counter=make('span','folio-count');
+ prev.type=next.type='button';prev.setAttribute('aria-label','Previous addition');next.setAttribute('aria-label','Next addition');
+ counter.setAttribute('aria-live','polite');
+ const controls=make('div','folio-controls');controls.append(prev,counter,next);heading.append(controls);
+ let current=0,start=null;
+ // No scroll offsets or translated tracks to invalidate when Safari resizes or
+ // the independent background artwork changes. Only the active card is laid out.
+ const show=index=>{
+  current=folioIndex(index,cards.length);
+  cards.forEach((card,i)=>{card.hidden=i!==current;if(i===current){const img=card.children[0].children[0];if(!img.src)img.src=folio.cards[i].art}});
+  counter.textContent=(current+1)+' / '+cards.length;
+ };
+ prev.onclick=()=>show(current-1);next.onclick=()=>show(current+1);
+ stage.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(current+(e.key==='ArrowRight'?1:-1))}
+ });
+ stage.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button!==0)return;start={x:e.clientX,y:e.clientY,id:e.pointerId};try{stage.setPointerCapture(e.pointerId)}catch{}});
+ stage.addEventListener('pointerup',e=>{if(start?.id!==e.pointerId)return;const delta=folioSwipe(e.clientX-start.x,e.clientY-start.y);start=null;if(delta)show(current+delta)});
+ stage.addEventListener('pointercancel',()=>{start=null});
+ stage.addEventListener('lostpointercapture',()=>{start=null});
+ host.replaceChildren(heading,stage);show(0);
+ return {current:()=>current,show};
+}
