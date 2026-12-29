@@ -49,3 +49,11 @@ test('real worker-backed CLI shards resume, reject changed settings and corrupti
   await assert.rejects(runExperiment(a,s,{log:()=>{}}),/checksum/);
  }finally{await rm(path,{recursive:true,force:true})}
 });
+
+test('CLI long caps are explicit, default historical cap is unchanged, and adaptive only belongs to Watch',()=>{
+ const a=experimentSettings({pace:'marathon','campaign-limit':'120'});assert.equal(a.turns,120);assert(!a.longCampaign);
+ for(const turns of [480,800]){const s=experimentSettings({turns:String(turns),driver:'watch'});assert.equal(s.turns,turns);assert.equal(s.longCampaign,true)}
+ assert.throws(()=>experimentSettings({turns:'801'}),/External turn cap/);
+ assert.throws(()=>experimentSettings({adaptive:true}),/Adaptive spending requires/);
+ assert.equal(experimentSettings({driver:'watch',adaptive:true}).adaptive,true);
+});

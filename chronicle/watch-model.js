@@ -34,7 +34,27 @@ function heroOrder(engine,s,map,focus){
  const ranked=[...reachable].map(([tile,cost])=>({tile,score:engine.runPolicy('scout-priority',[G.geometryOf(s).around(tile,2).filter(k=>!shown.has(k)).length,cost,!!map[tile].site])})).filter(q=>q.score>0).sort((a,b)=>b.score-a.score||a.tile-b.tile);
  return ranked.length?{type:'move',unit:hero.id,tile:ranked[0].tile,knownOnly:true}:null
 }
-export function watchStep(engine,initial,map,focus='balanced',{encounters=false}={}){
+// Watch owns its own treasury. Spend on an occupied project only when it
+// removes real turns from a settlement or reachable end-game milestone. No
+// purchase in normal player automation, and no new game action or hidden data.
+export function watchInvestment(engine,s,map,focus){
+ if(!s.cities.length||s.victory||s.campaign?.freeplay)return null;
+ const cities=s.cities.length,goal=s.campaign?.victory||'all',wonders=new Set(s.cities.flatMap(c=>c.buildings).filter(k=>G.PROJECTS[k]?.type==='megaproject'));
+ const settlers=s.units.filter(u=>u.type==='settler').length,options=[];
+ for(const c of s.cities){
+  const key=c.project;if(!key||!G.availableProject(s,c,key,map))continue;
+  const kind=key==='settler'&&cities+settlers<3?'expand':cities>=3&&((key==='celestial'&&['all','celestial'].includes(goal))||(G.PROJECTS[key].type==='megaproject'&&!wonders.has(key)&&wonders.size===3&&s.techs.length>=5&&['all','heritage'].includes(goal)))?'finish':null;
+  if(!kind)continue;
+  const cost=G.rushPrice(engine,s,c);if(cost<=0||cost>s.gold)continue;
+  const eta=G.projectEstimate(engine,c.production,G.economy(engine,s,map,c).prod,G.projectCost(engine,s,key));
+  if(eta.turns===null||eta.turns<=1)continue;
+  const score=engine.runPolicy('watch-investment',[kind,eta.turns-1,cost,s.gold,focus]);
+  if(score>0)options.push({city:c.id,score,cost});
+ }
+ const best=options.sort((a,b)=>b.score-a.score||a.cost-b.cost||a.city-b.city)[0];
+ return best?{type:'buy',city:best.city}:null
+}
+export function watchStep(engine,initial,map,focus='balanced',{encounters=false,adaptive=false}={}){
  if(initial.victory)return {state:initial,events:[],motions:[],rivalMotions:[],battles:[]};
  const style=WATCH_FOCI.includes(focus)?focus:'balanced',motions=[],battles=[];let s=initial.culture?.auto?G.freeze({...initial,culture:{...initial.culture,focus:style}}):initial;
  {const order=chooseHarvest(engine,s);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
@@ -59,6 +79,7 @@ export function watchStep(engine,initial,map,focus='balanced',{encounters=false}
    const peace=G.transition(engine,s,map,{type:'peace',rival:j});if(!peace.error)s=peace.state;
   }
  }
+ if(adaptive){const order=watchInvestment(engine,s,map,style);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
  const result=G.transition(engine,s,map,{type:'turn'});if(result.error)throw Error(result.error);if(result.battles)battles.push(...result.battles);
  return {state:result.state,events:collectWatchEvents(initial,result.state,map,battles),motions,rivalMotions:result.rivalMotions||[],battles}
 }

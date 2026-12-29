@@ -13,8 +13,10 @@ ruin encounters, current opening and tactical rules are enabled. This tests
 **one-world campaign outcomes**, not automatic six-world roguelike traversal.
 Campaign scenario, world size, rivals, pace, external turn cap, game deadline,
 policy, ranking backend and workers can be adjusted. Use `--help` for options.
-An external cap is deliberately at most 120 turns per world; Marathon or other
-long scenarios may be censored. A sandbox has no campaign deadline, so it may
+The historical default external cap remains at most 120 turns. Explicit
+`--turns 480` or `--turns 800` opts into longer full-campaign batches (up to 800
+actual turns). The external cap does not extend an in-game deadline; many
+Marathon or other long scenarios may still end earlier or be censored. A sandbox has no campaign deadline, so it may
 never complete under that cap. Only an actual in-game victory/defeat counts as
 a completed campaign.
 
@@ -167,3 +169,32 @@ alongside regression tests and are not a controlled full-game speedup claim.
 Mixed policies were assigned to different seed subsets. Balanced and Industry
 each won 8/8 of their Watch subsets, Expansion 3/8, Science 2/8. A paired
 same-map run is needed before concluding which focus is strongest.
+
+
+## Long campaign progress and cancellation
+
+```sh
+node chronicle/simulation-experiment.mjs --out /tmp/atlas-marathon --seeds 1 --shard 1 --driver watch --mode cached --pace marathon --campaign-limit 120 --turns 480 --rivals 2 --size compact
+```
+
+Long caps are explicit. The in-game Marathon deadline above is 120×4 = 480,
+and the external cap is 480; either an actual in-game ending or the external
+cap stops the run. The browser offers 480 and 800 only for full campaigns.
+Long runs yield between actual turns, publishing scalar progress (seed,
+policy, turn count and cap) without shipping the live state or saving partial
+worlds. Stop terminates all active workers; cooperative cancellation is checked
+after each actual turn. Completed shards remain resumable.
+
+Measured once on seed 824199 (adaptive spending off): **149 actual turns** in
+21.0 seconds, ending on turn 150 in a Celestial victory, with 7 cities,
+27 discoveries and final hash `ea500341a83a699d`. The run crossed the old
+120-turn cap; it did not play 480 turns because the real game ended. See
+`benchmark-experiment-long-118.json` for the recorded manifest, shard,
+completion reason and progress. This is one local run, not a universal speed
+or victory claim.
+
+`--adaptive` opts into Watch's goal-aware discretionary spending when the
+adaptive Watch rules are present. The lab labels this option and enables it
+for the current Watch policy; turning it off retains the original Watch
+policy. Economy cannot use adaptive spending. Old API defaults and the
+measured long run above retain adaptive off.

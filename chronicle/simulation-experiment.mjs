@@ -25,8 +25,10 @@ export function experimentSettings(v={}){
  if(seed+(seeds-1)*stride>2147483647)throw Error('Seed range exceeds the supported positive signed 32-bit seed space.');
  const pace=choice(v.pace??micro.pace,['standard','marathon'],'pace'),campaignTurnLimit=integer(v['campaign-limit']??micro.turnLimit,80,200,'Campaign limit');
  if(![80,100,120,150,200].includes(campaignTurnLimit))throw Error('Campaign limit must be one of 80,100,120,150,200.');
- const turns=integer(v.turns??Math.min(120,campaignTurnLimit*(pace==='marathon'?4:1)),1,120,'External turn cap');
- return {seed,seeds,driver,shard:integer(v.shard??4,1,128,'Shard seeds'),workers:integer(v.workers??1,1,simulationWorkerLimit(size,mode),'Workers'),size,rivals:integer(v.rivals??Math.min(micro.rivals,WORLD_SIZES[size].maxRivals),1,WORLD_SIZES[size].maxRivals,'Rivals'),pace,campaign:true,scenario:choice(v.scenario??'random',['random','river','navigation','maritime','industry','frontier','gateway','sandbox'],'scenario'),campaignTurnLimit,turns,policy:choice(v.policy??'mixed',['mixed','paired',...policyNames],'policy'),mode,culture:!v['no-culture'],encounters:!v['no-encounters'],openingPace:v['legacy-opening']?0:1,tacticalRules:v['legacy-tactics']?1:2}
+ const turns=integer(v.turns??Math.min(120,campaignTurnLimit*(pace==='marathon'?4:1)),1,800,'External turn cap');
+ const longCampaign=turns>120;
+ if(v.adaptive&&driver!=='watch')throw Error('Adaptive spending requires --driver watch');
+ return {seed,seeds,driver,...(v.adaptive?{adaptive:true}:{}),shard:integer(v.shard??4,1,128,'Shard seeds'),workers:integer(v.workers??1,1,simulationWorkerLimit(size,mode),'Workers'),size,rivals:integer(v.rivals??Math.min(micro.rivals,WORLD_SIZES[size].maxRivals),1,WORLD_SIZES[size].maxRivals,'Rivals'),pace,campaign:true,scenario:choice(v.scenario??'random',['random','river','navigation','maritime','industry','frontier','gateway','sandbox'],'scenario'),campaignTurnLimit,turns,...(longCampaign?{longCampaign:true}:{}),policy:choice(v.policy??'mixed',['mixed','paired',...policyNames],'policy'),mode,culture:!v['no-culture'],encounters:!v['no-encounters'],openingPace:v['legacy-opening']?0:1,tacticalRules:v['legacy-tactics']?1:2}
 }
 export function* shardPlan(settings){
  for(let start=0;start<settings.seeds;){
@@ -110,7 +112,7 @@ export async function runExperiment(out,settings,{maxShards=Infinity,log=console
   let record=await loadShard(out,manifest,plan);
   if(!record){
    if(newShards>=maxShards)break;
-   const ended=[],batch=runPool({...settings,seed:plan.seed,seedOffset:plan.seedOffset,games:plan.count,includeState:false},{createWorker:nodeWorkerFactory(source,ended)});
+   const ended=[],batch=runPool({...settings,seed:plan.seed,seedOffset:plan.seedOffset,games:plan.count,includeState:false},{createWorker:nodeWorkerFactory(source,ended),onProgress:p=>{if(settings.longCampaign&&p.active?.some(a=>a.played===1||a.played%25===0))log('Shard '+plan.start+' · '+p.done+'/'+p.games+' finished · '+p.turns+' actual turns · '+p.active.map(a=>'seed '+a.seed+': '+a.played+'/'+a.limit).join(', '))}});
    const cancel=()=>batch.cancel();process.once('SIGINT',cancel);process.once('SIGTERM',cancel);
    let r;try{r=await batch.promise}finally{process.removeListener('SIGINT',cancel);process.removeListener('SIGTERM',cancel);await Promise.all(ended)}
    const per=settings.policy==='paired'?4:1,rows=r.results.map((row,i)=>({...row,seedIndex:plan.start+Math.floor(i/per)}));verifyRows(rows,plan,settings);
@@ -146,8 +148,8 @@ export async function compareExperiments(a,b,{allowDrivers=false}={}){
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{
-  const {values:v}=parseArgs({options:Object.fromEntries([...['out','compare','seed','seeds','shard','workers','size','rivals','pace','scenario','campaign-limit','turns','policy','driver','mode','max-shards'].map(k=>[k,{type:'string'}]),...['no-culture','no-encounters','legacy-opening','legacy-tactics','compare-drivers','help'].map(k=>[k,{type:'boolean'}])]),strict:true});
-  if(v.help||!v.out){console.log('Usage: node simulation-experiment.mjs --out DIR [--seeds 8 --shard 4 --workers 1 --seed 824199 --policy mixed --driver economy --mode simd --turns 80 --campaign-limit 80 --size compact --rivals 2 --pace standard --scenario random --max-shards N]\nResume with the same arguments; --out DIR --compare OTHER_DIR compares recorded state hashes.');if(!v.help)process.exitCode=1}
+  const {values:v}=parseArgs({options:Object.fromEntries([...['out','compare','seed','seeds','shard','workers','size','rivals','pace','scenario','campaign-limit','turns','policy','driver','mode','max-shards'].map(k=>[k,{type:'string'}]),...['no-culture','no-encounters','legacy-opening','legacy-tactics','adaptive','compare-drivers','help'].map(k=>[k,{type:'boolean'}])]),strict:true});
+  if(v.help||!v.out){console.log('Usage: node simulation-experiment.mjs --out DIR [--seeds 8 --shard 4 --workers 1 --seed 824199 --policy mixed --driver economy --mode simd [--adaptive for Watch] --turns 80 (up to 800 with explicit value) --campaign-limit 80 --size compact --rivals 2 --pace standard --scenario random --max-shards N]\nResume with the same arguments; --out DIR --compare OTHER_DIR compares recorded state hashes.');if(!v.help)process.exitCode=1}
   else if(v.compare){const r=await compareExperiments(v.out,v.compare,{allowDrivers:v['compare-drivers']});console.log(JSON.stringify(r,null,2));if(r.driverMatch&&r.different||r.onlyA||r.onlyB)process.exitCode=2}
   else{const r=await runExperiment(v.out,experimentSettings(v),{maxShards:v['max-shards']===undefined?Infinity:integer(v['max-shards'],1,1000000,'Max shards')});console.log(JSON.stringify(r,null,2))}
  }catch(e){console.error(e.message);process.exitCode=e.name==='AbortError'?130:1}

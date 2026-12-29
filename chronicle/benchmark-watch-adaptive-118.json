@@ -1,0 +1,2347 @@
+{
+  "scope": "Paired actual Watch campaign endings on 14 maps, four styles, with optional goal-aware purchase policy. Eight development maps and six separately held-out maps. All finished, no external cap. No human win rate or whole-game speed claim.",
+  "config": {
+    "size": "compact",
+    "rivals": 2,
+    "pace": "standard",
+    "campaignTurnLimit": 80,
+    "story": false,
+    "openingPace": 1,
+    "tacticalRules": 2,
+    "culture": true,
+    "encounters": true,
+    "scenario": "random",
+    "seedStride": 991,
+    "policy": [
+      "balanced",
+      "expansion",
+      "science",
+      "industry"
+    ]
+  },
+  "baselineBuild": {
+    "ruleSha256": "9c87e49597fd5019fe1202f652f2947f41ff70918bdbe70ad4435e8ae4ba3079",
+    "buildSha256": "9ada501af9a573bec1bead7a1283045596da930b0ada3986fc063da2b4ba1c5f",
+    "cliSha256": "02332e4dbf4a1f157969a42d911d17eb6e8fa2c16e28d2f3eb7b807b835f20f0",
+    "gitCommit": "890673fe54fe170a29cdd88c41477e09e1f50011",
+    "runtimeFiles": 119
+  },
+  "adaptiveRuleSha256": "e5a3efdd3696a1a30d613dca4ab91394965362b68c5ca6e0a170c4069d4f6400",
+  "adaptiveWatchModelSha256": "26d395d1595e8cb5eaa98451aeef4d18c87cc43082a7fe6f7d5597a85691efdf",
+  "training": {
+    "summary": {
+      "all": {
+        "matched": 32,
+        "baselineWins": 27,
+        "adaptiveWins": 29,
+        "recovered": 2,
+        "regressed": 0,
+        "baselineTurns": 447,
+        "adaptiveTurns": 424
+      },
+      "balanced": {
+        "matched": 8,
+        "baselineWins": 8,
+        "adaptiveWins": 8,
+        "recovered": 0,
+        "regressed": 0,
+        "baselineTurns": 104,
+        "adaptiveTurns": 98
+      },
+      "expansion": {
+        "matched": 8,
+        "baselineWins": 6,
+        "adaptiveWins": 8,
+        "recovered": 2,
+        "regressed": 0,
+        "baselineTurns": 117,
+        "adaptiveTurns": 103
+      },
+      "science": {
+        "matched": 8,
+        "baselineWins": 5,
+        "adaptiveWins": 5,
+        "recovered": 0,
+        "regressed": 0,
+        "baselineTurns": 127,
+        "adaptiveTurns": 126
+      },
+      "industry": {
+        "matched": 8,
+        "baselineWins": 8,
+        "adaptiveWins": 8,
+        "recovered": 0,
+        "regressed": 0,
+        "baselineTurns": 99,
+        "adaptiveTurns": 97
+      }
+    },
+    "baselineRows": [
+      {
+        "seed": 824199,
+        "policy": "balanced",
+        "turn": 14,
+        "score": 229,
+        "cities": 3,
+        "population": 21,
+        "techs": 12,
+        "civics": 7,
+        "megaprojects": 3,
+        "victory": "Federation victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 13,
+        "ending": {
+          "text": "Federation victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "46677b275f80de37",
+        "seedIndex": 0
+      },
+      {
+        "seed": 824199,
+        "policy": "expansion",
+        "turn": 15,
+        "score": 251,
+        "cities": 3,
+        "population": 22,
+        "techs": 12,
+        "civics": 7,
+        "megaprojects": 4,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 14,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "f2e818b261697f22",
+        "seedIndex": 0
+      },
+      {
+        "seed": 824199,
+        "policy": "science",
+        "turn": 19,
+        "score": 234,
+        "cities": 3,
+        "population": 16,
+        "techs": 16,
+        "civics": 7,
+        "megaprojects": 2,
+        "victory": "Federation victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 18,
+        "ending": {
+          "text": "Federation victory",
+          "turn": 19,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "312a66a0d1efa8b0",
+        "seedIndex": 0
+      },
+      {
+        "seed": 824199,
+        "policy": "industry",
+        "turn": 12,
+        "score": 215,
+        "cities": 3,
+        "population": 13,
+        "techs": 9,
+        "civics": 4,
+        "megaprojects": 4,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 11,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "761d4b74c21ab1d0",
+        "seedIndex": 0
+      },
+      {
+        "seed": 825190,
+        "policy": "balanced",
+        "turn": 15,
+        "score": 233,
+        "cities": 3,
+        "population": 17,
+        "techs": 14,
+        "civics": 6,
+        "megaprojects": 3,
+        "victory": "Celestial victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 14,
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "81871d140f40cb1c",
+        "seedIndex": 1
+      },
+      {
+        "seed": 825190,
+        "policy": "expansion",
+        "turn": 15,
+        "score": 227,
+        "cities": 3,
+        "population": 17,
+        "techs": 13,
+        "civics": 6,
+        "megaprojects": 3,
+        "victory": "A rival claims the era",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 14,
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 15,
+          "kind": "rival",
+          "rival": "Japan",
+          "path": "Heritage"
+        },
+        "campaignLimit": 80,
+        "hash": "27a7786bda58dc8b",
+        "seedIndex": 1
+      },
+      {
+        "seed": 825190,
+        "policy": "science",
+        "turn": 16,
+        "score": 207,
+        "cities": 3,
+        "population": 11,
+        "techs": 15,
+        "civics": 5,
+        "megaprojects": 2,
+        "victory": "A rival claims the era",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 15,
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 16,
+          "kind": "rival",
+          "rival": "Japan",
+          "path": "Heritage"
+        },
+        "campaignLimit": 80,
+        "hash": "56f8c4c6cba57e0a",
+        "seedIndex": 1
+      },
+      {
+        "seed": 825190,
+        "policy": "industry",
+        "turn": 15,
+        "score": 247,
+        "cities": 3,
+        "population": 14,
+        "techs": 14,
+        "civics": 6,
+        "megaprojects": 4,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 14,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "7cdb5fb615e56576",
+        "seedIndex": 1
+      },
+      {
+        "seed": 826181,
+        "policy": "balanced",
+        "turn": 12,
+        "score": 229,
+        "cities": 3,
+        "population": 14,
+        "techs": 11,
+        "civics": 4,
+        "megaprojects": 4,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 11,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "80e40f76a4e8b316",
+        "seedIndex": 2
+      },
+      {
+        "seed": 826181,
+        "policy": "expansion",
+        "turn": 14,
+        "score": 267,
+        "cities": 4,
+        "population": 20,
+        "techs": 13,
+        "civics": 6,
+        "megaprojects": 4,
+        "victory": "Celestial victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 13,
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "e79949d62f7d4066",
+        "seedIndex": 2
+      },
+      {
+        "seed": 826181,
+        "policy": "science",
+        "turn": 16,
+        "score": 216,
+        "cities": 3,
+        "population": 11,
+        "techs": 15,
+        "civics": 6,
+        "megaprojects": 2,
+        "victory": "Federation victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 15,
+        "ending": {
+          "text": "Federation victory",
+          "turn": 16,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "4aeaf5c1c35cc2ad",
+        "seedIndex": 2
+      },
+      {
+        "seed": 826181,
+        "policy": "industry",
+        "turn": 12,
+        "score": 213,
+        "cities": 3,
+        "population": 9,
+        "techs": 10,
+        "civics": 4,
+        "megaprojects": 4,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 11,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "96174f09dba7c005",
+        "seedIndex": 2
+      },
+      {
+        "seed": 827172,
+        "policy": "balanced",
+        "turn": 14,
+        "score": 217,
+        "cities": 3,
+        "population": 15,
+        "techs": 12,
+        "civics": 5,
+        "megaprojects": 3,
+        "victory": "Federation victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 13,
+        "ending": {
+          "text": "Federation victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "b2ffcb705e9229bc",
+        "seedIndex": 3
+      },
+      {
+        "seed": 827172,
+        "policy": "expansion",
+        "turn": 16,
+        "score": 275,
+        "cities": 3,
+        "population": 18,
+        "techs": 14,
+        "civics": 7,
+        "megaprojects": 5,
+        "victory": "Celestial victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 15,
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 16,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "fd433cce4f15412e",
+        "seedIndex": 3
+      },
+      {
+        "seed": 827172,
+        "policy": "science",
+        "turn": 16,
+        "score": 214,
+        "cities": 3,
+        "population": 12,
+        "techs": 15,
+        "civics": 6,
+        "megaprojects": 2,
+        "victory": "A rival claims the era",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 15,
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 16,
+          "kind": "rival",
+          "rival": "Ottomans",
+          "path": "Heritage"
+        },
+        "campaignLimit": 80,
+        "hash": "80c205c252755ab6",
+        "seedIndex": 3
+      },
+      {
+        "seed": 827172,
+        "policy": "industry",
+        "turn": 14,
+        "score": 249,
+        "cities": 3,
+        "population": 11,
+        "techs": 12,
+        "civics": 5,
+        "megaprojects": 5,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 13,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "94c8112f3d32afcb",
+        "seedIndex": 3
+      },
+      {
+        "seed": 828163,
+        "policy": "balanced",
+        "turn": 13,
+        "score": 175,
+        "cities": 3,
+        "population": 14,
+        "techs": 12,
+        "civics": 4,
+        "megaprojects": 1,
+        "victory": "Federation victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 12,
+        "ending": {
+          "text": "Federation victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "0d9c70e36ad03227",
+        "seedIndex": 4
+      },
+      {
+        "seed": 828163,
+        "policy": "expansion",
+        "turn": 15,
+        "score": 231,
+        "cities": 4,
+        "population": 19,
+        "techs": 14,
+        "civics": 6,
+        "megaprojects": 2,
+        "victory": "A rival claims the era",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 14,
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 15,
+          "kind": "rival",
+          "rival": "Qin",
+          "path": "Heritage"
+        },
+        "campaignLimit": 80,
+        "hash": "3a1c8333a41cbfcf",
+        "seedIndex": 4
+      },
+      {
+        "seed": 828163,
+        "policy": "science",
+        "turn": 16,
+        "score": 176,
+        "cities": 2,
+        "population": 9,
+        "techs": 15,
+        "civics": 4,
+        "megaprojects": 1,
+        "victory": "A rival claims the era",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 15,
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 16,
+          "kind": "rival",
+          "rival": "Qin",
+          "path": "Heritage"
+        },
+        "campaignLimit": 80,
+        "hash": "69232819179951ad",
+        "seedIndex": 4
+      },
+      {
+        "seed": 828163,
+        "policy": "industry",
+        "turn": 14,
+        "score": 211,
+        "cities": 3,
+        "population": 8,
+        "techs": 10,
+        "civics": 4,
+        "megaprojects": 4,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 13,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "24f54d0fdba70a9b",
+        "seedIndex": 4
+      },
+      {
+        "seed": 829154,
+        "policy": "balanced",
+        "turn": 16,
+        "score": 253,
+        "cities": 4,
+        "population": 20,
+        "techs": 14,
+        "civics": 7,
+        "megaprojects": 3,
+        "victory": "Federation victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 15,
+        "ending": {
+          "text": "Federation victory",
+          "turn": 16,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "cb79a668f58ac33c",
+        "seedIndex": 5
+      },
+      {
+        "seed": 829154,
+        "policy": "expansion",
+        "turn": 17,
+        "score": 285,
+        "cities": 4,
+        "population": 26,
+        "techs": 14,
+        "civics": 8,
+        "megaprojects": 4,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 16,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 17,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "5a220246d241768e",
+        "seedIndex": 5
+      },
+      {
+        "seed": 829154,
+        "policy": "science",
+        "turn": 19,
+        "score": 228,
+        "cities": 3,
+        "population": 14,
+        "techs": 16,
+        "civics": 7,
+        "megaprojects": 2,
+        "victory": "Federation victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 18,
+        "ending": {
+          "text": "Federation victory",
+          "turn": 19,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "265b1866076f159e",
+        "seedIndex": 5
+      },
+      {
+        "seed": 829154,
+        "policy": "industry",
+        "turn": 13,
+        "score": 213,
+        "cities": 3,
+        "population": 12,
+        "techs": 9,
+        "civics": 4,
+        "megaprojects": 4,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 12,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "5ce8b4cbf62e8d23",
+        "seedIndex": 5
+      },
+      {
+        "seed": 830145,
+        "policy": "balanced",
+        "turn": 13,
+        "score": 191,
+        "cities": 3,
+        "population": 15,
+        "techs": 11,
+        "civics": 4,
+        "megaprojects": 2,
+        "victory": "Federation victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 12,
+        "ending": {
+          "text": "Federation victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "5f49087331af40fb",
+        "seedIndex": 6
+      },
+      {
+        "seed": 830145,
+        "policy": "expansion",
+        "turn": 17,
+        "score": 314,
+        "cities": 5,
+        "population": 28,
+        "techs": 15,
+        "civics": 8,
+        "megaprojects": 4,
+        "victory": "Celestial victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 16,
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 17,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "89d4d0787c326bd0",
+        "seedIndex": 6
+      },
+      {
+        "seed": 830145,
+        "policy": "science",
+        "turn": 17,
+        "score": 197,
+        "cities": 3,
+        "population": 13,
+        "techs": 16,
+        "civics": 6,
+        "megaprojects": 1,
+        "victory": "Federation victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 16,
+        "ending": {
+          "text": "Federation victory",
+          "turn": 17,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "b28a0aed7eb79761",
+        "seedIndex": 6
+      },
+      {
+        "seed": 830145,
+        "policy": "industry",
+        "turn": 12,
+        "score": 213,
+        "cities": 3,
+        "population": 9,
+        "techs": 10,
+        "civics": 4,
+        "megaprojects": 4,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 11,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "5ba4318b3f724a57",
+        "seedIndex": 6
+      },
+      {
+        "seed": 831136,
+        "policy": "balanced",
+        "turn": 15,
+        "score": 256,
+        "cities": 3,
+        "population": 16,
+        "techs": 14,
+        "civics": 6,
+        "megaprojects": 4,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 14,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "efa34924202b4cec",
+        "seedIndex": 7
+      },
+      {
+        "seed": 831136,
+        "policy": "expansion",
+        "turn": 16,
+        "score": 284,
+        "cities": 4,
+        "population": 20,
+        "techs": 15,
+        "civics": 6,
+        "megaprojects": 4,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 15,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 16,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "81ceddb950a05469",
+        "seedIndex": 7
+      },
+      {
+        "seed": 831136,
+        "policy": "science",
+        "turn": 16,
+        "score": 219,
+        "cities": 3,
+        "population": 10,
+        "techs": 15,
+        "civics": 5,
+        "megaprojects": 2,
+        "victory": "Federation victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 15,
+        "ending": {
+          "text": "Federation victory",
+          "turn": 16,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "15554b75dcd4efc1",
+        "seedIndex": 7
+      },
+      {
+        "seed": 831136,
+        "policy": "industry",
+        "turn": 15,
+        "score": 284,
+        "cities": 3,
+        "population": 13,
+        "techs": 13,
+        "civics": 5,
+        "megaprojects": 6,
+        "victory": "Heritage victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 14,
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "campaignLimit": 80,
+        "hash": "7a3e0cdb5aa31823",
+        "seedIndex": 7
+      }
+    ],
+    "adaptiveRows": [
+      {
+        "seed": 824199,
+        "policy": "balanced",
+        "turn": 12,
+        "played": 11,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 229,
+        "gold": 45,
+        "hash": "ee55b9bb4d5fcbb3",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "ms": 2769
+      },
+      {
+        "seed": 824199,
+        "policy": "expansion",
+        "turn": 14,
+        "played": 13,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 11,
+        "score": 241,
+        "gold": 93,
+        "hash": "0cd1e65b45b7a113",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 2365
+      },
+      {
+        "seed": 824199,
+        "policy": "science",
+        "turn": 18,
+        "played": 17,
+        "victory": "Celestial victory",
+        "cities": 4,
+        "techs": 16,
+        "score": 270,
+        "gold": 50,
+        "hash": "e86bacba965afcd2",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 18,
+          "kind": "won"
+        },
+        "ms": 3334
+      },
+      {
+        "seed": 824199,
+        "policy": "industry",
+        "turn": 12,
+        "played": 11,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 9,
+        "score": 215,
+        "gold": 141,
+        "hash": "761d4b74c21ab1d0",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "ms": 1426
+      },
+      {
+        "seed": 825190,
+        "policy": "balanced",
+        "turn": 14,
+        "played": 13,
+        "victory": "Celestial victory",
+        "cities": 4,
+        "techs": 13,
+        "score": 241,
+        "gold": 72,
+        "hash": "477b9f9024f8f3bc",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 2025
+      },
+      {
+        "seed": 825190,
+        "policy": "expansion",
+        "turn": 15,
+        "played": 14,
+        "victory": "Heritage victory",
+        "cities": 4,
+        "techs": 13,
+        "score": 267,
+        "gold": 74,
+        "hash": "bff781596c757259",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 3168
+      },
+      {
+        "seed": 825190,
+        "policy": "science",
+        "turn": 15,
+        "played": 14,
+        "victory": "A rival claims the era",
+        "cities": 3,
+        "techs": 14,
+        "score": 205,
+        "gold": 67,
+        "hash": "0eff0c122e7a4626",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 15,
+          "kind": "rival",
+          "rival": "Japan",
+          "path": "Heritage"
+        },
+        "ms": 2599
+      },
+      {
+        "seed": 825190,
+        "policy": "industry",
+        "turn": 14,
+        "played": 13,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 13,
+        "score": 239,
+        "gold": 29,
+        "hash": "4554e39657091d5a",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 1790
+      },
+      {
+        "seed": 826181,
+        "policy": "balanced",
+        "turn": 12,
+        "played": 11,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 11,
+        "score": 229,
+        "gold": 123,
+        "hash": "80e40f76a4e8b316",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "ms": 1641
+      },
+      {
+        "seed": 826181,
+        "policy": "expansion",
+        "turn": 13,
+        "played": 12,
+        "victory": "Celestial victory",
+        "cities": 4,
+        "techs": 12,
+        "score": 255,
+        "gold": 87,
+        "hash": "c1d0f2116eb28575",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 1433
+      },
+      {
+        "seed": 826181,
+        "policy": "science",
+        "turn": 16,
+        "played": 15,
+        "victory": "Celestial victory",
+        "cities": 3,
+        "techs": 15,
+        "score": 238,
+        "gold": 25,
+        "hash": "a793d12ec0cecc5e",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 16,
+          "kind": "won"
+        },
+        "ms": 1742
+      },
+      {
+        "seed": 826181,
+        "policy": "industry",
+        "turn": 12,
+        "played": 11,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 213,
+        "gold": 110,
+        "hash": "96174f09dba7c005",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "ms": 1864
+      },
+      {
+        "seed": 827172,
+        "policy": "balanced",
+        "turn": 13,
+        "played": 12,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 11,
+        "score": 231,
+        "gold": 53,
+        "hash": "91a829ab2d62c8eb",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 1429
+      },
+      {
+        "seed": 827172,
+        "policy": "expansion",
+        "turn": 14,
+        "played": 13,
+        "victory": "Celestial victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 237,
+        "gold": 110,
+        "hash": "747d85249ce5d7f0",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 1163
+      },
+      {
+        "seed": 827172,
+        "policy": "science",
+        "turn": 16,
+        "played": 15,
+        "victory": "A rival claims the era",
+        "cities": 3,
+        "techs": 15,
+        "score": 214,
+        "gold": 156,
+        "hash": "3711b76a6e93d9b6",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 16,
+          "kind": "rival",
+          "rival": "Ottomans",
+          "path": "Heritage"
+        },
+        "ms": 1295
+      },
+      {
+        "seed": 827172,
+        "policy": "industry",
+        "turn": 14,
+        "played": 13,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 249,
+        "gold": 169,
+        "hash": "94c8112f3d32afcb",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 883
+      },
+      {
+        "seed": 828163,
+        "policy": "balanced",
+        "turn": 14,
+        "played": 13,
+        "victory": "Celestial victory",
+        "cities": 4,
+        "techs": 13,
+        "score": 247,
+        "gold": 98,
+        "hash": "1f689d6d104c40f5",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 1408
+      },
+      {
+        "seed": 828163,
+        "policy": "expansion",
+        "turn": 13,
+        "played": 12,
+        "victory": "Celestial victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 203,
+        "gold": 46,
+        "hash": "1b45926c2283c890",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 1041
+      },
+      {
+        "seed": 828163,
+        "policy": "science",
+        "turn": 15,
+        "played": 14,
+        "victory": "A rival claims the era",
+        "cities": 3,
+        "techs": 14,
+        "score": 186,
+        "gold": 80,
+        "hash": "156c2fe5581912d1",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 15,
+          "kind": "rival",
+          "rival": "Qin",
+          "path": "Heritage"
+        },
+        "ms": 1358
+      },
+      {
+        "seed": 828163,
+        "policy": "industry",
+        "turn": 13,
+        "played": 12,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 211,
+        "gold": 109,
+        "hash": "3820eddae50cda32",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 1368
+      },
+      {
+        "seed": 829154,
+        "policy": "balanced",
+        "turn": 15,
+        "played": 14,
+        "victory": "Celestial victory",
+        "cities": 4,
+        "techs": 13,
+        "score": 265,
+        "gold": 59,
+        "hash": "5705dbaf8f90c96f",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 2053
+      },
+      {
+        "seed": 829154,
+        "policy": "expansion",
+        "turn": 15,
+        "played": 14,
+        "victory": "Heritage victory",
+        "cities": 4,
+        "techs": 12,
+        "score": 267,
+        "gold": 39,
+        "hash": "d767b5a1761dab15",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 1389
+      },
+      {
+        "seed": 829154,
+        "policy": "science",
+        "turn": 20,
+        "played": 19,
+        "victory": "Celestial victory",
+        "cities": 3,
+        "techs": 18,
+        "score": 262,
+        "gold": 57,
+        "hash": "04842a8c5feaeae4",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 20,
+          "kind": "won"
+        },
+        "ms": 4655
+      },
+      {
+        "seed": 829154,
+        "policy": "industry",
+        "turn": 13,
+        "played": 12,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 9,
+        "score": 213,
+        "gold": 117,
+        "hash": "5ce8b4cbf62e8d23",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 3164
+      },
+      {
+        "seed": 830145,
+        "policy": "balanced",
+        "turn": 12,
+        "played": 11,
+        "victory": "Celestial victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 201,
+        "gold": 36,
+        "hash": "0786cfadcbda89e5",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "ms": 2605
+      },
+      {
+        "seed": 830145,
+        "policy": "expansion",
+        "turn": 14,
+        "played": 13,
+        "victory": "Celestial victory",
+        "cities": 4,
+        "techs": 12,
+        "score": 259,
+        "gold": 114,
+        "hash": "92f3e34a0d1e6f12",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 1999
+      },
+      {
+        "seed": 830145,
+        "policy": "science",
+        "turn": 17,
+        "played": 16,
+        "victory": "Celestial victory",
+        "cities": 3,
+        "techs": 16,
+        "score": 246,
+        "gold": 54,
+        "hash": "eecf868487c875f4",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 17,
+          "kind": "won"
+        },
+        "ms": 3368
+      },
+      {
+        "seed": 830145,
+        "policy": "industry",
+        "turn": 12,
+        "played": 11,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 213,
+        "gold": 121,
+        "hash": "5ba4318b3f724a57",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "ms": 2589
+      },
+      {
+        "seed": 831136,
+        "policy": "balanced",
+        "turn": 14,
+        "played": 13,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 13,
+        "score": 248,
+        "gold": 51,
+        "hash": "8c8dfc61c9072605",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 7719
+      },
+      {
+        "seed": 831136,
+        "policy": "expansion",
+        "turn": 13,
+        "played": 12,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 237,
+        "gold": 65,
+        "hash": "0ac618147198e714",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 5378
+      },
+      {
+        "seed": 831136,
+        "policy": "science",
+        "turn": 17,
+        "played": 16,
+        "victory": "Celestial victory",
+        "cities": 3,
+        "techs": 16,
+        "score": 267,
+        "gold": 38,
+        "hash": "d9bb74f32df73453",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 17,
+          "kind": "won"
+        },
+        "ms": 7039
+      },
+      {
+        "seed": 831136,
+        "policy": "industry",
+        "turn": 15,
+        "played": 14,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 13,
+        "score": 284,
+        "gold": 153,
+        "hash": "7a3e0cdb5aa31823",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 3190
+      }
+    ]
+  },
+  "heldout": {
+    "summary": {
+      "all": {
+        "matched": 24,
+        "baselineWins": 19,
+        "adaptiveWins": 20,
+        "recovered": 2,
+        "regressed": 1,
+        "baselineTurns": 341,
+        "adaptiveTurns": 322
+      },
+      "balanced": {
+        "matched": 6,
+        "baselineWins": 6,
+        "adaptiveWins": 6,
+        "recovered": 0,
+        "regressed": 0,
+        "baselineTurns": 81,
+        "adaptiveTurns": 78
+      },
+      "expansion": {
+        "matched": 6,
+        "baselineWins": 4,
+        "adaptiveWins": 5,
+        "recovered": 1,
+        "regressed": 0,
+        "baselineTurns": 90,
+        "adaptiveTurns": 78
+      },
+      "science": {
+        "matched": 6,
+        "baselineWins": 3,
+        "adaptiveWins": 3,
+        "recovered": 1,
+        "regressed": 1,
+        "baselineTurns": 98,
+        "adaptiveTurns": 94
+      },
+      "industry": {
+        "matched": 6,
+        "baselineWins": 6,
+        "adaptiveWins": 6,
+        "recovered": 0,
+        "regressed": 0,
+        "baselineTurns": 72,
+        "adaptiveTurns": 72
+      }
+    },
+    "baselineRows": [
+      {
+        "seed": 19681,
+        "policy": "balanced",
+        "turn": 15,
+        "played": 14,
+        "victory": "Federation victory",
+        "cities": 3,
+        "techs": 13,
+        "score": 227,
+        "gold": 203,
+        "hash": "ff182746ca56e77a",
+        "ending": {
+          "text": "Federation victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 3838
+      },
+      {
+        "seed": 19681,
+        "policy": "expansion",
+        "turn": 16,
+        "played": 15,
+        "victory": "A rival claims the era",
+        "cities": 4,
+        "techs": 14,
+        "score": 235,
+        "gold": 292,
+        "hash": "5ecd92729e4db27e",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 16,
+          "kind": "rival",
+          "rival": "Qin",
+          "path": "Heritage"
+        },
+        "ms": 2064
+      },
+      {
+        "seed": 19681,
+        "policy": "science",
+        "turn": 14,
+        "played": 13,
+        "victory": "A rival claims the era",
+        "cities": 2,
+        "techs": 13,
+        "score": 155,
+        "gold": 153,
+        "hash": "7f2cee31d4899fcd",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 14,
+          "kind": "rival",
+          "rival": "Qin",
+          "path": "Heritage"
+        },
+        "ms": 1758
+      },
+      {
+        "seed": 19681,
+        "policy": "industry",
+        "turn": 13,
+        "played": 12,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 11,
+        "score": 223,
+        "gold": 159,
+        "hash": "bdce89859309e9e1",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 2220
+      },
+      {
+        "seed": 20672,
+        "policy": "balanced",
+        "turn": 14,
+        "played": 13,
+        "victory": "Federation victory",
+        "cities": 4,
+        "techs": 11,
+        "score": 211,
+        "gold": 213,
+        "hash": "6edc1f5fa3dcfbaf",
+        "ending": {
+          "text": "Federation victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 2572
+      },
+      {
+        "seed": 20672,
+        "policy": "expansion",
+        "turn": 17,
+        "played": 16,
+        "victory": "A rival claims the era",
+        "cities": 4,
+        "techs": 14,
+        "score": 263,
+        "gold": 278,
+        "hash": "c56df6781d6f2ca0",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 17,
+          "kind": "rival",
+          "rival": "Inca",
+          "path": "Heritage"
+        },
+        "ms": 2241
+      },
+      {
+        "seed": 20672,
+        "policy": "science",
+        "turn": 18,
+        "played": 17,
+        "victory": "Federation victory",
+        "cities": 3,
+        "techs": 16,
+        "score": 224,
+        "gold": 191,
+        "hash": "4995ca6c17ec8604",
+        "ending": {
+          "text": "Federation victory",
+          "turn": 18,
+          "kind": "won"
+        },
+        "ms": 2443
+      },
+      {
+        "seed": 20672,
+        "policy": "industry",
+        "turn": 15,
+        "played": 14,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 242,
+        "gold": 111,
+        "hash": "874d035b3ca27dfb",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 2964
+      },
+      {
+        "seed": 21663,
+        "policy": "balanced",
+        "turn": 14,
+        "played": 13,
+        "victory": "Heritage victory",
+        "cities": 4,
+        "techs": 10,
+        "score": 247,
+        "gold": 207,
+        "hash": "eabbcfd183a75485",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 1504
+      },
+      {
+        "seed": 21663,
+        "policy": "expansion",
+        "turn": 15,
+        "played": 14,
+        "victory": "Heritage victory",
+        "cities": 4,
+        "techs": 11,
+        "score": 253,
+        "gold": 239,
+        "hash": "21c5e6c0adef2364",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 1239
+      },
+      {
+        "seed": 21663,
+        "policy": "science",
+        "turn": 18,
+        "played": 17,
+        "victory": "Federation victory",
+        "cities": 3,
+        "techs": 15,
+        "score": 200,
+        "gold": 212,
+        "hash": "3f0eada0de444f98",
+        "ending": {
+          "text": "Federation victory",
+          "turn": 18,
+          "kind": "won"
+        },
+        "ms": 1461
+      },
+      {
+        "seed": 21663,
+        "policy": "industry",
+        "turn": 13,
+        "played": 12,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 217,
+        "gold": 110,
+        "hash": "7a926bf2fe6d72d6",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 915
+      },
+      {
+        "seed": 22654,
+        "policy": "balanced",
+        "turn": 15,
+        "played": 14,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 14,
+        "score": 249,
+        "gold": 134,
+        "hash": "c72106c93cf0bb81",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 1699
+      },
+      {
+        "seed": 22654,
+        "policy": "expansion",
+        "turn": 15,
+        "played": 14,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 13,
+        "score": 272,
+        "gold": 207,
+        "hash": "bd51806b30d121a7",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 1577
+      },
+      {
+        "seed": 22654,
+        "policy": "science",
+        "turn": 20,
+        "played": 19,
+        "victory": "A rival claims the era",
+        "cities": 3,
+        "techs": 19,
+        "score": 266,
+        "gold": 163,
+        "hash": "be5c703601412262",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 20,
+          "kind": "rival",
+          "rival": "Mexica",
+          "path": "Heritage"
+        },
+        "ms": 3107
+      },
+      {
+        "seed": 22654,
+        "policy": "industry",
+        "turn": 13,
+        "played": 12,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 243,
+        "gold": 72,
+        "hash": "80d85404b803583c",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 2225
+      },
+      {
+        "seed": 23645,
+        "policy": "balanced",
+        "turn": 14,
+        "played": 13,
+        "victory": "Federation victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 223,
+        "gold": 232,
+        "hash": "dd58da138a0695f7",
+        "ending": {
+          "text": "Federation victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 3419
+      },
+      {
+        "seed": 23645,
+        "policy": "expansion",
+        "turn": 17,
+        "played": 16,
+        "victory": "Celestial victory",
+        "cities": 4,
+        "techs": 15,
+        "score": 287,
+        "gold": 311,
+        "hash": "5a73c4fa0cf10b22",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 17,
+          "kind": "won"
+        },
+        "ms": 6382
+      },
+      {
+        "seed": 23645,
+        "policy": "science",
+        "turn": 17,
+        "played": 16,
+        "victory": "Federation victory",
+        "cities": 3,
+        "techs": 16,
+        "score": 208,
+        "gold": 235,
+        "hash": "88370aba625d30c6",
+        "ending": {
+          "text": "Federation victory",
+          "turn": 17,
+          "kind": "won"
+        },
+        "ms": 2349
+      },
+      {
+        "seed": 23645,
+        "policy": "industry",
+        "turn": 12,
+        "played": 11,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 217,
+        "gold": 135,
+        "hash": "dda4fd5a5005bc22",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "ms": 1832
+      },
+      {
+        "seed": 24636,
+        "policy": "balanced",
+        "turn": 15,
+        "played": 14,
+        "victory": "Celestial victory",
+        "cities": 4,
+        "techs": 13,
+        "score": 241,
+        "gold": 185,
+        "hash": "2306eab68132217e",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 7748
+      },
+      {
+        "seed": 24636,
+        "policy": "expansion",
+        "turn": 16,
+        "played": 15,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 14,
+        "score": 257,
+        "gold": 221,
+        "hash": "1d08693ddb803329",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 16,
+          "kind": "won"
+        },
+        "ms": 5294
+      },
+      {
+        "seed": 24636,
+        "policy": "science",
+        "turn": 17,
+        "played": 16,
+        "victory": "A rival claims the era",
+        "cities": 3,
+        "techs": 16,
+        "score": 244,
+        "gold": 217,
+        "hash": "66ce59ac37b80c30",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 17,
+          "kind": "rival",
+          "rival": "Hawaiʻi",
+          "path": "Heritage"
+        },
+        "ms": 3304
+      },
+      {
+        "seed": 24636,
+        "policy": "industry",
+        "turn": 12,
+        "played": 11,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 217,
+        "gold": 121,
+        "hash": "50569563e4d792cf",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "ms": 3267
+      }
+    ],
+    "adaptiveRows": [
+      {
+        "seed": 19681,
+        "policy": "balanced",
+        "turn": 14,
+        "played": 13,
+        "victory": "Celestial victory",
+        "cities": 4,
+        "techs": 12,
+        "score": 265,
+        "gold": 109,
+        "hash": "5cc9e056b60800d6",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 4531
+      },
+      {
+        "seed": 19681,
+        "policy": "expansion",
+        "turn": 14,
+        "played": 13,
+        "victory": "A rival claims the era",
+        "cities": 4,
+        "techs": 12,
+        "score": 247,
+        "gold": 259,
+        "hash": "1165bac02358fb60",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 14,
+          "kind": "rival",
+          "rival": "Qin",
+          "path": "Heritage"
+        },
+        "ms": 2437
+      },
+      {
+        "seed": 19681,
+        "policy": "science",
+        "turn": 14,
+        "played": 13,
+        "victory": "A rival claims the era",
+        "cities": 3,
+        "techs": 13,
+        "score": 171,
+        "gold": 143,
+        "hash": "ca5129ac379b04f8",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 14,
+          "kind": "rival",
+          "rival": "Qin",
+          "path": "Heritage"
+        },
+        "ms": 2681
+      },
+      {
+        "seed": 19681,
+        "policy": "industry",
+        "turn": 13,
+        "played": 12,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 11,
+        "score": 223,
+        "gold": 159,
+        "hash": "bdce89859309e9e1",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 2037
+      },
+      {
+        "seed": 20672,
+        "policy": "balanced",
+        "turn": 13,
+        "played": 12,
+        "victory": "Celestial victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 205,
+        "gold": 35,
+        "hash": "5bf5b957fdbe42c7",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 2060
+      },
+      {
+        "seed": 20672,
+        "policy": "expansion",
+        "turn": 14,
+        "played": 13,
+        "victory": "Celestial victory",
+        "cities": 4,
+        "techs": 11,
+        "score": 231,
+        "gold": 65,
+        "hash": "7987be3c353ca118",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 1182
+      },
+      {
+        "seed": 20672,
+        "policy": "science",
+        "turn": 18,
+        "played": 17,
+        "victory": "A rival claims the era",
+        "cities": 3,
+        "techs": 16,
+        "score": 224,
+        "gold": 169,
+        "hash": "8058eea7cc20fdef",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 18,
+          "kind": "rival",
+          "rival": "Inca",
+          "path": "Heritage"
+        },
+        "ms": 3085
+      },
+      {
+        "seed": 20672,
+        "policy": "industry",
+        "turn": 15,
+        "played": 14,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 242,
+        "gold": 111,
+        "hash": "874d035b3ca27dfb",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 2322
+      },
+      {
+        "seed": 21663,
+        "policy": "balanced",
+        "turn": 14,
+        "played": 13,
+        "victory": "Heritage victory",
+        "cities": 4,
+        "techs": 10,
+        "score": 247,
+        "gold": 207,
+        "hash": "eabbcfd183a75485",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 1419
+      },
+      {
+        "seed": 21663,
+        "policy": "expansion",
+        "turn": 14,
+        "played": 13,
+        "victory": "Celestial victory",
+        "cities": 4,
+        "techs": 10,
+        "score": 245,
+        "gold": 80,
+        "hash": "292f7e3b3492f4e3",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 1017
+      },
+      {
+        "seed": 21663,
+        "policy": "science",
+        "turn": 18,
+        "played": 17,
+        "victory": "Celestial victory",
+        "cities": 3,
+        "techs": 16,
+        "score": 246,
+        "gold": 69,
+        "hash": "34fbee38bd320390",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 18,
+          "kind": "won"
+        },
+        "ms": 1480
+      },
+      {
+        "seed": 21663,
+        "policy": "industry",
+        "turn": 13,
+        "played": 12,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 217,
+        "gold": 110,
+        "hash": "7a926bf2fe6d72d6",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 1036
+      },
+      {
+        "seed": 22654,
+        "policy": "balanced",
+        "turn": 14,
+        "played": 13,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 13,
+        "score": 237,
+        "gold": 100,
+        "hash": "df11879a80812dae",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 2049
+      },
+      {
+        "seed": 22654,
+        "policy": "expansion",
+        "turn": 14,
+        "played": 13,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 255,
+        "gold": 169,
+        "hash": "11d5d7340f242e00",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 1743
+      },
+      {
+        "seed": 22654,
+        "policy": "science",
+        "turn": 17,
+        "played": 16,
+        "victory": "A rival claims the era",
+        "cities": 3,
+        "techs": 16,
+        "score": 222,
+        "gold": 121,
+        "hash": "148e1d06a3bf192a",
+        "ending": {
+          "text": "A rival claims the era",
+          "turn": 17,
+          "kind": "rival",
+          "rival": "Mexica",
+          "path": "Heritage"
+        },
+        "ms": 2145
+      },
+      {
+        "seed": 22654,
+        "policy": "industry",
+        "turn": 13,
+        "played": 12,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 243,
+        "gold": 72,
+        "hash": "80d85404b803583c",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 13,
+          "kind": "won"
+        },
+        "ms": 1727
+      },
+      {
+        "seed": 23645,
+        "policy": "balanced",
+        "turn": 14,
+        "played": 13,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 243,
+        "gold": 150,
+        "hash": "2ce8d036511f1b6e",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 2745
+      },
+      {
+        "seed": 23645,
+        "policy": "expansion",
+        "turn": 14,
+        "played": 13,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 243,
+        "gold": 133,
+        "hash": "62e5ad88b6f4d308",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 3326
+      },
+      {
+        "seed": 23645,
+        "policy": "science",
+        "turn": 16,
+        "played": 15,
+        "victory": "Federation victory",
+        "cities": 3,
+        "techs": 15,
+        "score": 202,
+        "gold": 187,
+        "hash": "f02310e620f7fbae",
+        "ending": {
+          "text": "Federation victory",
+          "turn": 16,
+          "kind": "won"
+        },
+        "ms": 2780
+      },
+      {
+        "seed": 23645,
+        "policy": "industry",
+        "turn": 12,
+        "played": 11,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 217,
+        "gold": 135,
+        "hash": "dda4fd5a5005bc22",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "ms": 1413
+      },
+      {
+        "seed": 24636,
+        "policy": "balanced",
+        "turn": 15,
+        "played": 14,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 13,
+        "score": 245,
+        "gold": 53,
+        "hash": "9a7a9a37c5c2a107",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 15,
+          "kind": "won"
+        },
+        "ms": 2409
+      },
+      {
+        "seed": 24636,
+        "policy": "expansion",
+        "turn": 14,
+        "played": 13,
+        "victory": "Celestial victory",
+        "cities": 3,
+        "techs": 12,
+        "score": 237,
+        "gold": 38,
+        "hash": "e7a01d1059da4190",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 14,
+          "kind": "won"
+        },
+        "ms": 3662
+      },
+      {
+        "seed": 24636,
+        "policy": "science",
+        "turn": 17,
+        "played": 16,
+        "victory": "Celestial victory",
+        "cities": 3,
+        "techs": 16,
+        "score": 242,
+        "gold": 65,
+        "hash": "7b11fa35666d2095",
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 17,
+          "kind": "won"
+        },
+        "ms": 6230
+      },
+      {
+        "seed": 24636,
+        "policy": "industry",
+        "turn": 12,
+        "played": 11,
+        "victory": "Heritage victory",
+        "cities": 3,
+        "techs": 10,
+        "score": 217,
+        "gold": 121,
+        "hash": "50569563e4d792cf",
+        "ending": {
+          "text": "Heritage victory",
+          "turn": 12,
+          "kind": "won"
+        },
+        "ms": 3120
+      }
+    ]
+  }
+}

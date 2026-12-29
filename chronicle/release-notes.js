@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.17',
+ version:'1.18',
  cards:Object.freeze([
+  {kind:'Smarter Watch',title:'Spend gold when it matters',detail:'Atlas invests surplus gold in useful settlers and crucial wonders, without extra prompts.',art:'art/governor-council-v115.webp',layout:'landscape'},
+  {kind:'Simulation research',title:'Let full campaigns play out',detail:'Optional 480/800-turn experiments with live turn progress, Stop, and honest end reasons.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},
   {kind:'Simulation experiments',title:'Watch versus Economy',detail:'Compare full Atlas strategy against economic automation on identical seeded worlds.',art:'art/governor-council-v115.webp',layout:'landscape'},
   {kind:'Sprout research',title:'Reproducible campaign results',detail:'Real endings, exact hashes, saveable research batches and separate time limits.',art:'art/atlas-observatory-v56.webp',layout:'landscape'}, 
   {kind:'Parallel Earths',title:'Three genuinely different histories',detail:'Each jump leads to a distinct world. Retreat with your gear and earned memories when necessary.',art:'art/mastery-gate-v97.webp',layout:'landscape'},

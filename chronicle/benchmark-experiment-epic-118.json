@@ -1,0 +1,165 @@
+{
+  "scope": "Actual 800-turn external cap reached in one Compact Marathon sandbox, adaptive Watch. No game victory or completion was recorded; sandbox has no victory deadline. Timings overlap regression testing, not a speed benchmark.",
+  "manifest": {
+    "schema": 1,
+    "createdAt": "2026-12-29T10:08:06.672Z",
+    "identity": {
+      "ruleSha256": "e5a3efdd3696a1a30d613dca4ab91394965362b68c5ca6e0a170c4069d4f6400",
+      "buildSha256": "bc4928804046f2c73a3c8687390de620cb78d6bfdd73519de00bff68578774fa",
+      "cliSha256": "f5428e85cc3588e44e72a59443cda9ad769a85580a7c14b1f6ed311bae4d27f8",
+      "gitCommit": "b9281300c26f140923bb366bbd64e02f257d088a",
+      "runtimeFiles": 119
+    },
+    "settings": {
+      "seed": 19681,
+      "seeds": 1,
+      "driver": "watch",
+      "adaptive": true,
+      "shard": 1,
+      "workers": 1,
+      "size": "compact",
+      "rivals": 1,
+      "pace": "marathon",
+      "campaign": true,
+      "scenario": "sandbox",
+      "campaignTurnLimit": 200,
+      "turns": 800,
+      "longCampaign": true,
+      "policy": "balanced",
+      "mode": "cached",
+      "culture": true,
+      "encounters": true,
+      "openingPace": 1,
+      "tacticalRules": 2
+    },
+    "configHash": "b3404d012398c2b4569376ccd8b13815be3756cc4561a841519d4fdc37d7d575",
+    "seedSchedule": {
+      "stride": 991,
+      "blockSize": 128,
+      "first": 19681,
+      "last": 19681
+    },
+    "scope": "Single-world campaign outcome; not a six-world saga traversal."
+  },
+  "summary": {
+    "schema": 1,
+    "configHash": "b3404d012398c2b4569376ccd8b13815be3756cc4561a841519d4fdc37d7d575",
+    "identity": {
+      "ruleSha256": "e5a3efdd3696a1a30d613dca4ab91394965362b68c5ca6e0a170c4069d4f6400",
+      "buildSha256": "bc4928804046f2c73a3c8687390de620cb78d6bfdd73519de00bff68578774fa",
+      "cliSha256": "f5428e85cc3588e44e72a59443cda9ad769a85580a7c14b1f6ed311bae4d27f8",
+      "gitCommit": "b9281300c26f140923bb366bbd64e02f257d088a",
+      "runtimeFiles": 119
+    },
+    "settings": {
+      "seed": 19681,
+      "seeds": 1,
+      "driver": "watch",
+      "adaptive": true,
+      "shard": 1,
+      "workers": 1,
+      "size": "compact",
+      "rivals": 1,
+      "pace": "marathon",
+      "campaign": true,
+      "scenario": "sandbox",
+      "campaignTurnLimit": 200,
+      "turns": 800,
+      "longCampaign": true,
+      "policy": "balanced",
+      "mode": "cached",
+      "culture": true,
+      "encounters": true,
+      "openingPace": 1,
+      "tacticalRules": 2
+    },
+    "requestedCampaigns": 1,
+    "attempted": 1,
+    "completed": 0,
+    "turnLimited": 1,
+    "stalled": 0,
+    "playedTurns": 800,
+    "shards": 1,
+    "wallMs": 142131.241366,
+    "workerMs": 141852.02103099998,
+    "wallTurnsPerSecond": 5.628600667322198,
+    "policies": {
+      "balanced": {
+        "attempted": 1,
+        "completed": 0,
+        "turnLimited": 1,
+        "stalled": 0,
+        "playerWins": 0,
+        "rivalWins": 0,
+        "defeats": 0,
+        "gameDeadlineEnds": 0,
+        "outcomes": {},
+        "completedTurns": null,
+        "completedTechs": null,
+        "limitedTurns": {
+          "n": 1,
+          "min": 800,
+          "median": 800,
+          "max": 800,
+          "mean": 800,
+          "histogram": {
+            "800": 1
+          }
+        },
+        "limitedTechs": {
+          "n": 1,
+          "min": 27,
+          "median": 27,
+          "max": 27,
+          "mean": 27,
+          "histogram": {
+            "27": 1
+          }
+        },
+        "winRateAmongCompleted": null
+      }
+    }
+  },
+  "shard": {
+    "schema": 1,
+    "configHash": "b3404d012398c2b4569376ccd8b13815be3756cc4561a841519d4fdc37d7d575",
+    "buildSha256": "bc4928804046f2c73a3c8687390de620cb78d6bfdd73519de00bff68578774fa",
+    "plan": {
+      "start": 0,
+      "count": 1,
+      "seed": 19681,
+      "seedOffset": 0
+    },
+    "rows": [
+      {
+        "seed": 19681,
+        "policy": "balanced",
+        "turn": 801,
+        "score": 789,
+        "cities": 7,
+        "population": 84,
+        "techs": 27,
+        "civics": 19,
+        "megaprojects": 10,
+        "victory": "In progress",
+        "completed": false,
+        "stopReason": "turn-limit",
+        "played": 800,
+        "ending": null,
+        "campaignLimit": 800,
+        "hash": "652079711ca76fd5",
+        "seedIndex": 0
+      }
+    ],
+    "rowsSha256": "f8c6c7867c047f8f0c7d058f2533feb5df2148d3347e5c06627ac464c9c419e5",
+    "timing": {
+      "wallMs": 142131.241366,
+      "workerMs": 141852.02103099998,
+      "turns": 800,
+      "kernelMs": 0,
+      "rankings": 0,
+      "backend": "Sprout Watch (no rank accelerator)",
+      "fallback": []
+    }
+  }
+}

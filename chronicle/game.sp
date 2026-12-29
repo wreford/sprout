@@ -219,6 +219,14 @@ military-stock-value : [focus attack defense range |
 
 upgrade-price : [old-cost new-cost | ((new-cost - old-cost) * 2) max 10]
 rush-price : [target stored | ((target - stored) * 2) max 0]
+-- A fully delegated spectator may spend surplus gold for an actual milestone.
+-- Normal production, manual governors and the old Watch driver are untouched.
+watch-investment : [kind saved price treasury focus |
+  reserve : (if (kind = "finish") [12, 25])
+  base : (if (kind = "finish") [40, 20 + (strategy-weight [focus, "expansion"])])
+  if ((saved > 0) and (treasury - price >= reserve)) [base + (saved * 12) - (price / 3), 0]
+]
+
 
 -- Terrain and comrades matter automatically; no additional turn chores.
 terrain-cover : [terrain mounted fortified |

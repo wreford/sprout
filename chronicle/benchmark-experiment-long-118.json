@@ -1,0 +1,179 @@
+{
+  "description": "Actual opt-in 480-turn external cap, Compact two-rival Marathon, Watch policy without adaptive spending. The game ended after 149 actual turns; not a 480-turn completion.",
+  "adaptive": false,
+  "manifest": {
+    "schema": 1,
+    "createdAt": "2026-12-29T10:05:28.749Z",
+    "identity": {
+      "ruleSha256": "9c87e49597fd5019fe1202f652f2947f41ff70918bdbe70ad4435e8ae4ba3079",
+      "buildSha256": "9489909b8d68fb6a7aec2193d16b49ca3a15dacc357362388979ef9205bc8f97",
+      "cliSha256": "124bd0eeb9725bda105e5863bece8a3d42fbfca01a3d542d17c1bc2b19a98fcd",
+      "gitCommit": "0b3bb7eb928e017488a7f37431c2ba7e5b37df55",
+      "runtimeFiles": 119
+    },
+    "settings": {
+      "seed": 824199,
+      "seeds": 1,
+      "driver": "watch",
+      "shard": 1,
+      "workers": 1,
+      "size": "compact",
+      "rivals": 2,
+      "pace": "marathon",
+      "campaign": true,
+      "scenario": "random",
+      "campaignTurnLimit": 120,
+      "turns": 480,
+      "longCampaign": true,
+      "policy": "mixed",
+      "mode": "cached",
+      "culture": true,
+      "encounters": true,
+      "openingPace": 1,
+      "tacticalRules": 2
+    },
+    "configHash": "6dc3a71e147fdb6e5249804658d6e23edd4f32eb7f08679d492e114e1fdd325f",
+    "seedSchedule": {
+      "stride": 991,
+      "blockSize": 128,
+      "first": 824199,
+      "last": 824199
+    },
+    "scope": "Single-world campaign outcome; not a six-world saga traversal."
+  },
+  "shard": {
+    "schema": 1,
+    "configHash": "6dc3a71e147fdb6e5249804658d6e23edd4f32eb7f08679d492e114e1fdd325f",
+    "buildSha256": "9489909b8d68fb6a7aec2193d16b49ca3a15dacc357362388979ef9205bc8f97",
+    "plan": {
+      "start": 0,
+      "count": 1,
+      "seed": 824199,
+      "seedOffset": 0
+    },
+    "rows": [
+      {
+        "seed": 824199,
+        "policy": "balanced",
+        "turn": 150,
+        "score": 722,
+        "cities": 7,
+        "population": 84,
+        "techs": 27,
+        "civics": 19,
+        "megaprojects": 11,
+        "victory": "Celestial victory",
+        "completed": true,
+        "stopReason": "campaign-ended",
+        "played": 149,
+        "ending": {
+          "text": "Celestial victory",
+          "turn": 150,
+          "kind": "won"
+        },
+        "campaignLimit": 480,
+        "hash": "ea500341a83a699d",
+        "seedIndex": 0
+      }
+    ],
+    "rowsSha256": "c5622a5165661f6acc03af231c412aa334aab6793bfffa889566ea3469e9cd4a",
+    "timing": {
+      "wallMs": 21034.572054,
+      "workerMs": 20677.288538,
+      "turns": 149,
+      "kernelMs": 0,
+      "rankings": 0,
+      "backend": "Sprout Watch (no rank accelerator)",
+      "fallback": []
+    }
+  },
+  "summary": {
+    "schema": 1,
+    "configHash": "6dc3a71e147fdb6e5249804658d6e23edd4f32eb7f08679d492e114e1fdd325f",
+    "identity": {
+      "ruleSha256": "9c87e49597fd5019fe1202f652f2947f41ff70918bdbe70ad4435e8ae4ba3079",
+      "buildSha256": "9489909b8d68fb6a7aec2193d16b49ca3a15dacc357362388979ef9205bc8f97",
+      "cliSha256": "124bd0eeb9725bda105e5863bece8a3d42fbfca01a3d542d17c1bc2b19a98fcd",
+      "gitCommit": "0b3bb7eb928e017488a7f37431c2ba7e5b37df55",
+      "runtimeFiles": 119
+    },
+    "settings": {
+      "seed": 824199,
+      "seeds": 1,
+      "driver": "watch",
+      "shard": 1,
+      "workers": 1,
+      "size": "compact",
+      "rivals": 2,
+      "pace": "marathon",
+      "campaign": true,
+      "scenario": "random",
+      "campaignTurnLimit": 120,
+      "turns": 480,
+      "longCampaign": true,
+      "policy": "mixed",
+      "mode": "cached",
+      "culture": true,
+      "encounters": true,
+      "openingPace": 1,
+      "tacticalRules": 2
+    },
+    "requestedCampaigns": 1,
+    "attempted": 1,
+    "completed": 1,
+    "turnLimited": 0,
+    "stalled": 0,
+    "playedTurns": 149,
+    "shards": 1,
+    "wallMs": 21034.572054,
+    "workerMs": 20677.288538,
+    "wallTurnsPerSecond": 7.083576486247824,
+    "policies": {
+      "balanced": {
+        "attempted": 1,
+        "completed": 1,
+        "turnLimited": 0,
+        "stalled": 0,
+        "playerWins": 1,
+        "rivalWins": 0,
+        "defeats": 0,
+        "gameDeadlineEnds": 0,
+        "outcomes": {
+          "Celestial victory": 1
+        },
+        "completedTurns": {
+          "n": 1,
+          "min": 149,
+          "median": 149,
+          "max": 149,
+          "mean": 149,
+          "histogram": {
+            "149": 1
+          }
+        },
+        "completedTechs": {
+          "n": 1,
+          "min": 27,
+          "median": 27,
+          "max": 27,
+          "mean": 27,
+          "histogram": {
+            "27": 1
+          }
+        },
+        "limitedTurns": null,
+        "limitedTechs": null,
+        "winRateAmongCompleted": 1
+      }
+    }
+  },
+  "observedProgress": [
+    "Shard 0 \u00b7 0/1 finished \u00b7 1 actual turns \u00b7 seed 824199: 1/480",
+    "Shard 0 \u00b7 0/1 finished \u00b7 25 actual turns \u00b7 seed 824199: 25/480",
+    "Shard 0 \u00b7 0/1 finished \u00b7 50 actual turns \u00b7 seed 824199: 50/480",
+    "Shard 0 \u00b7 0/1 finished \u00b7 75 actual turns \u00b7 seed 824199: 75/480",
+    "Shard 0 \u00b7 0/1 finished \u00b7 100 actual turns \u00b7 seed 824199: 100/480",
+    "Shard 0 \u00b7 0/1 finished \u00b7 125 actual turns \u00b7 seed 824199: 125/480",
+    "Shard 0\u20130: 1/1 campaign outcomes \u00b7 149 turns \u00b7 21.0s"
+  ]
+}

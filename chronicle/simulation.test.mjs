@@ -130,3 +130,26 @@ test('simulation lab defaults to real Watch, and isolates ranking options and pr
  assert.match(html,/settings.policy,settings.driver,settings.campaign/);assert.match(html,/if\(!full\)\$\('driver'\).value='economy'/);
  assert.match(html,/no settlement ranking accelerator/);assert.match(html,/wins among/);
 });
+
+test('long external caps are opt-in, old API caps and outcomes remain exact, and early endings are honest',async()=>{
+ const base={games:1,seed:824199,policy:'balanced',driver:'watch',campaign:true,size:'compact',rivals:2,pace:'standard',scenario:'random',campaignTurnLimit:80,culture:true,openingPace:1,tacticalRules:2,encounters:true,mode:'cached'};
+ const progress=[],old=await simulateBatch(source,{...base,turns:480}),epic=await simulateBatch(source,{...base,turns:800,longCampaign:true,onTurnProgress:p=>progress.push(p)});
+ assert.equal(old.requestedTurns,120);assert.equal(epic.requestedTurns,800);assert.equal(epic.longCampaign,true);
+ assert.equal(old.results[0].hash,epic.results[0].hash);assert.equal(epic.results[0].hash,'46677b275f80de37');
+ assert.equal(epic.results[0].played,13);assert.equal(epic.results[0].stopReason,'campaign-ended');
+ assert.equal(progress.length,epic.totalTurns);assert.equal(progress.at(-1).active.played,13);assert.equal(progress.at(-1).active.limit,800);
+ for(let i=0;i<progress.length;i++){const p=progress[i];assert.equal(p.turns,i+1);assert.equal(p.done,0);assert(!('state'in p)&&!('results'in p))}
+ await assert.rejects(simulateBatch(source,{games:1,campaign:false,longCampaign:true,turns:480}),/requires a full campaign/);
+});
+test('cooperative cancellation stops after exactly one actual turn boundary, with no partial completed row',async()=>{
+ const ctrl=new AbortController(),turns=[],completed=[];
+ await assert.rejects(simulateBatch(source,{games:1,turns:480,longCampaign:true,campaign:true,driver:'watch',mode:'cached',size:'compact',rivals:1,pace:'standard',scenario:'random',signal:ctrl.signal,onProgress:p=>completed.push(p),onTurnProgress:p=>{turns.push(p);if(p.active.played===3)ctrl.abort()}}),{name:'AbortError'});
+ assert.deepEqual(turns.map(p=>p.active.played),[1,2,3]);assert.equal(completed.length,0);
+});
+test('lab explicitly offers 480/800 only for full campaigns and forwards labelled adaptive Watch settings',()=>{
+ const html=readFileSync(new URL('./simulation.html',import.meta.url),'utf8'),js=readFileSync(new URL('./simulation.js',import.meta.url),'utf8');
+ assert.match(html,/value="480">480 · long campaign/);assert.match(html,/value="800">800 · epic campaign/);
+ assert.match(html,/option.disabled=!full&&\+option.value>100/);assert.match(html,/longCampaign:\$\('campaign'\).value==='full'&&\+\$\('turns'\).value>120/);
+ assert.match(html,/Adaptive spending \(Watch\)/);assert.match(html,/settings.driver,settings.campaign,settings.adaptive/);
+ assert.match(js,/watchStep\(engine,s,map,chosen,\{encounters,adaptive\}\)/);
+});

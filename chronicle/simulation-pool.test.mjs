@@ -84,3 +84,12 @@ test('pool helper and worker are switched together in the immutable deployment e
  assert.match(page,/openingPace:1/);assert.match(page,/settings.openingPace/);
  assert.match(page,/Wall turns\/sec/);assert.match(page,/Worker elapsed \(sum\)/);
 });
+
+test('long worker reports actual turn progress before completing a game and Stop terminates the active thread',async()=>{
+ const f=makeFactory(),progress=[];
+ let batch;
+ batch=startSimulationPool({games:1,workers:1,turns:480,longCampaign:true,campaign:true,driver:'watch',mode:'cached',size:'compact',rivals:1,pace:'standard'},{createWorker:f.createWorker,onProgress:p=>{progress.push(p);if(p.active.length)batch.cancel()}});
+ await assert.rejects(batch.promise,{name:'AbortError'});await Promise.all(f.ended);
+ assert.equal(progress.length,1);assert.equal(progress[0].done,0);assert.equal(progress[0].turns,1);assert.equal(progress[0].active[0].played,1);assert.equal(progress[0].active[0].limit,480);assert.deepEqual(progress[0].results,[]);
+ assert.deepEqual(f.closed,f.made);
+});
