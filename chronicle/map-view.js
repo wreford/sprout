@@ -14,6 +14,9 @@ const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map(
 export const unitMapArtIndex=u=>Object.hasOwn(signatureArtIndex,u.variant)?signatureArtIndex[u.variant]:unitArtIndex[u.type];
 const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒',envoy:'◇'};
 const MINI_W=190,MINI_H=234;
+// Engraved dark-map palette: unknown terrain alone uses these cached ink
+// textures. Real terrain, borders, resources, routes and unit art stay intact.
+export const CARTOGRAPHY_PALETTE=Object.freeze({ink:'#100e0b',fogLight:'#30291f',fogMid:'#211d16',fogDark:'#15120e',fogStroke:'#4b3c2a86',tacticalFog:'#211d17',label:'#201910f8',badge:'#1a130d',mini:'#211a12',engraving:'#bda17046'});
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;
 // One miniature placement for both animation endpoints and settled groups.
 export function unitStackOffset(index,count,isCity){
@@ -313,15 +316,15 @@ export function mountMap(canvas,callbacks,mini){
  function fogTile(k){
    const variant=k%5;if(fogTiles[variant])return fogTiles[variant];
    const c=makeCanvas(TEX),g=c.getContext('2d'),mid=TEX/2;
-   const grad=g.createLinearGradient(0,0,TEX,TEX);grad.addColorStop(0,'#41494c');grad.addColorStop(.48,'#303b42');grad.addColorStop(1,'#222d35');g.fillStyle=grad;g.fillRect(0,0,TEX,TEX);
+   const grad=g.createLinearGradient(0,0,TEX,TEX);grad.addColorStop(0,CARTOGRAPHY_PALETTE.fogLight);grad.addColorStop(.48,CARTOGRAPHY_PALETTE.fogMid);grad.addColorStop(1,CARTOGRAPHY_PALETTE.fogDark);g.fillStyle=grad;g.fillRect(0,0,TEX,TEX);
    // Subtle engraved shading: only five tiny cached canvases, no extra asset.
-   for(let j=0;j<1200;j++){const x=rnd(j*31+variant*79)*TEX,y=rnd(j*91+variant*37+3)*TEX;g.fillStyle=j%2?'#e3d8bd0a':'#080e1512';g.fillRect(x,y,1+(j%3===0),1)}
+   for(let j=0;j<1200;j++){const x=rnd(j*31+variant*79)*TEX,y=rnd(j*91+variant*37+3)*TEX;g.fillStyle=j%2?'#e4c9960b':'#0b080514';g.fillRect(x,y,1+(j%3===0),1)}
    function hex(r){g.beginPath();for(let j=0;j<6;j++){let a=(j*60-90)*Math.PI/180,x=mid+Math.cos(a)*r,y=mid+Math.sin(a)*r;j===0?g.moveTo(x,y):g.lineTo(x,y)}g.closePath()}
-   hex(mid-4);g.strokeStyle='#0b18257d';g.lineWidth=4;g.stroke();
-   hex(mid-8);g.strokeStyle='#a8aca344';g.lineWidth=1.3;g.stroke();
+   hex(mid-4);g.strokeStyle='#08060599';g.lineWidth=4;g.stroke();
+   hex(mid-8);g.strokeStyle='#a58a5b37';g.lineWidth=1.3;g.stroke();
    // Compass medallions read like cartographic decoration, not unexplored terrain.
-   if(variant===0||variant===3){g.save();g.translate(mid,mid);g.strokeStyle='#d8cab72f';g.lineWidth=1.4;g.beginPath();g.arc(0,0,27,0,Math.PI*2);g.stroke();g.beginPath();g.arc(0,0,20,0,Math.PI*2);g.stroke();g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?8:i%4?22:31;const x=Math.cos(a)*r,y=Math.sin(a)*r;i===0?g.moveTo(x,y):g.lineTo(x,y)}g.closePath();g.stroke();g.restore()}
-   else{hex(44);g.strokeStyle='#d8cab715';g.lineWidth=1.5;g.stroke()}
+   if(variant===0){g.save();g.translate(mid,mid);g.strokeStyle=CARTOGRAPHY_PALETTE.engraving;g.lineWidth=1.4;g.beginPath();g.arc(0,0,27,0,Math.PI*2);g.stroke();g.beginPath();g.arc(0,0,20,0,Math.PI*2);g.stroke();g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?8:i%4?22:31;const x=Math.cos(a)*r,y=Math.sin(a)*r;i===0?g.moveTo(x,y):g.lineTo(x,y)}g.closePath();g.stroke();g.beginPath();for(let i=0;i<12;i++){const a=i*Math.PI/6;g.moveTo(Math.cos(a)*28,Math.sin(a)*28);g.lineTo(Math.cos(a)*32,Math.sin(a)*32)}g.stroke();g.restore()}
+   else{hex(44);g.strokeStyle='#c2a77b0e';g.lineWidth=1.5;g.stroke()}
    fogTiles[variant]=c;return c
  }
  const edgeLayer=makeCanvas(TEX),edgeCtx=edgeLayer.getContext('2d');
@@ -395,11 +398,11 @@ export function mountMap(canvas,callbacks,mini){
   ctx.restore()
  }
  function tacticalUnit(u,x,y,rr,active,ready){const radius=Math.max(10,rr*.92),color=u.faction?rivalLook(u.faction-1).color:active?'#f8de93':ready?'#a3ddc3':'#83929c';ctx.save();ctx.shadowColor='#061622';ctx.shadowBlur=2;ctx.beginPath();ctx.arc(x,y,radius+2,0,Math.PI*2);ctx.fillStyle='#102332';ctx.fill();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=active?'#fff1bd':'#dce8eb';ctx.lineWidth=active?2:1;ctx.stroke();ctx.fillStyle='#142431';ctx.textAlign='center';ctx.textBaseline='middle';const marker=UNIT_MARKERS[u.type]?.[0]||'?';ctx.font='800 '+Math.max(7,radius*(marker.length===2?.75:1))+'px system-ui';ctx.fillText(marker,x,y+.5);ctx.restore();return radius}
- function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals}=frameMotion(),phase=friends.size>0;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#091522';ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,tactical=mode==='tactical';unitTargets=[];cityTargets=[];resourceTargets=[];
+ function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals}=frameMotion(),phase=friends.size>0;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=CARTOGRAPHY_PALETTE.ink;ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,tactical=mode==='tactical';unitTargets=[];cityTargets=[];resourceTargets=[];
  paintBudget=world.geo.compact?Infinity:tactical?0:60;visualFrame.clear();materialFrame.clear();
- for(const k of onScreen(1)){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let t=world.map[k],known=seen.has(k);hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known){if(tactical){ctx.fillStyle=TACTICAL_PALETTE[t.terrain]||'#6d838b';ctx.fillRect(x-r,y-r,2*r,2*r)}else tileArt(t,x,y,r)}else{if(tactical){ctx.fillStyle='#182b36';ctx.fillRect(x-r,y-r,2*r,2*r)}else ctx.drawImage(fogTile(k),x-r,y-r*TILT,2*r,2*r*TILT);hexPath([x,y],r+.25);}
+ for(const k of onScreen(1)){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let t=world.map[k],known=seen.has(k);hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known){if(tactical){ctx.fillStyle=TACTICAL_PALETTE[t.terrain]||'#6d838b';ctx.fillRect(x-r,y-r,2*r,2*r)}else tileArt(t,x,y,r)}else{if(tactical){ctx.fillStyle=CARTOGRAPHY_PALETTE.tacticalFog;ctx.fillRect(x-r,y-r,2*r,2*r)}else ctx.drawImage(fogTile(k),x-r,y-r*TILT,2*r,2*r*TILT);hexPath([x,y],r+.25);}
  if(known&&own[k]>=0){ctx.fillStyle=own[k]===0?'#53e5c61a':rivalLook(own[k]-1).color+'24';ctx.fillRect(x-r,y-r,2*r,2*r)}
- ctx.restore();ctx.strokeStyle=tactical?'#132833a6':known?'#202d2a30':'#141f28a6';ctx.lineWidth=tactical?1.1:known?.6:1.2;ctx.stroke();
+ ctx.restore();ctx.strokeStyle=tactical?'#132833a6':known?'#202d2a30':CARTOGRAPHY_PALETTE.fogStroke;ctx.lineWidth=tactical?1.1:known?.6:1.2;ctx.stroke();
  if(!phase&&reachable.has(k)){hexPath([x,y],r-2);ctx.fillStyle='#6bf1ff24';ctx.fill();ctx.strokeStyle='#102b3dba';ctx.lineWidth=3.5;ctx.stroke();ctx.strokeStyle='#b3f0f7d9';ctx.lineWidth=1.8;ctx.stroke();}
  if(!known)continue;
  }
@@ -506,7 +509,7 @@ export function mountMap(canvas,callbacks,mini){
  leaderPainters.push(()=>{if(Math.abs(bx-x)>5||Math.abs(by-preferredY)>5){ctx.beginPath();ctx.moveTo(x,Math.max(preferredY,y-r*.4));ctx.lineTo(bx,by+height*.45);ctx.strokeStyle='#081a21b0';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle=clr;ctx.lineWidth=1.25;ctx.stroke()}});
  labelPainters.push(()=>{
  ctx.fillStyle='#06111bc9';ctx.beginPath();ctx.roundRect(bx-tw/2-2,by-height/2+2,tw+4,height+3,6);ctx.fill();
- ctx.fillStyle='#0c1d2bf8';ctx.beginPath();ctx.roundRect(bx-tw/2,by-height/2,tw,height,5);ctx.fill();ctx.strokeStyle=clr;ctx.lineWidth=c.tile===selection?1.8:1.1;ctx.stroke();
+ ctx.fillStyle=CARTOGRAPHY_PALETTE.label;ctx.beginPath();ctx.roundRect(bx-tw/2,by-height/2,tw,height,5);ctx.fill();ctx.strokeStyle=clr;ctx.lineWidth=c.tile===selection?1.8:1.1;ctx.stroke();
  cityEmblem(ctx,c.faction,compact?bx:bx-tw/2+height*.46,by,compact?14:height*.68,clr);
  if(!compact){ctx.font='700 '+fs+'px system-ui';ctx.fillStyle='#ffffff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,bx,by);
  ctx.fillStyle=clr;ctx.beginPath();ctx.arc(bx+tw/2-height*.46,by,height*.36,0,2*Math.PI);ctx.fill();ctx.fillStyle='#183241';ctx.font='800 '+Math.max(10,fs*.8)+'px system-ui';ctx.fillText(c.neutral?'◇':c.pop,bx+tw/2-height*.46,by);}
@@ -558,7 +561,7 @@ export function mountMap(canvas,callbacks,mini){
  for(const paint of labelPainters)paint();
  for(const {tile,x:bx,y:by,br,mandatory} of resolvedPins){
   const kind=world.map[tile].resource;
-  ctx.fillStyle='#081b28';ctx.strokeStyle=RESOURCES[kind]?.color||'#fff0b6';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fill();ctx.stroke();resourceGlyph(kind,bx,by,br*.96);
+  ctx.fillStyle=CARTOGRAPHY_PALETTE.badge;ctx.strokeStyle=RESOURCES[kind]?.color||'#fff0b6';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(bx,by,br,0,2*Math.PI);ctx.fill();ctx.stroke();resourceGlyph(kind,bx,by,br*.96);
   resourceTargets.push({tile,x:bx,y:by,r:Math.max(8,br),mandatory,exact:br+1})
  }
  // Living water is composited independently from map frames. Reserve
@@ -602,7 +605,7 @@ export function mountMap(canvas,callbacks,mini){
  function drawMini(){
   if(!mini||!world||mini.parentElement.hidden)return;
   const c=mini.getContext('2d'),compact=world.geo.compact,r=miniScale(),s=r/6.2;mini.width=MINI_W;mini.height=MINI_H;
-  c.fillStyle='#162e3d';c.fillRect(0,0,MINI_W,MINI_H);
+  c.fillStyle=CARTOGRAPHY_PALETTE.mini;c.fillRect(0,0,MINI_W,MINI_H);
   for(const k of world.seen){
    const [x,y]=miniPoint(k,r);c.beginPath();for(let i=0;i<6;i++){const a=(i*60-90)*Math.PI/180,px=x+r*Math.cos(a),py=y+r*TILT*Math.sin(a);if(i===0)c.moveTo(px,py);else c.lineTo(px,py)}c.closePath();
    c.fillStyle=world.owner[k]===0?'#9bd6c1':world.owner[k]>0?rivalLook(world.owner[k]-1).color:TERRAIN[world.map[k].terrain][1];c.fill();

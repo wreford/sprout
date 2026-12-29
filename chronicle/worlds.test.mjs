@@ -8,7 +8,7 @@ const landing=(seed,size,more={})=>G.newLanding(seed,{id:'random',size,pace:'mar
 const settled=(seed,size,more)=>{const s=landing(seed,size,more),map=G.campaignMap(s),out=G.transition(E,s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});assert.equal(out.error,'');return {s:out.state,map,g:G.geometryOf(s)}};
 
 test('Compact starts and maps match v0.68 byte for byte; games match the tactical replay fixtures',()=>{
- // Keep the older start shape; the replay fixtures include intentional tactical-planner gameplay improvements.
+ // Keep the older start shape; the replay fixtures include intentional tactical-planner and reusable envoy gameplay improvements.
  const classic=s=>{const q=G.clone(s);delete q.campaign.gate;return G.freeze(q)};
  const golden=JSON.parse(readFileSync(new URL('compact-golden.json',import.meta.url),'utf8'));
  assert.equal(hash(G.newWorld(824199)),golden.legacy);

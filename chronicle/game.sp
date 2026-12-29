@@ -600,3 +600,20 @@ roman-crossroads-choice : [gold science turns cost focus |
   learn-weight : if (focus = "science") [2, 1]
   ((gold * trade-weight) + (science * learn-weight)) * turns - cost * 0.5
 ]
+
+-- Envoy exchanges earn a finite reward once per court, with a small
+-- experience bonus. All human, CPU, Watch and forecast decisions use this.
+envoy-mission-reward : [kind veteran |
+  kind match [
+    "maps", [0, 3, (3 + veteran)],
+    "market", [(8 + (veteran * 2)), 0, 0],
+    "scholars", [0, (8 + (veteran * 2)), 0],
+    any, [0, 0, 0]
+  ]
+]
+envoy-mission-value : [gold science fresh focus |
+  gw : if (focus = "commerce") [2, 1]
+  sw : if (focus = "science") [2, 1]
+  mw : if (focus = "expansion") [2, 1]
+  (gold * gw) + (science * sw) + (fresh * mw)
+]

@@ -604,3 +604,259 @@ dialog.scenario-workspace #dialog-content{display:flex;flex-direction:column;max
 .atlas-thought-link small{font:italic 13px/1.35 Georgia,serif;color:#e2d8c1}.atlas-journal-entry{border-bottom:1px solid #3c4650;padding:12px 5px;display:flex;gap:12px;align-items:flex-start}.atlas-journal-entry img{width:86px;height:86px;object-fit:cover;border:1px solid #8c754c;border-radius:5px}.atlas-journal-entry small{color:#aeb9c3;font-size:11px}.atlas-journal-entry h3{margin:3px 0;font:600 17px Georgia,serif;color:#ead8ae}.atlas-journal-entry blockquote{margin:4px 0;color:#ddd5c4;font:italic 15px/1.45 Georgia,serif}.atlas-journal-entry div{min-width:0}
 
 #save-warning{color:#f4d3a0;background:#512e25;border:1px solid #ba8c64;font-size:12px}#save-warning[hidden]{display:none!important}#campaign-backup input{width:100%;max-width:100%;margin:7px 0;color:#d1dbe0}#campaign-backup button{margin:6px 0;width:100%}
+
+/* Journal dividers: one continuous page edge; the selected leaf meets it.
+   Keep the existing tab semantics and canvas/page geometry, not a modal. */
+:root{
+ --tab-height:47px;
+ --divider-edge:#665942;
+ --divider-rule:#b39762;
+ --divider-page:#0b1018;
+ --divider-ink:#eee2c9;
+ --divider-muted:#d2c8b3;
+}
+#app .nav{
+ padding-top:2px;
+ gap:3px;
+ border-bottom:1px solid var(--divider-rule);
+ background:linear-gradient(180deg,#0b1018,#11151b);
+ box-shadow:none;
+}
+#app .nav button{
+ align-self:end;
+ height:100%;
+ min-height:44px;
+ border:1px solid var(--divider-edge);
+ border-bottom:0;
+ border-radius:7px 7px 0 0;
+ background:linear-gradient(180deg,#20252a,#121820);
+ color:var(--divider-muted);
+ box-shadow:inset 0 1px #e5cf9e19;
+ text-shadow:none;
+}
+#app .nav button svg{stroke:#c9b991}
+#app .nav button.on,#app .nav button[aria-selected=true]{
+ z-index:1;
+ color:#ffe4a6;
+ background:linear-gradient(180deg,#352d20 0%,#211f1c 55%,var(--divider-page) 100%);
+ border-color:var(--divider-rule);
+ box-shadow:inset 0 2px #d2ae6b,0 1px var(--divider-page);
+}
+#app .nav button.on svg,#app .nav button[aria-selected=true] svg{stroke:#ffe2a0}
+#app .nav button:disabled{opacity:.62;color:#aaa397}
+#app .nav button:focus-visible,.subtabs button:focus-visible{
+ outline:2px solid #ffdd91;
+ outline-offset:-3px;
+}
+#app .nav .notice{
+ top:2px;right:2px;border-radius:3px;
+}
+@media(max-width:359px){
+ #app .nav{gap:2px;padding-inline:max(1px,env(safe-area-inset-left)) max(1px,env(safe-area-inset-right))}
+ #app .nav button{font-size:10px;padding-inline:0;border-radius:5px 5px 0 0}
+ #app .nav button svg{width:15px;height:15px}
+}
+
+/* Smaller journal sections (research, history, council and production) use
+   the same open-edged dividers rather than segmented pill controls. */
+.subtabs{
+ display:flex;flex-wrap:wrap;gap:3px;
+ padding:2px 0 0;
+ border:0;border-bottom:1px solid var(--divider-rule);
+ border-radius:0;background:transparent;overflow:visible;
+}
+.subtabs button,.subtabs button+button{
+ flex:1 1 0;
+ min-width:0;min-height:44px;
+ border:1px solid var(--divider-edge);
+ border-bottom:0;border-radius:6px 6px 0 0;
+ background:linear-gradient(180deg,#20252a,#131b23);
+ color:var(--divider-muted);
+ box-shadow:inset 0 1px #e5cf9e19;
+}
+.subtabs button[aria-pressed=true]{
+ border-color:var(--divider-rule);
+ background:linear-gradient(180deg,#352d20,#211f1c);
+ color:#ffe4a6;
+ box-shadow:inset 0 2px #d2ae6b;
+}
+.subtabs button small{color:inherit}
+dialog .production-tabs,.menu-tabs{
+ background:#0b1018;box-shadow:none;
+}
+@media(max-width:480px){
+ /* Seven society dividers need a second line on narrow portrait screens.
+    No clipped words or hidden, horizontally-scrolling controls. */
+ .subtabs:has(>button:nth-child(6)) button{flex:1 0 20%;min-height:44px}
+ .subtabs:has(>button:nth-child(6)) button:nth-child(-n+4){border-bottom:1px solid var(--divider-edge)}
+}
+
+/* A small diplomatic scene, not a full-height illustration above the choices. */
+.envoy-banner{display:block;width:100%;height:clamp(84px,20vw,126px);object-fit:cover;object-position:50% 43%;border:1px solid #796240;border-radius:5px;margin:8px 0}
+
+/* The traveller's atlas — blackened ink, bronze ruling and parchment.
+   Texture lives behind empty page space only; never on map terrain or units. */
+:root{
+ --chrome:#100e0b;--chrome2:#17140f;
+ --line:#685940;--gold:#dbbf82;--ivory:#eee4d0;--muted:#c5b99f;
+ --atlas-ink:#100e0b;--atlas-panel:#191610;--atlas-raised:#211c14;
+ --atlas-edge:#776448;--atlas-brass:#c6a56b;--atlas-paper:#eee4d0;
+ --atlas-quiet:#c5b99f;
+ --divider-edge:#756142;--divider-rule:#ba975c;--divider-page:#100e0b;
+ --divider-muted:#d6c5a5;
+ background:#100e0b;
+}
+#app,#app #workspace{background-color:var(--atlas-ink)}
+#app .mast,#app .hud,#app .nav{
+ background-color:var(--atlas-ink);
+ border-color:var(--atlas-edge);
+}
+#app .mast{
+ background-image:linear-gradient(180deg,#1d1810,#100e0b);
+ box-shadow:inset 0 -1px #d5b77b18;
+}
+#app .brand h1{color:#e7d0a0;letter-spacing:.055em}
+#app .brand #era,#app .hud small{color:var(--atlas-quiet)}
+#app .header-tools .quiet{color:var(--atlas-paper)}
+#app .hud{background-image:linear-gradient(#15120e,#100e0b)}
+#app .hud div+div{border-left-color:#574a36}
+#app .nav{
+ background-image:linear-gradient(180deg,#100e0b,#211b12);
+ border-bottom-color:var(--divider-rule);
+}
+#app .nav button,.subtabs button,.subtabs button+button{
+ background:linear-gradient(180deg,#292217,#191610);
+ color:var(--divider-muted);
+}
+#app .nav button svg{stroke:#ceb17b}
+#app .nav button.on,#app .nav button[aria-selected=true],
+.subtabs button[aria-pressed=true]{
+ color:#ffe3ab;
+ background:linear-gradient(180deg,#48351c,#2b2115 58%,var(--divider-page));
+ border-color:var(--divider-rule);
+}
+#app .nav button.on svg,#app .nav button[aria-selected=true] svg{stroke:#ffe2a0}
+
+/* A faint engraved compass and contour rings on the empty journal surface.
+   Low-opacity geometry is CSS, with no network assets, layout or hit areas. */
+#app:not([data-screen=orders]) .inspector,
+#app:not([data-screen=orders]) .inspector.expanded{
+ background-color:var(--atlas-ink);
+ background-image:
+  radial-gradient(circle at 86% 83%,transparent 0 71px,#a98b4a0c 72px 73px,transparent 74px 89px,#a98b4a09 90px 91px,transparent 92px),
+  repeating-conic-gradient(from 0deg at 86% 83%,#bf985912 0deg 1deg,transparent 1deg 45deg),
+  repeating-radial-gradient(ellipse at 4% 9%,transparent 0 47px,#d7b97605 48px 49px,transparent 50px 58px);
+}
+#app[data-screen=orders] .inspector,
+#app[data-screen=orders] .inspector.expanded{
+ background-color:#15120ff7;
+ background-image:repeating-linear-gradient(135deg,transparent 0 7px,#d2ad6304 8px 9px);
+ border-color:var(--atlas-brass);
+}
+#app #sheet-toggle{
+ background:#211a12;
+}
+#app #sheet-toggle span{background:#aa936c}
+#app .sheet,dialog#dialog:not(.programming-workspace){color:var(--atlas-paper)}
+#app .sheet h2,#app .sheet h3,dialog#dialog:not(.programming-workspace) h2,dialog#dialog:not(.programming-workspace) h3{
+ color:#e8ce98;
+}
+#app .sheet p,#app .sheet .small-note,#app .selection-line .identity small,
+dialog#dialog:not(.programming-workspace) p{
+ color:var(--atlas-quiet);
+}
+#app .sheet .row,#app .atlas-journal-entry{border-color:#4f4535}
+#app .selection-line .identity strong{color:var(--atlas-paper)}
+#app .map-tools{
+ border-color:var(--atlas-edge);background:#100e0bf7;
+}
+#app .map-tools button{
+ color:var(--atlas-paper);background:#1b1711;border-top-color:#66543b;
+}
+#app .map-tools button svg{stroke:#e6c789}
+#app #overview,#app #map-toast{background:#100e0bf2;border-color:var(--atlas-edge)}
+#app #attention:not(.danger),#app #map-label:not(:empty){
+ color:#f4dba2;background:#17120be8;border-color:var(--atlas-edge);
+}
+#app:not([data-screen=orders]) #turn-control{background:#15120e;border-top-color:var(--atlas-edge)}
+#app .quick-action:not(.recommended):not(.active),
+#app .selection-line .next-unit{
+ background:var(--atlas-raised);border-color:var(--atlas-edge);color:var(--atlas-paper);
+}
+#app .quick-action.recommended,#app .quick-action.active,
+#app .map-tools #mini-toggle[aria-pressed=true]{
+ background:#3a2b17;border-color:var(--atlas-brass);color:#ffe0a4;
+}
+dialog#dialog:not(.programming-workspace){
+ background-color:#15120d;
+ background-image:repeating-linear-gradient(135deg,transparent 0 9px,#b69a5e04 10px 11px);
+ border-color:#a18756;
+}
+dialog#dialog:not(.programming-workspace)::backdrop{background:#080603dc}
+#app .sheet .choice:not(.selected):not([aria-pressed=true]):not(.primary),
+dialog#dialog:not(.programming-workspace) .choice:not(.selected):not([aria-pressed=true]):not(.primary),
+dialog#dialog:not(.programming-workspace) .close,
+#app .sheet .actions button:not(.primary),
+dialog#dialog:not(.programming-workspace) .actions button:not(.primary){
+ background:var(--atlas-panel);color:var(--atlas-paper);border-color:var(--atlas-edge);
+}
+#app .sheet .choice.selected,#app .sheet .choice[aria-pressed=true],
+dialog#dialog:not(.programming-workspace) .choice.selected,
+dialog#dialog:not(.programming-workspace) .choice[aria-pressed=true]{
+ background:#322716;color:#ffe1a3;border-color:var(--atlas-brass);
+}
+#app .sheet .choice small,dialog#dialog:not(.programming-workspace) .choice small{
+ color:var(--atlas-quiet);
+}
+#app select,dialog#dialog:not(.programming-workspace) select{
+ background-color:var(--atlas-raised);border-color:var(--atlas-edge);color:var(--atlas-paper);
+}
+/* Neutral paper cards only; leave danger, completion and other status colors
+   to their existing specialist rules. Artwork and sprites are untouched. */
+#app :is(.city-card,.city-overview,.city-progress>div,.research-summary>div,.leader-profile,.arrival-dossier,.atlas-gallery figure,.vow-card:not(.sworn):not(.kept),.victory-card:not(.completed),.illustrated,.compare div,.dip-section,.civic-intro,.civic-summary,.civic-card,.field-note,.saga-goal,.saga-chapter,.parallel-status,.mandate-card),
+dialog#dialog:not(.programming-workspace) :is(.atlas-gate-card,.mastery-path,.mastery-node:not(.learned),.mystery-intro,.harvest-card,.mandate-card,.dip-section,.pantheon-review-benefit,.civic-intro,.civic-summary,.civic-card,.field-note,.saga-goal,.saga-chapter,.parallel-status,.compare div){
+ background-color:var(--atlas-panel);border-color:var(--atlas-edge);
+}
+#app :is(.civic-progress,.civic-meter,.saga-meter),dialog#dialog:not(.programming-workspace) :is(.civic-progress,.civic-meter,.saga-meter){
+ background-color:#2a2116;border-color:#69543b;
+}
+#app .city-card.selected{border-color:var(--atlas-brass)}
+#app .sheet .subtabs,.subtabs{border-bottom-color:var(--divider-rule)}
+dialog#dialog:not(.programming-workspace) .menu-tabs,dialog#dialog .production-tabs{
+ background-color:var(--atlas-ink);
+}
+#app button:focus-visible,dialog#dialog:not(.programming-workspace) button:focus-visible{
+ outline-color:#ffe0a0;
+}
+#home-screen .home-links button,#home-screen .folio-arrow,#home-screen .folio-card{
+ background-color:#17120ef0;border-color:var(--atlas-edge);color:var(--atlas-paper);
+}
+
+/* A hint of the Traveller's machine: brass fittings and chased edges,
+   not a Victorian makeover. The tiny studs sit inside the tab corners. */
+#app .nav button::before,#app .nav button::after{
+ content:"";position:absolute;top:5px;width:3px;height:3px;
+ border-radius:50%;pointer-events:none;
+ background:radial-gradient(circle at 35% 30%,#c4a16c,#725535 70%);
+ box-shadow:0 1px #0e0b08;
+ opacity:.72;
+}
+#app .nav button::before{left:5px}
+#app .nav button::after{right:5px}
+#app .nav button[aria-selected=true]::before,
+#app .nav button[aria-selected=true]::after{background:#d5b177;opacity:1}
+#app .mast{box-shadow:inset 0 -1px #d5b77b40,inset 0 -3px #5a43241c}
+#app .map-tools{
+ box-shadow:inset 0 0 0 2px #664b2b25,0 2px 5px #08060380;
+}
+#app .map-tools button{
+ box-shadow:inset 0 1px #d5b77b15,inset 0 -1px #0a0805;
+}
+#app[data-screen=orders] .inspector{
+ box-shadow:inset 0 0 0 2px #a1834a1c,0 4px 14px #080603a0;
+}
+@media(max-width:359px){
+ #app .nav button::before,#app .nav button::after{width:2px;height:2px;top:4px}
+ #app .nav button::before{left:4px}
+ #app .nav button::after{right:4px}
+}

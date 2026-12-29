@@ -117,3 +117,18 @@ authored Earth in a guaranteed early authored slot without eliminating
 procedural Earths; previous profile 1 routes remain unchanged. See
 roman-crisis.test.mjs for branch, save, forecast, and crossing assertions.
 Next: make gate repairs a real consequence of earned discoveries (2A–2C).
+
+### 1.05 — diplomats, not disposable treaty tokens
+Envoys survive a signed treaty and earn a movement-limited experience level.
+A court may grant one free exchange to a civilization per world: maps
+(and a little knowledge), a trade fair or a scholarly exchange. The latter
+two require an active treaty. Experience increases the actual Sprout reward.
+An explicit assignment makes the envoy travel along a known route, even when
+general automation is off. Danger pauses it; unavailable routes stop it.
+The envoy can complete an explicitly assigned free exchange on arrival, but
+paid treaties still require a player decision (generic governor automation
+continues to obey its existing reserve and city mandate). Multiple envoys
+cannot collect the same court exchange. Old save records have no new fields
+until an order occurs. Replaying a seed retains deterministic starts; the
+new envoy behavior deliberately changes some later tactical replay hashes.
+The opening journal navigation has connected physical-style dividers.

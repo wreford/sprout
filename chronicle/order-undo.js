@@ -10,7 +10,7 @@ const names=Object.freeze({
  'clear-research-plan':'clear research plan','remove-research-plan':'remove planned research',
  buy:'rush production','upgrade-unit':'unit upgrade',journey:'Atlas’s journey',
  'attune-gate':'gate awakening',expedition:'expedition',gadget:'relic use',
- recharge:'recharge relics',trade:'trade agreement',war:'declare war',peace:'armistice',
+ recharge:'recharge relics',trade:'trade agreement','envoy-plan':'envoy assignment','envoy-stop':'stop envoy','envoy-visit':'diplomatic exchange',war:'declare war',peace:'armistice',
  'work-policy':'city work policy','assign-home':'unit assignment'
 })
 export const undoLabel=action=>names[action?.type]||null;
