@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.14',
+ version:'1.15',
  cards:Object.freeze([
+  {kind:'Smarter governors',title:'Delegate without wasting gold',detail:'Free diplomacy first, protected treasury limits, threatened cities defended, and clear advice.',art:'art/governor-council-v115.webp',layout:'landscape'},
+  {kind:'Early game progression',title:'A discovery worth waiting for',detail:'Quicker foundations, slower later research. Skipped ruin encounters remain available.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
+  {kind:'Simulation lab',title:'Simulate a real Huge world',detail:'6,996 hexes, twelve rivals, paired strategies. Optional workers; Sprout verifies every site.',art:'art/world-grand-v69.webp',layout:'landscape'}, 
   {kind:'Sanctuary progression',title:'A home between worlds',detail:'Build three permanent facilities with earned Chrono gems. Collect trophies and store physical gear.',art:'art/sanctuary-facilities-v114.webp',layout:'figures'},
   {kind:'Ruin encounters',title:'Four different ancient trials',detail:'Choose a risky optional route, preview the real costs and rare gear, then return to recover it.',art:'art/ruin-encounters-v114.webp',layout:'figures'},
   {kind:'Backpack',title:'Keep, pack or compare',detail:'Take discoveries straight into your pack, compare swaps, or opt into ordinary duplicate sales.',art:'art/atlas-gear-v107.webp',layout:'landscape'},

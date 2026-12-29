@@ -1,0 +1,498 @@
+{
+  "seed": 824201,
+  "rivals": 3,
+  "pace": "marathon",
+  "focus": "balanced",
+  "turnBudget": 50,
+  "encounters": true,
+  "measure": "Normal seeded Watch reducer; quiet means no tracked event/tech/city progress, not absence of possible player decisions. One sample per geometry.",
+  "results": {
+    "legacy": [
+      {
+        "size": "compact",
+        "turn": 45,
+        "techCount": 8,
+        "techs": [
+          {
+            "turn": 10,
+            "techs": [
+              "irrigation"
+            ],
+            "unlocks": []
+          },
+          {
+            "turn": 22,
+            "techs": [
+              "writing"
+            ],
+            "unlocks": [
+              "library",
+              "greatlibrary"
+            ]
+          },
+          {
+            "turn": 27,
+            "techs": [
+              "masonry"
+            ],
+            "unlocks": [
+              "archer",
+              "workshop",
+              "monument",
+              "pyramid",
+              "aqueduct"
+            ]
+          },
+          {
+            "turn": 30,
+            "techs": [
+              "sailing"
+            ],
+            "unlocks": [
+              "canal"
+            ]
+          },
+          {
+            "turn": 33,
+            "techs": [
+              "pottery"
+            ],
+            "unlocks": [
+              "storehouse"
+            ]
+          },
+          {
+            "turn": 37,
+            "techs": [
+              "currency"
+            ],
+            "unlocks": [
+              "cavalry",
+              "market"
+            ]
+          },
+          {
+            "turn": 40,
+            "techs": [
+              "metallurgy"
+            ],
+            "unlocks": [
+              "granary",
+              "foundry",
+              "greatlibrary"
+            ]
+          },
+          {
+            "turn": 43,
+            "techs": [
+              "bronze"
+            ],
+            "unlocks": [
+              "spearman"
+            ]
+          }
+        ],
+        "quiet": 25,
+        "maxGap": 7,
+        "crowded": 0,
+        "total": 31,
+        "counts": {
+          "opening-find": 3,
+          "research-insight": 1,
+          "court": 3,
+          "gate": 5,
+          "research": 8,
+          "dimension": 3,
+          "golden-age": 1,
+          "companion-mastery": 1,
+          "chapter": 1,
+          "foundation": 1,
+          "hero-command": 1,
+          "rival": 1,
+          "capture": 1,
+          "legacy": 1
+        },
+        "headlines": {
+          "plain": 13,
+          "news": 18,
+          "discovery": 5,
+          "stage": 1,
+          "threat": 6,
+          "end": 1
+        }
+      },
+      {
+        "size": "large",
+        "turn": 51,
+        "techCount": 11,
+        "techs": [
+          {
+            "turn": 9,
+            "techs": [
+              "sailing"
+            ],
+            "unlocks": [
+              "canal"
+            ]
+          },
+          {
+            "turn": 17,
+            "techs": [
+              "pottery"
+            ],
+            "unlocks": [
+              "storehouse",
+              "gardens"
+            ]
+          },
+          {
+            "turn": 23,
+            "techs": [
+              "masonry"
+            ],
+            "unlocks": [
+              "archer",
+              "workshop",
+              "monument",
+              "pyramid",
+              "aqueduct"
+            ]
+          },
+          {
+            "turn": 27,
+            "techs": [
+              "irrigation"
+            ],
+            "unlocks": []
+          },
+          {
+            "turn": 33,
+            "techs": [
+              "writing"
+            ],
+            "unlocks": [
+              "library",
+              "greatlibrary"
+            ]
+          },
+          {
+            "turn": 37,
+            "techs": [
+              "currency"
+            ],
+            "unlocks": [
+              "cavalry",
+              "market"
+            ]
+          },
+          {
+            "turn": 40,
+            "techs": [
+              "metallurgy"
+            ],
+            "unlocks": [
+              "foundry"
+            ]
+          },
+          {
+            "turn": 42,
+            "techs": [
+              "bronze"
+            ],
+            "unlocks": [
+              "spearman"
+            ]
+          },
+          {
+            "turn": 45,
+            "techs": [
+              "architecture"
+            ],
+            "unlocks": [
+              "observatory"
+            ]
+          },
+          {
+            "turn": 48,
+            "techs": [
+              "astronomy"
+            ],
+            "unlocks": [
+              "celestial"
+            ]
+          },
+          {
+            "turn": 51,
+            "techs": [
+              "steam"
+            ],
+            "unlocks": [
+              "railway"
+            ]
+          }
+        ],
+        "quiet": 28,
+        "maxGap": 6,
+        "crowded": 0,
+        "total": 30,
+        "counts": {
+          "opening-find": 2,
+          "gate": 2,
+          "research": 11,
+          "dimension": 2,
+          "court": 1,
+          "companion-mastery": 1,
+          "golden-age": 2,
+          "vow": 1,
+          "foundation": 1,
+          "wonder": 1,
+          "rival": 1,
+          "chapter": 3,
+          "peace": 1,
+          "domestic-commerce": 1
+        },
+        "headlines": {
+          "plain": 13,
+          "news": 25,
+          "discovery": 11,
+          "threat": 1
+        }
+      }
+    ],
+    "modern": [
+      {
+        "size": "compact",
+        "turn": 51,
+        "techCount": 9,
+        "techs": [
+          {
+            "turn": 4,
+            "techs": [
+              "pottery"
+            ],
+            "unlocks": [
+              "storehouse",
+              "gardens"
+            ]
+          },
+          {
+            "turn": 11,
+            "techs": [
+              "sailing"
+            ],
+            "unlocks": [
+              "canal"
+            ]
+          },
+          {
+            "turn": 16,
+            "techs": [
+              "masonry"
+            ],
+            "unlocks": [
+              "archer",
+              "workshop",
+              "monument",
+              "pyramid",
+              "aqueduct"
+            ]
+          },
+          {
+            "turn": 20,
+            "techs": [
+              "irrigation"
+            ],
+            "unlocks": []
+          },
+          {
+            "turn": 27,
+            "techs": [
+              "writing"
+            ],
+            "unlocks": [
+              "library",
+              "greatlibrary"
+            ]
+          },
+          {
+            "turn": 32,
+            "techs": [
+              "currency"
+            ],
+            "unlocks": [
+              "cavalry",
+              "market"
+            ]
+          },
+          {
+            "turn": 39,
+            "techs": [
+              "banking"
+            ],
+            "unlocks": [
+              "mint"
+            ]
+          },
+          {
+            "turn": 44,
+            "techs": [
+              "architecture"
+            ],
+            "unlocks": [
+              "observatory"
+            ]
+          },
+          {
+            "turn": 49,
+            "techs": [
+              "astronomy"
+            ],
+            "unlocks": [
+              "celestial"
+            ]
+          }
+        ],
+        "quiet": 28,
+        "maxGap": 6,
+        "crowded": 0,
+        "total": 32,
+        "counts": {
+          "opening-find": 3,
+          "research-insight": 1,
+          "research": 8,
+          "court": 2,
+          "gate": 6,
+          "companion-mastery": 1,
+          "dimension": 2,
+          "golden-age": 2,
+          "resource-accord": 1,
+          "chapter": 1,
+          "foundation": 2,
+          "rival": 1,
+          "domestic-commerce": 1,
+          "wonder": 1
+        },
+        "headlines": {
+          "plain": 17,
+          "news": 23,
+          "discovery": 9,
+          "stage": 1
+        }
+      },
+      {
+        "size": "large",
+        "turn": 51,
+        "techCount": 9,
+        "techs": [
+          {
+            "turn": 5,
+            "techs": [
+              "masonry"
+            ],
+            "unlocks": [
+              "archer",
+              "workshop",
+              "monument",
+              "pyramid",
+              "aqueduct"
+            ]
+          },
+          {
+            "turn": 10,
+            "techs": [
+              "sailing"
+            ],
+            "unlocks": [
+              "canal"
+            ]
+          },
+          {
+            "turn": 15,
+            "techs": [
+              "pottery"
+            ],
+            "unlocks": [
+              "storehouse",
+              "gardens"
+            ]
+          },
+          {
+            "turn": 19,
+            "techs": [
+              "irrigation"
+            ],
+            "unlocks": []
+          },
+          {
+            "turn": 26,
+            "techs": [
+              "writing"
+            ],
+            "unlocks": [
+              "library",
+              "greatlibrary"
+            ]
+          },
+          {
+            "turn": 31,
+            "techs": [
+              "currency"
+            ],
+            "unlocks": [
+              "cavalry",
+              "market"
+            ]
+          },
+          {
+            "turn": 39,
+            "techs": [
+              "architecture"
+            ],
+            "unlocks": [
+              "observatory"
+            ]
+          },
+          {
+            "turn": 46,
+            "techs": [
+              "astronomy"
+            ],
+            "unlocks": [
+              "celestial"
+            ]
+          },
+          {
+            "turn": 50,
+            "techs": [
+              "steam"
+            ],
+            "unlocks": [
+              "railway"
+            ]
+          }
+        ],
+        "quiet": 30,
+        "maxGap": 4,
+        "crowded": 0,
+        "total": 28,
+        "counts": {
+          "opening-find": 5,
+          "research": 9,
+          "gate": 3,
+          "companion-mastery": 1,
+          "golden-age": 2,
+          "foundation": 3,
+          "court": 2,
+          "wonder": 1,
+          "rival": 1,
+          "domestic-commerce": 1
+        },
+        "headlines": {
+          "plain": 14,
+          "news": 27,
+          "discovery": 9
+        }
+      }
+    ]
+  }
+}

@@ -1,7 +1,7 @@
 import {geometryOf} from './world-geometry.js';
 import {ruinLoot,encounterLoot} from './atlas-pack.js?v=106-pack';
 import {RUIN_ENCOUNTERS,ruinEncounterReceipt,encounterCostText,encounterBonusText} from './ruin-encounters.js';
-import {gamePace,pacedCost} from './pace.js?v=92-culture';
+import {gamePace,pacedCost,earlyPacing} from './pace.js?v=92-culture';
 // Optional early adventure opportunities, earned by actual milestones.
 // No timers, randomness outside the seed, compulsory alerts, or repeated claims.
 const choice=(name,text,bonus)=>Object.freeze({name,text,...bonus});
@@ -96,19 +96,35 @@ export function beginRuinEncounter(s,key){
  s.fieldFinds=s.fieldFinds.map(v=>v===q?{...v,encounter:{route:d.id,started:s.turn,ready:s.turn+d.turns}}:v);
  return '';
 }
-export function addFind(s,key,kind,tile){
- if(!s.arrival||s.factionName||s.turn>50*gamePace(s).chapterScale||!s.cities.length||allFinds(s).some(q=>q.key===key))return false;
+export function addFind(s,key,kind,tile,{deferred=false}={}){
+ if(!s.arrival||s.factionName||(!deferred&&s.turn>50*gamePace(s).chapterScale)||!s.cities.length||allFinds(s).some(q=>q.key===key))return false;
  const gap=gamePace(s).findGap,last=allFinds(s).at(-1);if(gap&&last&&s.turn-last.turn<gap)return false;
  s.fieldFinds=[...allFinds(s),{key,kind,tile,turn:s.turn}];return true
 }
 export function discoverFind(s,tile,seedOrder){
  if(s.openingTechBase===undefined)return false;
- const used=allFinds(s).filter(q=>q.key.startsWith('ruin:'));if(used.length>=RUINS.length)return false;
- const remaining=RUINS.filter(k=>!used.some(q=>q.kind===k));
- return addFind(s,'ruin:'+tile,remaining[Math.floor(seedOrder*remaining.length)],tile)
+ const delayed=s.openingPace===1&&Array.isArray(s.deferredRuins)?s.deferredRuins:[],used=[...allFinds(s).filter(q=>q.key.startsWith('ruin:')),...delayed];
+ const key='ruin:'+tile;if(used.length>=RUINS.length||used.some(q=>q.key===key))return false;
+ const remaining=RUINS.filter(k=>!used.some(q=>q.kind===k)),kind=remaining[Math.floor(seedOrder*remaining.length)];
+ if(addFind(s,key,kind,tile))return true;
+ // Visiting a site during a quiet interval should not destroy its encounter.
+ // Keep a bounded real receipt; it is not an alert until the ordinary gap ends.
+ if(earlyPacing(s)&&s.arrival&&!s.factionName&&s.cities.length&&s.turn<=50*gamePace(s).chapterScale){
+  s.deferredRuins=[...delayed,{key,kind,tile,seenTurn:s.turn}];
+ }
+ return false;
+}
+function openDeferredRuin(s){
+ const waiting=s.deferredRuins;if(s.openingPace!==1||!Array.isArray(waiting)||!waiting.length)return;
+ const q=waiting[0];if(addFind(s,q.key,q.kind,q.tile,{deferred:true})){
+  s.fieldFinds=[...allFinds(s).slice(0,-1),{...allFinds(s).at(-1),seenTurn:q.seenTurn}];
+  if(waiting.length===1)delete s.deferredRuins;else s.deferredRuins=waiting.slice(1);
+ }
 }
 export function openingMilestones(s,projectTypes){
- if(s.openingTechBase===undefined||!s.cities.length||s.factionName||s.turn>50*gamePace(s).chapterScale)return;
+ if(s.openingTechBase===undefined||!s.cities.length||s.factionName)return;
+ openDeferredRuin(s);
+ if(s.turn>50*gamePace(s).chapterScale)return;
  const count=s.techs.length-s.openingTechBase,worlds=(s.expeditions||[]).length;
  if(s.turn>=6*gamePace(s).chapterScale&&(s.cities.length>=2||count>=4||worlds>=2))addFind(s,'crossroads','crossroads',s.cities[0].tile);
  const wonders=s.cities.reduce((n,c)=>n+c.buildings.filter(k=>projectTypes[k]?.type==='megaproject').length,0);

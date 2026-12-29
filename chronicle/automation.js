@@ -1,4 +1,4 @@
-import {budgetFor,spendPermission,purchaseMandate} from './automation-budget.js';
+import {budgetFor,spendPermission,purchaseMandate,spendingRoom} from './automation-budget.js';
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn; paid orders require delegated authority.
 import * as G from './game-model.js?v=99-harvest'
@@ -21,9 +21,11 @@ function legalSettle(s,map,tile,own=G.owners(s)){
 export function homeCity(s,u){const geo=G.geometryOf(s);return s.cities.find(c=>c.id===u.home)||s.cities.slice().sort((a,b)=>geo.distance(a.tile,u.tile)-geo.distance(b.tile,u.tile)||a.id-b.id)[0]}
 export function citySettings(settings,city){
  const entry=settings.cityGovernors?.[city?.id];
- if(!entry||entry.mode==='inherit')return settings;
+ if(!entry)return settings;
+ const cap=Number.isSafeInteger(entry.spendCap)&&entry.spendCap>=0?entry.spendCap:null;
+ if(entry.mode==='inherit')return {...settings,governorSpendCap:cap};
  const enabled=entry.mode==='governor';
- return {...settings,focus:entry.focus||settings.focus,governorSpendCap:Number.isSafeInteger(entry.spendCap)&&entry.spendCap>=0?entry.spendCap:null,production:enabled,train:enabled,scouts:enabled,builders:enabled,settlers:enabled,military:enabled,attack:enabled&&settings.attack,patrol:enabled&&settings.patrol,heal:enabled&&settings.heal,trainMilitary:enabled&&settings.trainMilitary}
+ return {...settings,focus:entry.focus||settings.focus,governorSpendCap:cap,production:enabled,train:enabled,scouts:enabled,builders:enabled,settlers:enabled,military:enabled,attack:enabled&&settings.attack,patrol:enabled&&settings.patrol,heal:enabled&&settings.heal,trainMilitary:enabled&&settings.trainMilitary}
 }
 // A saved explicit order overrides legacy local preferences. The optional
 // fallback is only passed by the player UI, never by CPU or Watch.
@@ -250,9 +252,11 @@ export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map())
  }).sort((a,b)=>b.estimate-a.estimate||String(a.key).localeCompare(String(b.key)));
  return {choice:alternatives[0]||null,alternatives,horizon}
 }
+// An existing legal queued/repeating order is a standing player commitment.
+const committedProject=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingProject(c)].filter(Boolean).find(k=>G.availableProject(s,c,k,map))||null;
 export function developmentAgenda(engine,s,map,settings=DEFAULT_AUTO){
  const research=s.research?null:chooseDevelopment(engine,s,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(s,t))),settings);
- const cities=s.cities.filter(c=>!c.project||!G.availableProject(s,c,c.project,map)).map(c=>({city:c,plan:chooseDevelopment(engine,s,map,productionChoices(engine,s,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,c,k,map)),settings),settings)}));
+ const cities=s.cities.filter(c=>!committedProject(s,c,map)).map(c=>({city:c,plan:chooseDevelopment(engine,s,map,productionChoices(engine,s,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,c,k,map)),settings),settings)}));
  return {research,cities,horizon:horizonOf(settings)}
 }
 // Delegate specialist districts only with city production authority. A manually
@@ -275,31 +279,51 @@ export function districtOrder(engine,s,map,c,settings){
  return key!== (c.workPolicy||'balanced')?{type:'work-policy',city:c.id,key,automatic:true}:null;
 }
 export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=new Set(),overrides={},limit=48,rank=null){
- let state=G.directDiplomacyState(initial);const steps=[],idle=[],motions=[],battles=[],counts={research:0,project:0,move:0,improve:0,settle:0,trade:0,attack:0,fortify:0}
+ let state=G.directDiplomacyState(initial),development=null;const steps=[],idle=[],motions=[],battles=[],counts={research:0,project:0,move:0,improve:0,settle:0,trade:0,attack:0,fortify:0}
  const attempt=order=>{if(!order||steps.length>=limit)return false;
-  if(!state.factionName&&['trade','upgrade-unit'].includes(order.type)){
-   const u=state.units.find(q=>q.id===order.unit),home=order.type==='trade'?state.cities[0]:u&&homeCity(state,u),budget=budgetFor(citySettings(settings,home));
-   if(budget){const cost=order.type==='trade'?12:G.upgradeOffer(engine,state,u)?.cost,permit=home&&purchaseMandate(state,home.id,cost,budget);if(!permit)return false;order={...order,autoBudget:permit}}
+  if(!state.factionName&&['trade','upgrade-unit','city-state-pact'].includes(order.type)){
+   const u=state.units.find(q=>q.id===order.unit),home=order.type!=='upgrade-unit'?state.cities[0]:u&&homeCity(state,u),budget=budgetFor(citySettings(settings,home));
+   if(budget){const cost=order.type==='trade'?12:order.type==='city-state-pact'?G.cityStateOffer(state,order.id)?.cost:G.upgradeOffer(engine,state,u)?.cost;if(cost!==0){const permit=home&&purchaseMandate(state,home.id,cost,budget);if(!permit)return false;order={...order,autoBudget:permit}}}
   }
   const out=G.transition(engine,state,map,order);if(out.error||out.state===state)return false;state=out.state;steps.push(order);if(out.motion)motions.push(out.motion);if(out.battle)battles.push(out.battle);counts[order.type]=(counts[order.type]||0)+1;return true}
  if(state.victory)return {state,steps,counts,idle,motions,battles}
+ // A deployed governor with a spending mandate takes free benefits first.
+ // Old CPU/Watch calls without a mandate keep their exact historical ordering.
+ const budgeted=!state.factionName&&!!budgetFor(citySettings(settings,state.cities[0]));
+ // Only visible hostile armies near a city change this priority, not hidden
+ // enemies or a distant declaration of war. The existing tactical selector
+ // receives the first claim on delegated spending while defense is urgent.
+ const seen=budgeted?G.knownTiles(state):null,geo=budgeted?G.geometryOf(state):null;
+ const defenseFirst=budgeted&&state.rivals.some(r=>r.war&&(r.units||[]).some(u=>G.isMilitary(u)&&seen.has(u.tile)&&state.cities.some(c=>geo.distance(c.tile,u.tile)<=2)));
+ const diplomacyFocus=settings.diplomacyFocus||settings.focus;
+ let compacted=false;
+ const compacts=free=>{
+  if(compacted)return;const order=G.cityStateOrder(state,diplomacyFocus);if(!order)return;
+  const cost=G.cityStateOffer(state,order.id)?.cost;
+  if(free===undefined||free===(cost===0))compacted=attempt(order)
+ };
+ const treaties=()=>{
+  const offers=state.rivals.flatMap((r,j)=>G.directTreatyReady(state,j)?[{rival:j,...G.bestTreaty(engine,state,map,j,diplomacyFocus)}]:[]).filter(o=>o.kind).sort((a,b)=>b.score-a.score||a.rival-b.rival);
+  if(offers.length&&state.gold>=12&&(!budgeted||offers[0].score>0))attempt({type:'trade',rival:offers[0].rival,kind:offers[0].kind})
+ };
  if(settings.allowTrade){
-  const offers=state.rivals.flatMap((r,j)=>G.directTreatyReady(state,j)?[{rival:j,...G.bestTreaty(engine,state,map,j,settings.focus)}]:[]).filter(o=>o.kind).sort((a,b)=>b.score-a.score||a.rival-b.rival);
-  if(offers.length&&state.gold>=12)attempt({type:'trade',rival:offers[0].rival,kind:offers[0].kind});
-  const exchanges=state.rivals.flatMap((r,j)=>G.courtOptions(engine,state,j).map(o=>({rival:j,...o,value:engine.runPolicy('court-exchange-value',[o.gold,o.science,o.fresh,settings.focus])}))).sort((a,b)=>b.value-a.value||a.rival-b.rival||a.kind.localeCompare(b.kind));
+  if(!budgeted)treaties();
+  const exchanges=state.rivals.flatMap((r,j)=>G.courtOptions(engine,state,j).map(o=>({rival:j,...o,value:engine.runPolicy('court-exchange-value',[o.gold,o.science,o.fresh,diplomacyFocus])}))).sort((a,b)=>b.value-a.value||a.rival-b.rival||a.kind.localeCompare(b.kind));
   if(exchanges.length&&exchanges[0].value>0)attempt({type:'court-exchange',rival:exchanges[0].rival,kind:exchanges[0].kind});
+  compacts(budgeted?true:undefined);
+  if(!state.factionName)attempt(G.cityStateFavourOrder(engine,state,map));
+  if(budgeted&&!defenseFirst){treaties();compacts(false)}
  }
- if(settings.allowTrade)attempt(G.cityStateOrder(state,settings.focus));
- if(settings.allowTrade&&!state.factionName)attempt(G.cityStateFavourOrder(engine,state,map));
  const cache=new Map();
  if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(state,t))),settings,cache).choice?.order)
- for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(c.project&&G.availableProject(state,c,c.project,map))continue;attempt(chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k,map)),local),local,cache).choice?.order)}
+ for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(committedProject(state,c,map))continue;const candidate=chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k,map)),local),local,cache);if(settings.advisorCity===c.id)development=candidate;attempt(candidate.choice?.order)}
  for(const original of [...state.units]){
    if(steps.length>=limit)break;
-   if(waiting.has(original.id)||!automationEnabled(settings,original,overrides,state))continue
+   if(settings.advisorCity!==undefined&&homeCity(state,original)?.id!==settings.advisorCity||waiting.has(original.id)||!automationEnabled(settings,original,overrides,state))continue
    for(let i=0;i<4&&steps.length<limit;i++){const u=state.units.find(v=>v.id===original.id);if(!u||u.mp<1)break;if(!attempt(unitOrder(engine,state,map,u,citySettings(settings,homeCity(state,u)).focus,rank,citySettings(settings,homeCity(state,u))))){if(settings.idleWait)idle.push(u.id);break}}
  }
- return {state,steps,counts,idle,motions,battles}
+ if(settings.allowTrade&&defenseFirst){treaties();compacts(false)}
+ return {state,steps,counts,idle,motions,battles,...(settings.advisorCity!==undefined?{development,defenseFirst}:{})}
 }
 
 // Preview follows the identical legal transition path but stops after the
@@ -310,12 +334,15 @@ export function automationReadiness(engine,s,map,settings=DEFAULT_AUTO,waiting=n
  return {canRun:plan.steps.length>0,idle:plan.idle,first:plan.steps[0]||null}
 }
 
-export function cityAdvisor(engine,s,map,city,settings=DEFAULT_AUTO,waiting=new Set()){
- const focus=settings.cityGovernors?.[city.id]?.focus||settings.focus||'balanced';
- const local={...settings,focus,production:true,train:true,scouts:true,builders:true,settlers:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,allowTrade:true,research:false};
+export function cityAdvisor(engine,s,map,city,settings=DEFAULT_AUTO,waiting=new Set(),overrides={}){
+ const entry=settings.cityGovernors?.[city.id],focus=(entry?.mode!=='inherit'&&entry?.focus)||settings.focus||'balanced';
+ const local={...settings,focus,production:true,train:true,scouts:true,builders:true,settlers:true,military:true,allowTrade:!!settings.allowTrade&&s.cities[0]?.id===city.id,research:false,advisorCity:city.id,diplomacyFocus:settings.focus};
  const cityGovernors=Object.fromEntries(s.cities.map(c=>[c.id,{mode:c.id===city.id?'governor':'manual',focus,spendCap:settings.cityGovernors?.[c.id]?.spendCap??null}]));
- const order=districtOrder(engine,s,map,city,local),projectState=order?G.transition(engine,s,map,order).state:s,projectCity=projectState.cities.find(c=>c.id===city.id);
- const development=projectCity.project&&G.availableProject(projectState,projectCity,projectCity.project,map)?null:chooseDevelopment(engine,projectState,map,productionChoices(engine,projectState,projectCity,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(projectState,projectCity,k,map)),local),local);
- const plan=planAutomation(engine,s,map,{...local,cityGovernors},waiting,{},48);
- return {development,steps:plan.steps,state:plan.state,units:s.units.filter(u=>homeCity(s,u)?.id===city.id),focus}
+ const committed=committedProject(s,city,map),plan=planAutomation(engine,s,map,{...local,cityGovernors},waiting,standingUnitOverrides(s,overrides),48),development=plan.development;
+ const budget=budgetFor(citySettings({...local,cityGovernors},city)),room=spendingRoom(s,city.id,budget),after=spendingRoom(plan.state,city.id,budget);
+ const choice=development?.choice;
+ // Report precisely what the shared policy evaluated, not invented tactical
+ // reasoning or a guarantee about future enemy moves.
+ const rationale=committed?'Keep your existing production order.':choice?choice.site?'Known land offers a reachable settlement prospect.':choice.race!==undefined?'Observed rival wonder production was considered.':choice.estimate!==null&&choice.estimate!==undefined?'Highest ranked of '+development.alternatives.length+' forecast options for '+focus+'.':'Top legal Sprout-ranked option for '+focus+'.':'No legal new project.';
+ return {development,committed,rationale,defenseFirst:!!plan.defenseFirst,budget:room,remaining:after?.available??null,steps:plan.steps,state:plan.state,units:s.units.filter(u=>homeCity(s,u)?.id===city.id),focus}
 }

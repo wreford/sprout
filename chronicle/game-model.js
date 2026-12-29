@@ -517,7 +517,7 @@ export function newLanding(seed=824199,options=null){
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
  if(options){
   const era=START_ERAS[config.era],level=DIFFICULTIES[config.difficulty];
-  s.scenario=config;s.pace=config.pace;s.rivals=s.rivals.slice(0,config.rivals);
+  s.scenario=config;s.pace=config.pace;if(config.openingPace===1)s.openingPace=1;s.rivals=s.rivals.slice(0,config.rivals);
   if(config.region!=='random'){const region=REGIONS.find(r=>r.key===config.region);s.arrival={...s.arrival,region:region.key,name:region.name}}
   if(era.year!==null)s.arrival.year=era.year;
   const cutoff=ERAS.findIndex(e=>e.id===config.era);
@@ -1269,7 +1269,7 @@ function migrateRival(s,j){
 }
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
- return {...r,directDiplomacy:true,...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
+ return {...r,directDiplomacy:true,...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
  factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
 }
 // Rivals at war with each other: what one turn's fighting did to the others.
@@ -1359,9 +1359,9 @@ export function transition(engine,old,map,action){
  const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:input,error:msg});if(s.victory&&!['noop','continue-campaign','sanctuary-build'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
  let paid=null;
  if(action.autoBudget){
-  if(s.factionName||(!u&&action.type!=='trade')||!['upgrade-unit','trade'].includes(action.type))return bad('Invalid automatic purchase');
-  const home=action.type==='trade'?s.cities[0]:u&&(s.cities.find(q=>q.id===u.home)||s.cities.slice().sort((a,b)=>distance(a.tile,u.tile)-distance(b.tile,u.tile)||a.id-b.id)[0]);
-  const cost=action.type==='trade'?12:upgradeOffer(engine,s,u)?.cost;
+  if(s.factionName||(!u&&action.type==='upgrade-unit')||!['upgrade-unit','trade','city-state-pact'].includes(action.type))return bad('Invalid automatic purchase');
+  const home=action.type!=='upgrade-unit'?s.cities[0]:u&&(s.cities.find(q=>q.id===u.home)||s.cities.slice().sort((a,b)=>distance(a.tile,u.tile)-distance(b.tile,u.tile)||a.id-b.id)[0]);
+  const cost=action.type==='trade'?12:action.type==='city-state-pact'?cityStateOffer(s,action.id)?.cost:upgradeOffer(engine,s,u)?.cost;
   if(!home||!validMandate(s,home.id,cost,action.autoBudget))return bad('Automatic purchase exceeds its treasury mandate');
   paid={city:home.id,cost};
  }

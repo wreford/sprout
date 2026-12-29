@@ -96,7 +96,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  const earned=Object.entries(after.researchInsights||{}).filter(([id])=>!before.researchInsights?.[id]);
  // Show the very first inspiration as a cinematic milestone. Later research
  // inspirations remain in the ordinary event flow, without dominating cutscenes.
- for(const [i,[id,q]] of earned.entries()){const t=G.TECHS.find(t=>t.id===id);if(t)add('research-insight',t.name+' inspired',G.INSIGHT_EVIDENCE[id]+' · '+q.saving+' science saved on this discovery.',q.tile,!i&&!Object.keys(before.researchInsights||{}).length?(G.paceKey(after)==='marathon'?90:97):72,{turn:q.turn,tech:id})}
+ for(const [i,[id,q]] of earned.entries()){const t=G.TECHS.find(t=>t.id===id);if(t)add('research-insight',t.name+' inspired',G.INSIGHT_EVIDENCE[id]+' · '+(q.quotedSaving??q.saving)+' science saved on this discovery.',q.tile,!i&&!Object.keys(before.researchInsights||{}).length?(G.paceKey(after)==='marathon'?90:97):72,{turn:q.turn,tech:id})}
  const vowed=G.vowsOf(after).last;if(vowed&&vowed.turn!==G.vowsOf(before).last?.turn)add('vow',G.VOWS[vowed.kind].name+(vowed.kept?' · a vow kept':' · a vow broken'),vowed.text+'. '+(vowed.kept?G.vowGiftText(after,vowed.kind)+'.':'Every city hears of it.'),capital,vowed.kept?89:90,{turn:vowed.turn,vow:vowed.kind});
  for(const m of after.commandMoments||[])if(!(before.commandMoments||[]).some(q=>q.mode===m.mode))add('hero-command',m.title,m.detail+'.',m.tile,96,{turn:m.turn});
  for(const m of after.companionMoments||[])if(!(before.companionMoments||[]).some(q=>q.unit===m.unit))add('companion-mastery',m.title,m.detail+'.',m.tile,95,{companion:m.companion,turn:m.turn});

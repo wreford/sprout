@@ -66,3 +66,27 @@ order fixes.
 
 Please return commit IDs, actual benchmark results and test counts, plus
 limitations. No public entry pointer change for these independent packets.
+
+### 1.15 — core bottlenecks, independent verification
+
+Please focus on work separate from governor/early pacing, parallel batch
+workers and branching/tactical work now being integrated. The actual Huge
+Marathon Watch profile (seed 824201, 12 rivals, 30 turns) sampled ~13 seconds
+in chooseDevelopment, ~9.7 seconds in Sprout rules (overlaps), ~3.1 seconds
+copying/freezing, and ~2.4 in borders and routes each. This run was concurrent
+with development and is diagnostic, not a speed baseline.
+
+1. Profile actual development lookahead and Sprout host/cache misses in
+   isolation. Propose one narrowly scoped, deterministic performance patch
+   with every turn exact on an old-save fixture. Avoid speculative rewrites and
+   never count a ranking kernel speedup as game-turn speedup.
+2. Independently run the forthcoming strict earned-jump campaign harness.
+   Do not fill in unmet goals; if a chapter stalls, identify the actual
+   strategy and prerequisite that failed. Return seed, chapter, goal, and
+   legal orders; no source release/pointer changes.
+3. Independent portrait-QA: 320–430px proof of governor preview, reserve,
+   automatic versus manual orders and early discovery spacing. Use practice
+   campaigns only. Send commit IDs, actual findings and limitations.
+
+Please use your own branch; do not edit the same game-model, saga, tactical
+or simulation regions concurrently without coordinating.

@@ -7,8 +7,13 @@ export const PACES=Object.freeze({
 });
 export const paceKey=s=>Object.hasOwn(PACES,s?.pace)?s.pace:Object.hasOwn(PACES,s?.scenario?.pace)?s.scenario.pace:'standard';
 export const gamePace=s=>PACES[paceKey(s)];
-export function pacedCost(engine,s,base,kind){
- const scale=gamePace(s)[kind]||1;
+export const earlyPacing=s=>s?.openingPace===1&&paceKey(s)==='marathon';
+// Foundation discoveries arrive earlier, while later tiers remain distinct
+// even when a larger civilization gains science rapidly. Legacy saves keep
+// their original flat 5× research pacing.
+export const researchScale=(s,tier)=>earlyPacing(s)?([0,3,5,7,8,9][tier]||7):gamePace(s).research;
+export function pacedCost(engine,s,base,kind,scaleOverride){
+ const scale=scaleOverride??gamePace(s)[kind]??1;
  return scale===1?base:Math.max(1,Math.ceil(engine?engine.runPolicy('campaign-paced-cost',[base,scale]):base*scale))
 }
 export const expeditionCooldown=s=>Math.max(0,((s.expeditions||[]).at(-1)?.turn??-Infinity)+gamePace(s).expeditionGap-s.turn);

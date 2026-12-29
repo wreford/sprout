@@ -1,4 +1,4 @@
-import {pacedCost} from './pace.js?v=92-culture';
+import {pacedCost,earlyPacing,researchScale} from './pace.js?v=92-culture';
 // Research is cheaper when your civilization has actually done related work.
 // These are optional routes to knowledge, not objectives required to end turns.
 export const RESEARCH_INSIGHTS=Object.freeze({
@@ -32,8 +32,10 @@ export const INSIGHT_EVIDENCE=Object.freeze({
 export const hasInsights=s=>s?.researchInsights!==undefined;
 export const earnedInsight=(s,id)=>s.researchInsights?.[id]||null;
 export function researchQuote(engine,s,t){
- const base=pacedCost(engine,s,engine.run('research-cost',t.tier),'research'),earned=earnedInsight(s,t.id);
- const saving=earned?Math.max(0,Math.min(base-1,earned.saving)):0;
+ const unpaced=engine.run('research-cost',t.tier),base=pacedCost(engine,s,unpaced,'research',researchScale(s,t.tier)),earned=earnedInsight(s,t.id);
+ // Receipts store the unpaced saving. Scale its actual value only in the
+ // new Marathon profile, so a eureka is meaningful and old saves unchanged.
+ const saving=earned?Math.max(0,Math.min(base-1,earlyPacing(s)?Math.round(earned.saving*base/Math.max(1,unpaced)):earned.saving)):0;
  return {cost:base-saving,base,saving,earned,objective:hasInsights(s)?RESEARCH_INSIGHTS[t.id]||null:null};
 }
 export function markInsight(engine,s,tech,tile,t,log){
@@ -41,6 +43,7 @@ export function markInsight(engine,s,tech,tile,t,log){
  const base=engine.run('research-cost',t.tier),saving=Math.max(0,Math.min(base-1,Math.floor(engine.runPolicy('research-insight-saving',base))));
  if(!saving)return false;
  s.researchInsights={...s.researchInsights,[tech]:{turn:s.turn,tile,saving}};
- log?.(s,t.name+' inspired · '+saving+' science saved.');
+ const quotedSaving=researchQuote(engine,s,t).saving;if(earlyPacing(s))s.researchInsights[tech].quotedSaving=quotedSaving;
+ log?.(s,t.name+' inspired · '+quotedSaving+' science saved.');
  return true;
 }

@@ -26,7 +26,7 @@ export function cityStateFavourRules(G){
   scholar(engine,s,map,c,size){
    const open=G.TECHS.filter(t=>!s.techs.includes(t.id)&&(!t.req||s.techs.includes(t.req))&&!s.researchInsights?.[t.id]).sort((a,b)=>(b.id===s.research)-(a.id===s.research)||a.tier-b.tier),trial={...s},taught=[];
    for(const t of open){if(taught.length>=size)break;if(G.teach(engine,trial,t.id,c))taught.push(t)}
-   return [{label:'Ask them to teach you',...(taught.length?{ready:true,detail:'Inspires '+taught.map(t=>t.name+' ('+trial.researchInsights[t.id].saving+' science saved)').join(' and '),run:d=>{for(const t of taught)G.teach(engine,d,t.id,c);return 'teaches you '+taught.map(t=>t.name).join(' and ')}}:no('Nothing you can study next is new to them'))}]
+   return [{label:'Ask them to teach you',...(taught.length?{ready:true,detail:'Inspires '+taught.map(t=>t.name+' ('+(trial.researchInsights[t.id].quotedSaving??trial.researchInsights[t.id].saving)+' science saved)').join(' and '),run:d=>{for(const t of taught)G.teach(engine,d,t.id,c);return 'teaches you '+taught.map(t=>t.name).join(' and ')}}:no('Nothing you can study next is new to them'))}]
   },
   merchant(engine,s){
    const seen=new Set(s.explored),kind=G.treatyChoice(s.focus),name=G.TREATY_TYPES[kind].name,pick=s.rivals.map((r,i)=>({r,i})).filter(({r})=>!r.unavailable&&!r.treaty&&!r.war&&!r.defeated&&r.cities.some(v=>seen.has(v.tile))).sort((a,b)=>b.r.cities.length-a.r.cities.length||a.i-b.i)[0];

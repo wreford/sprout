@@ -6,8 +6,15 @@ export function spendingLedger(s){
  return x?.turn===s?.turn&&x.byCity&&validGold(x.total)?x:{turn:s?.turn,total:0,byCity:{}}
 }
 export function budgetFor(settings){
- if(!validGold(settings?.treasuryReserve))return null;
- return {reserve:settings.treasuryReserve,cap:validGold(settings.governorSpendCap)?settings.governorSpendCap:null}
+ if(!validGold(settings?.treasuryReserve)&&!validGold(settings?.governorSpendCap))return null;
+ return {reserve:validGold(settings.treasuryReserve)?settings.treasuryReserve:0,cap:validGold(settings.governorSpendCap)?settings.governorSpendCap:null}
+}
+// Remaining authority is derived from the actual immutable ledger, never a
+// second allowance. Advisors and governors show the same amount.
+export function spendingRoom(s,city,budget){
+ if(!budget)return null;
+ const spent=spendingLedger(s).byCity[city]||0,treasury=Math.max(0,s.gold-budget.reserve),cityRoom=budget.cap===null?Infinity:Math.max(0,budget.cap-spent);
+ return {spent,reserve:budget.reserve,cap:budget.cap,available:Math.min(treasury,cityRoom)};
 }
 export function spendPermission(s,city,cost,budget){
  if(!budget||!validGold(cost)||!validGold(budget.reserve)||budget.cap!==null&&!validGold(budget.cap)||!Number.isSafeInteger(city))return false;
