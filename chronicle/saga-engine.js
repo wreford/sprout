@@ -1,5 +1,6 @@
+import {bankUnfinished} from './legacy-profile.js?v=98-legacy'
 import {chooseChronoJump,chronoDuration,jumpDiscoveryGoal,jumpBonusMarks} from './chrono-jumps.js?v=97-mastery';
-import {masteryStatus,applyMasteryLanding} from './atlas-mastery.js?v=97-mastery';
+import {masteryStatus,applyMasteryLanding} from './atlas-mastery.js?v=98-legacy';
 import {parallelForChapter,parallelMarks,parallelLegacy} from './parallel-histories.js?v=97-mastery';
 import {relicFamily} from './dimensions.js?v=96-journeys'
 // A saga contains several independent playable timelines. The active chapter
@@ -33,7 +34,9 @@ export function beginSaga(G,archive,{parallel=false,duration=null}={}){
  // Count research since the original landing, including work already earned.
  const opening=length?{...s,techs:s.techs.slice(0,s.openingTechBase??(s.landing?s.techs.length:0))}:null,firstGoal=length?jumpDiscoveryGoal(G,chapterOf('stranded'),opening,{id:'steady',duration:length.id}):null;
  const next=G.freeze({...s,...(firstGoal!==null?{sagaDiscoveryGoal:firstGoal}:{}),campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:'sandbox',...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:'',sagaChapter:'stranded'})
- return {archive:{...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},...(parallelMode?{parallel:true,...(length?{duration:length.id}:{})}:{})}},error:''}
+ let book={...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},...(parallelMode?{parallel:true,...(length?{duration:length.id}:{})}:{})}};
+ if(parallelMode&&archive.legacyProfile){const mastery=masteryStatus(book).mastery,n=G.clone(G.current(book));applyMasteryLanding(G,n,mastery);book=G.commit({...book,saga:{...book.saga,mastery}},G.freeze(n))}
+ return {archive:book,error:''}
 }
 export function sagaSeed(root,chapter){
  let n=(root>>>0)^0x65b9a911
@@ -69,7 +72,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  if(archive.saga.completed[key]){
   return p.next?openSagaChapter(G,archive,p.next.id):{archive,error:''}
  }
- const escaped=!!choice.evacuate&&!!archive.saga.parallel&&!!p.next&&(!p.atlasAlive||s.victory?.startsWith('Defeat'))
+ const escaped=!!choice.evacuate&&!!archive.saga.parallel&&(!p.atlasAlive||s.victory?.startsWith('Defeat'))
  if(!escaped&&(!p.complete||s.victory?.startsWith('Defeat')))return reject(archive,'Finish this chapter’s goals with Atlas alive.')
  // A failed parallel world becomes a remembered timeline. The gate carries
  // fragments, not the defeated empire; a fallen Atlas cannot bring a bodyguard.
@@ -106,4 +109,19 @@ export function advanceSaga(G,engine,archive,choice={}){
  const book=G.commit(newBook,G.freeze(n))
  const worlds={...archive.saga.worlds,[key]:activeBook(archive)}
  return {archive:{...archive,...activeBook(book),saga:{...archive.saga,active:next,worlds,completed,...(jump?{duration:jump.duration.id}:{})}},error:''}
+}
+
+// Explicitly start a different parallel Earth. Keep the durable compact ledger
+// and mastery acquisition order; the new world has its own playable archive.
+// The UI must offer a full backup before replacing the old book.
+export function restartParallelSaga(G,archive,newBook,{duration='marathon'}={}){
+ if(!archive.saga?.parallel&&!archive.legacyProfile)return reject(archive,'No parallel travel history.');
+ const profile=bankUnfinished(archive,G.current(archive)),fresh=G.current(newBook);
+ if(!fresh?.landing||fresh.turn!==1)return reject(archive,'A new journey must begin at its landing.');
+ const result=beginSaga(G,{...newBook,legacyProfile:profile},{parallel:true,duration});
+ if(result.error)return result;
+ let next=result.archive;const n=G.clone(G.current(next));
+ const mastery=masteryStatus(next).mastery;applyMasteryLanding(G,n,mastery);
+ next=G.commit({...next,saga:{...next.saga,mastery}},G.freeze(n));
+ return {archive:next,error:''};
 }

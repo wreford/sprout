@@ -1,3 +1,4 @@
+import {lifetimeMarks,ledgerOf,runKey} from './legacy-profile.js?v=98-legacy'
 import {jumpBonusMarks} from './chrono-jumps.js?v=97-mastery'
 // Atlas remembers the journey; each civilization starts over.
 // Points are derived solely from the immutable completed-chapter marks.
@@ -69,13 +70,13 @@ function statusOf(q,held,available,enabled){
 }
 export function masteryStatus(archive){
  const enabled=archive?.saga?.parallel===true,completed=archive?.saga?.completed??{},legacy=parallelLegacy(completed)
- const earned=enabled?Math.floor(legacy.marks/MARKS_PER_MASTERY_POINT):0,{held,spent,mastery}=clean(enabled?archive.saga.mastery:null,earned)
+ const lifetime=lifetimeMarks(archive),earned=enabled?Math.floor(lifetime/MARKS_PER_MASTERY_POINT):0,{held,spent,mastery}=clean(enabled?archive.saga.mastery??archive.legacyProfile?.mastery:null,earned)
  const available=earned-spent,id=archive?.saga?.active,current=archive?.branches?.[archive.active]?.history?.at(-1)
  // Show a preview of present achievements, not spendable marks. Reopened
  // chapters cannot preview or receive their award a second time.
- const pendingMarks=enabled&&current&&id&&!Object.hasOwn(completed,id)?parallelMarks(current,id).length+(!current.victory?.startsWith('Defeat')?jumpBonusMarks(current,id).length:0):0
- return {enabled,legacy,earned,spent,available,mastery,
-  pendingMarks,pendingPoints:enabled?Math.floor((legacy.marks+pendingMarks)/MARKS_PER_MASTERY_POINT)-earned:0,
+ const pendingMarks=enabled&&current&&id&&!Object.hasOwn(completed,id)&&!Object.hasOwn(ledgerOf(archive),runKey(archive.saga)+'|'+id)?parallelMarks(current,id).length+(!current.victory?.startsWith('Defeat')?jumpBonusMarks(current,id).length:0):0
+ return {enabled,legacy,lifetime,earned,spent,available,mastery,
+  pendingMarks,pendingPoints:enabled?Math.floor((lifetime+pendingMarks)/MARKS_PER_MASTERY_POINT)-earned:0,
   nextAt:enabled?(earned+1)*MARKS_PER_MASTERY_POINT:null,
   nodes:MASTERY_NODES.map(q=>({...q,...statusOf(q,held,available,enabled)}))
  }

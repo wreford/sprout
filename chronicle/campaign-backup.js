@@ -125,6 +125,11 @@ export function campaignBackupStats(a){
   for(const [id,b] of Object.entries(s.worlds)){assert(/^[a-z][a-z0-9-]{0,63}$/.test(id),'Invalid saga chapter.');book(b)}
   for(const [id,entry] of Object.entries(s.completed))assert(/^[a-z][a-z0-9-]{0,63}$/.test(id)&&record(entry)&&integer(entry.turn,1)&&record(entry.memory)&&record(entry.carried),'Invalid completed saga record.')
  }
+ if(a.legacyProfile!==undefined){
+  const p=a.legacyProfile;
+  assert(record(p)&&p.version===1&&record(p.receipts)&&record(p.mastery)&&p.mastery.version===1&&list(p.mastery.unlocked,128)&&p.mastery.unlocked.every(x=>string(x,128)),'Invalid Atlas travel profile.');
+  assert(Object.keys(p.receipts).length<=8192&&Object.entries(p.receipts).every(([k,v])=>/^earth:\d{1,10}\|(stranded|first-gate|roads|archive|far-shore|home)$/.test(k)&&list(v,4096)&&v.every(x=>string(x,256))),'Invalid travel receipt.');
+ }
  if(a.rules!==undefined){
   assert(record(a.rules)&&Object.keys(a.rules).length<=128,'Invalid saved Sprout rules.')
   for(const [key,source] of Object.entries(a.rules)){
@@ -220,6 +225,7 @@ export function mountCampaignBackup(host,{getArchive,practice=false,restore}={})
    const warning=element('p','This replaces your '+destination.toLowerCase()+' campaign. Download the existing campaign first if you want to keep it.')
    warning.className='warning'
    summary.replaceChildren(details,counts,totals,warning)
+   if(p.sourceMode===(practice?'practice':'main'))summary.append(element('p','Already-banked Atlas travel marks in this campaign slot are kept. Duplicate chapter receipts count once.'))
    if(p.rules)summary.append(element('p','Includes '+p.rules+' editable Sprout rule version'+(p.rules===1?'':'s')+'. Restore only backups you trust.'))
    if(p.sourceMode!=='unknown'&&p.sourceMode!==(practice?'practice':'main'))summary.append(element('p','The source and destination differ. Only the '+destination.toLowerCase()+' campaign will be replaced.'))
    status.textContent='Validated structure. Ready to restore.';confirm.hidden=false;confirm.disabled=false
