@@ -3,7 +3,7 @@ import {packTravelPlan,installTravelPack} from './atlas-pack.js?v=106-pack';
 import {journeyPack,lateFinds,withLateFinds,packReceipt} from './pack-carry.js?v=120-carry';
 import {romanLegacy} from './roman-crisis.js?v=104-rome';
 import {bankUnfinished} from './legacy-profile.js?v=99-harvest'
-import {chooseChronoJump,chronoDuration,jumpDiscoveryGoal,jumpBonusMarks} from './chrono-jumps.js?v=99-harvest';
+import {chooseChronoJump,chronoDuration,jumpDiscoveryGoal,jumpBonusMarks,firstChronoRoute} from './chrono-jumps.js?v=99-harvest';
 import {masteryStatus,applyMasteryLanding} from './atlas-mastery.js?v=99-harvest';
 import {parallelForChapter,parallelMarks,parallelLegacy} from './parallel-histories.js?v=99-harvest';
 import {relicFamily} from './dimensions.js?v=96-journeys'
@@ -37,7 +37,8 @@ export function beginSaga(G,archive,{parallel=false,duration=null,profile=0}={})
  // A new length selection never regenerates the player's current world.
  // Count research since the original landing, including work already earned.
  const opening=length?{...s,techs:s.techs.slice(0,s.openingTechBase??(s.landing?s.techs.length:0))}:null,firstGoal=length?jumpDiscoveryGoal(G,chapterOf('stranded'),opening,{id:'steady',duration:length.id}):null;
- const next=G.freeze({...s,...(firstGoal!==null?{sagaDiscoveryGoal:firstGoal}:{}),campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:'sandbox',...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:'',sagaChapter:'stranded'})
+ const route=s.landing&&s.openingAdventure===1&&!s.chronoJump&&length?firstChronoRoute(G.sizeOf(s).id,s.rivals.length,length.id):null;
+ const next=G.freeze({...s,...(route?{chronoJump:route}:{}),...(firstGoal!==null?{sagaDiscoveryGoal:firstGoal}:{}),campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:'sandbox',...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:'',sagaChapter:'stranded'})
  let book={...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},...(parallelMode?{parallel:true,...(length?{duration:length.id}:{}),...(profile===3?{jumpProfileVersion:3}:{})}:{})}};
  if(parallelMode&&archive.legacyProfile){const mastery=masteryStatus(book).mastery,n=G.clone(G.current(book));applyMasteryLanding(G,n,mastery);book=G.commit({...book,saga:{...book.saga,mastery}},G.freeze(n))}
  return {archive:book,error:''}

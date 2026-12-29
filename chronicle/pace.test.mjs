@@ -66,7 +66,7 @@ test('practice mode isolates campaign, preferences, and IDE drafts; seeded param
  for(const k of keys)m.set(gameStorageKey(k,'?practice=1'),'practice-'+k);
  for(const k of keys){assert.equal(m.get(gameStorageKey(k,'')),'main-'+k);assert.equal(m.get(gameStorageKey(k,'?practice=1')),'practice-'+k)}
  assert(practiceMode('?practice=1'));assert(!practiceMode('?practice=0'));assert.equal(practiceInitial('?seed=99'),null);
- assert.deepEqual(practiceInitial('?practice=1&seed=824201&region=aegean&pace=marathon'),{seed:824201,settings:{id:'random',region:'aegean',pace:'marathon'}});
+ assert.deepEqual(practiceInitial('?practice=1&seed=824201&region=aegean&pace=marathon'),{seed:824201,settings:{id:'random',region:'aegean'}});
  assert.equal(practiceInitial('?practice=1&seed=abc').seed,null);
 });
 

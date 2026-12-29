@@ -22,8 +22,8 @@ export function adventureJournal({entries=[],turn,voice=true,arrival='',opening=
  (events.length?'<details class="journal-fold"><summary>Recent world events</summary>'+events.map(l=>'<div class="log"><b>Turn '+e(l.turn)+'</b><span>'+e(l.text)+'</span></div>').join('')+'</details>':'')+
  '<button class="quiet-action journal-lore" data-support="journal">Stories of the gateways ›</button></section>'
 }
-export function advancedJournalActions(practice,paceName){
- return [['history-tools','Timeline workshop','View past turns & branches'],...(practice?[['pace-menu','Practice pace',paceName]]:[])]
+export function advancedJournalActions(){
+ return [['history-tools','Timeline workshop','View past turns & branches']]
 }
 export function timelineWorkshop({branch,hist,timeline,current,branches,active,echoes=''}){
  const checkpoint=hist[timeline]

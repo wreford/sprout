@@ -24,9 +24,9 @@ test('adventure journal shows real recent reflections, hides older under review 
  for(const content of ['ARRIVAL','FINDS','ART','FIELD','A city &lt;grew&gt;','Stories of the gateways'])assert(h.includes(content),content)
  assert.doesNotMatch(h,/timeline-slider|data-do="fork"|data-do="branch"|snapshot/)
 })
-test('advanced settings keep accessible timeline workshop and practice-only pace',()=>{
+test('advanced settings keep the timeline workshop and no pace changer',()=>{
  assert.deepEqual(advancedJournalActions(false,'Marathon').map(row=>row[0]),['history-tools'])
- assert.deepEqual(advancedJournalActions(true,'Standard').map(row=>row[0]),['history-tools','pace-menu'])
+ assert.deepEqual(advancedJournalActions(true,'Standard').map(row=>row[0]),['history-tools'])
  const state=turn=>({turn,score:12,cities:[{}]}),hist=[state(1),state(2)],branch={name:'Origin',history:hist}
  const h=timelineWorkshop({branch,hist,timeline:0,current:hist[1],branches:[branch,{name:'Alt <2>',history:[state(1)]}],active:0,echoes:'ECHO'})
  for(const value of ['Timeline workshop','Back to journal','timeline-slider','Turn 1 · snapshot','Turn 2 · current','data-do="preview-history"','data-do="fork"','Fork from turn 1','data-do="branch"','Alt &lt;2&gt;','ECHO'])assert(h.includes(value),value)
@@ -40,6 +40,6 @@ test('real entry point uses the journal by default and advanced tools stay behin
  assert.match(game,/if\(historyPane==='timeline'\)\{[\s\S]*?return timelineWorkshop\(/)
  assert.match(game,/case 'history-tools':dlg\.close\(\);chooseTab\('history','timeline'\)/)
  assert.match(game,/<summary>Advanced modes and tools<\/summary>['+]\+?advancedJournalActions/)
- assert.match(game,/case 'choose-pace':if\(PRACTICE&&act/)
+ assert.doesNotMatch(game,/case 'choose-pace'|case 'pace-menu'/)
  assert.doesNotMatch(game,/game:undoButton\(\)[^\n]*row\('pace-menu'/)
 })

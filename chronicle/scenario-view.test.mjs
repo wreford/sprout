@@ -15,6 +15,7 @@ test('compact setup retains all world inputs and separate sticky action region',
  assert.equal((html.match(/data-do="scenario-preset"/g)||[]).length,8);
  assert.equal((html.match(/data-do="scenario-size"/g)||[]).length,4);
  for(const key of SCENARIO_FIELDS)assert.ok(html.includes('id="scenario-'+key+'"'),key);
+ assert.doesNotMatch(html,/scenario-pace|Campaign pace/);
  assert.match(html,/scenario-settings" >/);assert.match(scenarioSetupHtml(config,824201,regions,true),/scenario-settings" open>/);
  assert.match(html,/value="10" selected/);assert.match(html,/value="dense" selected/);assert.match(html,/scenario-footer[\s\S]*data-do="scenario-review"/);
 });

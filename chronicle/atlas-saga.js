@@ -28,7 +28,7 @@ const chapters=[
   goals:[['cities',4],['worlds',6],['celestial',1],['discoveries',27]]}
 ]
 export const SAGA_CHAPTERS=Object.freeze(chapters.map(x=>Object.freeze({...x,goals:Object.freeze(x.goals.map(Object.freeze))})))
-const labels={cities:'Cities established',discoveries:'Technologies discovered',worlds:'Different worlds explored',pacts:'Active peaceful pacts',domestic:'Domestic trade route',archive:'Completed Archive',maritime:'Maritime trade route',celestial:'Completed Celestial Atlas'}
+const labels={cities:'Cities established',discoveries:'Technologies discovered',worlds:'Different worlds explored',pacts:'Active peaceful pacts',domestic:'Domestic trade route',archive:'Completed Archive',maritime:'Maritime trade route',celestial:'Completed Celestial Atlas',turns:'Era turns played'}
 export const chapterOf=id=>SAGA_CHAPTERS.find(x=>x.id===id)??SAGA_CHAPTERS[0]
 export function chapterSettings(id,overrides={}){
  const q=chapterOf(id)
@@ -48,12 +48,14 @@ export function discoveryGoal(chapter,era,techs,eras){
  return Math.min(techs.length,Math.max(chapter.goals.find(([k])=>k==='discoveries')?.[1]??0,before+Math.min(4,techs.length-before)))
 }
 export function chapterProgress(s,id=s.sagaChapter??'stranded',{siteCount=Infinity,discoveryTarget=s.sagaDiscoveryGoal}={}){
- const chapter=chapterOf(id),facts=chapterFacts(s)
- const goals=chapter.goals.map(([key,target])=>{
+ const chapter=chapterOf(id),facts={...chapterFacts(s),turns:Math.max(0,(s.turn||1)-1)},
+      duration=Number.isInteger(s.chronoJump?.goals?.turns)&&s.chronoJump?.duration==='epic'?s.chronoJump.goals.turns:0,
+      entries=duration>0?[...chapter.goals,['turns',duration]]:chapter.goals;
+ const goals=entries.map(([key,target])=>{
   // Older random worlds could have fewer doorways or rivals. Retain their game,
   // and scale only those geographic requirements; never invent discoveries.
   const max=key==='worlds'?siteCount:key==='pacts'?(s.rivals??[]).filter(r=>!r.defeated).length:Infinity
-  const routeTarget=['cities','worlds','pacts'].includes(key)&&Number.isInteger(s.chronoJump?.goals?.[key])&&s.chronoJump.goals[key]>0?s.chronoJump.goals[key]:target;
+  const routeTarget=['cities','worlds','pacts','turns'].includes(key)&&Number.isInteger(s.chronoJump?.goals?.[key])&&s.chronoJump.goals[key]>0?s.chronoJump.goals[key]:target;
   const need=Math.min(key==='discoveries'?(discoveryTarget??target):routeTarget,max)
   const note=key==='pacts'&&need<routeTarget?(need===0?'No surviving rivals. Diplomacy milestone waived.':'Only '+max+' surviving rival'+(max===1?'':'s')+'; peace with each is enough.'):key==='discoveries'&&facts[key]<need?((need-facts[key])+' more '+(need-facts[key]===1?'discovery':'discoveries')+' to learn.'):''
   return {key,label:labels[key],value:facts[key],target:need,done:facts[key]>=need,...(note?{note}:{})}

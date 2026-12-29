@@ -98,7 +98,7 @@ test('chosen micro and peril jumps persist; earned marks buy a real mastery befo
  assert.equal(start.saga.duration,'micro')
  const ready=solve(start),first=advanceSaga(G,E,ready,{jump:'peril',duration:'micro'})
  assert.equal(first.error,'');const firstState=G.current(first.archive);
- assert.equal(firstState.chronoJump.id,'peril');assert.equal(firstState.scenario.pace,'standard')
+ assert.equal(firstState.chronoJump.id,'peril');assert.equal(firstState.scenario.pace,'marathon')
  assert.equal(firstState.scenario.difficulty,'hard');assert.equal(G.sizeOf(firstState).id,'compact')
  assert(masteryStatus(first.archive).available>=1)
  const bought=buyMastery(first.archive,'field-notebook');assert.equal(bought.error,'')

@@ -67,7 +67,7 @@ test('duration estimates are explicit planning assumptions and shorter/epic mode
  assert(CHRONO_DURATIONS.every(d=>d.assumption.includes('Manual-play estimate')));
  const q=chapterOf('first-gate'),root=824201,base=sagaSeed(root,q.id),micro=chooseChronoJump(root,q.id,'steady',base,'micro'),epic=chooseChronoJump(root,q.id,'steady',base,'epic');
  assert.equal(micro.settings.size,'compact');assert.equal(epic.settings.size,'huge');
- assert.equal(micro.settings.pace,'standard');assert.equal(epic.settings.pace,'marathon');
+ assert.equal(micro.settings.pace,'marathon');assert.equal(epic.settings.pace,'marathon');
  assert(micro.goals.cities<epic.goals.cities&&micro.goals.worlds<epic.goals.worlds);
  for(const opt of [micro,epic]){
   const s=G.newLanding(opt.seed,chapterSettings(q.id,{...opt.settings,culture:true}));
