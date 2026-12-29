@@ -257,3 +257,6 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 .ruin-encounter-offer summary strong{color:#f1d5a0}
 .ruin-encounter-offer summary small{font-size:11px;color:#c7bca6}
 .ruin-encounter-offer[open] summary{margin-bottom:7px}
+
+/* A phone on its side: the painting and the pack leave room for the choices below them. */
+@media(max-height:480px){.opening-art,.opening-art.ruin-art,.opening-art.ruin-encounter-art{float:right;width:34%;max-height:none;aspect-ratio:3/2;margin:0 0 8px 12px}.pack-grid{--pack-cell:58px}}
