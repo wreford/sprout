@@ -1,7 +1,7 @@
 // Parallel journey choices are fixed routes, not an invisible difficulty knob.
 // They share the existing scenario engine and chapter's historical divergence.
 import {chapterOf,discoveryGoal} from './atlas-saga.js?v=97-mastery';
-import {parallelForChapter,parallelHistory} from './parallel-histories.js?v=97-mastery';
+import {parallelForChapter,parallelHistory} from './parallel-histories.js?v=99-harvest';
 import {WORLD_SIZES,worldSize} from './world-geometry.js?v=92-culture';
 const sizes=Object.keys(WORLD_SIZES);
 const durations=[

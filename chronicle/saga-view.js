@@ -1,9 +1,9 @@
-import {mysterySummaryHtml} from './gate-mystery.js?v=98-legacy';
-import {CHRONO_DURATIONS,chronoDuration,chronoJumpOptions,jumpName} from './chrono-jumps.js?v=97-mastery';
-import {masterySummaryHtml} from './atlas-mastery-view.js?v=98-legacy';
-import {parallelSummary,parallelLegacy,parallelForChapter,parallelHistory,parallelMarks} from './parallel-histories.js?v=97-mastery';
+import {mysterySummaryHtml} from './gate-mystery.js?v=99-harvest';
+import {CHRONO_DURATIONS,chronoDuration,chronoJumpOptions,jumpName} from './chrono-jumps.js?v=99-harvest';
+import {masterySummaryHtml} from './atlas-mastery-view.js?v=99-harvest';
+import {parallelSummary,parallelLegacy,parallelForChapter,parallelHistory,parallelMarks} from './parallel-histories.js?v=99-harvest';
 import {SAGA_CHAPTERS,carryoverOffer} from './atlas-saga.js?v=97-mastery'
-import {enteredChapter,sagaFinished,artifactBenefit} from './saga-engine.js?v=98-legacy'
+import {enteredChapter,sagaFinished,artifactBenefit} from './saga-engine.js?v=99-harvest'
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const art=(c,cls='saga-painting')=>'<img class="'+cls+'" src="art/'+e(c.art)+'" alt="" loading="lazy" decoding="async">'
 export function sagaHtml(G,archive,progress){
@@ -23,7 +23,7 @@ export function travelHtml(G,archive,progress,{escape=false}={}){
  const option=(type,id,title,detail,checked=false,portrait='')=>'<label class="saga-option"><input type="'+(type==='artifact'?'checkbox':'radio')+'" name="'+type+'" value="'+e(id)+'" '+(checked?'checked':'')+'>'+portrait+'<span><strong>'+e(title)+'</strong><small>'+e(detail)+'</small></span></label>'
  if(!next&&escape)return '<h2>The last echo</h2><p>Bank the actual memories from this world. Your lost civilization remains available in History, but it receives no success bonus.</p><button data-do="saga-confirm-travel" data-mode="escape" class="primary saga-action">Bank memories</button>';
  if(!next)return '<h2>The last page</h2><p>Atlas has survived the journey and achieved the final goals. The world is yours to keep exploring.</p><button data-do="saga-confirm-travel" class="primary saga-action">Complete the saga</button>'
- return '<h2>'+e(next.name)+'</h2><div class="saga-travel-art">'+art(next)+'</div><p>'+e(next.intro)+'</p>'+(divergence?'<div class="parallel-status"><h3>'+e(divergence.name)+'</h3><p>'+e(divergence.cause)+'</p><p>'+e(divergence.effect)+'</p></div>':'')+(archive.saga?.parallel?chronoRouteMenu(archive,progress):'')+'<p>Leave cities and armies in their own time. The old chapter remains available from History.</p><fieldset class="saga-pack"><legend>Portable relics · choose up to two</legend>'+(offer.artifacts.length?offer.artifacts.map(a=>option('artifact',a.id,a.artifact,artifactBenefit(G,a).description)).join(''):'<p class="small-note">No recovered relics.</p>')+'</fieldset><fieldset class="saga-pack"><legend>Companion · choose one</legend>'+option('companion','','None','Travel alone',true)+((escape&&!progress.atlasAlive)?[]:offer.companions).map(a=>{
+ return '<h2>'+e(next.name)+'</h2><div class="saga-travel-art">'+art(divergence||next)+'</div><p>'+e(next.intro)+'</p>'+(divergence?'<div class="parallel-status"><h3>'+e(divergence.name)+'</h3><p>'+e(divergence.cause)+'</p><p>'+e(divergence.effect)+'</p></div>':'')+(archive.saga?.parallel?chronoRouteMenu(archive,progress):'')+'<p>Leave cities and armies in their own time. The old chapter remains available from History.</p><fieldset class="saga-pack"><legend>Portable relics · choose up to two</legend>'+(offer.artifacts.length?offer.artifacts.map(a=>option('artifact',a.id,a.artifact,artifactBenefit(G,a).description)).join(''):'<p class="small-note">No recovered relics.</p>')+'</fieldset><fieldset class="saga-pack"><legend>Companion · choose one</legend>'+option('companion','','None','Travel alone',true)+((escape&&!progress.atlasAlive)?[]:offer.companions).map(a=>{
  const c=G.COMPANIONS[a.id],portrait=c?'<i class="saga-companion-portrait" aria-hidden="true" style="--cx:'+(c.art%2)*100+'%;--cy:'+Math.floor(c.art/2)*100+'%"></i>':''
  const detail=(c?.role?c.role+' · ':'')+Math.min(12,a.xp)+' XP'+(a.mastered?' · '+(c?.mastery||'Mastered'):' · retains journey progress')
  return option('companion',a.id,c?.name||a.id,detail,false,portrait)

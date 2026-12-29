@@ -1,3 +1,4 @@
+import {HARVEST_ART,HARVEST_FACT,HARVEST_FICTION,newHarvest} from './harvest-crisis.js?v=99-harvest';
 // Optional divergent Earths. These are fictional counterfactuals, not claims
 // about actual history. Every mechanical effect is a normal game asset/order.
 const worlds=[
@@ -6,6 +7,7 @@ const worlds=[
  {id:'fractured',name:'The Shattered Imperium',art:'atlas-rally-v65.webp',cause:'Roman imperial authority in the West collapsed a century earlier in this world. Military engineers and border garrisons became the foundations of independent successor kingdoms.',effect:'All capitals inherit a Workshop and know Masonry. Atlas gains an Infantry unit but starts with 8 less gold; rivals prioritize armies.',techs:['masonry'],building:'workshop',science:0,gold:-8,unit:'warrior',focus:'military',rivalGold:0},
  {id:'green-covenant',name:'Rainkeepers’ Earth',art:'home-nile-v26.webp',cause:'An ancient drought made water conservation the first shared law. Stored harvests and practical irrigation became the basis of civilization.',effect:'All capitals inherit a Granary and know Irrigation and Pottery. Atlas gains a Builder but starts with 5 less gold; rivals prioritize population and food.',techs:['irrigation','pottery'],building:'granary',science:0,gold:-5,unit:'builder',focus:'growth',rivalGold:0},
  {id:'commons',name:'The Civic Commons',art:'saga-roads-v88.webp',cause:'Local assemblies survived the rise of dynasties. Public works, ceremonies and negotiated connections mattered more than hereditary treasuries.',effect:'All capitals inherit a Monument and know Masonry. Atlas begins with a Scout and +6 culture (when enabled); rivals prioritize expansion.',techs:['masonry'],building:'monument',science:0,gold:0,unit:'scout',culture:6,focus:'expansion',rivalGold:0},
+ {id:'failed-summer',name:'The Summer That Failed',art:HARVEST_ART,cause:HARVEST_FACT+' '+HARVEST_FICTION,effect:'1816 · All capitals inherit a Granary. For 12 turns cities lose 3 food; invest in shared reserves or grain exchange. Rivals face the same shortage and make their own choice.',techs:['irrigation','pottery'],building:'granary',science:0,gold:0,unit:'envoy',focus:'growth',rivalGold:4,era:'industrial',year:1816},
  {id:'quiet-atom',name:'The Quiet Atomic Age',art:'atlas-observatory-v56.webp',cause:'At the close of the Second World War, this Earth’s scientific institutions chose an international compact for peaceful atomic research. Laboratories and civilian knowledge became the measure of prestige.',effect:'The year is 1945. All capitals inherit an Academy and know Mathematics and Writing; Atlas gains +18 science and scientific rivals compete through knowledge. This world introduces no weapon mechanics.',techs:['mathematics','writing'],building:'academy',science:18,gold:0,unit:null,focus:'science',rivalGold:0,era:'modern',year:1945}
 ];
 export const PARALLEL_HISTORIES=Object.freeze(worlds.map(h=>Object.freeze({...h,techs:Object.freeze(h.techs)})));
@@ -22,6 +24,7 @@ const CHAPTERS=['first-gate','roads','archive','far-shore','home'];
 export function parallelForChapter(seed,chapter){
  const i=CHAPTERS.indexOf(chapter);if(i<0)return chooseParallel(seed,'random').id;
  if(chapter==='home'&&mix(seed,'atomic-arrival')%2===0)return 'quiet-atom';
+ if(chapter==='far-shore'&&mix(seed,'summer-arrival')%2===0)return 'failed-summer';
  return PARALLEL_HISTORIES.filter(h=>!h.era).sort((a,b)=>mix(seed,a.id)-mix(seed,b.id)||a.id.localeCompare(b.id))[i].id
 }
 function grantTechs(s,ids,techs){
@@ -36,6 +39,7 @@ export function prepareParallelLanding(s,techs,makeUnit,tile){
  const h=chooseParallel(s.seed,s.scenario?.parallel,s.scenario?.era);if(!h)return null;
  s.scenario={...s.scenario,parallel:h.id};if(h.year&&s.arrival)s.arrival={...s.arrival,year:h.year};grantTechs(s,h.techs,techs);s.gold=Math.max(0,s.gold+h.gold);s.science=(s.science||0)+h.science;
  if(h.unit)s.units.push(makeUnit(s,h.unit,tile));
+ if(h.id==='failed-summer'){s.harvestCrisis=newHarvest();for(const r of s.rivals)r.harvestCrisis=newHarvest();}
  if(h.culture&&s.culture)s.culture={...s.culture,points:(s.culture.points||0)+h.culture};
  for(const r of s.rivals){grantTechs(r,h.techs,techs);r.tier=r.techs.length;r.gold=Math.max(0,(r.gold||0)+h.rivalGold);r.focus=h.focus;const city=r.cities[0];if(city&&!city.buildings.includes(h.building))city.buildings.push(h.building)}
  return h
@@ -55,6 +59,7 @@ export function parallelMarks(s,chapter){
  add('pact',(s.rivals||[]).filter(r=>r.treaty&&!r.war&&!r.defeated).map(r=>r.leaderId||r.name));
  add('mastery',(s.units||[]).filter(u=>u.companion&&u.mastered).map(u=>u.companion));
  add('project',(s.chapters||[]).map(x=>x.key));
+ if(s.harvestCrisis?.choice&&s.turn>s.harvestCrisis.ends)add('project',['summer-'+s.harvestCrisis.choice]);
  return [...seen].sort()
 }
 export function parallelLegacy(completed={}){

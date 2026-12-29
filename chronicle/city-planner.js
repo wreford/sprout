@@ -1,7 +1,7 @@
 // Optional strategic investment comparisons. No governor is changed, no gold
 // spent, and no action happens unless the player explicitly chooses a plan.
-import * as G from './game-model.js?v=97-mastery';
-import {settlementOpportunity,diplomaticOpportunity} from './automation.js?v=97-mastery';
+import * as G from './game-model.js?v=99-harvest';
+import {settlementOpportunity,diplomaticOpportunity} from './automation.js?v=99-harvest';
 
 export const CITY_PLAN_HORIZONS=Object.freeze([12,24]);
 export const CITY_PLAN_FOCUS=Object.freeze({balanced:'Balanced',growth:'Growth',industry:'Industry',science:'Science',commerce:'Trade',military:'Defense',expansion:'Expansion'});

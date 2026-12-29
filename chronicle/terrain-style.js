@@ -50,3 +50,11 @@ export function terrainFeature({terrain,region,patch=.5,detail=.5,offset=.5}){
  if(i>=0)x=(offset-.5)*.20
  return {i,scale,x,y}
 }
+
+// Pure seasonal visual: only the renderer calls this on already-known tiles.
+// Never modifies terrain, changes movement, or exposes fogged geography.
+export function harvestFrost(state,tile){
+ if(!state?.harvestCrisis||state.turn>state.harvestCrisis.ends||!tile||tile.terrain==='water')return 0;
+ const n=unit(state.seed^0x1816,tile.i??0,7);
+ return (tile.terrain==='tundra'||tile.terrain==='mountain')?.10+n*.07:.15+n*.18
+}

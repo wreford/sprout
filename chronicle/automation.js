@@ -1,8 +1,8 @@
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn, rush production, or buy anything.
-import * as G from './game-model.js?v=97-mastery'
+import * as G from './game-model.js?v=99-harvest'
 import {researchChoices,productionChoices,rankOrders} from './automation-policy.js?v=92-culture'
-import {tacticalPlan} from './tactical-plan.js?v=97-mastery'
+import {tacticalPlan} from './tactical-plan.js?v=99-harvest'
 export const DEFAULT_AUTO=Object.freeze({research:false,production:false,scouts:true,builders:true,settlers:false,envoys:false,allowTrade:false,train:false,military:false,attack:false,patrol:false,heal:false,trainMilitary:false,idleWait:false,runOnNext:true,focus:'balanced',horizon:8})
 export const AUTO_TOGGLE_KEYS=['research','production','scouts','builders','settlers','envoys','allowTrade','train','military','attack','patrol','heal','trainMilitary','idleWait','runOnNext']
 const dry=t=>t!=='water'&&t!=='mountain'
