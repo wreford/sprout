@@ -1,0 +1,71 @@
+// Parallel journey choices are fixed routes, not an invisible difficulty knob.
+// They share the existing scenario engine and chapter's historical divergence.
+import {chapterOf,discoveryGoal} from './atlas-saga.js?v=97-mastery';
+import {parallelForChapter,parallelHistory} from './parallel-histories.js?v=99-harvest';
+import {WORLD_SIZES,worldSize} from './world-geometry.js?v=92-culture';
+const sizes=Object.keys(WORLD_SIZES);
+const durations=[
+ {id:'micro',name:'Micro journey',turns:30,seconds:40,size:'compact',limit:'compact',rivals:2,pace:'standard',turnLimit:80,goalSize:'micro',fresh:[1,2,3],discoveryShift:-4},
+ {id:'session',name:'Evening journey',turns:80,seconds:45,size:'large',limit:'grand',rivals:4,pace:'standard',turnLimit:100,goalSize:'session',fresh:[2,3,5],discoveryShift:-2},
+ {id:'marathon',name:'Marathon world',turns:240,seconds:60,size:null,limit:'huge',rivals:null,pace:'marathon',turnLimit:150,goalSize:'normal',fresh:[2,4,6],discoveryShift:0},
+ {id:'epic',name:'Epic odyssey',turns:800,seconds:150,size:'huge',limit:'huge',rivals:12,pace:'marathon',turnLimit:200,goalSize:'epic',fresh:[8,10,12],discoveryShift:4}
+];
+const timeText=minutes=>minutes<60?Math.round(minutes)+' min':(Math.round(minutes/6)/10)+' h';
+export const CHRONO_DURATIONS=Object.freeze(durations.map(d=>{
+ const minutes=d.turns*d.seconds/60;
+ return Object.freeze({...d,fresh:Object.freeze(d.fresh),estimatedMinutes:minutes,estimate:timeText(minutes)+' / world',sixWorldEstimate:timeText(minutes*6),fiveJumpEstimate:timeText(minutes*5),assumption:d.turns+' planned turns × '+d.seconds+' seconds/turn. Manual-play estimate; finish earlier or stay longer, Watch usually faster.'})
+}));
+export const chronoDuration=id=>CHRONO_DURATIONS.find(d=>d.id===id)||CHRONO_DURATIONS[2];
+const modes=[
+ {id:'shelter',name:'Sheltered passage',tone:'Safer · shorter',difficulty:'easy',shift:-1,fresh:2,bonus:0},
+ {id:'steady',name:'Uncharted passage',tone:'Standard journey',difficulty:'normal',shift:0,fresh:4,bonus:0},
+ {id:'peril',name:'Fractured passage',tone:'Dangerous · greater rewards',difficulty:'hard',shift:1,fresh:6,bonus:3}
+];
+export const CHRONO_JUMPS=Object.freeze(modes.map(x=>Object.freeze(x)));
+const modeOf=id=>CHRONO_JUMPS.find(q=>q.id===id)||CHRONO_JUMPS[1];
+function seedFor(root,chapter){let n=(root>>>0)^0x65b9a911;for(const c of chapter)n=Math.imul(n^c.charCodeAt(0),0x45d9f3b)>>>0;return n%2147483647}
+function routeSeed(seed,id){if(id==='steady')return seed;let n=(seed>>>0)^0x1c37d921;for(const c of id)n=Math.imul(n^c.charCodeAt(0),0x45d9f3b)>>>0;return n%2147483647}
+function goalsFor(chapter,mode,rivals,size,duration){
+ const goals={};
+ for(const [key,target] of chapter.goals){
+  const profile=duration.goalSize;
+  if(key==='cities'){
+   const base=profile==='micro'?2:profile==='session'?Math.min(3,target):profile==='epic'?Math.max(7,target):target;
+   goals[key]=Math.min(worldSize(size).cityGoal,Math.max(2,base+mode.shift))
+  }else if(key==='worlds'){
+   const base=profile==='micro'?Math.min(2,target):profile==='session'?Math.min(3,target):profile==='epic'?Math.max(8,target):target;
+   goals[key]=Math.max(1,base+mode.shift*(base>=6&&mode.shift<0?2:1))
+  }else if(key==='pacts'){
+   const base=profile==='micro'?1:profile==='session'?2:profile==='epic'?Math.max(5,target):target;
+   goals[key]=Math.min(rivals,Math.max(1,base+mode.shift))
+  }
+  // Never remove a chapter's signature archive, maritime, celestial, or
+  // domestic milestone. Discovery target is computed from the real arrival.
+  else if(key!=='discoveries')goals[key]=target
+ }
+ return Object.freeze(goals)
+}
+export function chooseChronoJump(rootSeed,chapterId,id='steady',baseSeed=seedFor(rootSeed,chapterId),durationId='marathon'){
+ const chapter=chapterOf(chapterId),mode=modeOf(id),duration=chronoDuration(durationId);
+ const size=sizes[Math.max(0,Math.min(sizes.indexOf(duration.limit),sizes.indexOf(duration.size||chapter.size)+mode.shift))],room=worldSize(size),baseRivals=duration.rivals??chapter.rivals;
+ const rivals=Math.max(1,Math.min(room.maxRivals,mode.shift<0?Math.ceil(baseRivals/2):baseRivals+2*mode.shift));
+ const parallel=parallelForChapter(rootSeed,chapterId),history=parallelHistory(parallel),goals=goalsFor(chapter,mode,rivals,size,duration),fresh=duration.fresh[mode.shift+1];
+ const detail=mode.id==='shelter'?'More starting supplies, fewer opponents and shorter milestones.':mode.id==='peril'?'Scarcer supplies, wealthier rivals and longer milestones. Complete this chapter for three additional legacy marks.':'Ordinary starting supplies and the chosen journey length’s usual scale and milestones.';
+ const route=Object.freeze({id:mode.id,duration:duration.id,goals}); // persisted data, no repeatable prize counter
+ return {id:mode.id,name:mode.name,tone:mode.tone,detail,seed:routeSeed(baseSeed,mode.id),settings:{parallel,size,rivals,difficulty:mode.difficulty,pace:duration.pace,turnLimit:duration.turnLimit},history,goals,fresh,bonusMarks:mode.bonus,route,duration,summary:room.name+' · '+rivals+' rivals · '+fresh+' or more fresh discoveries (or all remaining)'}
+}
+export function chronoJumpOptions(rootSeed,chapterId,baseSeed=seedFor(rootSeed,chapterId),duration='marathon'){
+ return CHRONO_JUMPS.map(q=>chooseChronoJump(rootSeed,chapterId,q.id,baseSeed,duration))
+}
+// Actual initial technology count, not a guessed era floor. At the end of the
+// tech tree all remaining discoveries count, even if fewer than target fresh.
+export function jumpDiscoveryGoal(G,chapter,arrival,route){
+ const mode=modeOf(route?.id),duration=chronoDuration(route?.duration),baseline=discoveryGoal(chapter,arrival.scenario?.era??chapter.era,G.TECHS,G.ERAS);
+ return Math.min(G.TECHS.length,Math.max(baseline+mode.shift*2+duration.discoveryShift,arrival.techs.length+duration.fresh[mode.shift+1]))
+}
+// More marks are only archived by the existing one-time chapter completion.
+// A forged bonus counter in a loaded file has no effect.
+export function jumpBonusMarks(s,chapter){
+ return Array.from({length:modeOf(s.chronoJump?.id).bonus},(_,i)=>'jump:'+chapter+':peril:'+i)
+}
+export const jumpName=route=>modeOf(route?.id).name;
