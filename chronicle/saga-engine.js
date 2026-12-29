@@ -1,6 +1,6 @@
 import {applySanctuaryLanding} from './sanctuary.js?v=114-sanctuary';
 import {packTravelPlan,installTravelPack} from './atlas-pack.js?v=106-pack';
-import {journeyPack} from './pack-carry.js?v=120-carry';
+import {journeyPack,lateFinds,withLateFinds,packReceipt} from './pack-carry.js?v=120-carry';
 import {romanLegacy} from './roman-crisis.js?v=104-rome';
 import {bankUnfinished} from './legacy-profile.js?v=99-harvest'
 import {chooseChronoJump,chronoDuration,jumpDiscoveryGoal,jumpBonusMarks} from './chrono-jumps.js?v=99-harvest';
@@ -121,16 +121,18 @@ export function advanceSaga(G,engine,archive,choice={}){
  // A failed world is not a free refill; spent items stay spent.
  const pack=packTravelPlan(s,choice.gear);if(pack.error)return reject(archive,pack.error);carried.gear=pack.items;
  if(escaped)pack.gems=Math.max(0,pack.gems-retreat.gemCost);
+ const late=lateFinds(G,archive),travels=withLateFinds(pack,late);
  const legacyMark=archive.saga.parallel?romanLegacy(s):null;
- const entry={memory:journeyMemories(s),carried,turn:s.turn,...(legacyMark?{historicalLegacy:legacyMark}:{}),...(s.chronoJump?.history?{route:s.chronoJump,history:s.scenario?.parallel}:{}),...(escaped?{lost:true,retreat:{kind:retreat.voluntary?'voluntary':'emergency',gemCost:retreat.gemCost}}:{}),...(archive.saga.parallel?{parallelMarks:[...parallelMarks(s,key).filter(m=>!escaped||!m.startsWith('crossing:')),...(!escaped?jumpBonusMarks(s,key):[])]}:{})}
+ const entry={memory:journeyMemories(s),carried,turn:s.turn,...(p.next?{packReceipt:packReceipt(s)}:{}),...(legacyMark?{historicalLegacy:legacyMark}:{}),...(s.chronoJump?.history?{route:s.chronoJump,history:s.scenario?.parallel}:{}),...(escaped?{lost:true,retreat:{kind:retreat.voluntary?'voluntary':'emergency',gemCost:retreat.gemCost}}:{}),...(archive.saga.parallel?{parallelMarks:[...parallelMarks(s,key).filter(m=>!escaped||!m.startsWith('crossing:')),...(!escaped?jumpBonusMarks(s,key):[])]}:{})}
  const completed={...archive.saga.completed,[key]:entry}
  if(!p.next)return {archive:{...archive,saga:{...archive.saga,completed}},error:''}
+ for(const [id,receipt] of Object.entries(late.receipts))completed[id]={...completed[id],packReceipt:receipt};
  const next=p.next.id,baseSeed=sagaSeed(archive.saga.rootSeed,next),jump=archive.saga.parallel&&(choice.jump||choice.duration||archive.saga.duration)?chooseChronoJump(archive.saga.rootSeed,next,choice.jump,baseSeed,choice.duration||archive.saga.duration,archive.saga.jumpProfileVersion):null,seed=jump?.seed??baseSeed
  // Use the chapter's own specific region, era, world size and rivals. Preserve
  // the player's bonus choices, difficulty, and editable Sprout rule version.
  const settings=chapterSettings(next,{culture:true,...(s.openingPace===1||choice.openingPace===1?{openingPace:1}:{}),difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next,archive.saga.jumpProfileVersion)}:{}),...(jump?.settings??{})})
  const newBook=G.newArchive(seed,true,{...settings,...(s.tacticalRules===2||choice.tacticalRules===2?{tacticalRules:2}:{})}),n=G.clone(G.current(newBook))
- installTravelPack(n,pack.items,pack.stash,pack.gems,pack.layout,pack.autoSellDuplicates,pack.sanctuary);
+ installTravelPack(n,travels.items,travels.stash,travels.gems,travels.layout,travels.autoSellDuplicates,travels.sanctuary);
  n.sagaChapter=next;if(jump)n.chronoJump=jump.route;n.sagaDiscoveryGoal=jump?jumpDiscoveryGoal(G,p.next,n,jump.route):Math.max(discoveryGoal(p.next,settings.era,G.TECHS,G.ERAS),archive.saga.parallel?Math.min(G.TECHS.length,n.techs.length+4):0);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
  if(s.ruleKey!==undefined)n.ruleKey=s.ruleKey
  if(archive.saga.parallel){const legacy=parallelLegacy(completed);n.gold+=legacy.gold;n.science+=legacy.science;}
@@ -153,7 +155,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  }
  if(archive.saga.parallel)applyMasteryLanding(G,n,masteryStatus({...archive,saga:{...archive.saga,completed}}).mastery)
  applySanctuaryLanding(G,n)
- n.log=[{turn:n.turn,text:(escaped?(retreat.voluntary?'Atlas retreats into ':'An echo of Atlas escapes into '):'Atlas crosses into ')+p.next.name.split(' · ').at(-1)+'. '+(escaped&&retreat.gemCost?'One Chrono gem powers the emergency crossing. ':'')+(meta?meta.name+' has travelled with her. ':'')+(carried.artifacts.length?'Portable relics recovered.':'')},...n.log].slice(0,80)
+ n.log=[{turn:n.turn,text:(escaped?(retreat.voluntary?'Atlas retreats into ':'An echo of Atlas escapes into '):'Atlas crosses into ')+p.next.name.split(' · ').at(-1)+'. '+(escaped&&retreat.gemCost?'One Chrono gem powers the emergency crossing. ':'')+(meta?meta.name+' has travelled with her. ':'')+(carried.artifacts.length?'Portable relics recovered. ':'')+(late.items.length?late.items.length+(late.items.length===1?' later find':' later finds')+' from an earlier world reached the sanctuary.':'')},...n.log].slice(0,80)
  const book=G.commit(newBook,G.freeze(n))
  const worlds={...archive.saga.worlds,[key]:activeBook(archive)}
  return {archive:{...archive,...activeBook(book),saga:{...archive.saga,active:next,worlds,completed,...(jump?{duration:jump.duration.id}:{})}},error:''}

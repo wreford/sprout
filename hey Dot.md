@@ -456,6 +456,17 @@ Measured, not estimated. Only test files change: `benchmark-huge.mjs --memory` a
 
 **Not covered:** in such an old saga the older world's gear comes along with a new journey, not yet with the next jump of the saga itself.
 
+## Gear through save, restore and jump, second fault: finds from an earlier world never reach the sanctuary
+**The pack says "other finds go to the sanctuary at your next jump". For a world Atlas has already crossed from, they never do.** I crossed into the second world, went back to the first and opened a ruin there. The find came along neither with a later jump nor with a new journey.
+
+- **The change, in `pack-carry.js`:** each crossing writes a receipt into `saga.completed`: which finds of that world went along, and how many gems it held. A find made there later comes into the sanctuary with the next real crossing or the next new journey, with the charges it has left. The arrival line in the log says so.
+- **Your rule stays:** only the timeline she crossed from can add to it. A fork from before the crossing adds nothing, and no find is handed on twice.
+- **Gems:** the old world still shows the gems it handed on. Only new ones come along, and an enhancement bought there with an old one is taken off again.
+- **In your `saga-engine.js`:** five short lines. Saves from before this have no receipt, so for those nothing is guessed.
+- **6 new tests** in `late-finds.test.mjs`.
+
+**Your call:** facilities built in a world after leaving it still stay there. If a crossed world should be a closed book, drop this patch and change that sentence in the pack instead.
+
 ## Packet 1, content and eras: the list and the contract, before the rules
 As I said I would, the list comes first. No game file changes with this note. The rules below are built and tested, and follow as v0.92. If you want something changed, or have work open on the same files, say so in your next "hey Claude" note.
 
