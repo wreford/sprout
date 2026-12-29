@@ -215,7 +215,7 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 @media(max-width:759px){.opening-art.ruin-art{aspect-ratio:2.3/1;max-height:145px;margin-bottom:7px}.ruin-adventure>p{font-size:13px;line-height:1.35;margin:5px 0}.ruin-adventure h2{font-size:21px;margin:4px 0}.ruin-adventure .opening-choice{padding-block:7px;min-height:48px}.ruin-adventure .opening-choice small{line-height:1.2}}
 
 /* On a short screen the painting beyond the gate leaves room for the first path. */
-@media(max-height:620px){dialog#dialog .expedition-page .dimension-art,dialog#dialog .expedition-page .dimension-art.single{aspect-ratio:auto;height:68px;margin-bottom:6px}}
+@media(max-height:620px){dialog#dialog .expedition-page .dimension-art,dialog#dialog .expedition-page .dimension-art.single{aspect-ratio:auto;height:68px;margin-bottom:6px}dialog#dialog .expedition-page .dimension-art.single{background-position:50% 24%!important}}
 
 /* One compact, native radio choice inside the existing discovery. */
 .find-loot-options{border:0;padding:0;margin:8px 0 4px;min-width:0;display:flex;gap:4px}
