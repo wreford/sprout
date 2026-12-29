@@ -120,7 +120,7 @@ async function ringTexts(){
 }
 export async function createEngine(source,options={}){
   const E=options.reference?S:C
-  const [texts,aot]=await Promise.all([options.texts||ringTexts(),E===C&&options.aot!==false?import('./game-aot.js?v=96-journeys'):null])
+  const [texts,aot]=await Promise.all([options.texts||ringTexts(),E===C&&options.aot!==false?import('./game-aot.js?v=99-settlers-arrive-20261229'):null])
   if(aot)C.registerAot(aot.default)
   const startAot={...C.aotStats}
   const rings=library(E,f=>texts[f])

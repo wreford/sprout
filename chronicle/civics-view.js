@@ -1,4 +1,4 @@
-import {CIVICS,CIVIC_BY_ID,CIVIC_BRANCHES,CIVIC_YIELDS,civicSlots,civicQuote,civicAvailable,policyPreview,culturePerTurn,inspirationText,INSTITUTIONS,POLICY_BY_ID,policyUnlocked,policyChoice} from './civics.js?v=96-journeys'
+import {CIVICS,CIVIC_BY_ID,CIVIC_BRANCHES,CIVIC_YIELDS,civicSlots,civicQuote,civicAvailable,policyPreview,culturePerTurn,inspirationText,INSTITUTIONS,POLICY_BY_ID,policyUnlocked,policyChoice} from './civics.js?v=99-settlers-arrive-20261229'
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const art=branch=>'<img class="civic-art" src="art/civic-'+(branch==='founding'?'governance':branch)+'-v89.webp" alt="" loading="lazy" decoding="async">'
 const conditions={all:'per city',capital:'in capital',pop3:'in population 3+ cities',pop6:'in population 6+ cities',peacePact:'per city with a peaceful treaty'}

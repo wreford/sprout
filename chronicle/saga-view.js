@@ -1,9 +1,9 @@
-import {mysterySummaryHtml} from './gate-mystery.js?v=98-legacy';
-import {CHRONO_DURATIONS,chronoDuration,chronoJumpOptions,jumpName} from './chrono-jumps.js?v=97-mastery';
-import {masterySummaryHtml} from './atlas-mastery-view.js?v=98-legacy';
-import {parallelSummary,parallelLegacy,parallelForChapter,parallelHistory,parallelMarks} from './parallel-histories.js?v=97-mastery';
-import {SAGA_CHAPTERS,carryoverOffer} from './atlas-saga.js?v=97-mastery'
-import {enteredChapter,sagaFinished,artifactBenefit} from './saga-engine.js?v=98-legacy'
+import {mysterySummaryHtml} from './gate-mystery.js?v=99-settlers-arrive-20261229';
+import {CHRONO_DURATIONS,chronoDuration,chronoJumpOptions,jumpName} from './chrono-jumps.js?v=99-settlers-arrive-20261229';
+import {masterySummaryHtml} from './atlas-mastery-view.js?v=99-settlers-arrive-20261229';
+import {parallelSummary,parallelLegacy,parallelForChapter,parallelHistory,parallelMarks} from './parallel-histories.js?v=99-settlers-arrive-20261229';
+import {SAGA_CHAPTERS,carryoverOffer} from './atlas-saga.js?v=99-settlers-arrive-20261229'
+import {enteredChapter,sagaFinished,artifactBenefit} from './saga-engine.js?v=99-settlers-arrive-20261229'
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const art=(c,cls='saga-painting')=>'<img class="'+cls+'" src="art/'+e(c.art)+'" alt="" loading="lazy" decoding="async">'
 export function sagaHtml(G,archive,progress){

@@ -2,7 +2,7 @@
 // emergency copy, with a marker *inside* the existing packed save envelope.
 // The marker commits atomically with that copy; the older reader ignores it.
 // No imported data, filenames, or changes to a user's save are sent anywhere.
-import {bigArchive,packValue,unpackValue} from './world-saves.js?v=92-culture';
+import {bigArchive,packValue,unpackValue} from './world-saves.js?v=99-settlers-arrive-20261229';
 
 const DB='chronicle-shelf-v1',STORE='archives',ROOM=3_600_000;
 const errorText=e=>String(e?.message||e||'Storage unavailable');

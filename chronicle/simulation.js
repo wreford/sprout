@@ -1,10 +1,10 @@
-import {initialCulture} from './civics.js?v=96-journeys';
+import {initialCulture} from './civics.js?v=99-settlers-arrive-20261229';
 // Deterministic autoplay of the actual game model, not a surrogate formula.
 // Optional SIMD/GPU accelerates only the map's pure settlement site ranking.
-import {createEngine} from './engine.js?v=96-journeys'
-import * as G from './game-model.js?v=97-mastery'
+import {createEngine} from './engine.js?v=99-settlers-arrive-20261229'
+import * as G from './game-model.js?v=99-settlers-arrive-20261229'
 import {scoreSIMD,scoreGPU,scoreJS} from './kernels.js'
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=97-mastery'
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=99-settlers-arrive-20261229'
 const now=()=>performance.now()
 const defaultRule='settlement-value : [food prod gold dist | food * 4 + (prod * 3) + (gold * 2) - dist]'
 export const POLICIES=['balanced','expansion','science','industry']

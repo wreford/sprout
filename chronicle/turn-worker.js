@@ -1,9 +1,9 @@
 // Plays one whole Next turn, every rival included, away from the page. It runs
 // the same endTurn on the same rules, so its answer is the one the page would
 // have reached itself.
-import {createEngine} from './engine.js?v=96-journeys';
-import * as G from './game-model.js?v=97-mastery';
-import {endTurn} from './turn-flow.js?v=97-mastery';
+import {createEngine} from './engine.js?v=99-settlers-arrive-20261229';
+import * as G from './game-model.js?v=99-settlers-arrive-20261229';
+import {endTurn} from './turn-flow.js?v=99-settlers-arrive-20261229';
 let engine=null,land=null,landKey='',line=Promise.resolve();
 async function play({id,source,baseSource,state,auto,fresh}){
  try{

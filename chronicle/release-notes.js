@@ -1,6 +1,6 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.98',
+ version:'0.99',
  cards:Object.freeze([
   {kind:'Every journey matters',title:'Mastery across campaigns',detail:'Bank a defeated world. Start a new Earth with all your learned masteries.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
   {kind:'The Gate Archive',title:'What the gate remembers',detail:'Unlock twelve story fragments from real achievements. No spoilers until you earn them.',art:'art/saga-archive-v88.webp',layout:'landscape'},
@@ -26,7 +26,7 @@ export const RELEASE_FOLIO=Object.freeze({
   {kind:'Map improvement',title:'Units stand on their own hex',detail:'Corrected ground contact, garrison placement and moving figures.',art:'art/folio-units-v77.webp',layout:'figures'},
   {kind:'Atlas',title:'Pick a gate and she goes',detail:'Atlas travels there over several turns and stops when she arrives.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
   {kind:'Vows',title:'Give your people your word',detail:'Swear one public promise at a time. Keep it for a gift and prestige.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
-  {kind:'Longer games',title:'A Gateway win in three stages',detail:'Discover, connect and restore. Rivals now have to hold a peaceful win.',art:'art/atlas-observatory-v56.webp',layout:'landscape'},
+  {kind:'Longer games',title:'A Gateway win in three stages',detail:'Discover, connect and restore. Rivals now have to hold a peaceful win.',art:'art/atlas-observatory-v56.webp',layout:'landscape'}
  ])
 });
 export const folioIndex=(index,count)=>count>0?((index%count)+count)%count:0;

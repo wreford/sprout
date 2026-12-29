@@ -3,7 +3,7 @@
 // (gateway-plan) and what a restoration costs (gateway-restore-cost); this file
 // names the stages and counts. A finished stage stays finished. Campaigns that
 // began before stages, and The Twelve Doorways, keep their own shorter goal.
-import {pacedCost} from './pace.js?v=92-culture';
+import {pacedCost} from './pace.js?v=99-settlers-arrive-20261229';
 export const GATE_STAGES=Object.freeze([
  Object.freeze({key:'gate-discovery',name:'Discovery',text:'Find the old circle: awaken gates near and far, and cross them.'}),
  Object.freeze({key:'gate-network',name:'Network',text:'Give the circle a civilization to stand on: linked cities, printed knowledge and an observatory.'}),

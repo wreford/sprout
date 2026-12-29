@@ -3,7 +3,7 @@
 // peaceful victory before a quarter of the campaign, or without Electricity.
 // From then on the most prestigious civilization that meets a goal claims it,
 // and wins once it has held the claim. Conquest and defeat are not affected.
-import {paceKey} from './pace.js?v=92-culture';
+import {paceKey} from './pace.js?v=99-settlers-arrive-20261229';
 export const PATHS=Object.freeze(['conquest','celestial','federation','gateway','heritage']);
 export const pathName=k=>k[0].toUpperCase()+k.slice(1);
 export const CLAIM_TECH=Object.freeze({id:'electricity',name:'Electricity'});

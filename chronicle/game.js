@@ -1,49 +1,49 @@
-import {mysteryHtml} from './gate-mystery.js?v=98-legacy';
-import {bankUnfinished,mergeTravelProfiles} from './legacy-profile.js?v=98-legacy';
-import {buyMastery,masteryStatus} from './atlas-mastery.js?v=98-legacy';
-import {masteryHtml} from './atlas-mastery-view.js?v=98-legacy';
-import {chronoDuration} from './chrono-jumps.js?v=97-mastery';
-import {createSagaShelf,shelfArchiveOK} from './saga-shelf.js?v=96-journeys';
-import {mountCampaignBackup} from './campaign-backup.js?v=98-legacy';
-import {parallelSummary,parallelLegacy} from './parallel-histories.js?v=97-mastery';
-import {snapshotThoughts,journalThoughts,latestThought} from './atlas-dialogue.js?v=96-journeys';
-import {cityPlanner,cityPlannerHtml,applyCityPlan} from './city-planner.js?v=97-mastery';
-import {cityDiplomacyHtml,cityDiplomacyList} from './city-state-view.js?v=94-research';
-import {culturePerTurn} from './civics.js?v=96-journeys';
-import {civicsHtml} from './civics-view.js?v=96-journeys';
-import {beginSaga,advanceSaga,openSagaChapter,sagaProgress,keepSagaOpen,restartParallelSaga} from './saga-engine.js?v=98-legacy';
-import {sagaHtml,travelHtml,durationMenuHtml,chronoRouteChoicesHtml,restartSagaHtml} from './saga-view.js?v=98-legacy';
-import {catalogEntries,catalogGrid,catalogHtml,detailHtml} from './unit-browser.js?v=96-journeys';
-import {scenarioSetupHtml,scenarioSummaryLine,scenarioReviewHtml,SCENARIO_FIELDS} from './scenario-view.js?v=98-legacy';
-import {actionCue,turnCue} from './sound-policy.js?v=92-culture';
-import {pantheonMenuHtml,pantheonReviewHtml,pantheonSummaryHtml} from './pantheon-view.js?v=92-culture';
-import {renderReleaseFolio} from './release-notes.js?v=98-legacy';
-import {mapEventEffects} from './map-events.js?v=92-culture';
-import {setReportSnapshot} from './support-ui.js?v=96-journeys';
-import {atlasJourneyStatus,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,atlasJourneyAction} from './atlas-journey.js?v=97-mastery';
-import {bigArchive} from './world-saves.js?v=92-culture';
-import {practiceMode,gameStorageKey,practiceInitial,practiceLink} from './game-storage.js?v=96-journeys';
-import {ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
-import {EXTRA_LEADERS,NEW_LEADERS} from './leaders.js?v=96-journeys';
-import {mapStyle,rosterUnits,landUseArt} from './map-options.js?v=96-journeys';
-import {openProgramming} from './programming.js?v=96-journeys';
-import {forkMod} from './mods.js?v=96-journeys';
-import {vowLabel,vowPane,vowAsk,rivalVow} from './vow-view.js?v=92-culture';
-import {turnHeadline} from './headline.js?v=97-mastery';
-import {knownRelations,relationLine,relationsPanel} from './relations-view.js?v=92-culture';
-import {turnRunner} from './turn-runner.js?v=92-culture';
-import {endTurn} from './turn-flow.js?v=97-mastery';
-import {techPicture,atCurrentRate,rateNote,unlockLine,unmetRequirements,discoveryUnlocks} from './research-view.js?v=94-research';
-import {ATLAS_SCENES,atlasMoments,projectChapters} from './atlas-scenes.js?v=92-culture';
-import {RESOURCES,UNIT_MARKERS} from './map-symbols.js?v=92-culture';
-import {HOME_SCENES,HOME_TAGLINES,nextHomeScene} from './home-art.js?v=92-culture';
-import {createEngine} from './engine.js?v=96-journeys';
-import * as G from './game-model.js?v=97-mastery';
-import {mountMap} from './map-view.js?v=97-mastery';
-import {pendingOrders,nextOrder,canDirectMove,DEFAULT_REMINDERS,cityThreats,goldOptions,goldReminder,goldMilestone} from './turn-review.js?v=97-mastery';
-import {playSound,setupAudio,audioSettings,changeAudio} from './audio.js?v=96-journeys';
-import {DEFAULT_AUTO,AUTO_TOGGLE_KEYS,knownReachable,exactVisibleRoute,automationEnabled,planAutomation,homeCity,citySettings,cityAdvisor,developmentAgenda,HORIZONS} from './automation.js?v=97-mastery';
-import {FOCUS_LABELS} from './automation-policy.js?v=92-culture';
+import {mysteryHtml} from './gate-mystery.js?v=99-settlers-arrive-20261229';
+import {bankUnfinished,mergeTravelProfiles} from './legacy-profile.js?v=99-settlers-arrive-20261229';
+import {buyMastery,masteryStatus} from './atlas-mastery.js?v=99-settlers-arrive-20261229';
+import {masteryHtml} from './atlas-mastery-view.js?v=99-settlers-arrive-20261229';
+import {chronoDuration} from './chrono-jumps.js?v=99-settlers-arrive-20261229';
+import {createSagaShelf,shelfArchiveOK} from './saga-shelf.js?v=99-settlers-arrive-20261229';
+import {mountCampaignBackup} from './campaign-backup.js?v=99-settlers-arrive-20261229';
+import {parallelSummary,parallelLegacy} from './parallel-histories.js?v=99-settlers-arrive-20261229';
+import {snapshotThoughts,journalThoughts,latestThought} from './atlas-dialogue.js?v=99-settlers-arrive-20261229';
+import {cityPlanner,cityPlannerHtml,applyCityPlan} from './city-planner.js?v=99-settlers-arrive-20261229';
+import {cityDiplomacyHtml,cityDiplomacyList} from './city-state-view.js?v=99-settlers-arrive-20261229';
+import {culturePerTurn} from './civics.js?v=99-settlers-arrive-20261229';
+import {civicsHtml} from './civics-view.js?v=99-settlers-arrive-20261229';
+import {beginSaga,advanceSaga,openSagaChapter,sagaProgress,keepSagaOpen,restartParallelSaga} from './saga-engine.js?v=99-settlers-arrive-20261229';
+import {sagaHtml,travelHtml,durationMenuHtml,chronoRouteChoicesHtml,restartSagaHtml} from './saga-view.js?v=99-settlers-arrive-20261229';
+import {catalogEntries,catalogGrid,catalogHtml,detailHtml} from './unit-browser.js?v=99-settlers-arrive-20261229';
+import {scenarioSetupHtml,scenarioSummaryLine,scenarioReviewHtml,SCENARIO_FIELDS} from './scenario-view.js?v=99-settlers-arrive-20261229';
+import {actionCue,turnCue} from './sound-policy.js?v=99-settlers-arrive-20261229';
+import {pantheonMenuHtml,pantheonReviewHtml,pantheonSummaryHtml} from './pantheon-view.js?v=99-settlers-arrive-20261229';
+import {renderReleaseFolio} from './release-notes.js?v=99-settlers-arrive-20261229';
+import {mapEventEffects} from './map-events.js?v=99-settlers-arrive-20261229';
+import {setReportSnapshot} from './support-ui.js?v=99-settlers-arrive-20261229';
+import {atlasJourneyStatus,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,atlasJourneyAction} from './atlas-journey.js?v=99-settlers-arrive-20261229';
+import {bigArchive} from './world-saves.js?v=99-settlers-arrive-20261229';
+import {practiceMode,gameStorageKey,practiceInitial,practiceLink} from './game-storage.js?v=99-settlers-arrive-20261229';
+import {ARM_KEYS,ARM_MARKERS} from './military.js?v=99-settlers-arrive-20261229';
+import {EXTRA_LEADERS,NEW_LEADERS} from './leaders.js?v=99-settlers-arrive-20261229';
+import {mapStyle,rosterUnits,landUseArt} from './map-options.js?v=99-settlers-arrive-20261229';
+import {openProgramming} from './programming.js?v=99-settlers-arrive-20261229';
+import {forkMod} from './mods.js?v=99-settlers-arrive-20261229';
+import {vowLabel,vowPane,vowAsk,rivalVow} from './vow-view.js?v=99-settlers-arrive-20261229';
+import {turnHeadline} from './headline.js?v=99-settlers-arrive-20261229';
+import {knownRelations,relationLine,relationsPanel} from './relations-view.js?v=99-settlers-arrive-20261229';
+import {turnRunner} from './turn-runner.js?v=99-settlers-arrive-20261229';
+import {endTurn} from './turn-flow.js?v=99-settlers-arrive-20261229';
+import {techPicture,atCurrentRate,rateNote,unlockLine,unmetRequirements,discoveryUnlocks} from './research-view.js?v=99-settlers-arrive-20261229';
+import {ATLAS_SCENES,atlasMoments,projectChapters} from './atlas-scenes.js?v=99-settlers-arrive-20261229';
+import {RESOURCES,UNIT_MARKERS} from './map-symbols.js?v=99-settlers-arrive-20261229';
+import {HOME_SCENES,HOME_TAGLINES,nextHomeScene} from './home-art.js?v=99-settlers-arrive-20261229';
+import {createEngine} from './engine.js?v=99-settlers-arrive-20261229';
+import * as G from './game-model.js?v=99-settlers-arrive-20261229';
+import {mountMap} from './map-view.js?v=99-settlers-arrive-20261229';
+import {pendingOrders,nextOrder,canDirectMove,DEFAULT_REMINDERS,cityThreats,goldOptions,goldReminder,goldMilestone} from './turn-review.js?v=99-settlers-arrive-20261229';
+import {playSound,setupAudio,audioSettings,changeAudio} from './audio.js?v=99-settlers-arrive-20261229';
+import {DEFAULT_AUTO,AUTO_TOGGLE_KEYS,knownReachable,exactVisibleRoute,automationEnabled,planAutomation,homeCity,citySettings,cityAdvisor,developmentAgenda,HORIZONS} from './automation.js?v=99-settlers-arrive-20261229';
+import {FOCUS_LABELS} from './automation-policy.js?v=99-settlers-arrive-20261229';
 const $=id=>document.getElementById(id), escape=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x])), safe=escape;
 const PRACTICE=practiceMode();const REMIND_STORE=gameStorageKey('chronicle-reminders-v1'),WAIT_STORE=gameStorageKey('chronicle-waits-v1');let reminders={...DEFAULT_REMINDERS},waitKey='',waiting=new Set();try{const saved=JSON.parse(localStorage.getItem(REMIND_STORE));for(const k of Object.keys(reminders))if(typeof saved?.[k]==='boolean')reminders[k]=saved[k]}catch{}
 const GOLD_STORE=gameStorageKey('chrono-gold-reminders-v1');let seenGold={};try{const saved=JSON.parse(localStorage.getItem(GOLD_STORE));if(saved&&typeof saved==='object'&&!Array.isArray(saved))seenGold=saved}catch{}
@@ -165,7 +165,7 @@ function startLinkedWorld(){if(!linkedWorld)return;scenarioDraft=linkedWorld.set
 $('home-play').onclick=()=>{closeHome();chooseTab('orders');showArrival()};
 $('home-new').onclick=()=>scenarioMenu();$('home-saga').onclick=()=>showSaga();
 $('home-linked').onclick=startLinkedWorld;
-$('home-audio').onclick=()=>soundMenu();$('home-watch').onclick=()=>location.href='./watch.html?v=91-scouts-20261228&pantheonStrength=1&cityStateDensity=normal&cityStateStrength=1';
+$('home-audio').onclick=()=>soundMenu();$('home-watch').onclick=()=>location.href='./watch.html?v=99-settlers-arrive-20261229&pantheonStrength=1&cityStateDensity=normal&cityStateStrength=1';
 const geo=()=>G.geometryOf(state);
 function dialog(html){dlg.classList.remove('context-popup','programming-workspace','scenario-workspace','codex-workspace');dlg.style.removeProperty('left');dlg.style.removeProperty('top');$('dialog-content').innerHTML=html;$('dialog-content').scrollTop=0;if(!dlg.open)dlg.showModal()}
 let scenarioDraft=null,scenarioSeed=null,scenarioExpanded=false,scenarioScroll=0;
@@ -201,7 +201,7 @@ function scenarioReview(read=true){
  scenarioScroll=dlg.querySelector('.scenario-body')?.scrollTop||0;
  dialog(scenarioReviewHtml(scenarioDraft,scenarioSeed,PRACTICE,G.REGIONS));dlg.classList.add('scenario-workspace');
 }
-function scenarioWatch(){if(!scenarioRead())return;const q=new URLSearchParams({...scenarioDraft,scenario:scenarioDraft.id,seed:scenarioSeed});location.href='./watch.html?v=91-scouts-20261228&'+q}
+function scenarioWatch(){if(!scenarioRead())return;const q=new URLSearchParams({...scenarioDraft,scenario:scenarioDraft.id,seed:scenarioSeed});location.href='./watch.html?v=99-settlers-arrive-20261229&'+q}
 function stats(){let s=engine.stats;let calls=s.calls??0,hits=s.hits??0;return {...s,calls,hits,pct:calls?Math.round(100*hits/calls):0}}
 function progress(a,b,kind=''){return '<div class="progress '+kind+'" role="progressbar" aria-valuemin="0" aria-valuemax="'+b+'" aria-valuenow="'+Math.min(a,b)+'"><i style="width:'+Math.min(100,Math.max(0,100*a/b))+'%"></i></div>'}
 const resourcePaths={food:'<path d="M12 22V3M12 7C7 7 5 4 5 2c4 0 7 2 7 5Zm0 5C7 12 5 9 5 7c4 0 7 2 7 5Zm0 5c-5 0-7-3-7-5 4 0 7 2 7 5Zm0-10c5 0 7-3 7-5-4 0-7 2-7 5Zm0 5c5 0 7-3 7-5-4 0-7 2-7 5Zm0 5c5 0 7-3 7-5-4 0-7 2-7 5Z"/>',production:'<path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/>',gold:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="6"/><path d="m10 8 4 0-4 8h4"/>',science:'<path d="M9 3h6m-5 0v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 16h8"/>'};
@@ -237,7 +237,7 @@ function decide(work){try{return work()}catch(e){return {error:'Rule error: '+e.
 // live meanwhile. Orders wait for it. If the campaign is changed some other way
 // first (a new game, a branch, other rules), that turn is dropped. When the
 // worker cannot answer, the page plays the very same turn itself.
-let thinking=null,warmed=false;const turns=turnRunner(()=>new Worker(new URL('./turn-worker.js?v=97-mastery',import.meta.url),{type:'module'}));
+let thinking=null,warmed=false;const turns=turnRunner(()=>new Worker(new URL('./turn-worker.js?v=99-settlers-arrive-20261229',import.meta.url),{type:'module'}));
 const autoChoices=()=>JSON.stringify([auto,autoUnits,autoCities]);
 function playTurn(){
  const old=state,plan=standingAuto(),fresh=autoDone!==state,here=()=>decide(()=>endTurn(engine,old,map,plan,{fresh}));
@@ -752,7 +752,7 @@ document.addEventListener('input',e=>{if(e.target.dataset.audio)changeAudio(e.ta
 function help(){dialog('<h2>Build a civilization</h2><p>Explore with your scout, improve land with a builder and found cities with settlers. Tap Next action to cycle unresolved orders. Wait rests a unit until you wake it, and a unit on Auto acts by itself each turn. When all enabled orders are clear, the same button ends the turn. Tap a city banner to choose production.</p><div class="list"><div class="row"><span class="icon">⌖</span><div class="copy"><strong>Explore</strong><small>Tap a unit, then tap a highlighted hex to move. Tap another unit to give it orders. Use Inspect to pause move mode. Drag to pan; pinch to zoom. Right-click or hold a tile for more actions.</small></div></div><div class="row"><span class="icon">⚑</span><div class="copy"><strong>Expand</strong><small>Move a Settler at least 3 hexes away, then Found city.</small></div></div><div class="row"><span class="icon">⚒</span><div class="copy"><strong>Develop</strong><small>Builder improves own territory. Cities produce projects; research unlocks upgrades.</small></div></div><div class="row"><span class="icon">✦</span><div class="copy"><strong>Build wonders</strong><small>Great Library, canals, railways, power grid. Complete an Atlas or reach 140 prestige with 3 cities + 4 technologies.</small></div></div><div class="row"><span class="icon">◷</span><div class="copy"><strong>Rewrite history</strong><small>Fork any saved turn. Switch between alternate branches. Game is saved in this browser.</small></div></div></div><p class="small-note">A fictional historical strategy game. Technical and historical rules are deliberately simplified for play.</p><button class="choice" data-do="new">Start a new continent <span>↻</span></button>')}
 document.addEventListener('change',e=>{if(dlg.classList.contains('scenario-workspace')&&e.target.matches('.scenario-fields select,.scenario-fields input'))scenarioRead()});
 document.addEventListener('click',async e=>{const b=e.target.closest('button[data-do]');if(!b||b.disabled||switching)return;if(autoRunning){toast('Stop automation first.');return}let d=b.dataset,id=Number(d.id);switch(d.do){
-case 'pace-menu':paceMenu();break;case 'choose-pace':if(act({type:'set-pace',pace:d.mode})){dlg.close();toast(G.gamePace(state).name+' campaign pace');}break;case 'practice-game':location.href='./?v=91-scouts-20261228&practice=1';break;case 'main-campaign':location.href='./?v=91-scouts-20261228';break;case 'vow-ask':{const h=vowAsk({G,engine,state,map,safe},d.kind,Number(d.size));if(h)dialog(h);break;}case 'vow-swear':if(act({type:'vow',kind:d.kind,size:Number(d.size)})){dlg.close();toast(state.log[0].text)}break;case 'vow-give':if(act({type:'vow-give',rival:id,gold:Number(d.gold)}))toast(state.log[0].text);break;case 'vow-visit':{const order=G.vowVisitOrder(engine,state,map);if(order){chooseTab('orders');act(order)}break;}case 'opening-menu':openingMenu();break;case 'opening-detail':openingMenu(d.key);break;case 'opening-choose':{const before=G.pendingFinds(state).find(q=>q.key===d.key);if(before&&act({type:'opening-find',key:d.key,choice:Number(d.choice)})){dlg.close();const q=G.allFinds(state).find(v=>v.key===d.key);toast(q.detail+'.');playSound('complete')}break;}case 'show-threat':showThreat(id);break;case 'ack-threat':waits().add('threat:'+id);saveWaits();dlg.close();render();break;case 'combat':combatMenu(getUnit());break;
+case 'pace-menu':paceMenu();break;case 'choose-pace':if(act({type:'set-pace',pace:d.mode})){dlg.close();toast(G.gamePace(state).name+' campaign pace');}break;case 'practice-game':location.href='./?v=99-settlers-arrive-20261229&practice=1';break;case 'main-campaign':location.href='./?v=99-settlers-arrive-20261229';break;case 'vow-ask':{const h=vowAsk({G,engine,state,map,safe},d.kind,Number(d.size));if(h)dialog(h);break;}case 'vow-swear':if(act({type:'vow',kind:d.kind,size:Number(d.size)})){dlg.close();toast(state.log[0].text)}break;case 'vow-give':if(act({type:'vow-give',rival:id,gold:Number(d.gold)}))toast(state.log[0].text);break;case 'vow-visit':{const order=G.vowVisitOrder(engine,state,map);if(order){chooseTab('orders');act(order)}break;}case 'opening-menu':openingMenu();break;case 'opening-detail':openingMenu(d.key);break;case 'opening-choose':{const before=G.pendingFinds(state).find(q=>q.key===d.key);if(before&&act({type:'opening-find',key:d.key,choice:Number(d.choice)})){dlg.close();const q=G.allFinds(state).find(v=>v.key===d.key);toast(q.detail+'.');playSound('complete')}break;}case 'show-threat':showThreat(id);break;case 'ack-threat':waits().add('threat:'+id);saveWaits();dlg.close();render();break;case 'combat':combatMenu(getUnit());break;
 case 'confirm-attack':{const a={type:'attack',unit:unitId,rival:Number(d.rival),target:id,kind:d.kind};if(act(a))dlg.close();break;}
 case 'promotion-menu':promotionMenu();break;case 'specialize':if(act({type:'specialize',unit:unitId,key:d.key})){dlg.close();toast('Veteran specialty chosen.')}break;case 'upgrade-menu':upgradeMenu();break;case 'upgrade-unit':if(act({type:'upgrade-unit',unit:unitId})){dlg.close();toast('Unit upgraded.')}break;case 'fortify':act({type:'fortify',unit:unitId});break;case 'wake':if(act({type:'wake',unit:unitId}))render();break;
 case 'diplomacy':diplomacyMenu(id);break;
@@ -775,8 +775,8 @@ case 'return-current':snapshotPreview=null;render();mapView.center(selected);bre
 case 'fork':try{mapView.clearMotion();const from=archive.active;archive=keepSagaOpen(G,G.fork(archive,from,timeline));state=current();branchAuto(from,archive.active);activateRules(state);unitId=null;cityId=null;selected=G.originTile(state);moving=false;mapView.center(selected);save();render();toast('New history branch created.')}catch(err){toast(err.message)}break;
 case 'branch':mapView.clearMotion();archive=keepSagaOpen(G,{...archive,active:id});state=current();activateRules(state);timeline=archive.branches[id].history.length-1;selected=G.originTile(state);unitId=null;cityId=null;moving=false;mapView.center(selected);save();render();break;
 case 'apply-rules':try{let text=$('rule-edit').value;changeRules(text);dlg.close();toast('Rule version switched.')}catch(err){toast('Rules rejected: '+err.message);dialog('<h2>Rules rejected</h2><p>'+safe(err.message)+'</p>')}break;
-case 'restore-rules':fetch('./game.sp?v=96-journeys').then(r=>r.text()).then(t=>{changeRules(t);dlg.close();toast('Original rules restored.');render()});break;
-case 'watch':location.href='./watch.html?v=91-scouts-20261228&pantheonStrength=1&cityStateDensity=normal&cityStateStrength=1';break;case 'sound':soundMenu();break;case 'sound-preview':playSound(['gate','discovery','move'].includes(d.mode)?d.mode:'complete');break;case 'help':help();break;case 'metrics':metrics();break;case 'programming':programming();break;case 'sim':location.href='./simulation.html?v=91-scouts-20261228';break;case 'clear-cache':engine.clear();dlg.close();render();toast('Rule cache cleared.');break;
+case 'restore-rules':fetch('./game.sp?v=99-settlers-arrive-20261229').then(r=>r.text()).then(t=>{changeRules(t);dlg.close();toast('Original rules restored.');render()});break;
+case 'watch':location.href='./watch.html?v=99-settlers-arrive-20261229&pantheonStrength=1&cityStateDensity=normal&cityStateStrength=1';break;case 'sound':soundMenu();break;case 'sound-preview':playSound(['gate','discovery','move'].includes(d.mode)?d.mode:'complete');break;case 'help':help();break;case 'metrics':metrics();break;case 'programming':programming();break;case 'sim':location.href='./simulation.html?v=99-settlers-arrive-20261229';break;case 'clear-cache':engine.clear();dlg.close();render();toast('Rule cache cleared.');break;
 case 'campaign-backup':backupMenu();break;case 'new':scenarioMenu();break;case 'scenario-preset':scenarioMenu(d.key,true);break;case 'scenario-size':scenarioResize(d.key);break;case 'scenario-roll':$('scenario-seed').value=Math.floor(Math.random()*2147483647);scenarioRead();break;case 'scenario-review':scenarioReview();break;case 'scenario-back':scenarioMenu(null,true);break;case 'scenario-watch':scenarioWatch();break;
 case 'confirm-new':{
  const next=G.newArchive(scenarioSeed??((Math.random()*2147483647)|0),true,{...scenarioDraft,culture:true}),hash=engine.hash(originalSource),candidate=G.commit({...next,...(archive.saga?.parallel||archive.legacyProfile?{legacyProfile:bankUnfinished(archive,G.current(archive))}:{}),rules:{[hash]:originalSource}},engine.intern({...G.current(next),ruleKey:hash}));
@@ -789,5 +789,5 @@ const navTabs=[...document.querySelectorAll('.nav button[data-tab]')];
  for(const b of navTabs){b.addEventListener('click',()=>{if(b.dataset.tab!==tab||snapshotPreview)chooseTab(b.dataset.tab)});b.addEventListener('keydown',e=>{const keys={ArrowRight:1,ArrowLeft:-1};let n=e.key==='Home'?0:e.key==='End'?navTabs.length-1:Object.hasOwn(keys,e.key)?(navTabs.indexOf(b)+keys[e.key]+navTabs.length)%navTabs.length:-1;if(n>=0){e.preventDefault();chooseTab(navTabs[n].dataset.tab);navTabs[n].focus()}})}
 $('culture-budget').onclick=()=>{societyPane='civics';civicPane='study';chooseTab('society')};$('gold-budget').onclick=()=>treasuryMenu();$('attention').onclick=()=>reviewTurn(true);$('next').addEventListener('click',()=>nextAction());$('sound').addEventListener('click',soundMenu);setupAudio();$('more').addEventListener('click',()=>dialog('<h2>Chrono Traveller</h2><button class="choice" data-do="campaign-backup">Campaign backup &amp; restore</button><p>Turn '+state.turn+' · '+(PRACTICE?'Practice campaign · your main journey is untouched.':'Your campaign is saved on this device.')+'</p><button class="choice" data-do="'+(PRACTICE?'main-campaign':'practice-game')+'"><span>'+(PRACTICE?'Return to main campaign':'Try a separate practice campaign')+'</span><span>›</span></button><button class="choice" data-do="home"><span>Home screen</span></button><button class="choice" data-do="pace-menu"><span>Campaign pace</span><span>'+safe(G.gamePace(state).name)+'</span></button><button class="choice" data-do="help"><span>How to play</span></button><button class="choice" data-do="map-key"><span>Map key</span></button><button class="choice" data-do="victory-paths"><span>Victory paths</span></button><button class="choice" data-do="megas"><span>Megaprojects</span></button><button class="choice" data-do="saga-show"><span>Atlas saga</span><span>Six chapters ›</span></button><button class="choice" data-do="traveler-kit"><span>Relic satchel &amp; timeline</span><span>'+G.travelerStatus(state).charge+' charge</span></button><button class="choice" data-do="sound"><span>Audio</span></button><button class="choice" data-do="automation"><span>Automation</span></button><button class="choice" data-do="review-turn"><span>Review orders / end turn</span></button><button class="choice" data-do="unit-list"><span>My units</span></button><button class="choice" data-do="unit-codex"><span>Unit encyclopedia</span><span>Browse ›</span></button><button class="choice" data-do="reminders"><span>Turn reminders</span></button><button class="choice" data-do="programming"><span>Programming &amp; mods</span><span>.sp</span></button><button class="choice" data-do="metrics"><span>Sprout engine metrics</span></button><button class="choice" data-do="watch"><span>Watch an automatic journey</span></button><button class="choice" data-do="sim"><span>Simulation lab</span></button>'));$('close-dialog').onclick=()=>dlg.close();$('zoom-in').onclick=()=>mapView.zoom(1.25);$('zoom-out').onclick=()=>mapView.zoom(.8);$('center').onclick=()=>mapView.center(snapshotPreview?G.originTile(snapshotPreview):selected>=0?selected:G.originTile(state));$('map-key').onclick=()=>mapKey();$('mini-toggle').onclick=()=>{let o=$('overview');o.hidden=!o.hidden;$('mini-toggle').setAttribute('aria-pressed',String(!o.hidden));if(!o.hidden)mapView.drawMini()};
 window.addEventListener('keydown',e=>{if(dlg.open)return;if(e.key==='Enter'&&!['BUTTON','SUMMARY'].includes(e.target.tagName)){e.preventDefault();nextAction()}});
-async function init(){try{source=await fetch('./game.sp?v=96-journeys').then(r=>{if(!r.ok)throw Error('Missing Sprout rules');return r.text()});originalSource=source;engine=await createEngine(source);const loaded=await shelf.load();archive=loaded.archive;if(loaded.blocked&&!archive)throw Error(loaded.warning||'Existing campaign unavailable');if(loaded.blocked)storageNotice(loaded.warning);const hadSave=!!archive;if(!archive){const p=practiceInitial();archive=G.newArchive(p?.seed??((Math.random()*2147483647)|0),true,{id:'random',pace:'marathon',pantheonStrength:1,cityStateDensity:'normal',cityStateStrength:1,culture:true,...(p?.settings||{})});}archive={...archive,rules:{[engine.hash(source)]:source,...(archive.rules||{})}};archive=G.commit(archive,engine.intern({...G.ensureHero(G.current(archive)),ruleKey:G.current(archive).ruleKey||engine.hash(source)}));archive=engine.intern(archive);state=current();activateRules(state);archive=keepSagaOpen(G,archive);state=current();map=G.campaignMap(state);save();selected=G.originTile(state);cityId=state.cities[0]?.id??null;unitId=state.units.find(u=>u.type===(state.landing?'settler':'scout')&&u.tile===selected)?.id??state.units.find(u=>u.tile===selected)?.id??null;timeline=archive.branches[archive.active].history.length-1;moving=!!getUnit()?.mp&&!waits().has(unitId)&&!G.resting(getUnit());mapView=mountMap($('map'),{select:selectTile,unit:id=>{if(!mapView.isAnimating())chooseUnit(id)},city:id=>{if(!mapView.isAnimating())chooseCity(id)},route:previewRoute,context:contextMenu,resource:selectResource,foreign:inspectForeign},$('mini-map'));mapView.setMode(mapMode);$('app').setAttribute('aria-busy','false');render();updateHome(hadSave);if(new URLSearchParams(location.search).get('studio')==='1')programming();}catch(err){$('home-status').textContent='Unable to load the local world. Refresh to retry.';sheet.innerHTML='<h2>World unavailable</h2><p class="warning">'+safe(err.message)+'</p><button onclick="location.reload()">Retry</button>';console.error(err)}}
+async function init(){try{source=await fetch('./game.sp?v=99-settlers-arrive-20261229').then(r=>{if(!r.ok)throw Error('Missing Sprout rules');return r.text()});originalSource=source;engine=await createEngine(source);const loaded=await shelf.load();archive=loaded.archive;if(loaded.blocked&&!archive)throw Error(loaded.warning||'Existing campaign unavailable');if(loaded.blocked)storageNotice(loaded.warning);const hadSave=!!archive;if(!archive){const p=practiceInitial();archive=G.newArchive(p?.seed??((Math.random()*2147483647)|0),true,{id:'random',pace:'marathon',pantheonStrength:1,cityStateDensity:'normal',cityStateStrength:1,culture:true,...(p?.settings||{})});}archive={...archive,rules:{[engine.hash(source)]:source,...(archive.rules||{})}};archive=G.commit(archive,engine.intern({...G.ensureHero(G.current(archive)),ruleKey:G.current(archive).ruleKey||engine.hash(source)}));archive=engine.intern(archive);state=current();activateRules(state);archive=keepSagaOpen(G,archive);state=current();map=G.campaignMap(state);save();selected=G.originTile(state);cityId=state.cities[0]?.id??null;unitId=state.units.find(u=>u.type===(state.landing?'settler':'scout')&&u.tile===selected)?.id??state.units.find(u=>u.tile===selected)?.id??null;timeline=archive.branches[archive.active].history.length-1;moving=!!getUnit()?.mp&&!waits().has(unitId)&&!G.resting(getUnit());mapView=mountMap($('map'),{select:selectTile,unit:id=>{if(!mapView.isAnimating())chooseUnit(id)},city:id=>{if(!mapView.isAnimating())chooseCity(id)},route:previewRoute,context:contextMenu,resource:selectResource,foreign:inspectForeign},$('mini-map'));mapView.setMode(mapMode);$('app').setAttribute('aria-busy','false');render();updateHome(hadSave);if(new URLSearchParams(location.search).get('studio')==='1')programming();}catch(err){$('home-status').textContent='Unable to load the local world. Refresh to retry.';sheet.innerHTML='<h2>World unavailable</h2><p class="warning">'+safe(err.message)+'</p><button onclick="location.reload()">Retry</button>';console.error(err)}}
 init();

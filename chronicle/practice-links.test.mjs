@@ -14,7 +14,7 @@ test('a link for another world says so, with the seed, size and rivals it asked 
 });
 
 test('a linked world starts with normal pantheon benefits, like any new world',async()=>{
- const {practiceLink}=await import('./game-storage.js?v=91-scouts-20261228'),{scenarioSettings}=await import('./scenarios.js?v=91-scouts-20261228');
+ const {practiceLink}=await import('./game-storage.js?v=99-settlers-arrive-20261229'),{scenarioSettings}=await import('./scenarios.js?v=99-settlers-arrive-20261229');
  const link=practiceLink({seed:1,scenario:{size:'compact'}},x=>scenarioSettings(x,[]),'?practice=1&seed=77&size=grand');
  assert.equal(link.settings.pantheonStrength,1);assert.equal(link.settings.cityStateDensity,'normal');assert.equal(link.settings.cityStateStrength,1);assert.ok(!link.differs.includes('pantheonStrength'));
 });

@@ -1,6 +1,6 @@
-import {gameStorageKey} from './game-storage.js?v=96-journeys';
-import {MODS,makeMod,CHECKS,MAX_SOURCE} from './mods.js?v=96-journeys';
-import {highlightedLines,ruleIndex,findNext,draftKey,editorInsertion} from './sprout-editor.js?v=92-culture';
+import {gameStorageKey} from './game-storage.js?v=99-settlers-arrive-20261229';
+import {MODS,makeMod,CHECKS,MAX_SOURCE} from './mods.js?v=99-settlers-arrive-20261229';
+import {highlightedLines,ruleIndex,findNext,draftKey,editorInsertion} from './sprout-editor.js?v=99-settlers-arrive-20261229';
 const esc=s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 export function openProgramming({dialog,base,active,branchCount,apply}){
  const key=gameStorageKey(draftKey(active));let draft=active,name='Active rules',validated=null,tab='source',busy=false,worker=null,seq=0,closed=false,observer=null,saveTimer=null,wrap=innerWidth<700,outputText='Ready.',consoleWord='tile-yield',consoleInput=JSON.stringify(CHECKS[0][1]),searchOpen=false,findQuery='',findStart=0,caretStart=0,caretEnd=0,scrollTop=0,scrollLeft=0;
@@ -61,7 +61,7 @@ export function openProgramming({dialog,base,active,branchCount,apply}){
   const ticket=++seq,src=draft;busy=true;worker?.terminate();enable();status('Compiling and checking actual rule contracts…');
   const finish=(data)=>{if(ticket!==seq||closed)return;clearTimeout(timer);worker?.terminate();worker=null;busy=false;if(data.ok&&src===draft){validated=src;status('Validated '+data.results.length+' rules · '+(branchCount>=8?'Eight timelines already exist.':'Ready to fork.'));outputText=word?JSON.stringify(data.value,null,2):data.results.map(r=>r.word+' → '+JSON.stringify(r.value)).join('\n');const output=$('ide-output');if(output)output.textContent=outputText}else{validated=null;outputText='Rejected: '+(data.error||'Draft changed');status(outputText,true);const output=$('ide-output');if(output)output.textContent=outputText}enable()};
   const timer=setTimeout(()=>finish({ok:false,error:'Rule execution exceeded 8 seconds.'}),8000);
-  try{worker=new Worker(new URL('./programming-worker.js?v=96-journeys',import.meta.url),{type:'module'});worker.onmessage=e=>finish(e.data);worker.onerror=e=>finish({ok:false,error:e.message||'Compiler worker failed'});worker.postMessage({source:src,word,input})}catch(e){finish({ok:false,error:e.message})}
+  try{worker=new Worker(new URL('./programming-worker.js?v=99-settlers-arrive-20261229',import.meta.url),{type:'module'});worker.onmessage=e=>finish(e.data);worker.onerror=e=>finish({ok:false,error:e.message||'Compiler worker failed'});worker.postMessage({source:src,word,input})}catch(e){finish({ok:false,error:e.message})}
  }
  for(const b of dlg.querySelectorAll('[data-ide-tab]'))b.onclick=()=>show(b.dataset.ideTab);
  $('ide-validate').onclick=()=>run();$('ide-apply').onclick=()=>{if(validated!==draft||busy)return;try{apply(draft,name);dlg.close()}catch(err){status(err.message,true)}};

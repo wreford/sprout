@@ -1,8 +1,8 @@
 // A turn headline is a read model. It does not award research, advance time,
 // alter a save or require acknowledgment. The same selection works whether
 // the reducer ran locally or in a worker.
-import {TECHS} from './game-model.js?v=97-mastery';
-import {TECH_ART} from './research-view.js?v=94-research';
+import {TECHS} from './game-model.js?v=99-settlers-arrive-20261229';
+import {TECH_ART} from './research-view.js?v=99-settlers-arrive-20261229';
 
 export const BREAKTHROUGH_ART='atlas-breakthrough-v72.webp';
 export const VOW_ART='atlas-vow-v72.webp';

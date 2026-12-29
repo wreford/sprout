@@ -1,37 +1,37 @@
-import {prepareParallelLanding,grantParallelCapital} from './parallel-histories.js?v=97-mastery';
-import {initialCulture,applyCivicBonuses,advanceCulture,civicAction} from './civics.js?v=96-journeys';
-import {planCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,knownCityStates} from './city-states.js?v=92-culture';
-export {CITY_STATE_TYPES,CITY_STATE_DENSITIES,cityStateStrength,cityStates,knownCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,cityStateOrder,hasCityStatePact} from './city-states.js?v=92-culture';
-import {PANTHEONS,pantheonBonus,normalizePantheonStrength,pantheonRuleText,yieldText} from './pantheons.js?v=92-culture';
+import {prepareParallelLanding,grantParallelCapital} from './parallel-histories.js?v=99-settlers-arrive-20261229';
+import {initialCulture,applyCivicBonuses,advanceCulture,civicAction} from './civics.js?v=99-settlers-arrive-20261229';
+import {planCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,knownCityStates} from './city-states.js?v=99-settlers-arrive-20261229';
+export {CITY_STATE_TYPES,CITY_STATE_DENSITIES,cityStateStrength,cityStates,knownCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,cityStateOrder,hasCityStatePact} from './city-states.js?v=99-settlers-arrive-20261229';
+import {PANTHEONS,pantheonBonus,normalizePantheonStrength,pantheonRuleText,yieldText} from './pantheons.js?v=99-settlers-arrive-20261229';
 export {PANTHEONS,pantheonRuleText,yieldText};
-import {relation,rivalsAtWar,rivalTies,moveRelations} from './relations.js?v=92-culture';
-export {relation,rivalsAtWar,rivalTies} from './relations.js?v=92-culture';
-import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=92-culture';
+import {relation,rivalsAtWar,rivalTies,moveRelations} from './relations.js?v=99-settlers-arrive-20261229';
+export {relation,rivalsAtWar,rivalTies} from './relations.js?v=99-settlers-arrive-20261229';
+import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=99-settlers-arrive-20261229';
 export {PACES,paceKey,gamePace,expeditionCooldown,gateCooldown};
-import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=92-culture';
-import {planWorld,buildWorld} from './world-maps.js?v=97-mastery';
-import {factionVisual} from './faction-visuals.js?v=92-culture';
-import {cityHeritage} from './map-options.js?v=96-journeys';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=92-culture';
+import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=99-settlers-arrive-20261229';
+import {planWorld,buildWorld} from './world-maps.js?v=99-settlers-arrive-20261229';
+import {factionVisual} from './faction-visuals.js?v=99-settlers-arrive-20261229';
+import {cityHeritage} from './map-options.js?v=99-settlers-arrive-20261229';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=99-settlers-arrive-20261229';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=97-mastery';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=99-settlers-arrive-20261229';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
-import {recordChapter} from './atlas-scenes.js?v=92-culture';
-import {DIMENSIONS,gatewayWorldCount,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=96-journeys';
+import {recordChapter} from './atlas-scenes.js?v=99-settlers-arrive-20261229';
+import {DIMENSIONS,gatewayWorldCount,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=99-settlers-arrive-20261229';
 export {DIMENSIONS,gatewayWorldCount,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
+import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,projectTitle as historicProjectTitle} from './leaders.js?v=99-settlers-arrive-20261229';
 export {LEADERS,leader,unitVariant};
-import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=92-culture';
+import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=99-settlers-arrive-20261229';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
-import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=92-culture';
+import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder} from './opening.js?v=99-settlers-arrive-20261229';
 export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder};
-import {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowOffers,swearVow,advanceVows,vowRenown,vowWord,vowRanks,vowGiftYield,vowGiftKey} from './vows.js?v=92-culture';
+import {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowOffers,swearVow,advanceVows,vowRenown,vowWord,vowRanks,vowGiftYield,vowGiftKey} from './vows.js?v=99-settlers-arrive-20261229';
 export {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowRenown,vowWord};
-import {GATE_STAGES,staged,stagesDone,restoredGates,gatewayPlan,restoreCost,stageGoals,advanceStage} from './gateway-stages.js?v=92-culture';
+import {GATE_STAGES,staged,stagesDone,restoredGates,gatewayPlan,restoreCost,stageGoals,advanceStage} from './gateway-stages.js?v=99-settlers-arrive-20261229';
 export {GATE_STAGES,staged,stagesDone,restoredGates,restoreCost};
-import {victoryRule,settleClaims,claimedVictory,claimWins,claimant,pathName,PATHS} from './victory-claims.js?v=92-culture';
+import {victoryRule,settleClaims,claimedVictory,claimWins,claimant,pathName,PATHS} from './victory-claims.js?v=99-settlers-arrive-20261229';
 export {victoryRule,claimWins,claimant,pathName};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=97-mastery';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=99-settlers-arrive-20261229';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 // Everything below asks the campaign for its geometry. These exports describe
 // Compact only, for older tools and saves; never use them for another world.
@@ -1456,12 +1456,12 @@ export function current(a){return a.branches[a.active].history.at(-1)}
 export function commit(archive,state,turnBoundary=false){let a={...archive,branches:archive.branches.slice()},old=a.branches[a.active],history=old.history.slice();if(turnBoundary||history.length===1&&history[0].turn!==state.turn)history.push(state);else history[history.length-1]=state;a.branches[a.active]={...old,history:history.slice(-100)};return a}
 export function fork(archive,branch,index){let source=archive.branches[branch];if(!source||!source.history[index])throw Error('Unknown timeline');let branches=archive.branches.slice();if(branches.length>=8)throw Error('Eight timelines maximum');branches.push({name:'Fork '+branches.length,history:source.history.slice(0,index+1)});return {...archive,active:branches.length-1,branches}}
 // Quests of the independent cities. Everything for them stands here, at the end, where the facts they need exist.
-import {cityStateQuestRules} from './city-state-quests.js?v=92-culture';
-export {CITY_STATE_SPECIALTIES} from './city-state-quests.js?v=92-culture';
+import {cityStateQuestRules} from './city-state-quests.js?v=99-settlers-arrive-20261229';
+export {CITY_STATE_SPECIALTIES} from './city-state-quests.js?v=99-settlers-arrive-20261229';
 const QUESTS=cityStateQuestRules({PROJECTS,TECHS,rnd,owners,geometryOf,gamePace,activeTreaty,isMilitary,coastalCity,worldWonderHolder,cityStateOffer});
 export const cityStateQuests=QUESTS.cityStateQuests,cityStateSpecialty=QUESTS.cityStateSpecialty;
 // And their favours, with the few things they may do to a draft.
-import {cityStateFavourRules} from './city-state-favours.js?v=92-culture';
+import {cityStateFavourRules} from './city-state-favours.js?v=99-settlers-arrive-20261229';
 const FAVOURS=cityStateFavourRules({PROJECTS,TECHS,MILITARY,TREATY_TYPES,geometryOf,treatyChoice,projectCost,availableProject,society,veteranName,cityStateSpecialty,helpQuests:QUESTS.helpQuests,
  teach:(engine,s,tech,c)=>{if(!markInsight(engine,s,tech,c.tile,byTech(tech),null))return false;s.researchInsights={...s.researchInsights,[tech]:{...s.researchInsights[tech],from:c.name}};return true},
  chart:(s,tiles)=>{s.explored=[...new Set([...s.explored,...tiles])].sort((a,b)=>a-b)},
@@ -1471,6 +1471,6 @@ const FAVOURS=cityStateFavourRules({PROJECTS,TECHS,MILITARY,TREATY_TYPES,geometr
  refillRelics:s=>{const t=travelerStatus(s);s.traveler={anchor:t.anchor?.id??null,charge:t.max,max:t.max,used:t.used||0}}});
 export const cityStateFavour=FAVOURS.cityStateFavour,cityStateFavourOrder=FAVOURS.cityStateFavourOrder,gatekeepersWord=FAVOURS.gatekeepersWord;
 // And which civilization each of them is closest to.
-import {cityStateInfluenceRules} from './city-state-influence.js?v=92-culture';
+import {cityStateInfluenceRules} from './city-state-influence.js?v=99-settlers-arrive-20261229';
 const FRIENDS=cityStateInfluenceRules({known,gift:(engine,s,c,closest)=>cityStateYield({...s,cityStates:[c],cityStatePacts:[c.id],cityStateClosest:closest?[c.id]:[]},s.cities[0],engine)});
 export const cityStateFriendship=FRIENDS.cityStateFriendship;

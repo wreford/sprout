@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {existsSync,statSync} from 'node:fs';
-import * as G from './game-model.js?v=91-scouts-20261228';
-import {TECH_ART,techPicture,atCurrentRate,rateNote,unlockLine,techRequirements,unmetRequirements,discoveryUnlocks} from './research-view.js?v=91-scouts-20261228';
+import * as G from './game-model.js?v=99-settlers-arrive-20261229';
+import {TECH_ART,techPicture,atCurrentRate,rateNote,unlockLine,techRequirements,unmetRequirements,discoveryUnlocks} from './research-view.js?v=99-settlers-arrive-20261229';
 test('opening and nine historical discoveries have paintings; other discoveries keep symbols',()=>{
  assert.deepEqual(Object.keys(TECH_ART).sort(),['irrigation','masonry','sailing','pottery','writing','currency','metallurgy','navigation','printing','sanitation','steam','electricity','radio'].sort());
  assert(Object.keys(TECH_ART).every(id=>G.TECHS.some(t=>t.id===id)));

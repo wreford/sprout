@@ -1,8 +1,8 @@
 // Large and Grand worlds. Everything comes from the seed and the campaign's own
 // saved world record, so a saved game always rebuilds exactly the same map.
 // Compact keeps its original generator in game-model.js and never comes here.
-import {geometryFor,worldSize} from './world-geometry.js?v=92-culture';
-import {rnd,freeze,REGIONS} from './game-model.js?v=97-mastery';
+import {geometryFor,worldSize} from './world-geometry.js?v=99-settlers-arrive-20261229';
+import {rnd,freeze,REGIONS} from './game-model.js?v=99-settlers-arrive-20261229';
 export const GENERATOR=1;
 // The land each historical people starts on: an inspiration, not a real atlas.
 export const HOMELANDS=Object.freeze({hatshepsut:'nile',ashoka:'indus',mansa:'sahel',sejong:'great-lakes',pachacuti:'andes',qin:'yellow-river',boudica:'baltic',cyrus:'mesopotamia',wu:'mekong',suleiman:'anatolia',nzinga:'rift',kamehameha:'aegean',tokugawa:'great-lakes',saladin:'anatolia',ahuizotl:'great-lakes',eleanor:'baltic'});
