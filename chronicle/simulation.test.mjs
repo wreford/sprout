@@ -99,12 +99,13 @@ test('the browser worker entry accepts selected world settings and delivers prog
  }finally{if(oldSelf===undefined)delete globalThis.self;else globalThis.self=oldSelf;globalThis.fetch=oldFetch}
 });
 
-test('new Marathon campaign in lab uses the same versioned opening as Watch and game',async()=>{
- const options={games:1,turns:3,seed:824199,campaign:true,size:'compact',rivals:2,pace:'marathon',openingPace:1,encounters:true,policy:'balanced',includeState:true};
+test('new Marathon campaign in lab uses the same versioned opening and tactical rules as Watch and game',async()=>{
+ const options={games:1,turns:3,seed:824199,campaign:true,size:'compact',rivals:2,pace:'marathon',openingPace:1,tacticalRules:2,encounters:true,policy:'balanced',includeState:true};
  const a=await simulateBatch(source,{...options,mode:'cached'}),b=await simulateBatch(source,{...options,mode:'simd'});
- assert.deepEqual(a.results,b.results);assert.equal(a.openingPace,1);
+ assert.deepEqual(a.results,b.results);assert.equal(a.openingPace,1);assert.equal(a.tacticalRules,2);assert.equal(G.tacticalRules(a.results[0].state),2);
  assert.equal(a.results[0].state.openingPace,1);assert.equal(G.rivalPerspective(a.results[0].state,0).openingPace,1);
  assert.equal(a.encounters,true);assert.equal(a.results[0].state.turn,4);
- const old=await simulateBatch(source,{...options,openingPace:0,mode:'simd'});
- assert.equal(old.results[0].state.openingPace,undefined);
+ const old=await simulateBatch(source,{...options,openingPace:0,tacticalRules:1,mode:'simd'});
+ assert.equal(old.results[0].state.openingPace,undefined);assert.equal(G.tacticalRules(old.results[0].state),1);
+ await assert.rejects(simulateBatch(source,{games:1,tacticalRules:2}),/require a full campaign/);
 });

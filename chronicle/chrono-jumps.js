@@ -1,7 +1,7 @@
 // Parallel journey choices are fixed routes, not an invisible difficulty knob.
 // They share the existing scenario engine and chapter's historical divergence.
 import {chapterOf,discoveryGoal} from './atlas-saga.js?v=97-mastery';
-import {parallelForChapter,parallelHistory} from './parallel-histories.js?v=99-harvest';
+import {parallelForJump,parallelHistory} from './parallel-histories.js?v=99-harvest';
 import {WORLD_SIZES,worldSize} from './world-geometry.js?v=92-culture';
 const sizes=Object.keys(WORLD_SIZES);
 const durations=[
@@ -49,9 +49,9 @@ export function chooseChronoJump(rootSeed,chapterId,id='steady',baseSeed=seedFor
  const chapter=chapterOf(chapterId),mode=modeOf(id),duration=chronoDuration(durationId);
  const size=sizes[Math.max(0,Math.min(sizes.indexOf(duration.limit),sizes.indexOf(duration.size||chapter.size)+mode.shift))],room=worldSize(size),baseRivals=duration.rivals??chapter.rivals;
  const rivals=Math.max(1,Math.min(room.maxRivals,mode.shift<0?Math.ceil(baseRivals/2):baseRivals+2*mode.shift));
- const parallel=parallelForChapter(rootSeed,chapterId,profile),history=parallelHistory(parallel),goals=goalsFor(chapter,mode,rivals,size,duration),fresh=duration.fresh[mode.shift+1];
+ const parallel=parallelForJump(rootSeed,chapterId,mode.id,profile),history=parallelHistory(parallel),goals=goalsFor(chapter,mode,rivals,size,duration),fresh=duration.fresh[mode.shift+1];
  const detail=mode.id==='shelter'?'More starting supplies, fewer opponents and shorter milestones.':mode.id==='peril'?'Scarcer supplies, wealthier rivals and longer milestones. Complete this chapter for three additional legacy marks.':'Ordinary starting supplies and the chosen journey length’s usual scale and milestones.';
- const route=Object.freeze({id:mode.id,duration:duration.id,goals}); // persisted data, no repeatable prize counter
+ const route=Object.freeze({id:mode.id,duration:duration.id,goals,...(profile===3?{history:parallel}:{})}); // persisted data, no repeatable prize counter
  return {id:mode.id,name:mode.name,tone:mode.tone,detail,seed:routeSeed(baseSeed,mode.id),settings:{parallel,size,rivals,difficulty:mode.difficulty,pace:duration.pace,turnLimit:duration.turnLimit,...(history?.region?{region:history.region}:history?.procedural?{region:'random'}:{})},history,goals,fresh,bonusMarks:mode.bonus,route,duration,summary:room.name+' · '+rivals+' rivals · '+fresh+' or more fresh discoveries (or all remaining)'}
 }
 export function chronoJumpOptions(rootSeed,chapterId,baseSeed=seedFor(rootSeed,chapterId),duration='marathon',profile=0){

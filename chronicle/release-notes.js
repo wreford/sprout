@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.15',
+ version:'1.16',
  cards:Object.freeze([
+  {kind:'Parallel Earths',title:'Three genuinely different histories',detail:'Each jump leads to a distinct world. Retreat with your gear and earned memories when necessary.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Tactical battles',title:'Hold the high ground',detail:'Guarded routes cost movement, and enemy counterattacks respect matchups, terrain and allies.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Sprout performance',title:'Smarter, less repeated planning',detail:'Shared city forecasts reuse exact results rather than recomputing the same economic facts.',art:'art/governor-council-v115.webp',layout:'landscape'},
   {kind:'Smarter governors',title:'Delegate without wasting gold',detail:'Free diplomacy first, protected treasury limits, threatened cities defended, and clear advice.',art:'art/governor-council-v115.webp',layout:'landscape'},
   {kind:'Early game progression',title:'A discovery worth waiting for',detail:'Quicker foundations, slower later research. Skipped ruin encounters remain available.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
   {kind:'Simulation lab',title:'Simulate a real Huge world',detail:'6,996 hexes, twelve rivals, paired strategies. Optional workers; Sprout verifies every site.',art:'art/world-grand-v69.webp',layout:'landscape'}, 

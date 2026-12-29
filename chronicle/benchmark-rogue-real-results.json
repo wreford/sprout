@@ -1,0 +1,688 @@
+{
+  "method": "Actual immutable transitions, project orders and Watch. No goal injection or state patching. Exact gear/stash/gem counts at every crossing; lossless archive decode and bounded save head checked; all old world heads revisited and matched. Opening pace and tactical rules asserted at every landing. No wall time or duration extrapolation.",
+  "runs": [
+    {
+      "seed": 824201,
+      "completed": true,
+      "won": 6,
+      "retreated": 0,
+      "chapters": [
+        {
+          "chapter": "stranded",
+          "history": "sea-league",
+          "route": "landing",
+          "seed": 824201,
+          "turns": 6,
+          "success": true,
+          "retreat": false,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 2,
+              "target": 2,
+              "done": true
+            },
+            {
+              "key": "discoveries",
+              "value": 9,
+              "target": 6,
+              "done": true
+            },
+            {
+              "key": "worlds",
+              "value": 4,
+              "target": 1,
+              "done": true
+            }
+          ],
+          "missing": [],
+          "cityCount": 2,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 0,
+            "gems": 0
+          },
+          "state": "b690cc281fcb390c",
+          "receipt": {
+            "marks": 14,
+            "loss": null
+          },
+          "savedHead": "fc9a373efacf5dc0"
+        },
+        {
+          "chapter": "first-gate",
+          "history": "green-covenant",
+          "route": "shelter",
+          "seed": 1149125664,
+          "turns": 7,
+          "success": true,
+          "retreat": false,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 2,
+              "target": 2,
+              "done": true
+            },
+            {
+              "key": "discoveries",
+              "value": 10,
+              "target": 7,
+              "done": true
+            },
+            {
+              "key": "worlds",
+              "value": 3,
+              "target": 1,
+              "done": true
+            }
+          ],
+          "missing": [],
+          "cityCount": 2,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 5,
+            "gems": 1
+          },
+          "state": "926aea555910c61a",
+          "receipt": {
+            "marks": 11,
+            "loss": null
+          },
+          "savedHead": "d80daa56080c5d32"
+        },
+        {
+          "chapter": "roads",
+          "history": "roman-crossroads",
+          "route": "steady",
+          "seed": 1777239360,
+          "turns": 7,
+          "success": true,
+          "retreat": false,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 2,
+              "target": 2,
+              "done": true
+            },
+            {
+              "key": "discoveries",
+              "value": 12,
+              "target": 9,
+              "done": true
+            },
+            {
+              "key": "pacts",
+              "value": 2,
+              "target": 1,
+              "done": true
+            },
+            {
+              "key": "domestic",
+              "value": 1,
+              "target": 1,
+              "done": true
+            }
+          ],
+          "missing": [],
+          "cityCount": 2,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 9,
+            "gems": 3
+          },
+          "state": "e41645e89b6743d4",
+          "receipt": {
+            "marks": 15,
+            "loss": null
+          },
+          "savedHead": "76adfe7a6577aee7"
+        },
+        {
+          "chapter": "archive",
+          "history": "wild-2019526276",
+          "route": "peril",
+          "seed": 717075384,
+          "turns": 10,
+          "success": true,
+          "retreat": false,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 3,
+              "target": 3,
+              "done": true
+            },
+            {
+              "key": "discoveries",
+              "value": 22,
+              "target": 17,
+              "done": true
+            },
+            {
+              "key": "archive",
+              "value": 1,
+              "target": 1,
+              "done": true
+            },
+            {
+              "key": "worlds",
+              "value": 5,
+              "target": 3,
+              "done": true
+            }
+          ],
+          "missing": [],
+          "cityCount": 3,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 16,
+            "gems": 4
+          },
+          "state": "c6284ac904faf699",
+          "receipt": {
+            "marks": 26,
+            "loss": null
+          },
+          "savedHead": "407f6194a408ec8d"
+        },
+        {
+          "chapter": "far-shore",
+          "history": "fractured",
+          "route": "shelter",
+          "seed": 1400737996,
+          "turns": 16,
+          "success": true,
+          "retreat": false,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 3,
+              "target": 2,
+              "done": true
+            },
+            {
+              "key": "discoveries",
+              "value": 26,
+              "target": 21,
+              "done": true
+            },
+            {
+              "key": "maritime",
+              "value": 1,
+              "target": 1,
+              "done": true
+            },
+            {
+              "key": "worlds",
+              "value": 3,
+              "target": 1,
+              "done": true
+            }
+          ],
+          "missing": [],
+          "cityCount": 3,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 24,
+            "gems": 7
+          },
+          "state": "2874e73786058405",
+          "receipt": {
+            "marks": 14,
+            "loss": null
+          },
+          "savedHead": "91134bda30150788"
+        },
+        {
+          "chapter": "home",
+          "history": "continuity",
+          "route": "steady",
+          "seed": 912395952,
+          "turns": 10,
+          "success": true,
+          "retreat": false,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 2,
+              "target": 2,
+              "done": true
+            },
+            {
+              "key": "worlds",
+              "value": 5,
+              "target": 2,
+              "done": true
+            },
+            {
+              "key": "celestial",
+              "value": 1,
+              "target": 1,
+              "done": true
+            },
+            {
+              "key": "discoveries",
+              "value": 27,
+              "target": 27,
+              "done": true
+            }
+          ],
+          "missing": [],
+          "cityCount": 2,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 30,
+            "gems": 11
+          },
+          "state": "fa18d45d10d33f6f",
+          "receipt": {
+            "marks": 12,
+            "loss": null
+          },
+          "savedHead": "fa18d45d10d33f6f"
+        }
+      ],
+      "visits": [
+        {
+          "chapter": "stranded",
+          "sameHead": true
+        },
+        {
+          "chapter": "first-gate",
+          "sameHead": true
+        },
+        {
+          "chapter": "roads",
+          "sameHead": true
+        },
+        {
+          "chapter": "archive",
+          "sameHead": true
+        },
+        {
+          "chapter": "far-shore",
+          "sameHead": true
+        },
+        {
+          "chapter": "home",
+          "sameHead": true
+        }
+      ],
+      "settings": {
+        "duration": "micro",
+        "limitPerWorld": 100,
+        "routeChoices": [
+          "shelter",
+          "steady",
+          "peril",
+          "shelter",
+          "steady"
+        ],
+        "retreatChapter": null,
+        "encounters": true,
+        "openingPace": 1,
+        "tacticalRules": 2
+      },
+      "fullTurns": 56
+    },
+    {
+      "seed": 19681,
+      "completed": true,
+      "won": 5,
+      "retreated": 1,
+      "chapters": [
+        {
+          "chapter": "stranded",
+          "history": "sea-league",
+          "route": "landing",
+          "seed": 19681,
+          "turns": 8,
+          "success": true,
+          "retreat": false,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 2,
+              "target": 2,
+              "done": true
+            },
+            {
+              "key": "discoveries",
+              "value": 11,
+              "target": 6,
+              "done": true
+            },
+            {
+              "key": "worlds",
+              "value": 4,
+              "target": 1,
+              "done": true
+            }
+          ],
+          "missing": [],
+          "cityCount": 2,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 0,
+            "gems": 0
+          },
+          "state": "0b6054d597cb508c",
+          "receipt": {
+            "marks": 16,
+            "loss": null
+          },
+          "savedHead": "155795d61004cff3"
+        },
+        {
+          "chapter": "first-gate",
+          "history": "wild-288195879",
+          "route": "peril",
+          "seed": 1187990840,
+          "turns": 5,
+          "success": false,
+          "retreat": true,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 2,
+              "target": 3,
+              "done": false
+            },
+            {
+              "key": "discoveries",
+              "value": 11,
+              "target": 10,
+              "done": true
+            },
+            {
+              "key": "worlds",
+              "value": 3,
+              "target": 3,
+              "done": true
+            }
+          ],
+          "missing": [
+            "cities: 2/3"
+          ],
+          "cityCount": 2,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 9,
+            "gems": 2
+          },
+          "state": "0121d395f68a5b32",
+          "receipt": {
+            "marks": 12,
+            "loss": {
+              "kind": "voluntary",
+              "gemCost": 1
+            }
+          },
+          "savedHead": "2d353c7aacce14b8"
+        },
+        {
+          "chapter": "roads",
+          "history": "green-covenant",
+          "route": "shelter",
+          "seed": 1935037030,
+          "turns": 12,
+          "success": true,
+          "retreat": false,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 3,
+              "target": 2,
+              "done": true
+            },
+            {
+              "key": "discoveries",
+              "value": 16,
+              "target": 7,
+              "done": true
+            },
+            {
+              "key": "pacts",
+              "value": 1,
+              "target": 1,
+              "done": true
+            },
+            {
+              "key": "domestic",
+              "value": 1,
+              "target": 1,
+              "done": true
+            }
+          ],
+          "missing": [],
+          "cityCount": 3,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 13,
+            "gems": 4
+          },
+          "state": "d47781acd5d2ee1d",
+          "receipt": {
+            "marks": 21,
+            "loss": null
+          },
+          "savedHead": "7968bd301bb4fb4e"
+        },
+        {
+          "chapter": "archive",
+          "history": "roman-crossroads",
+          "route": "steady",
+          "seed": 451436398,
+          "turns": 15,
+          "success": true,
+          "retreat": false,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 3,
+              "target": 2,
+              "done": true
+            },
+            {
+              "key": "discoveries",
+              "value": 19,
+              "target": 14,
+              "done": true
+            },
+            {
+              "key": "archive",
+              "value": 1,
+              "target": 1,
+              "done": true
+            },
+            {
+              "key": "worlds",
+              "value": 5,
+              "target": 2,
+              "done": true
+            }
+          ],
+          "missing": [],
+          "cityCount": 3,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 20,
+            "gems": 7
+          },
+          "state": "60b1521d78536a92",
+          "receipt": {
+            "marks": 28,
+            "loss": null
+          },
+          "savedHead": "df777f9664148274"
+        },
+        {
+          "chapter": "far-shore",
+          "history": "wild-1399773506",
+          "route": "peril",
+          "seed": 977214631,
+          "turns": 15,
+          "success": true,
+          "retreat": false,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 3,
+              "target": 3,
+              "done": true
+            },
+            {
+              "key": "discoveries",
+              "value": 27,
+              "target": 23,
+              "done": true
+            },
+            {
+              "key": "maritime",
+              "value": 1,
+              "target": 1,
+              "done": true
+            },
+            {
+              "key": "worlds",
+              "value": 7,
+              "target": 3,
+              "done": true
+            }
+          ],
+          "missing": [],
+          "cityCount": 3,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 30,
+            "gems": 11
+          },
+          "state": "65d18c65e10a78a7",
+          "receipt": {
+            "marks": 24,
+            "loss": null
+          },
+          "savedHead": "b545aa7fa47baa4a"
+        },
+        {
+          "chapter": "home",
+          "history": "sea-league",
+          "route": "shelter",
+          "seed": 2024784006,
+          "turns": 9,
+          "success": true,
+          "retreat": false,
+          "goals": [
+            {
+              "key": "cities",
+              "value": 2,
+              "target": 2,
+              "done": true
+            },
+            {
+              "key": "worlds",
+              "value": 4,
+              "target": 1,
+              "done": true
+            },
+            {
+              "key": "celestial",
+              "value": 1,
+              "target": 1,
+              "done": true
+            },
+            {
+              "key": "discoveries",
+              "value": 27,
+              "target": 27,
+              "done": true
+            }
+          ],
+          "missing": [],
+          "cityCount": 2,
+          "heroAlive": true,
+          "victory": "",
+          "pack": {
+            "items": 2,
+            "stash": 41,
+            "gems": 13
+          },
+          "state": "c01ff20bbfb3d7b4",
+          "receipt": {
+            "marks": 9,
+            "loss": null
+          },
+          "savedHead": "c01ff20bbfb3d7b4"
+        }
+      ],
+      "visits": [
+        {
+          "chapter": "stranded",
+          "sameHead": true
+        },
+        {
+          "chapter": "first-gate",
+          "sameHead": true
+        },
+        {
+          "chapter": "roads",
+          "sameHead": true
+        },
+        {
+          "chapter": "archive",
+          "sameHead": true
+        },
+        {
+          "chapter": "far-shore",
+          "sameHead": true
+        },
+        {
+          "chapter": "home",
+          "sameHead": true
+        }
+      ],
+      "settings": {
+        "duration": "micro",
+        "limitPerWorld": 100,
+        "routeChoices": [
+          "peril",
+          "shelter",
+          "steady",
+          "peril",
+          "shelter"
+        ],
+        "retreatChapter": "first-gate",
+        "encounters": true,
+        "openingPace": 1,
+        "tacticalRules": 2
+      },
+      "fullTurns": 64
+    }
+  ],
+  "rulesSHA256": "9c87e49597fd5019fe1202f652f2947f41ff70918bdbe70ad4435e8ae4ba3079",
+  "sourceBase": "Atlas 1.15 plus profile 3 route and retreat, tactical rules version 2; integrated candidate."
+}

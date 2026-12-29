@@ -473,19 +473,31 @@ export function heroCommandOrder(engine,s,map,focus='balanced'){
 }
 const rallyStrength=u=>u.type!=='traveler'&&u.rallied?(u.rallyStrength??5):0;
 const wardStrength=u=>Math.max(0,Number(u?.warded)||0);
+// New journeys use the same old Sprout damage words with the actual
+// terrain and matchup on both sides. Legacy snapshots keep their old laws.
+export const tacticalRules=s=>s?.tacticalRules===2?2:1
 export function attackPreview(s,map,u,target,engine=null){
  const a=combatStats(u,engine);if(!a||!target)return null;
  const d=combatStats(target,engine),geo=geometryOf(s),dist=geo.distance(u.tile,target.tile),terrain=map[target.tile].terrain;
- const terrainDefense=terrainCover(terrain,target,engine),allyFormation=formation(s.units,u,engine,geo),enemyFormation=formation(s.rivals[target.rival]?.units||[],target,engine,geo);
+ const modern=tacticalRules(s)===2,terrainDefense=terrainCover(terrain,target,engine),allyFormation=formation(s.units,u,engine,geo);
+ const enemyUnits=s.rivals[target.rival]?.units||[],seen=modern?knownTiles(s):null,enemyFormation=formation(modern?enemyUnits.filter(q=>seen.has(q.tile)):enemyUnits,target,engine,geo);
  const ward=wardStrength(u),enemyWard=wardStrength(target),rally=rallyStrength(u),cover=terrainDefense+enemyFormation.strength+enemyWard;
  const cityTarget=target.kind==='city',hp=cityTarget?(target.hp??100):health(target);
  const defense=cityTarget?18:d?d.defense*.35:0;
  const special=engine?engine.runPolicy('tactical-bonus',[u.type,target.type||'',cityTarget]):tacticalReference(u.type,target.type||'',cityTarget);
- const bonus=special+allyFormation.strength+rally+(s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0);
+ const leaderBonus=s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0,bonus=special+allyFormation.strength+rally+leaderBonus;
  const raw=engine?.source?.includes('combat-damage :')?engine.run('combat-damage',[a.attack,health(u),defense,cover,bonus]):Math.max(8,Math.round(a.attack*health(u)/100-defense-cover+bonus));
  const damage=Math.min(cityTarget&&a.range!==1?Math.max(0,hp-1):hp,raw);
- const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)-ward))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,a.defense*.35+allyFormation.strength+ward]):Math.max(5,Math.round(d.attack*(hp-damage)/100-a.defense*.35-allyFormation.strength-ward)))):0;
- return {damage,counter,hp,rally,ward,enemyWard,attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
+ // A melee attack leaves fortification, but the attacker's terrain still
+ // matters. A surviving defender gets the same matchup/support/rally rules
+ // when returning fire at a legal range; cities retain their existing rule.
+ const replies=modern&&!cityTarget&&!!d&&damage<hp&&dist<=d.range;
+ const counterTerrain=replies?terrainCover(map[u.tile].terrain,{...u,fortified:false},engine):0;
+ const counterMatchup=replies?(engine?engine.runPolicy('tactical-bonus',[target.type,u.type||'',false]):tacticalReference(target.type,u.type||'',false)):0;
+ const counterSupport=replies?enemyFormation.strength:0,counterRally=replies?rallyStrength(target):0;
+ const counterDefense=a.defense*.35+allyFormation.strength+ward+counterTerrain-counterMatchup-counterSupport-counterRally;
+ const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)-ward))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,counterDefense]):Math.max(5,Math.round(modern?d.attack*(hp-damage)/100-counterDefense:d.attack*(hp-damage)/100-a.defense*.35-allyFormation.strength-ward)))):0;
+ return {damage,counter,hp,rally,ward,enemyWard,...(modern?{matchup:special,leaderBonus,counterTerrain,counterMatchup,counterSupport,counterRally}:{}),attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
 function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn,...(s.leaderId||s.arrival?.region?{heritage:cityHeritage(s.leaderId,s.arrival?.region)}:{})}}
 function reveal(s,tile,r,geo=geometryOf(s)){
@@ -511,7 +523,7 @@ export function newLanding(seed=824199,options=null){
  const config=options?scenarioSettings(options,REGIONS.map(r=>r.key)):null,arrival=arrivalForSeed(seed);
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -1062,25 +1074,58 @@ export function endingText(q){
  return q.rival?q.path?q.rival+' reached the '+q.path+' goal on turn '+q.turn+'.':q.rival+' reached a victory goal on turn '+q.turn+'. This save does not record which one.':'The era ended on turn '+q.turn+'. This save does not record which rival, or how.'
 }
 export function score(engine,s){return engine.run('civic-score',[s.cities.length,s.cities.reduce((a,c)=>a+c.pop,0),s.techs.length,s.cities.flatMap(c=>c.buildings).filter(p=>PROJECTS[p]?.type==='megaproject').length,s.rivals.filter(r=>r.treaty).length])+vowRenown(s)}
+// Crossing around one known hostile melee unit costs one extra move.
+// Entry into the guard ring and retreat out of it are still ordinary moves.
+// Build only bounded local edges, never scan the map by hostile/hex pairs.
+const guardRead=new WeakMap(),dryGuardTile=t=>t&&t.terrain!=='water'&&t.terrain!=='mountain';
+function guardCrossings(s,map){
+ if(tacticalRules(s)!==2||!s.rivals.some(r=>r.war&&!r.defeated))return null;
+ const frozen=Object.isFrozen(s),old=frozen&&guardRead.get(s);if(old&&old.map===map)return old.edges;
+ const geo=geometryOf(s),seen=knownTiles(s),edges=new Map();
+ for(const r of s.rivals)if(r.war&&!r.defeated)for(const u of r.units||[]){
+  if(u.type==='traveler'||MILITARY[u.type]?.range!==1||health(u)<=0||!seen.has(u.tile)||!dryGuardTile(map[u.tile]))continue;
+  const ring=geo.adjacent(u.tile).filter(k=>dryGuardTile(map[k]));
+  for(let i=0;i<ring.length;i++)for(let j=i+1;j<ring.length;j++){
+   const a=ring[i],b=ring[j];if(geo.distance(a,b)!==1)continue;
+   if(!edges.has(a))edges.set(a,new Set());if(!edges.has(b))edges.set(b,new Set());edges.get(a).add(b);edges.get(b).add(a);
+  }
+ }
+ if(frozen)guardRead.set(s,{map,edges});return edges;
+}
+export const guardedCrossing=(s,map,from,to)=>guardCrossings(s,map)?.get(from)?.has(to)??false;
+export function guardedRouteCount(s,map,from,route){
+ const edges=guardCrossings(s,map);if(!edges||!route)return 0;
+ let n=0,previous=from;for(const tile of route){if(edges.get(previous)?.has(tile))n++;previous=tile}return n;
+}
+// The route search, reducer and projected enemy moves all quote the same
+// edge. Cache terrain-only travel inputs; guard surcharge belongs to the edge.
+export function travelCostReader(engine,s,map){
+ const edges=guardCrossings(s,map),costs=[{},{}],sailing=s.techs.includes('sailing'),rail=s.cities.some(c=>c.buildings.includes('railway'));
+ const terrainCost=(_from,to)=>{
+  const terrain=map[to].terrain,road=s.improvements[to]==='trade'||rail&&terrain!=='water'&&terrain!=='mountain',known=costs[road?1:0];
+  return known[terrain]??=engine.run('travel',[terrain,road,sailing]);
+ };
+ // Peacetime and historical snapshots don't pay a per-edge guard lookup.
+ if(!edges?.size)return terrainCost;
+ return (from,to)=>{const base=terrainCost(from,to);return base>=99?base:base+(edges.get(from)?.has(to)?1:0)};
+}
 // One path-search implementation serves manual travel, previews and automation.
 // Use a stable heap instead of sorting the complete frontier on every visit.
 // It searches only as far as it is asked to: a nearby answer on a wide world
 // never has to walk the whole continent.
 export function travelPlan(engine,s,map,from,{to=null,maxCost=Infinity,knownOnly=false}={}){
- const {n:N,adjacent}=geometryOf(s),best=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),done=new Uint8Array(N),blocked=new Uint8Array(N),found=[from],heap=[0,from],seen=knownOnly?knownTiles(s):null,sailing=s.techs.includes('sailing'),costs=[{},{}];
- const rail=s.cities.some(c=>c.buildings.includes('railway'));
+ const {n:N,adjacent}=geometryOf(s),best=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),done=new Uint8Array(N),blocked=new Uint8Array(N),found=[from],heap=[0,from],seen=knownOnly?knownTiles(s):null,cost=travelCostReader(engine,s,map);
  for(const r of s.rivals){for(const c of r.cities)blocked[c.tile]=1;if(r.war&&r.units)for(const u of r.units)blocked[u.tile]=1}
  best[from]=0;
  const less=(d,k,i)=>d<heap[i]||d===heap[i]&&k<heap[i+1];
  function push(d,k){let i=heap.length;heap.push(d,k);while(i>0){const p=((i>>1)-1>>1)*2;if(!less(d,k,p))break;heap[i]=heap[p];heap[i+1]=heap[p+1];i=p}heap[i]=d;heap[i+1]=k}
  function pop(){const k=heap.pop(),d=heap.pop(),n=heap.length;if(!n)return;let i=0;while(2*i+2<n){let j=2*i+2;if(j+2<n&&less(heap[j+2],heap[j+3],j))j+=2;if(!(heap[j]<d||heap[j]===d&&heap[j+1]<k))break;heap[i]=heap[j];heap[i+1]=heap[j+1];i=j}heap[i]=d;heap[i+1]=k}
- function cost(n){const terrain=map[n].terrain,road=s.improvements[n]==='trade'||rail&&terrain!=='water'&&terrain!=='mountain',known=costs[road?1:0];return known[terrain]??=engine.run('travel',[terrain,road,sailing])}
  function search(target){
   while(heap.length){
    const d=heap[0],k=heap[1];if(done[k]){pop();continue}
    if(k===target)return;
    pop();done[k]=1;
-   for(const n of adjacent(k)){if(done[n]||blocked[n]||seen&&!seen.has(n))continue;const c=cost(n),nd=d+c;if(c>=99||nd>maxCost)continue;if(nd<best[n]){if(best[n]===Infinity)found.push(n);best[n]=nd;prev[n]=k;push(nd,n)}}
+   for(const n of adjacent(k)){if(done[n]||blocked[n]||seen&&!seen.has(n))continue;const c=cost(k,n),nd=d+c;if(c>=99||nd>maxCost)continue;if(nd<best[n]){if(best[n]===Infinity)found.push(n);best[n]=nd;prev[n]=k;push(nd,n)}}
   }
  }
  let all=null;
@@ -1188,16 +1233,24 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
 export function growthEstimate(engine,c,food,max=32,s=null){if(c.pop>=12)return {turns:null,capped:true,nextPop:c.pop};let stock=c.food;for(let t=1;t<=max;t++){const [nextPop,nextStock]=nextGrowth(engine,{...c,food:stock},food,s);if(nextPop>c.pop)return {turns:t,capped:false,nextPop};if(nextStock===stock)return {turns:null,capped:false,nextPop,stalled:true};stock=nextStock}return {turns:null,capped:false,nextPop:c.pop,beyond:max}}
 export function projectEstimate(engine,stock,rate,cost,max=120){const left=Math.max(0,cost-stock);for(let turns=1;turns<=max;turns++){const [done,next]=engine.run('production',[stock,rate,cost]);if(done)return {turns,left,stalled:false};if(next<=stock||!Number.isFinite(next))return {turns:null,left,stalled:true};stock=next}return {turns:null,left,beyond:max,stalled:false}}
 export function researchEstimate(stock,rate,cost){const left=Math.max(0,cost-stock);return {left,turns:left===0?1:rate>0?Math.max(1,Math.ceil(left/rate)):null,stalled:left>0&&rate<=0}}
-function forecastYield(engine,s,map,c,own,cache,supply,network,common){
- const key=common+JSON.stringify([c.id,c.buildings,vowGiftKey(s,c,isMilitary),c.pop,c.workPolicy,c.pinnedTiles,geometryOf(s).around(c.tile,1).map(k=>own[k]),network.counts[c.id]||0,network.seaCounts?.[c.id]||0]);
- let e=cache.get(key);if(!e){e=economy(engine,s,map,c,own,s.turn,supply,network);cache.set(key,e)}return e
+function forecastYield(engine,s,map,c,own,cache,supply,network,common,atTurn=s.turn){
+ const key=common+JSON.stringify([c.id,c.buildings,vowGiftKey(s,c,isMilitary,atTurn),c.pop,c.workPolicy,c.pinnedTiles,geometryOf(s).around(c.tile,1).map(k=>own[k]),network.counts[c.id]||0,network.seaCounts?.[c.id]||0]);
+ let e=cache.get(key);if(!e){e=economy(engine,s,map,c,own,atTurn,supply,network);cache.set(key,e)}return e
 }
 // What every city's yield shares, named once per forecast turn. One city feels
 // another only through its megaprojects, and cohesion only through its two thresholds.
-function forecastFacts(s,cache,supply,network){
+function forecastFacts(s,cache,supply,network,atTurn=s.turn){
  const great=[...new Set(s.cities.flatMap(q=>q.buildings.filter(k=>PROJECTS[k]?.type==='megaproject')))].sort(),mood=s.society&&{...s.society,cohesion:s.society.cohesion>=85?1:s.society.cohesion<=35?-1:0};
- const key='facts'+JSON.stringify([s.techs,s.cities[0]?.id,great,mood,s.culture?.policies,pantheonStrength(s),s.cityStatePacts,s.scenario?.cityStateStrength,s.relics,s.expeditions,s.leaderId,goldenAgeActive(s,s.turn),s.rivals.map(r=>[activeTreaty(r),treatyKind(r)]),supply,network.railway,s.harvestCrisis?.choice,harvestActive(s,s.turn),s.romanCrisis?.choice,romanActive(s,s.turn)]);
+ const key='facts'+JSON.stringify([s.techs,s.cities[0]?.id,great,mood,s.culture?.policies,pantheonStrength(s),s.cityStatePacts,s.scenario?.cityStateStrength,s.relics,s.expeditions,s.leaderId,goldenAgeActive(s,atTurn),s.rivals.map(r=>[activeTreaty(r),treatyKind(r)]),supply,network.railway,s.harvestCrisis?.choice,harvestActive(s,atTurn),s.romanCrisis?.choice,romanActive(s,atTurn)]);
  let name=cache.get(key);if(!name)cache.set(key,name='y'+cache.size+':');return name
+}
+// The final score asks the same yield question as the next economic turn,
+// including expiry-sensitive gifts, crises, and golden ages. Reuse the local
+// forecast cache rather than repeating full city economies for each candidate.
+// All uses are read-only and scoped to one immutable planning opportunity.
+export function forecastEconomies(engine,s,map,cache,atTurn=s.turn+1){
+ const {own,supply,network}=forecastLinks(engine,s,map,cache),common=forecastFacts(s,cache,supply,network,atTurn);
+ return s.cities.map(c=>forecastYield(engine,s,map,c,own,cache,supply,network,common,atTurn))
 }
 const currentLinks=(engine,s,map)=>{const own=owners(s);return {own,supply:supplyNetwork(engine,s,map,own),network:domesticNetwork(s,map,own)}};
 // In a forecast only our own cities change, so borders, imports and roads are
@@ -1269,7 +1322,7 @@ function migrateRival(s,j){
 }
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
- return {...r,directDiplomacy:true,...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
+ return {...r,directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
  factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
 }
 // Rivals at war with each other: what one turn's fighting did to the others.
@@ -1405,7 +1458,7 @@ case 'upgrade-throne':{const b=society(s);if(!s.cities.length||b.throne>=throneL
 case 'vow':{const sworn=Number.isInteger(action.size)?swearVow(engine,s,vowRoom(s,map),action.kind,action.size):null;if(!sworn)return bad('Choose one vow you can still keep. One at a time, and not one of your last two so soon');log(s,(s.factionName||'Northstar')+' vows: '+vowText(sworn.kind,sworn.need)+' by turn '+sworn.by+'.');break;}
 case 'vow-give':{const now=activeVow(s),r=s.rivals[action.rival];if(now?.kind!=='hand'||!vowPartners(s).includes(action.rival)||!Number.isInteger(action.gold)||action.gold<1||action.gold>now.need-now.done||action.gold>s.gold)return bad('Give up to what you promised, to a civilization you have met and are not fighting');s.gold-=action.gold;r.gold=(r.gold||0)+action.gold;log(s,action.gold+' gold given to '+r.name+'.');break;}
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
-case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length;for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;if(discoverFind(s,k,rnd(s.seed+k*71)))log(s,'A discovery awaits your decision.');const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
+case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,old,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,old,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length,travel=travelCostReader(engine,old,map);for(const k of p){let cost=travel(u.tile,k);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;if(discoverFind(s,k,rnd(s.seed+k*71)))log(s,'A discovery awaits your decision.');const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
 case 'ruin-search':{const why=beginRuinSearch(s,action.key);if(why)return bad(why);log(s,'Atlas searches the deeper chamber. The cache will be ready next turn.');break;}
 case 'ruin-encounter':{
  const why=beginRuinEncounter(s,action.key);if(why)return bad(why);

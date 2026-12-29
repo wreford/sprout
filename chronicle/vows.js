@@ -49,8 +49,8 @@ export function vowGiftYield(engine,s,map,city,worked,near,treaties,military,kin
   ['library','academy','press'].filter(b=>city.buildings.includes(b)).length,city.buildings.includes('market')||city.buildings.includes('harbor')])
 }
 // Forecasts may reuse a city's economy only while the facts behind its gift hold.
-export function vowGiftKey(s,city,military){
- const gift=vowGift(s,s.turn);return gift?[gift.kind,young(s,city),guardedBy(s,city,military)]:0
+export function vowGiftKey(s,city,military,atTurn=s.turn){
+ const gift=vowGift(s,atTurn);return gift?[gift.kind,young(s,city),guardedBy(s,city,military)]:0
 }
 // Everything offered can still be done: room holds how much of each deed is left.
 export function vowOffers(engine,s,room){

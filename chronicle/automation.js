@@ -169,8 +169,8 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
 export const HORIZONS=[0,4,8,12]
 const horizonOf=settings=>HORIZONS.includes(settings.horizon)?settings.horizon:8
 function valueDevelopment(engine,s,map,focus,weights,unitValues,cache){
- const {own,supply,network}=G.forecastLinks(engine,s,map,cache);let food=0,prod=0,science=G.gateScience(s,engine),gold=0;
- for(const c of s.cities){const e=G.economy(engine,s,map,c,own,s.turn+1,supply,network);food+=e.food;prod+=e.prod;science+=e.science;gold+=e.gold}
+ let food=0,prod=0,science=G.gateScience(s,engine),gold=0;
+ for(const e of G.forecastEconomies(engine,s,map,cache)){food+=e.food;prod+=e.prod;science+=e.science;gold+=e.gold}
  const pop=s.cities.reduce((n,c)=>n+c.pop,0),stock=s.cities.reduce((n,c)=>n+c.production,0);
  const wonders=s.cities.flatMap(c=>c.buildings).filter(p=>G.PROJECTS[p]?.type==='megaproject').length;
  const units=s.units.reduce((v,u)=>{if(!unitValues.has(u.type))unitValues.set(u.type,G.ARMS[u.type]?engine.runPolicy('military-stock-value',[focus,G.ARMS[u.type].attack,G.ARMS[u.type].defense,G.ARMS[u.type].range]):engine.runPolicy('unit-strategic-value',[focus,u.type]));return v+unitValues.get(u.type)},0);

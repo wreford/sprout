@@ -34,17 +34,18 @@ export function policyTurn(engine,s,map,rank,policy,{encounters=false}={}){
  if(!find){const next=G.findOrder(engine,s,policy,G.PROJECTS,{onlyRuins:true,encounters});if(next)s=action(engine,s,map,next)}
  return action(engine,s,map,{type:'turn'})
 }
-export function simulationWorldSettings({size,rivals,pace,scenario,openingPace}={}){
+export function simulationWorldSettings({size,rivals,pace,scenario,openingPace,tacticalRules}={}){
  const room=G.worldSize(size??'compact'),count=rivals===undefined?room.rivals:Number(rivals);
  if(!Number.isInteger(count)||count<1||count>room.maxRivals)throw Error('Choose 1–'+room.maxRivals+' rivals for '+room.name);
  if(size!==undefined&&!Object.hasOwn(G.WORLD_SIZES,size))throw Error('Unknown world size');
  if(pace!==undefined&&!Object.hasOwn(G.PACES,pace))throw Error('Unknown campaign pace');
  if(scenario!==undefined&&!G.SCENARIOS.some(q=>q.id===scenario))throw Error('Unknown campaign');
  if(openingPace!==undefined&&![0,1].includes(openingPace))throw Error('Unknown opening pace version');
- return {size:room.id,rivals:count,pace:pace??'standard',scenario:scenario??'random',openingPace,legacyArgs:size===undefined&&rivals===undefined&&pace===undefined&&scenario===undefined&&openingPace===undefined}
+ if(tacticalRules!==undefined&&![1,2].includes(tacticalRules))throw Error('Unknown tactical rules version');
+ return {size:room.id,rivals:count,pace:pace??'standard',scenario:scenario??'random',openingPace,tacticalRules,legacyArgs:size===undefined&&rivals===undefined&&pace===undefined&&scenario===undefined&&openingPace===undefined&&tacticalRules===undefined}
 }
 function initialWorld(seed,settings,campaign,culture){
- const {size,rivals,pace,scenario,openingPace,legacyArgs}=settings;
+ const {size,rivals,pace,scenario,openingPace,tacticalRules,legacyArgs}=settings;
  // Keep the original API's no-option Compact baseline reproducible. In the
  // lab all world options are explicit, so full journeys use the actual saved
  // campaign map, including the canonical persisted opening gate layout.
@@ -53,7 +54,7 @@ function initialWorld(seed,settings,campaign,culture){
   return {state,map:G.makeMap(seed,campaign?state.arrival.region:null)}
  }
  if(campaign){
-  const state=G.newLanding(seed,{id:scenario,size,rivals,pace,culture,...(openingPace===undefined?{}:{openingPace})});
+  const state=G.newLanding(seed,{id:scenario,size,rivals,pace,culture,...(openingPace===undefined?{}:{openingPace}),...(tacticalRules===undefined?{}:{tacticalRules})});
   return {state,map:G.campaignMap(state)}
  }
  let state;
@@ -79,11 +80,12 @@ async function ranking(engine,rows,mode){
  if(!result&&mode==='js'){try{result=scoreJS(rows)}catch(e){fallback.push('JS ranking: '+e.message);mode='cached'}}
  return {...(result??sproutScores(engine,rows)),fallback}
 }
-export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,campaign=false,culture=false,encounters=false,size,rivals,pace,scenario,openingPace,seedOffset=0,onProgress=()=>{}}={}){
+export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,campaign=false,culture=false,encounters=false,size,rivals,pace,scenario,openingPace,tacticalRules,seedOffset=0,onProgress=()=>{}}={}){
  games=Math.max(1,Math.min(128,Math.trunc(games)));turns=Math.max(1,Math.min(campaign?120:100,Math.trunc(turns)))
  if(!Number.isInteger(seedOffset)||seedOffset<0||seedOffset+games>128)throw Error('Invalid seed slice');
  if(!Number.isFinite(seed)||!Number.isFinite(games)||!Number.isFinite(turns))throw Error('Seed, games and turns must be finite')
- const worldSettings=simulationWorldSettings({size,rivals,pace,scenario,openingPace});
+ if(!campaign&&tacticalRules!==undefined)throw Error('Explicit tactical rules require a full campaign')
+ const worldSettings=simulationWorldSettings({size,rivals,pace,scenario,openingPace,tacticalRules});
  const accelerated=mode==='simd'||mode==='gpu'||mode==='js',start=now();
  if(accelerated&&!source.split('\n').some(line=>line.trim()===defaultRule))throw Error('Accelerator requires the original settlement ranking rule; select Sprout for edited rules.')
  const engine=await createEngine(source,{cache:mode!=='uncached',aot:mode!=='uncached',flat});
@@ -114,5 +116,5 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
    if(typeof setTimeout==='function'&&i%4===3)await new Promise(resolve=>setTimeout(resolve,0))
   }
  }
- return {games,seedCount,campaign,size:worldSettings.size,rivals:worldSettings.rivals,pace:worldSettings.pace,scenario:worldSettings.scenario,...(openingPace===undefined?{}:{openingPace}),tilesPerMap:G.worldSize(worldSettings.size).w*G.worldSize(worldSettings.size).h,directDiplomacy:true,...(encounters?{encounters:true}:{}),...(culture?{culture:true}:{}),paired:policy==='paired',requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/Math.max(simulationMs,.001),rankings,backend:[...backends].join(' / '),device:[...devices].join(' / '),fallback:[...fallbacks],stats:engine.stats,results}
+ return {games,seedCount,campaign,size:worldSettings.size,rivals:worldSettings.rivals,pace:worldSettings.pace,scenario:worldSettings.scenario,...(openingPace===undefined?{}:{openingPace}),...(tacticalRules===undefined?{}:{tacticalRules}),tilesPerMap:G.worldSize(worldSettings.size).w*G.worldSize(worldSettings.size).h,directDiplomacy:true,...(encounters?{encounters:true}:{}),...(culture?{culture:true}:{}),paired:policy==='paired',requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/Math.max(simulationMs,.001),rankings,backend:[...backends].join(' / '),device:[...devices].join(' / '),fallback:[...fallbacks],stats:engine.stats,results}
 }

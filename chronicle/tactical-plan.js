@@ -38,13 +38,13 @@ export function tacticalPlan(engine,s,map,u,reachable,own,seen,settings){
    const d=distance(foe.tile,p.tile),r=G.MILITARY[foe.type].range;
    if(d>r+1)continue;
    const rival=rivals[foe.rival],theirArmy=rival.units.filter(v=>!hit||hit.t.kind!=='unit'||hit.t.rival!==foe.rival||hit.t.id!==v.id||hit.v.targetHP>0).map(v=>hit&&hit.t.kind==='unit'&&hit.t.rival===foe.rival&&hit.t.id===v.id?{...v,hp:hit.v.targetHP}:v);
-   const mirror={...s,leaderId:rival.leaderId,cities:rival.cities,units:theirArmy,rivals:[{units:view.units,cities:s.cities}],factionOrder:undefined};
+   const modern=G.tacticalRules(s)===2,mirror={...s,leaderId:rival.leaderId,cities:rival.cities,units:theirArmy,...(modern?{techs:rival.techs||[],explored:[...seen]}:{}),rivals:[{units:view.units,cities:s.cities,...(modern?{war:true}:{} )}],factionOrder:undefined};
    const target={...p,rival:0,kind:'unit'};
    if(d<=r){direct+=G.attackPreview(mirror,map,foe,target,engine).damage;continue}
-   let worst=0;
+   let worst=0;const travel=modern?G.travelCostReader(engine,mirror,map):null;
    for(const step of geo.adjacent(foe.tile)){
     if(!seen.has(step)||!dry(map[step].terrain)||occupied.has(step)||s.cities.some(c=>c.tile===step)||s.units.some(v=>v.tile===step)||step===p.tile||distance(step,p.tile)>r)continue;
-    const cost=engine.run('travel',[map[step].terrain,s.improvements[step]==='trade',false]);
+    const cost=travel?travel(foe.tile,step):engine.run('travel',[map[step].terrain,s.improvements[step]==='trade',false]);
     if(cost>=G.movement(foe))continue;
     const moved={...foe,tile:step,fortified:false};
     worst=Math.max(worst,G.attackPreview(mirror,map,moved,target,engine).damage);

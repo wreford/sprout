@@ -53,11 +53,32 @@ function authoredForChapter(seed,chapter){
 // Versioned new expeditions guarantee a mixture without changing any stored
 // world. Fixed dated turning points stay authored. Other chapters may be wild.
 export function parallelForChapter(seed,chapter,profile=0){
- const authored=authoredForChapter(seed,chapter);if(![1,2].includes(profile)||['failed-summer','quiet-atom'].includes(authored))return authored;
+ const authored=authoredForChapter(seed,chapter);if(![1,2,3].includes(profile)||['failed-summer','quiet-atom'].includes(authored))return authored;
  const i=CHAPTERS.indexOf(chapter),slot=mix(seed,'wild-slot')%3;
  const wild=chapter==='stranded'?mix(seed,'wild-arrival')%2===0:i===slot||i!==(slot+1)%3&&mix(seed,chapter+'-wild')%3===0;
- if(profile===2&&!wild&&i===(slot+1)%3)return 'roman-crossroads';
+ if(profile>=2&&!wild&&i===(slot+1)%3)return 'roman-crossroads';
  return wild?'wild-'+(mix(seed,chapter+'-world')%2147483647):authored;
+}
+// Version 3 forks the historical divergence, not just the size and seed.
+// Steady keeps the prior chapter's planned history (including dated events).
+// Shelter is a distinct authored civilisation; peril is a distinct generated
+// Earth with a different inherited capital building. Nothing is rerolled by
+// opening a dialog, switching duration, or returning to an archived chapter.
+export function parallelForJump(seed,chapter,id='steady',profile=0){
+ const steady=parallelForChapter(seed,chapter,profile);
+ if(profile!==3||id==='steady')return steady;
+ const inherited=parallelHistory(steady).building;
+ const options=PARALLEL_HISTORIES.filter(h=>!h.era&&h.building!==inherited)
+  .sort((a,b)=>mix(seed,chapter+'-shelter-'+a.id)-mix(seed,chapter+'-shelter-'+b.id)||a.id.localeCompare(b.id));
+ const shelter=options[0];
+ if(id==='shelter')return shelter.id;
+ if(id!=='peril')return steady;
+ for(let i=0;i<64;i++){
+  const wild=proceduralHistory('wild-'+(mix(seed,chapter+'-peril-'+i)%2147483647));
+  if(wild.building!==inherited&&wild.building!==shelter.building)return wild.id;
+ }
+ // Bounded deterministic fallback still supplies a third real inheritance.
+ return options.find(h=>h.building!==shelter.building).id;
 }
 function grantTechs(s,ids,techs){
  const held=new Set(s.techs||[]),by=new Map(techs.map(t=>[t.id,t])),visiting=new Set();

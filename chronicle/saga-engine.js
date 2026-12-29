@@ -37,7 +37,7 @@ export function keepSagaOpen(G,archive){
  if(s.victory&&!G.canContinueCampaign(s))return archive;
  return G.commit(archive,G.freeze({...s,campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:"sandbox",...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:"",sagaChapter:archive.saga.active}));
 }
-export function beginSaga(G,archive,{parallel=false,duration=null}={}){
+export function beginSaga(G,archive,{parallel=false,duration=null,profile=0}={}){
  if(archive.saga)return reject(archive,'A saga already exists.')
  const s=G.current(archive)
  if(!s.units.some(u=>u.type==='traveler'))return reject(archive,'Atlas must be alive. Rewind to a surviving timeline first.')
@@ -48,7 +48,7 @@ export function beginSaga(G,archive,{parallel=false,duration=null}={}){
  // Count research since the original landing, including work already earned.
  const opening=length?{...s,techs:s.techs.slice(0,s.openingTechBase??(s.landing?s.techs.length:0))}:null,firstGoal=length?jumpDiscoveryGoal(G,chapterOf('stranded'),opening,{id:'steady',duration:length.id}):null;
  const next=G.freeze({...s,...(firstGoal!==null?{sagaDiscoveryGoal:firstGoal}:{}),campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:'sandbox',...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:'',sagaChapter:'stranded'})
- let book={...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},...(parallelMode?{parallel:true,...(length?{duration:length.id}:{})}:{})}};
+ let book={...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},...(parallelMode?{parallel:true,...(length?{duration:length.id}:{}),...(profile===3?{jumpProfileVersion:3}:{})}:{})}};
  if(parallelMode&&archive.legacyProfile){const mastery=masteryStatus(book).mastery,n=G.clone(G.current(book));applyMasteryLanding(G,n,mastery);book=G.commit({...book,saga:{...book.saga,mastery}},G.freeze(n))}
  return {archive:book,error:''}
 }
@@ -56,7 +56,7 @@ export function beginSaga(G,archive,{parallel=false,duration=null}={}){
 // regenerates the world or wipes an earlier branch. Existing classic chapters
 // retain their receipts; only actual stored chapter heads can earn old marks.
 export function unifyRogueCampaign(G,archive,duration='marathon'){
- if(!archive)return archive;if(archive.saga?.parallel)return [1,2].includes(archive.saga.jumpProfileVersion)?archive:{...archive,saga:{...archive.saga,jumpProfileVersion:1}};
+ if(!archive)return archive;if(archive.saga?.parallel)return [1,2,3].includes(archive.saga.jumpProfileVersion)?archive:{...archive,saga:{...archive.saga,jumpProfileVersion:1}};
  const s=G.current(archive);if(!s)return archive;
  if(!archive.saga){
   const begun=beginSaga(G,archive,{parallel:true,duration});
@@ -100,6 +100,20 @@ export function openSagaChapter(G,archive,id){
  delete worlds[id]
  return {archive:keepSagaOpen(G,{...archive,...target,saga:{...archive.saga,active:id,worlds}}),error:''}
 }
+// A world can be abandoned only after it is actually played, or after
+// defeat. Returning to the same archived chapter is not another crossing.
+// The toll is fixed at one recovered gem if any are available; all physical
+// gear, stored equipment and earned trophies survive. The final world only
+// banks memories, so there is no passage toll when there is no crossing.
+export function sagaRetreatStatus(G,archive,p=sagaProgress(G,archive)){
+ const s=G.current(archive),eligible=!!archive.saga?.parallel&&!archive.saga.completed?.[p.chapter.id];
+ const emergency=eligible&&(!p.atlasAlive||s.victory?.startsWith('Defeat'));
+ const voluntary=eligible&&!emergency&&!p.complete&&!s.landing&&s.cities.length>0&&s.turn>=6;
+ const allowed=!!(emergency||voluntary);
+ // Preserve the old rule promising that a failed crossing retained every gem.
+ const tolled=voluntary||emergency&&archive.saga?.jumpProfileVersion===3;
+ return {allowed,voluntary:!!voluntary,emergency:!!emergency,gemCost:tolled&&p.next?Number((packTravelPlan(s).gems||0)>0):0};
+}
 export function advanceSaga(G,engine,archive,choice={}){
  if(!archive.saga)return reject(archive,'Begin the saga first.')
  const s=G.current(archive),p=sagaProgress(G,archive)
@@ -107,7 +121,8 @@ export function advanceSaga(G,engine,archive,choice={}){
  if(archive.saga.completed[key]){
   return p.next?openSagaChapter(G,archive,p.next.id):{archive,error:''}
  }
- const escaped=!!choice.evacuate&&!!archive.saga.parallel&&(!p.atlasAlive||s.victory?.startsWith('Defeat'))
+ const retreat=sagaRetreatStatus(G,archive,p),escaped=!!choice.evacuate&&retreat.allowed;
+ if(choice.evacuate&&!escaped)return reject(archive,'Retreat is available on defeat or after five played turns in a settled world.');
  if(!escaped&&(!p.complete||s.victory?.startsWith('Defeat')))return reject(archive,'Finish this chapter’s goals with Atlas alive.')
  // A failed parallel world becomes a remembered timeline. The gate carries
  // fragments, not the defeated empire; a fallen Atlas cannot bring a bodyguard.
@@ -115,15 +130,16 @@ export function advanceSaga(G,engine,archive,choice={}){
  // Both success and emergency crossings retain the chosen physical gear.
  // A failed world is not a free refill; spent items stay spent.
  const pack=packTravelPlan(s,choice.gear);if(pack.error)return reject(archive,pack.error);carried.gear=pack.items;
+ if(escaped)pack.gems=Math.max(0,pack.gems-retreat.gemCost);
  const legacyMark=archive.saga.parallel?romanLegacy(s):null;
- const entry={memory:journeyMemories(s),carried,turn:s.turn,...(legacyMark?{historicalLegacy:legacyMark}:{}),...(escaped?{lost:true}:{}),...(archive.saga.parallel?{parallelMarks:[...parallelMarks(s,key),...(!escaped?jumpBonusMarks(s,key):[])]}:{})}
+ const entry={memory:journeyMemories(s),carried,turn:s.turn,...(legacyMark?{historicalLegacy:legacyMark}:{}),...(s.chronoJump?.history?{route:s.chronoJump,history:s.scenario?.parallel}:{}),...(escaped?{lost:true,retreat:{kind:retreat.voluntary?'voluntary':'emergency',gemCost:retreat.gemCost}}:{}),...(archive.saga.parallel?{parallelMarks:[...parallelMarks(s,key).filter(m=>!escaped||!m.startsWith('crossing:')),...(!escaped?jumpBonusMarks(s,key):[])]}:{})}
  const completed={...archive.saga.completed,[key]:entry}
  if(!p.next)return {archive:{...archive,saga:{...archive.saga,completed}},error:''}
  const next=p.next.id,baseSeed=sagaSeed(archive.saga.rootSeed,next),jump=archive.saga.parallel&&(choice.jump||choice.duration||archive.saga.duration)?chooseChronoJump(archive.saga.rootSeed,next,choice.jump,baseSeed,choice.duration||archive.saga.duration,archive.saga.jumpProfileVersion):null,seed=jump?.seed??baseSeed
  // Use the chapter's own specific region, era, world size and rivals. Preserve
  // the player's bonus choices, difficulty, and editable Sprout rule version.
  const settings=chapterSettings(next,{culture:true,...(s.openingPace===1||choice.openingPace===1?{openingPace:1}:{}),difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next,archive.saga.jumpProfileVersion)}:{}),...(jump?.settings??{})})
- const newBook=G.newArchive(seed,true,settings),n=G.clone(G.current(newBook))
+ const newBook=G.newArchive(seed,true,{...settings,...(s.tacticalRules===2||choice.tacticalRules===2?{tacticalRules:2}:{})}),n=G.clone(G.current(newBook))
  installTravelPack(n,pack.items,pack.stash,pack.gems,pack.layout,pack.autoSellDuplicates,pack.sanctuary);
  n.sagaChapter=next;if(jump)n.chronoJump=jump.route;n.sagaDiscoveryGoal=jump?jumpDiscoveryGoal(G,p.next,n,jump.route):Math.max(discoveryGoal(p.next,settings.era,G.TECHS,G.ERAS),archive.saga.parallel?Math.min(G.TECHS.length,n.techs.length+4):0);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
  if(s.ruleKey!==undefined)n.ruleKey=s.ruleKey
@@ -147,7 +163,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  }
  if(archive.saga.parallel)applyMasteryLanding(G,n,masteryStatus({...archive,saga:{...archive.saga,completed}}).mastery)
  applySanctuaryLanding(G,n)
- n.log=[{turn:n.turn,text:(escaped?'An echo of Atlas escapes into ':'Atlas crosses into ')+p.next.name.split(' · ').at(-1)+'. '+(meta?meta.name+' has travelled with her. ':'')+(carried.artifacts.length?'Portable relics recovered.':'')},...n.log].slice(0,80)
+ n.log=[{turn:n.turn,text:(escaped?(retreat.voluntary?'Atlas retreats into ':'An echo of Atlas escapes into '):'Atlas crosses into ')+p.next.name.split(' · ').at(-1)+'. '+(escaped&&retreat.gemCost?'One Chrono gem powers the emergency crossing. ':'')+(meta?meta.name+' has travelled with her. ':'')+(carried.artifacts.length?'Portable relics recovered.':'')},...n.log].slice(0,80)
  const book=G.commit(newBook,G.freeze(n))
  const worlds={...archive.saga.worlds,[key]:activeBook(archive)}
  return {archive:{...archive,...activeBook(book),saga:{...archive.saga,active:next,worlds,completed,...(jump?{duration:jump.duration.id}:{})}},error:''}
@@ -162,7 +178,7 @@ export function restartParallelSaga(G,archive,newBook,{duration='marathon'}={}){
  if(!fresh?.landing||fresh.turn!==1)return reject(archive,'A new journey must begin at its landing.');
  const result=beginSaga(G,{...newBook,legacyProfile:profile},{parallel:true,duration});
  if(result.error)return result;
- let next={...result.archive,saga:{...result.archive.saga,jumpProfileVersion:2}};const n=G.clone(G.current(next));
+ let next={...result.archive,saga:{...result.archive.saga,jumpProfileVersion:3}};const n=G.clone(G.current(next));
  const mastery=masteryStatus(next).mastery;applyMasteryLanding(G,n,mastery);
  const pack=packTravelPlan(latestPackState(G,archive));installTravelPack(n,pack.items,pack.stash,pack.gems,pack.layout,pack.autoSellDuplicates,pack.sanctuary);
  applySanctuaryLanding(G,n);
