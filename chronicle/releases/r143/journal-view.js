@@ -1,0 +1,34 @@
+// One storyteller's journal for ordinary play, one opt-in workshop for time
+// branches. Rendering is separate from game state: opening either changes no
+// orders, source revision, snapshots or saved worlds.
+const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+export const JOURNAL_PANES=['journal','kit','saga']
+export const visibleJournalPane=pane=>JOURNAL_PANES.includes(pane)?pane:'journal'
+export function journalTabs(pane,charge){
+ const links=[['journal','Journal'],['kit','Relics · '+charge],['saga','Expedition']]
+ return '<div class="subtabs journal-tabs" aria-label="Atlas’s journal sections">'+links.map(([key,label])=>'<button data-do="history-pane" data-mode="'+key+'" aria-pressed="'+(key===visibleJournalPane(pane))+'">'+e(label)+'</button>').join('')+'</div>'
+}
+function entryHtml(note,illustrated=false){
+ return '<article class="atlas-journal-entry">'+(illustrated?'<img src="art/'+e(note.art)+'" alt="" loading="lazy" decoding="async">':'')+'<div><small>'+(note.turn?'Turn '+e(note.turn):'Memory')+'</small><h3>'+e(note.title)+'</h3><blockquote>“'+e(note.text)+'”</blockquote></div></article>'
+}
+export function adventureJournal({entries=[],turn,voice=true,arrival='',opening='',gallery='',field='',log=[],voices=[]}){
+ const recent=entries.slice(0,3),older=entries.slice(3),events=log.slice(0,10)
+ return '<section class="adventure-journal"><header class="journal-heading"><div><small>Atlas Jackson · Turn '+e(turn)+'</small><h2>Atlas’s journal</h2></div><button class="quiet-action journal-voice" data-do="atlas-voice-toggle" aria-pressed="'+voice+'">Thoughts '+(voice?'on':'off')+'</button></header>'+
+ (recent.length?recent.map((note,i)=>entryHtml(note,i===0)).join(''):'<p class="journal-empty">The road starts here. Atlas will record discoveries as you explore.</p>')+
+ (older.length?'<details class="journal-fold"><summary>Earlier memories · '+older.length+'</summary>'+older.map(note=>entryHtml(note)).join('')+'</details>':'')+
+ (voices.length?'<details class="journal-fold journal-voices"><summary>Voices of the journey · '+voices.length+'</summary>'+voices.map(q=>'<article class="atlas-journal-entry"><div><small>Turn '+e(q.turn)+(q.title?' · '+e(q.title):'')+'</small><h3>'+e(q.speaker)+'</h3><blockquote>“'+e(q.text)+'”</blockquote></div></article>').join('')+'</details>':'')+
+ ((arrival||opening)?'<details class="journal-fold"><summary>Arrival and first discoveries</summary>'+arrival+opening+'</details>':'')+
+ gallery+field+
+ (events.length?'<details class="journal-fold"><summary>Recent world events</summary>'+events.map(l=>'<div class="log"><b>Turn '+e(l.turn)+'</b><span>'+e(l.text)+'</span></div>').join('')+'</details>':'')+
+ '<button class="quiet-action journal-lore" data-support="journal">Stories of the gateways ›</button></section>'
+}
+export function advancedJournalActions(){
+ return [['history-tools','Timeline workshop','View past turns & branches']]
+}
+export function timelineWorkshop({branch,hist,timeline,current,branches,active,echoes=''}){
+ const checkpoint=hist[timeline]
+ return '<section class="timeline-workshop"><button class="quiet-action journal-return" data-do="history-pane" data-mode="journal">‹ Back to journal</button><div class="title-row"><h2>Timeline workshop</h2><span class="badge gold">Advanced</span></div><p>Explore a past map without changing your game, or start a separate future from that turn.</p>'+
+ '<label class="timeline-label" for="timeline-slider">'+e(branch.name)+' · Choose historical turn</label><input class="timeline-select" id="timeline-slider" type="range" min="0" max="'+Math.max(0,hist.length-1)+'" value="'+timeline+'" aria-label="Choose historical turn">'+
+ '<div class="compare"><div><small>Turn '+checkpoint.turn+' · snapshot</small><b>'+checkpoint.score+'</b><small>Prestige · '+checkpoint.cities.length+' cities</small></div><div><small>Turn '+current.turn+' · current</small><b>'+current.score+'</b><small>Prestige · '+current.cities.length+' cities</small></div></div>'+
+ '<div class="actions"><button data-do="preview-history">View map</button><button data-do="fork" class="primary" '+(branches.length>=8?'disabled':'')+'>Fork from turn '+checkpoint.turn+'</button></div><h3>Branches</h3><div class="list">'+branches.map((b,i)=>{const s=b.history.at(-1);return '<div class="row '+(i===active?'selected':'')+'"><span class="icon">⑃</span><div class="copy"><strong>'+e(b.name)+'</strong><small>Turn '+s.turn+' · '+s.score+' prestige · '+s.cities.length+' cities</small></div><button data-do="branch" data-id="'+i+'" '+(i===active?'disabled':'')+'>Open</button></div>'}).join('')+'</div>'+echoes+'</section>'
+}
