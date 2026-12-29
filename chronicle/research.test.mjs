@@ -136,3 +136,6 @@ test('chart is opt-in planner; quick chooser remains compact and browsing nodes 
  assert.match(js,/case 'research-focus':if\(tab==='research'&&researchPlanning&&G.techCatalog\(state\).some\(t=>t.id===d.tech\)\)\{researchFocus=d.tech;render\(\);sheet.scrollTop=0;\}break/);
  assert.match(js,/G.researchPath\(state,focus.id\)/);assert.match(js,/G.researchPlanForecast\(engine,state,rate,route\)/);
 });
+
+
+test('the simple research page makes current-rate estimates explicit without adding a setting',()=>{const view=researchScreenHtml({available:['CHOICE'],rateHint:'Estimated at +1 science/turn'});assert.match(view,/Estimated at \+1 science\/turn/);assert.match(view,/CHOICE/);assert.doesNotMatch(researchScreenHtml({available:['CHOICE'],active:'ACTIVE',rateHint:'Estimated at +1 science/turn'}),/Estimated at/)});

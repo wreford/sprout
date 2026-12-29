@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {createEngine} from './engine.js';import * as G from './game-model.js';
-import {atlasJourneyStatus,atlasJourneyAction,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,gatesLabel} from './atlas-journey.js';
+import {atlasJourneyStatus,atlasJourneyAction,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,gatesLabel,atlasNextAction} from './atlas-journey.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
 function setup(){
  const s=G.clone(G.newLanding(824201,{id:'gateway',region:'aegean',victory:'sandbox',pace:'marathon'})),map=G.campaignMap(s),hero=s.units.find(u=>u.type==='traveler'),site=s.gateSites[0];s.explored=map.map(t=>t.i);return {s,map,hero,site}
@@ -64,7 +64,7 @@ test('mobile map tools fold but retain controls, pinch contract and Next Action'
  for(const id of ['map-tools-toggle','map-tools-extra','center','zoom-in','zoom-out','map-key','mini-toggle','next'])assert(html.includes('id="'+id+'"'));
  assert.match(html,/aria-expanded="false" aria-controls="map-tools-extra"/);assert.match(html,/pinch to zoom/);
  assert.match(css,/#map-tools-toggle\[aria-expanded=false\]\+#map-tools-extra\{display:none\}/);
- assert.match(js,/u\.mp\?quick\('move'/);assert.match(js,/hasGateAction\?atlasCompactJourney/);assert.match(js,/quick\('auto',u.journey\?\.mode==='expedition'\?'Pause':'Explore','atlas-adventure'/);
+ assert.match(js,/u\.mp\?quick\('move'/);assert.match(js,/hasGateAction\?atlasCompactJourney/);assert.match(js,/quick\('auto',atlasExploring\(u\)\?'Pause auto':'Auto explore','atlas-adventure'/);
 });
 
 test('threat shortcut opens actual unit production in change-now mode, not the ongoing queue',()=>{
@@ -73,3 +73,20 @@ test('threat shortcut opens actual unit production in change-now mode, not the o
  assert.match(js,/case 'project-dialog':projectDialog\(id,d.category,d.mode\|\|null\)/);
  assert.match(js,/Your unit will fall/);
 });
+
+
+test('the main Atlas button describes the actual action and respects manual pause',()=>{
+ const {s,map,hero,site}=setup();delete s.landing;hero.tile=site;s.explored=s.explored.filter(k=>!map[k].site);
+ assert.deepEqual(atlasNextAction(E,s,map,hero),{kind:'explore',label:'Auto explore'});
+ const paused=G.clone(s);paused.units.find(u=>u.type==='traveler').journey={gate:null,on:false};assert.equal(atlasNextAction(E,paused,map,paused.units.find(u=>u.type==='traveler')).kind,'manual');
+ const known=G.clone(s);known.explored.push(site);const h=known.units.find(u=>u.type==='traveler');assert.deepEqual(atlasNextAction(E,known,map,h),{kind:'awaken',label:'Awaken gate',tile:site});const done=G.transition(E,known,map,{type:'attune-gate',unit:h.id,tile:site});assert.equal(done.error,'');
+ const ready=G.clone(done.state);ready.turn+=G.expeditionCooldown(ready)+1;ready.units.find(u=>u.type==='traveler').mp=3;assert.equal(atlasNextAction(E,ready,map,ready.units.find(u=>u.type==='traveler')).kind,'enter');
+ const resting=G.clone(ready);resting.units.find(u=>u.type==='traveler').held=true;assert.equal(atlasNextAction(E,resting,map,resting.units.find(u=>u.type==='traveler')).kind,'manual');
+});
+
+test('selecting an automatic unit does not show unrelated manual movement highlights',()=>{const js=readFileSync(new URL('game.js',import.meta.url),'utf8');assert.match(js,/function manualMoveReady\(u\)\{return !!u\?\.mp&&!G\.resting\(u\)&&!isAutoUnit\(u\)&&!G\.quietJourney\(state,u\)&&u.journey\?\.why!=='enter'\}/)});
+
+test('city selection is a city summary, not a misleading production-unit portrait',()=>{const js=readFileSync(new URL('game.js',import.meta.url),'utf8'),row=js.split('\n').find(l=>l.includes('selection-line city-selection'));assert(row);assert.match(row,/Training /);assert.match(row,/Building /);assert.doesNotMatch(row,/thumb\(c\.project|cycle-unit/)});
+
+
+test('a gate with its own main action does not duplicate the button in Atlas’s inspector',()=>{const {s,map,hero,site}=setup();hero.tile=site;const view=atlasCompactJourney(E,s,map,site,{suppressStep:true});assert.match(view,/Ancient ruins/);assert.doesNotMatch(view,/data-do="atlas-gate-step"/);assert.match(view,/data-do="atlas-gates"/)});

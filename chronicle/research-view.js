@@ -43,11 +43,11 @@ export function compactTechRow({tech,picture,costIcon,done=false,enabled=false,p
 export function activeResearchLine({tech,picture,progress,time,remaining,saving}){
  return '<section class="compact-research-active" aria-label="Current research">'+picture+'<div><small>Researching</small><strong>'+e(tech.name)+'</strong>'+progress+'</div><span class="compact-research-eta"><b>'+e(time)+'</b><small>'+e(remaining)+' science left'+(saving?' · inspired':'')+'</small></span></section>'
 }
-export function researchScreenHtml({planning=false,active='',queueCount=0,queueHtml='',available=[],future='',known='',eraProgress='',context='',knownAll=false,pathHtml=''}){
+export function researchScreenHtml({planning=false,active='',queueCount=0,queueHtml='',available=[],future='',known='',eraProgress='',context='',knownAll=false,pathHtml='',rateHint=''}){
  const toolbar='<header class="research-toolbar"><h2>'+ (planning?'Research plan':'Research')+'</h2><button data-do="research-mode" data-mode="'+(planning?'now':'plan')+'" class="quiet-action research-planner">'+(planning?'‹ Research':'Planner'+(queueCount?' · '+queueCount:'')+' ›')+'</button></header>';
  const empty='<p class="research-no-choices">'+(knownAll?'Every discovery is complete.':'No other discoveries available now.')+'</p>';
  const choices='<div class="compact-tech-list">'+(available.length?available.join(''):empty)+'</div>';
- if(!planning)return '<section class="research-selector">'+toolbar+active+(active&&available.length?'<p class="research-switch-note">Choose another discovery</p>':'')+choices+'</section>';
+ if(!planning)return '<section class="research-selector">'+toolbar+active+(available.length?(active?'<p class="research-switch-note">Choose another discovery</p>':rateHint?'<p class="research-switch-note">'+e(rateHint)+'</p>':''):'')+choices+'</section>';
  if(pathHtml)return '<section class="research-selector research-planning">'+toolbar+active+pathHtml+queueHtml+
  '<details class="tech-group discovery-catalog"><summary>All discoveries</summary>'+
  (available.length?'<h3 class="research-section-title">Available now</h3>':'')+choices+future+known+'</details>'+

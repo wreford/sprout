@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.38',
+ version:'1.39',
  cards:Object.freeze([
+  {kind:'Clearer orders',title:'Know what Atlas will do',detail:'See Atlas’s next action by name. Automatic units no longer show manual move highlights.',art:'art/saga-stranded-v88.webp',layout:'landscape'},
+  {kind:'Empire clarity',title:'See what you’re building',detail:'Cities name their active project. Research makes its current-rate estimates explicit.',art:'art/city-artisan-v93.webp',layout:'landscape'},
   {kind:'Impossible Atlas',title:'Every doorway you know',detail:'Chart saved Earths, awakened portals and earned clues, then revisit real playable worlds.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
   {kind:'Backpack combinations',title:'Gear works together',detail:'Four physical pairings activate when the right charged tools touch inside Atlas’s backpack.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
   {kind:'Living map',title:'See your city grow',detail:'Settlements visibly grow, adding housing clusters alongside actual built landmarks.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},
