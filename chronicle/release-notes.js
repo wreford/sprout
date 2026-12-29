@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.41',
+ version:'1.42',
  cards:Object.freeze([
+  {kind:'Sanctuary restoration',title:'A home that grows with you',detail:'Each real facility you build visibly restores Atlas’s timeless refuge, with three new paintings.',art:'art/atlas-sanctuary-stage3-v142.webp',layout:'landscape'},
   {kind:'Parallel Earths',title:'Three worlds, different rules',detail:'Working farms, coastal settlements and libraries yield different permanent bonuses on three Earths.',art:'art/atlas-rainkeepers-v141.webp',layout:'landscape'},
   {kind:'Echoes of cities',title:'A city remembers',detail:'Your old city’s development grants a small science reward at the first gate of the next Earth.',art:'art/atlas-city-echo-v140.webp',layout:'landscape'},
   {kind:'Clearer orders',title:'Know what Atlas will do',detail:'See Atlas’s next action by name. Automatic units no longer show manual move highlights.',art:'art/saga-stranded-v88.webp',layout:'landscape'},

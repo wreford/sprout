@@ -1,9 +1,9 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
 import * as G from './game-model.js';
 import {createEngine} from './engine.js';
 import {FACILITIES,packItems,stashItems,chronoGems,packTravelPlan,installTravelPack,sanctuaryOf,packLoot} from './atlas-pack.js';
-import {applySanctuaryLanding,normalizeSanctuary} from './sanctuary.js';
+import {applySanctuaryLanding,normalizeSanctuary,sanctuaryScene} from './sanctuary.js';
 import {sanctuaryHtml} from './atlas-pack-view.js';
 import {beginSaga,advanceSaga,openSagaChapter,restartParallelSaga} from './saga-engine.js';
 import {readSave,saveText} from './world-saves.js';
@@ -120,3 +120,6 @@ test('consuming the final charge loses that item; restoration cannot recreate it
  assert(!packItems(s).some(x=>x.id===salve.id));assert.equal(restoreOffer(s,salve.id),null);
  const refused=step(s,{type:'sanctuary-restore',key:salve.id});assert.match(refused.error,/no longer in your collection/);assert.equal(chronoGems(refused.state),gems);
 });
+
+
+test('real purchased facilities restore the sanctuary painting in any construction order and on reload',()=>{for(const order of [['observatory','archive','supply'],['archive','supply','observatory'],['supply','observatory','archive']]){let s=funded();assert.equal(sanctuaryScene(sanctuaryOf(s)).level,0);assert.match(sanctuaryHtml(s),/atlas-sanctuary-v107/);for(let i=0;i<order.length;i++){s=go(s,{type:'sanctuary-build',key:order[i]});const scene=sanctuaryScene(sanctuaryOf(s));assert.equal(scene.level,i+1);assert(existsSync(new URL('art/'+scene.art,import.meta.url)));assert.match(sanctuaryHtml(s),new RegExp('data-sanctuary-level="'+(i+1)+'"'));assert.match(sanctuaryHtml(s),new RegExp('atlas-sanctuary-stage'+(i+1)+'-v142'));const loaded=G.current(readSave(saveText(G.commit(make(),s))));assert.deepEqual(sanctuaryScene(sanctuaryOf(loaded)),scene)}}});

@@ -42,3 +42,14 @@ export function applySanctuaryLanding(G,s){
  }
  s.sanctuaryArrival={version:1,facilities:[...home.facilities],effects};return true;
 }
+
+// The restored courtyard is a visual receipt of the existing three permanent
+// purchases. It is derived, not stored, so every old save and replay stays
+// correct, any construction order works, and no new currency or upkeep exists.
+const SANCTUARY_SCENES=Object.freeze([
+ Object.freeze({title:'A quiet refuge',art:'atlas-sanctuary-v107.webp'}),
+ Object.freeze({title:'The first restoration',art:'atlas-sanctuary-stage1-v142.webp'}),
+ Object.freeze({title:'A growing haven',art:'atlas-sanctuary-stage2-v142.webp'}),
+ Object.freeze({title:'The sanctuary restored',art:'atlas-sanctuary-stage3-v142.webp'})
+]);
+export function sanctuaryScene(home){const level=normalizeSanctuary(home).facilities.length;return {level,...SANCTUARY_SCENES[level]}}
