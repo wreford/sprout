@@ -1,0 +1,18 @@
+/* A research card remains compact and readable, but the picture is big enough
+   to distinguish the discovery without reading a small symbol. */
+.tech-card{grid-template-columns:56px minmax(0,1fr) 68px;gap:10px;align-items:start}
+.tech-icon{width:56px;height:56px;align-self:start}
+.tech-art{width:100%;height:100%;object-fit:cover}
+.tech-cost{white-space:normal;align-self:center}
+.tech-card.locked,.tech-card.known,.tech-entry.locked,.tech-entry.known{opacity:1}
+.tech-card.locked,.tech-card.known,.tech-entry.locked,.tech-entry.known{border-color:#35414a;background:#101820}
+.tech-card.locked .tech-icon,.tech-card.known .tech-icon{opacity:.78}
+.tech-copy strong{font-size:16px}
+.tech-entry .tech-card{background:none}
+.tech-copy>small{font-size:11px}
+.research-active{grid-template-columns:76px minmax(0,1fr);align-items:start;gap:12px}
+.research-active .tech-icon{width:76px;height:76px}
+.research-active .active-tech-desc{font-size:12px;color:#e0e6df}
+.active-tech-unlocks{font-size:11px;color:#d1c29a}
+.active-tech-unlocks p{margin:4px 0 0;font-size:11px}
+@media(max-width:359px){.tech-card{grid-template-columns:42px minmax(0,1fr) 57px;gap:7px}.tech-icon{width:42px;height:42px}.research-active{grid-template-columns:56px minmax(0,1fr)}.research-active .tech-icon{width:56px;height:56px}}
