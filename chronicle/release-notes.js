@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.12',
+ version:'1.13',
  cards:Object.freeze([
+  {kind:'Backpack',title:'Keep, pack or compare',detail:'Take discoveries straight into your pack, compare swaps, or opt into ordinary duplicate sales.',art:'art/atlas-gear-v107.webp',layout:'landscape'},
+  {kind:'Map and feedback',title:'See the land and discoveries',detail:'Tap yields for their names, preview paths through artwork, and see brief earned-event effects.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
+  {kind:'Turn flow',title:'Less asking, more deciding',detail:'Standing orders remember your choices, city growth is clearer and turn news is condensed.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
   {kind:'Map adventures',title:'Explore without a detour',detail:'Nearby ruins appear in Atlas’s orders. Tap painted resources to move when targeting a tile.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
   {kind:'Ruin adventures',title:'Search a little deeper',detail:'Preview real gear. Spend Atlas’s remaining moves and one turn for an enhanced find.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
   {kind:'Map clarity',title:'Read the land',detail:'Named, brighter yield pips sit below units and city labels; crowded tiles remain tappable.',art:'art/map-resources-v109.webp',layout:'figures'},

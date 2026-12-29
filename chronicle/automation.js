@@ -25,11 +25,23 @@ export function citySettings(settings,city){
  const enabled=entry.mode==='governor';
  return {...settings,focus:entry.focus||settings.focus,governorSpendCap:Number.isSafeInteger(entry.spendCap)&&entry.spendCap>=0?entry.spendCap:null,production:enabled,train:enabled,scouts:enabled,builders:enabled,settlers:enabled,military:enabled,attack:enabled&&settings.attack,patrol:enabled&&settings.patrol,heal:enabled&&settings.heal,trainMilitary:enabled&&settings.trainMilitary}
 }
-export function automationEnabled(settings,u,overrides={},s=null){
- if(u.type==='traveler'||G.resting(u))return false;
+// A saved explicit order overrides legacy local preferences. The optional
+// fallback is only passed by the player UI, never by CPU or Watch.
+export function standingUnitOverrides(s,legacy={}){
+ const out={};
+ for(const u of s.units){const value=typeof u.autoOrder==='boolean'?u.autoOrder:legacy[u.id];if(typeof value==='boolean')out[u.id]=value}
+ return out
+}
+// Assignment and availability are distinct: Wait/Fortify suspend the
+// standing order, not erase it. A sleeping Auto unit can switch to manual.
+export function automationAssigned(settings,u,overrides={},s=null){
+ if(!u||u.type==='traveler')return false;
  const key=G.isMilitary(u)?'military':{scout:'scouts',builder:'builders',settler:'settlers'}[u.type]
  const local=s?citySettings(settings,homeCity(s,u)):settings;
  return !!(key&&(Object.hasOwn(overrides,u.id)?overrides[u.id]:local[key]))
+}
+export function automationEnabled(settings,u,overrides={},s=null){
+ return !G.resting(u)&&automationAssigned(settings,u,overrides,s)
 }
 // Known land from the nearest outward, one ring at a time. Nothing beyond the
 // first useful destination is looked at.

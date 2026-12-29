@@ -1,4 +1,4 @@
-import {availableProject,availableTech,TECHS,geometryOf,isMilitary,standingFortified,fortifiedThreat,enemyNear,quietJourney,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice} from './game-model.js?v=99-harvest'
+import {availableProject,availableTech,TECHS,geometryOf,isMilitary,standingFortified,fortifiedThreat,enemyNear,quietJourney,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice,growthEstimate} from './game-model.js?v=99-harvest'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const {distance}=geometryOf(state),seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
@@ -15,7 +15,18 @@ export function pendingOrders(state,settings=DEFAULT_REMINDERS,waiting=new Set()
 // A waiting unit stays quiet, but the turn an enemy first comes near it is news.
 export function newAlarms(before,after){
  const was=new Map(before.units.map(u=>[u.id,u]));
- return after.units.filter(u=>(u.held||journeying(u))&&enemyNear(after,u)&&!(was.has(u.id)&&enemyNear(before,was.get(u.id))))
+ return after.units.filter(u=>(u.held||standingFortified(u)||journeying(u))&&enemyNear(after,u)&&!(was.has(u.id)&&enemyNear(before,was.get(u.id))))
+}
+
+// Show a cautious estimate at the present food yield, not a promise about
+// future terrain, policy, or temporary bonuses. No additional simulation.
+export function cityGrowthLabel(engine,s,c,food,max=32){
+ const q=growthEstimate(engine,c,food,max,s);
+ if(q.capped)return 'Max population';
+ if(q.stalled)return 'Growth stalled';
+ if(q.turns===1)return 'Growth next turn';
+ if(q.turns)return 'Growth ~'+q.turns+' turns';
+ return 'Growth '+q.beyond+'+ turns'
 }
 
 // A single ordered queue guides the player without silently spending movement,

@@ -1,4 +1,4 @@
-import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,packMove,packRotate,packAuto,gearOffer} from './atlas-pack.js?v=106-pack';
+import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,packMove,packRotate,packAuto,gearOffer,fieldLoot,sellNewDuplicate,setAutoSellDuplicates,packReplace} from './atlas-pack.js?v=106-pack';
 import {COURT_EXCHANGES,courtPartner,courtVisited,courtReward,courtReceipts} from './court-exchanges.js?v=109-courts';
 export {COURT_EXCHANGES,courtVisited,courtReceipts} from './court-exchanges.js?v=109-courts';
 import {romanYield,romanActive,chooseRomanPolicy,applyRomanPolicy,ROMAN_CHOICES} from './roman-crisis.js?v=104-rome';
@@ -1413,7 +1413,13 @@ case 'opening-find':{
  const capital=s.cities[0];s.gold+=p.gold||0;s.science+=p.science||0;capital.food+=p.food||0;capital.production+=p.production||0;
  if(p.recruit)s.units.push(unit(s,p.recruit,capital.tile,capital.id));
  const detail=findRewardText(p,PROJECTS);s.fieldFinds=s.fieldFinds.map(v=>v===q?{...v,resolved:s.turn,choice:action.choice,detail}:v);
- log(s,OPENING_FINDS[q.kind].title+': '+p.name+' · '+detail+'.');break;
+ log(s,OPENING_FINDS[q.kind].title+': '+p.name+' · '+detail+'.');
+ const loot=fieldLoot(s,s.fieldFinds.find(v=>v.key===q.key));
+ if(loot&&s.units.some(u=>u.type==='traveler')){
+  if(action.loot==='pack'){const why=packTake(s,loot.id);if(!why)log(s,GEAR[loot.type].name+' packed for the journey.');else log(s,GEAR[loot.type].name+' recovered · stored for later.');}
+  else if(action.loot!=='keep'){const gold=sellNewDuplicate(s,loot.id);if(gold)log(s,GEAR[loot.type].name+' duplicate sold for '+gold+' gold.');}
+ }
+ break;
 }
 case 'rally':case 'ward':{
  if(!u||u.type!=='traveler')return bad('Select Atlas');
@@ -1452,6 +1458,8 @@ case 'expedition':{
   log(s,pick.family.name+' resonance awakened. '+pick.family.effect+'; one charge restored.')
  }break;
 }
+case 'gear-auto-sell':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=setAutoSellDuplicates(s,action.on);if(why)return bad(why);break;}
+case 'gear-replace':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=packReplace(s,action.key,action.old);if(why)return bad(why);log(s,'Gear swapped. Previous item stored in the sanctuary.');break;}
 case 'gear-take':case 'gear-discard':{
  if(s.factionName||!s.units.some(q=>q.type==='traveler'))return bad('Atlas must be present.');
  const item=(action.type==='gear-take'?packLoot(s):packItems(s)).find(x=>x.id===action.key);
@@ -1512,6 +1520,19 @@ case 'specialize':{if(!canSpecialize(u)||!Object.hasOwn(SPECIALTIES,action.key))
 case 'upgrade-unit':{
  const offer=upgradeOffer(engine,s,u);if(!offer?.ready)return bad('Upgrading requires known technology, enough gold and a ready unit in a friendly city');
  const name=unitTitle(u);s.gold-=offer.cost;u.type=offer.type;delete u.variant;u.mp=0;u.fortified=false;delete u.standingFortify;u.rallied=false;delete u.rallyStrength;log(s,name+' upgraded to '+offer.name+'.');break;
+}
+// Per-unit orders belong to the saved expedition, not to browser preferences.
+// Toggling a preference itself must not advance milestones or spend resources.
+case 'unit-auto':{
+ if(s.factionName||!u||u.type==='traveler'||!['scout','builder','settler'].includes(u.type)&&!isMilitary(u)||typeof action.enabled!=='boolean')return bad('Choose a unit and an automation preference');
+ u.autoOrder=action.enabled;
+ if(action.enabled){delete u.held;if(standingFortified(u)){delete u.standingFortify;u.fortified=false}}
+ return {state:sealDiplomacy(s),error:''};
+}
+case 'unit-auto-clear':{
+ if(s.factionName)return bad('Only the player can reset standing orders');
+ for(const q of s.units)delete q.autoOrder;
+ return {state:sealDiplomacy(s),error:''};
 }
 case 'fortify':{if(!isMilitary(u)||!u.mp)return bad('Select a ready military unit');u.fortified=true;if(action.standing===false)delete u.standingFortify;else u.standingFortify=true;u.mp=0;break;}
 case 'hold':{if(!u)return bad('Select a unit first');if(resting(u))return bad('This unit is already resting');u.held=true;break;}

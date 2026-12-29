@@ -188,17 +188,54 @@ export function ruinLoot(s,q,deep=false){
  found.charges=gearStats(found).max;return found;
 }
 
+// A discovery preview and a recovery consume the same immutable loot receipt.
+export function fieldLoot(s,q){
+ if(!q||!q.key||!Object.hasOwn(fieldGear,q.kind))return null;
+ const id='loot:'+seed(s)+':field:'+q.key;if(!validId(id))return null;
+ return ruinLoot(s,q,Number.isInteger(q.searchTurn)&&(q.resolved??s.turn)>q.searchTurn)||rolledLoot(id,fieldGear[q.kind],'Field discovery',false,false);
+}
+export function canPack(s,item){return !!item&&!!fitPack([...packItems(s),item],packLayout(s))}
+export const autoSellDuplicates=s=>s.backpack?.autoSellDuplicates===true;
+// Only NEW field finds can be considered. Packed gear, sanctuary gear,
+// gate artifacts, gems, enhanced items and rare/unique gear are never sold.
+export function duplicateQuote(s,item){
+ if(!item||!item.id.startsWith('loot:'+seed(s)+':field:')||item.gemAward||item.pinned)return null;
+ const stats=gearStats(item);if(!['Common','Uncommon'].includes(stats.rarity)||stats.affix||stats.socket)return null;
+ if([...claims(s),...packItems(s).map(x=>x.id),...stashItems(s).map(x=>x.id)].includes(item.id))return null;
+ const other=[...packItems(s),...stashItems(s)].find(x=>x.id!==item.id&&x.type===item.type&&x.charges>=item.charges&&gearStats(x).power>=stats.power&&gearStats(x).ward>=stats.ward);
+ if(!other)return null;
+ return {gold:3+item.charges*2+stats.size,duplicate:other};
+}
+export function setAutoSellDuplicates(s,on){
+ if(typeof on!=='boolean')return 'Choose whether to sell new ordinary duplicates.';
+ store(s,packItems(s));if(on)s.backpack.autoSellDuplicates=true;else delete s.backpack.autoSellDuplicates;return '';
+}
+export function sellNewDuplicate(s,id){
+ const loot=packLoot(s).find(x=>x.id===id),quote=duplicateQuote(s,loot);
+ if(!autoSellDuplicates(s)||!quote)return 0;
+ store(s,packItems(s),[...claims(s),id]);s.gold+=quote.gold;return quote.gold;
+}
+export function gearComparisons(s,id){
+ const incoming=packLoot(s).find(x=>x.id===id);if(!incoming)return [];
+ const items=packItems(s);
+ return items.filter(x=>(x.type===incoming.type||!canPack(s,incoming))&&fitPack([...items.filter(q=>q.id!==x.id),incoming],packLayout(s))).map(x=>({old:x,incoming}));
+}
+export function packReplace(s,id,oldId){
+ const pair=gearComparisons(s,id).find(q=>q.old.id===oldId);if(!pair)return 'Choose a packed item that makes room for the find.';
+ store(s,[...packItems(s).filter(x=>x.id!==oldId),pair.incoming],[...claims(s),id],[...stashItems(s),pair.old],chronoGems(s)+Number(pair.incoming.gemAward));
+ return '';
+}
 export function packLoot(s){
  if(!s.units?.some(u=>u.type==='traveler')&&!s.arrival)return [];
  const seen=new Set([...claims(s),...packItems(s).map(x=>x.id),...stashItems(s).map(x=>x.id)]),out=[];
  const add=(source,type,label,gate=false,firstGate=false)=>{if(!Object.hasOwn(GEAR,type))return;const id='loot:'+seed(s)+':'+source;if(!validId(id)||seen.has(id))return;seen.add(id);out.push(rolledLoot(id,type,label,gate,firstGate))};
- for(const q of s.fieldFinds||[])if(q.resolved!==undefined&&q.key&&Object.hasOwn(fieldGear,q.kind)){const item=ruinLoot(s,q,Number.isInteger(q.searchTurn)&&q.resolved>q.searchTurn);if(item){if(!seen.has(item.id)){seen.add(item.id);out.push(item)}}else add('field:'+q.key,fieldGear[q.kind],'Field discovery')}
+ for(const q of s.fieldFinds||[])if(q.resolved!==undefined){const item=fieldLoot(s,q);if(item&&!seen.has(item.id)){seen.add(item.id);out.push(item)}}
  let firstGate=true;for(const q of s.expeditions||[])if(q.world&&Number.isInteger(q.choice)){add('world:'+q.world,expeditionGear[relicFamily(q.world,q.choice)]||'lens',q.artifact||'Gate expedition',true,firstGate);firstGate=false}
  return out;
 }
 function store(s,items,claimed=claims(s),stash=stashItems(s),gems=chronoGems(s),preferred=s.backpack?.layout){
  const layout=fitPack(items,preferred);if(!layout)throw Error('The pack has no legal arrangement.');
- s.backpack={version:1,items:items.map(cleanItem),stash:stash.map(cleanItem),claimed:[...new Set(claimed)].filter(validId),gems:Math.min(4096,Math.max(0,gems)),layout};
+ s.backpack={version:1,items:items.map(cleanItem),stash:stash.map(cleanItem),claimed:[...new Set(claimed)].filter(validId),gems:Math.min(4096,Math.max(0,gems)),layout,...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{})};
 }
 export function packTake(s,id){
  const items=packItems(s),loot=packLoot(s).find(x=>x.id===id);
@@ -238,9 +275,9 @@ export function packTravelPlan(s,selected){
  const items=all.filter(x=>wanted.has(x.id)).map(cleanItem),stash=all.filter(x=>!wanted.has(x.id)).map(cleanItem),gems=chronoGems(s)+packLoot(s).filter(x=>x.gemAward).length;
  const layout=fitPack(items,packLayout(s));
  if(!layout)return {error:'Only six backpack spaces can cross the gate.'};
- return {items,stash,gems,layout,error:''};
+ return {items,stash,gems,layout,error:'',...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{})};
 }
-export function installTravelPack(s,items,stash=[],gems=0,layout={}){store(s,items,[],stash,gems,layout)}
+export function installTravelPack(s,items,stash=[],gems=0,layout={},sell=false){store(s,items,[],stash,gems,layout);if(sell)s.backpack.autoSellDuplicates=true;else delete s.backpack.autoSellDuplicates}
 // Read-only, same conditions in preview and reducer. A pulse never targets
 // cities, uncontacted enemies or civilians; it is a fictional emergency item.
 export function packTargets(G,s,hero){

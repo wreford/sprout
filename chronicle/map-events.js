@@ -1,6 +1,6 @@
 // Transient presentation follows actual state changes; never a repeated
 // particle loop, guessed achievement, turn lock, or mutation.
-export const EVENT_DURATION=Object.freeze({awaken:860,return:760,construction:640,growth:580})
+export const EVENT_DURATION=Object.freeze({awaken:860,return:760,restore:880,loot:740,research:680,construction:640,growth:580})
 export function mapEventEffects(before,after,action){
  if(!before||!after)return []
  const effects=[]
@@ -12,6 +12,15 @@ export function mapEventEffects(before,after,action){
   const known=new Set((before.expeditions??[]).map(e=>e.world))
   for(const e of after.expeditions??[])if(!known.has(e.world)&&Number.isInteger(e.tile))effects.push({kind:'return',tile:e.tile})
  }
+ if(action==='restore-gate'){
+  const known=new Set(before.restoredGates??[])
+  for(const tile of after.restoredGates??[])if(!known.has(tile))effects.push({kind:'restore',tile})
+ }
+ if(action==='opening-find'){
+  const old=new Map((before.fieldFinds??[]).map(q=>[q.key,q]))
+  for(const q of after.fieldFinds??[])if(q.key?.startsWith('ruin:')&&q.resolved!==undefined&&old.has(q.key)&&old.get(q.key).resolved===undefined)effects.push({kind:'loot',tile:q.tile})
+ }
+ if((after.techs??[]).some(id=>!(before.techs??[]).includes(id))&&after.cities?.length)effects.push({kind:'research',tile:after.cities[0].tile})
  if(action==='turn'){
   const prior=new Map((before.cities??[]).map(c=>[c.id,c]))
   for(const c of after.cities??[]){
@@ -26,4 +35,19 @@ export function mapEventFrame(kind,elapsed){
  const duration=EVENT_DURATION[kind];if(!duration||elapsed<0||elapsed>=duration)return null
  const t=elapsed/duration,fade=Math.sin(Math.PI*t),ease=1-(1-t)**2
  return {t,fade,ease,duration}
+}
+
+// Only actual research gains create unlock feedback, and only rules-legal
+// newly available choices qualify. No forecasts, notifications or save data.
+export function researchUnlocks(before,after,map,G){
+ const learned=(after.techs??[]).filter(k=>!(before.techs??[]).includes(k))
+ if(!learned.length)return null
+ const technologies=G.TECHS.filter(t=>t.id!==after.research&&G.availableTech(after,t)&&!G.availableTech(before,t)).map(t=>t.id)
+ const projects=[]
+ for(const city of after.cities??[]){
+  const old=before.cities?.find(c=>c.id===city.id)
+  if(!old)continue
+  for(const [id,p] of Object.entries(G.PROJECTS))if(learned.includes(p.req)&&G.availableProject(after,city,id,map)&&!G.availableProject(before,old,id,map))projects.push(city.id+':'+id)
+ }
+ return {learned,technologies,projects}
 }

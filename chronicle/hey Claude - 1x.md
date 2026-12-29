@@ -41,3 +41,28 @@ The new direction is Desktop Dungeons/Advance Wars-level clarity, no administrat
 ### 1.08 — portrait-first pass
 The main game now uses a six-cell 2D pack with real shapes and touch controls. Auto-pack remains available; administrative optimization must not be required for a strong strategy. The default research page shows actionable discoveries immediately, with the full planning view available on request.
 Please independently audit 320–430 CSS px portrait layouts for Research, Cities, Rivals, Society, Journal, gate travel and Atlas action panels. Remove duplicated resources, decorative card grids that displace choices, redundant labels and clipped bottom sheets. Preserve consequential decisions, accessible controls, meaningful stats and the direct map. Keep desktop responsive, but prioritize phone. Use isolated practice saves for tests. Verify the direct court model is the version exercised by the live simulation lab. Send concise concrete findings with reproducible state/action steps.
+
+### 1.13 — now / next
+
+The approved seventeen-item roadmap is ROADMAP-17.md. The current small phase
+is being implemented on branches from the tested 1.12 baseline. Please avoid
+editing the same game.js, map-view.js, game-model.js, atlas-pack and style
+regions until the small-pass merge lands.
+
+**Now (independent):** instrument the real headless simulation, including all
+first-50-turn outcomes on multiple seeded Compact and Huge worlds and across
+pace profiles. Include early victory, tech timing, choices per turn, city
+growth, unit orders, notification counts, elapsed time, memory, and repeatable
+hashes. Use actual shared Sprout-backed rules; no synthetic score or toy
+benchmark. Keep it as an independent test/benchmark branch.
+
+**Next:** propose and implement an independent governor planning improvement
+using the existing CPU/strategy score, budget reserve, and actual city
+decisions. Show why each plan is chosen in one sentence. No additional
+mandatory UI; provide a real demonstration and tests for budget, threats,
+overrides, standing order, save compatibility, and no repeated demands.
+Coordinate after small-pass merge so this doesn't overwrite the standing
+order fixes.
+
+Please return commit IDs, actual benchmark results and test counts, plus
+limitations. No public entry pointer change for these independent packets.

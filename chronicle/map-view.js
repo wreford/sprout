@@ -266,7 +266,7 @@ export function mountMap(canvas,callbacks,mini){
  function heritage(k,x,y,size){if(k<0)return false;if(!heritageRequested){heritageRequested=true;heritageArt.src='./art/map-city-heritage-v59.webp'}if(!heritageArt.complete||!heritageArt.naturalWidth)return false;const n=heritageArt.naturalWidth/2;ctx.drawImage(heritageArt,(k%2)*n,Math.floor(k/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  let maritimeArt=new Image(),maritimeRequested=false;maritimeArt.onload=()=>schedule();
  function maritime(i,x,y,size){if(!maritimeRequested){maritimeRequested=true;maritimeArt.src='./art/map-maritime-v61.webp'}if(!maritimeArt.complete||!maritimeArt.naturalWidth)return false;const n=maritimeArt.naturalWidth/2;ctx.drawImage(maritimeArt,(i%2)*n,Math.floor(i/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
- const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],reachable=new Set(),waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
+ const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],yieldTargets=[],reachable=new Set(),waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas);let motion=null,work=null,battleFX=[],eventFX=[],friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  const yieldCache=createTileYieldCache(callbacks.tileYields);
@@ -484,7 +484,7 @@ export function mountMap(canvas,callbacks,mini){
   ctx.restore()
  }
  function tacticalUnit(u,x,y,rr,active,ready){const radius=Math.max(10,rr*.92),color=u.faction?rivalLook(u.faction-1).color:active?'#f8de93':ready?'#a3ddc3':'#83929c';ctx.save();ctx.shadowColor='#061622';ctx.shadowBlur=2;ctx.beginPath();ctx.arc(x,y,radius+2,0,Math.PI*2);ctx.fillStyle='#102332';ctx.fill();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=active?'#fff1bd':'#dce8eb';ctx.lineWidth=active?2:1;ctx.stroke();ctx.fillStyle='#142431';ctx.textAlign='center';ctx.textBaseline='middle';const marker=UNIT_MARKERS[u.type]?.[0]||'?';ctx.font='800 '+Math.max(7,radius*(marker.length===2?.75:1))+'px system-ui';ctx.fillText(marker,x,y+.5);ctx.restore();return radius}
- function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals}=frameMotion(),phase=friends.size>0;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=CARTOGRAPHY_PALETTE.ink;ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,tactical=mode==='tactical';unitTargets=[];cityTargets=[];resourceTargets=[];
+ function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals}=frameMotion(),phase=friends.size>0;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=CARTOGRAPHY_PALETTE.ink;ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,tactical=mode==='tactical';unitTargets=[];cityTargets=[];resourceTargets=[];yieldTargets=[];
  paintBudget=world.geo.compact?Infinity:tactical?0:60;visualFrame.clear();materialFrame.clear();
  for(const k of onScreen(1)){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let t=world.map[k],known=seen.has(k);hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known){if(tactical){ctx.fillStyle=TACTICAL_PALETTE[t.terrain]||'#6d838b';ctx.fillRect(x-r,y-r,2*r,2*r)}else tileArt(t,x,y,r)}else{if(tactical){ctx.fillStyle=CARTOGRAPHY_PALETTE.tacticalFog;ctx.fillRect(x-r,y-r,2*r,2*r)}else ctx.drawImage(fogTile(k),x-r,y-r*TILT,2*r,2*r*TILT);hexPath([x,y],r+.25);}
  if(known&&own[k]>=0){ctx.fillStyle=own[k]===0?'#53e5c61a':rivalLook(own[k]-1).color+'24';ctx.fillRect(x-r,y-r,2*r,2*r)}
@@ -518,9 +518,14 @@ export function mountMap(canvas,callbacks,mini){
  if(eventFX.length){const now=performance.now();for(const event of eventFX){
   const q=mapEventFrame(event.kind,now-event.start);if(!q)continue
   const [x,y]=pos(event.tile);if(x<-r||x>w+r||y<-r||y>h+r)continue
-  const gate=event.kind==='awaken'||event.kind==='return',color=gate?'126,242,228':'248,214,136',a=q.fade
+  const gate=['awaken','return','restore'].includes(event.kind),loot=event.kind==='loot',research=event.kind==='research',color=gate?'126,242,228':research?'165,214,250':'248,214,136',a=q.fade
   ctx.save();ctx.lineWidth=Math.max(1.2,r*.035)
   for(let j=0;j<2;j++){const z=r*(.26+q.ease*.78-j*.10);ctx.beginPath();ctx.ellipse(x,y+r*.09,z,z*.55,0,0,2*Math.PI);ctx.strokeStyle='rgba('+color+','+(a*(j?.34:.88))+')';ctx.stroke()}
+  if(loot||research){
+   // Short collectible/research sparks under the unit layer; the map remains
+   // immediately interactive and reduced motion suppresses the whole effect.
+   for(let i=0;i<5;i++){const angle=i*2*Math.PI/5+q.ease*.24,dist=r*(.14+q.ease*.55),px=x+Math.cos(angle)*dist,py=y+Math.sin(angle)*dist*.4-r*q.ease*.40,size=Math.max(1.2,r*.04*(1-q.t*.45));ctx.fillStyle='rgba('+color+','+(a*.88)+')';ctx.beginPath();ctx.moveTo(px,py-size);ctx.lineTo(px+size,py);ctx.lineTo(px,py+size);ctx.lineTo(px-size,py);ctx.closePath();ctx.fill()}
+  }
   if(gate){
    const glow=ctx.createRadialGradient(x,y-r*.2,0,x,y-r*.2,r*.80);glow.addColorStop(0,'rgba('+color+','+(a*.20)+')');glow.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,2*r,2*r)
    for(let i=0;i<8;i++){const angle=i*Math.PI/4+q.ease*.7,dist=r*(.16+q.ease*.74),px=x+Math.cos(angle)*dist,py=y+Math.sin(angle)*dist*.55-r*(.02+q.ease*.28);ctx.fillStyle='rgba('+color+','+(a*.88)+')';ctx.beginPath();ctx.arc(px,py,Math.max(1,r*.032*(1-q.t*.5)),0,Math.PI*2);ctx.fill()}
@@ -614,7 +619,7 @@ export function mountMap(canvas,callbacks,mini){
    const {row,cx,cy}=slot,left=cx-row.width/2;ctx.save();ctx.lineWidth=1.05;ctx.strokeStyle='#181c17';ctx.shadowColor='#0a0b08';ctx.shadowBlur=1;
    for(const d of row.dots)drawYieldPip(ctx,d.kind,left+d.x,cy,row.radius);
    if(row.labels.length){ctx.font='750 '+row.font+'px monospace';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=1.7;for(const q of row.labels){ctx.fillStyle=YIELD_PIP_COLORS[q.kind];ctx.strokeText(q.text,left+q.x,cy);ctx.fillText(q.text,left+q.x,cy)}}
-   ctx.restore();badgeBoxes.push(slot);
+   ctx.restore();badgeBoxes.push(slot);yieldTargets.push({...slot,tile:k});
   }
  }
  for(const paint of leaderPainters)paint();
@@ -687,12 +692,17 @@ export function mountMap(canvas,callbacks,mini){
   if(city)return {kind:city.faction<0?'foreign-city-state':city.faction?'foreign-city':'city',id:city.id,tile:city.tile,faction:city.faction};
   const hit=unitTargets.map(t=>({...t,d:Math.hypot((t.body?t.body.x+t.body.w/2:t.x)-x,(t.body?t.body.y+t.body.h/2:t.y)-y)})).filter(t=>t.body?x>=t.body.x&&x<=t.body.x+t.body.w&&y>=t.body.y&&y<=t.body.y+t.body.h:t.d<t.r).sort((a,b)=>a.d-b.d)[0];
   if(hit)return {kind:hit.faction?'foreign-unit':'unit',id:hit.id,tile:hit.tile,faction:hit.faction};
+  // Yield rows reserve their exact painted bounds, so tapping a pip
+  // never accidentally selects a neighbouring figure or resource halo.
+  const yieldHit=yieldTargets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h);
+  if(yieldHit)return {kind:'yield',tile:yieldHit.tile};
   const pin=resourceTargets.map(t=>({...t,d:Math.hypot(t.x-x,t.y-y)})).filter(t=>t.d<=t.r).sort((a,b)=>a.d-b.d)[0];if(pin)return {kind:'resource',tile:pin.tile};
   let closest=-1,d=Infinity;for(const k of onScreen(2)){let p=pos(k),dist=(p[0]-x)**2+((p[1]-y)/TILT)**2;if(dist<d){closest=k;d=dist}}if(d>=view.r**2)return null;if(reachable.has(closest))return {kind:'tile',tile:closest};const neutral=cityStates(world.state).find(c=>c.tile===closest&&world.seen.has(closest));if(neutral)return {kind:'foreign-city-state',id:neutral.id,tile:closest,faction:-1};const c=world.state.cities.find(c=>c.tile===closest);if(c)return {kind:'city',id:c.id,tile:closest,faction:0};for(const [j,r] of world.state.rivals.entries()){const c=r.cities.find(c=>c.tile===closest);if(c&&world.seen.has(closest))return {kind:'foreign-city',id:c.id,tile:closest,faction:j+1}}return {kind:'tile',tile:closest}
  }
  function clearPreview(){if(previewTile!==-1||previewPath.length){previewTile=-1;previewPath=[];schedule()}}
- function hoverPreview(p){if(!world||motion||!reachable.size){clearPreview();return}const t=target(p.x,p.y),tile=t?.kind==='tile'&&reachable.has(t.tile)?t.tile:-1;if(tile===previewTile)return;previewTile=tile;previewPath=tile>=0?callbacks.route?.(tile)||[]:[];schedule()}
- function pick(x,y){let t=target(x,y);if(!t)return;if(t.kind==='city'&&callbacks.city)callbacks.city(t.id);else if(t.kind==='unit'&&callbacks.unit)callbacks.unit(t.id);else if(t.kind==='resource'&&callbacks.resource)callbacks.resource(t.tile);else if(t.kind.startsWith('foreign-')&&callbacks.foreign)callbacks.foreign(t);else callbacks.select(t.tile)}
+ function movementHit(t){return !!t&&['tile','resource','yield'].includes(t.kind)&&reachable.has(t.tile)}
+ function hoverPreview(p){if(!world||motion||!reachable.size){clearPreview();return}const t=target(p.x,p.y),tile=movementHit(t)?t.tile:-1;if(tile===previewTile)return;previewTile=tile;previewPath=tile>=0?callbacks.route?.(tile)||[]:[];schedule()}
+ function pick(x,y){let t=target(x,y);if(!t)return;if(movementHit(t)){callbacks.select(t.tile);return}if(t.kind==='yield'&&callbacks.yield)callbacks.yield(t.tile);else if(t.kind==='city'&&callbacks.city)callbacks.city(t.id);else if(t.kind==='unit'&&callbacks.unit)callbacks.unit(t.id);else if(t.kind==='resource'&&callbacks.resource)callbacks.resource(t.tile);else if(t.kind.startsWith('foreign-')&&callbacks.foreign)callbacks.foreign(t);else callbacks.select(t.tile)}
  let holdTimer=0,lastContext=0;function cancelHold(){clearTimeout(holdTimer);holdTimer=0}
  function contextAt(p,e){if(!world||!callbacks.context||Date.now()-lastContext<500)return;const t=target(p.x,p.y);if(t){lastContext=Date.now();callbacks.context(t,e.clientX,e.clientY)}}
  canvas.addEventListener('contextmenu',e=>{e.preventDefault();cancelHold();if(drag)drag.moved=true;contextAt(local(e),e)});

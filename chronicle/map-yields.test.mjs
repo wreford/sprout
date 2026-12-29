@@ -57,10 +57,10 @@ test('portrait scale hides low-zoom clutter but selected tile yields remain read
  }
  assert.equal(yieldPipSlot(0,0,40,[0,0,0]),null);
 });
-test('actual canvas renderer paints real sprite and exact yield dots, not fog; tap reaches the artwork',()=>{
- const calls=[],draws=[],fillColors=[],paintOrder=[],on={};let picked=null;
+test('actual map pointer events inspect food pips, preserve resource taps and preview/move through artwork',async()=>{
+ const calls=[],draws=[],fillColors=[],paintOrder=[],pips=[],orders=[],routes=[],contexts=[],on={};let picked=null;
  const ctx=new Proxy({
-  fillStyle:'',fill(){fillColors.push(this.fillStyle);if(YIELD_PIP_COLORS.includes(this.fillStyle))paintOrder.push('yield')},fillText(text){paintOrder.push('text:'+text)},drawImage(img,...args){if(img?.src?.includes('map-resources-v109'))draws.push(args)},
+  fillStyle:'',arc(x,y){if(this.fillStyle===YIELD_PIP_COLORS[0])pips.push({x,y})},fill(){fillColors.push(this.fillStyle);if(YIELD_PIP_COLORS.includes(this.fillStyle))paintOrder.push('yield')},fillText(text){paintOrder.push('text:'+text)},drawImage(img,...args){if(img?.src?.includes('map-resources-v109'))draws.push(args)},
   measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})
  },{get:(o,k)=>k in o?o[k]:()=>{}});
  const overlay=new Proxy({measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
@@ -75,13 +75,31 @@ test('actual canvas renderer paints real sprite and exact yield dots, not fog; t
   // Grass/no-resource must be represented by the exact empty string used by game rules.
   for(const t of map)if(!t.resource)t.resource='';
   s.explored=[known];s.rivals=[];s.units=[];
-  const view=mountMap(canvas,{resource:k=>picked=k,tileYields:(snapshot,tiles,k)=>{calls.push(k);return G.yields(E,snapshot,tiles,k)},yieldVersion:()=>E.source},null);
-  view.update(s,map,-1,null);view.center(known);draws.length=0;fillColors.length=0;view.draw();
+  const view=mountMap(canvas,{resource:k=>picked=k,yield:k=>orders.push(['yield',k]),select:k=>orders.push(['move',k]),context:t=>contexts.push(t),route:k=>{routes.push(k);return [hidden,k]},tileYields:(snapshot,tiles,k)=>{calls.push(k);return G.yields(E,snapshot,tiles,k)},yieldVersion:()=>E.source},null);
+  view.update(s,map,-1,null);view.center(known);draws.length=0;fillColors.length=0;pips.length=0;view.draw();
   assert.deepEqual(calls,[known]);assert.equal(draws.length,1);assert.deepEqual(draws[0].slice(0,4),[0,0,256,256]);
   const expected=G.yields(E,s,map,known);assert.deepEqual(YIELD_PIP_COLORS.map(c=>fillColors.filter(x=>x===c).length),expected);
   const [, , , , x,y,w,h]=draws[0],event={button:0,pointerId:1,pointerType:'touch',clientX:x+w/2,clientY:y+h/2};
   on.pointerdown(event);on.pointerup(event);assert.equal(picked,known);
+  assert(pips.length>0);const food={...event,clientX:pips[0].x,clientY:pips[0].y};
+  on.pointerdown(food);on.pointerup(food);assert.deepEqual(orders,[['yield',known]]);
+  // A real held pointer opens the ordinary tile context and does not click/move on release.
+  on.pointerdown(food);await new Promise(r=>setTimeout(r,550));on.pointerup(food);
+  assert.deepEqual(contexts,[{kind:'yield',tile:known}]);assert.deepEqual(orders,[['yield',known]]);
   view.draw();assert.deepEqual(calls,[known]);
+  // Mouse hover and touch press over the visible resource now preview the same
+  // legal destination; release dispatches the movement, not resource inspection.
+  view.update(s,map,-1,null,new Map([[known,1]]));
+  on.pointermove({...event,pointerType:'mouse',pointerId:2});
+  assert.deepEqual(routes,[known]);on.pointerleave();
+  on.pointerdown(event);assert.deepEqual(routes,[known,known]);
+  on.pointerup(event);assert.deepEqual(orders.at(-1),['move',known]);
+  on.pointerdown(food);assert.deepEqual(routes,[known,known,known]);on.pointerup(food);
+  assert.deepEqual(orders.at(-1),['move',known]);
+  // Non-reachable art still has the old inspect behaviour.
+  view.update(s,map,-1,null,new Map([[hidden,1]]));
+  routes.length=0;picked=null;on.pointermove({...event,pointerType:'mouse',pointerId:2});
+  assert.deepEqual(routes,[]);on.pointerdown(event);on.pointerup(event);assert.equal(picked,known);
   // Moving and stationary miniatures always paint over the ground yields.
   const occupied=G.clone(s);occupied.units=[{...unit,tile:known}];occupied.explored=[known,hidden];
   view.update(occupied,map,known,unit.id);view.center(known);paintOrder.length=0;view.draw();
@@ -98,3 +116,12 @@ test('legend labels and shapes agree with the renderer and remain discoverable w
  for(let i=0;i<3;i++)drawYieldPip(ctx,i,10,10,2);
  assert.deepEqual(strokes,['circle',YIELD_PIP_COLORS[0],'square',YIELD_PIP_COLORS[1],'diamond',YIELD_PIP_COLORS[2]]);
 });
+
+test('yield inspection reuses named game yields without new persistent chrome and keeps context orders',()=>{
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8');
+ assert.match(js,/yield:inspectYieldTile/);
+ assert.match(js,/function inspectYieldTile\(tile\)[\s\S]*?resourceSelection=tile;selected=tile;unitId=null;cityId=null;moving=false/);
+ assert.match(js,/t.kind==='yield'\?'Tile yields: ':'/);
+ assert.match(js,/y\[0\]\+' food · '\+y\[1\]\+' production · '\+y\[2\]\+' gold/);
+ assert.match(js,/entry\('Move '\+G.unitTitle\(chosen\)\+' here/);
+})
