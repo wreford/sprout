@@ -19,3 +19,11 @@ test('carryover is explicit, bounded, never includes city resources or unknown r
  assert.deepEqual(r.artifacts.map(x=>x.id),['laputa','eloi']);assert.deepEqual(r.companions.map(x=>x.id),['plateau']);assert.deepEqual(r.knowledge,['writing']);assert.equal(JSON.stringify(s),original)
  assert.equal(journeyMemories(s).artifacts.length,3);assert.equal(journeyMemories(s).cityNames.length,2);assert.equal(r.gold,undefined)
 })
+
+test('companion selection is independent of unit ordering; mastery before raw XP',()=>{
+ const units=[{id:90,type:'warrior',companion:'roc',xp:12},{id:42,type:'warrior',companion:'roc',xp:9,mastered:true,journeyProgress:3},{id:11,type:'warrior',companion:'roc',xp:4,mastered:true}]
+ const a={...s,units},b={...a,units:[...units].reverse()}
+ assert.deepEqual(journeyMemories(a).companions,journeyMemories(b).companions)
+ assert.equal(journeyMemories(a).companions[0].xp,9)
+ assert.equal(journeyMemories(a).companions[0].mastered,true)
+})

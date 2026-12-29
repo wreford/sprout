@@ -8,3 +8,10 @@
 @media(min-width:750px){.saga-feature{aspect-ratio:2.2}.saga-chapters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .saga-memory{margin:10px 0;border:1px solid #3c4856;border-radius:6px;padding:10px}.saga-memory summary{color:#e8d5b0;font-weight:600;cursor:pointer}.saga-memory article{padding:8px 0;border-top:1px solid #39424a}.saga-memory p{margin:4px 0;font-size:12px}
+
+.saga-goal-note{font-size:11px;line-height:1.4;color:#b6c0cd;margin:4px 0 0}
+
+.saga-progress-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:13px;color:#ead8ae}.saga-progress-heading small{color:#b6c0cd;font-size:11px}
+
+.saga-companion-portrait{display:block;width:44px;height:44px;flex:0 0 44px;border:1px solid #766647;border-radius:5px;background:#121b21 url(art/companions-v64.webp) var(--cx) var(--cy)/200% 200% no-repeat}
+@media(min-width:750px){.saga-feature{aspect-ratio:auto;height:clamp(220px,32vh,290px)}.saga-feature .saga-painting{object-position:center 19%}}

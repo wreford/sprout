@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.94',
+ version:'0.95',
  cards:Object.freeze([
+  {kind:'Saga refinements',title:'The journey is yours to earn',detail:'Earn new discoveries, make peace with surviving rivals, and carry veteran companions.',art:'art/saga-roads-v88.webp',layout:'landscape'},
   {kind:'Illustrated discoveries',title:'Discoveries that change the world',detail:'Nine new paintings, clearer requirements and illustrated Watch discoveries.',art:'art/tech-steam-v94.webp',layout:'landscape'},
   {kind:'New diplomacy',title:'Nine independent city specialties',detail:'Track requests, collect free favours and compete for closest friendship.',art:'art/city-gate-v93.webp',layout:'landscape'},
   {kind:'New gameplay',title:'Culture, civics and institutions',detail:'19 civics, inspirations, three policy paths and shared CPU automation.',art:'art/civic-folio-v89.webp',layout:'landscape'},

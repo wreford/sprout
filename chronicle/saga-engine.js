@@ -2,12 +2,16 @@ import {relicFamily} from './dimensions.js?v=92-culture'
 // A saga contains several independent playable timelines. The active chapter
 // uses the original archive shape; inactive chapters retain their own forks.
 // Never copy the entire archive into itself, or reuse a previous world's IDs.
-import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories} from './atlas-saga.js?v=92-culture'
+import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories,chapterOf,discoveryGoal} from './atlas-saga.js?v=95-saga'
 const activeBook=a=>({active:a.active,branches:a.branches})
 export const activeChapter=a=>a.saga?.active??null
 export const enteredChapter=(a,id)=>a.saga?.active===id||!!a.saga?.worlds?.[id]
 export const sagaFinished=a=>!!a.saga?.completed?.home
-export const sagaProgress=(G,a,map=G.campaignMap(G.current(a)))=>chapterProgress(G.current(a),activeChapter(a)||'stranded',{siteCount:map.filter(t=>t.site).length})
+export function sagaProgress(G,a,map=G.campaignMap(G.current(a))){
+ const s=G.current(a),id=activeChapter(a)||'stranded',chapter=chapterOf(id)
+ const target=s.sagaDiscoveryGoal??(id==='stranded'?chapter.goals.find(([k])=>k==='discoveries')[1]:discoveryGoal(chapter,s.scenario?.era??chapter.era,G.TECHS,G.ERAS))
+ return chapterProgress(s,id,{siteCount:map.filter(t=>t.site).length,discoveryTarget:target})
+}
 const reject=(archive,error)=>({archive,error})
 export function keepSagaOpen(G,archive){
  if(!archive.saga)return archive;const s=G.current(archive);
@@ -54,11 +58,11 @@ export function openSagaChapter(G,archive,id){
 export function advanceSaga(G,engine,archive,choice={}){
  if(!archive.saga)return reject(archive,'Begin the saga first.')
  const s=G.current(archive),p=sagaProgress(G,archive)
- if(!p.complete||s.victory?.startsWith('Defeat'))return reject(archive,'Finish this chapter’s goals with Atlas alive.')
  const key=p.chapter.id
  if(archive.saga.completed[key]){
   return p.next?openSagaChapter(G,archive,p.next.id):{archive,error:''}
  }
+ if(!p.complete||s.victory?.startsWith('Defeat'))return reject(archive,'Finish this chapter’s goals with Atlas alive.')
  const carried=carryoverPreview(G,s,choice)
  const entry={memory:journeyMemories(s),carried,turn:s.turn}
  const completed={...archive.saga.completed,[key]:entry}
@@ -68,7 +72,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  // the player's bonus choices, difficulty, and editable Sprout rule version.
  const settings=chapterSettings(next,{culture:true,difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1})
  const newBook=G.newArchive(seed,true,settings),n=G.clone(G.current(newBook))
- n.sagaChapter=next;n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
+ n.sagaChapter=next;n.sagaDiscoveryGoal=discoveryGoal(p.next,settings.era,G.TECHS,G.ERAS);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
  n.ruleKey=s.ruleKey
  for(const a of carried.artifacts){n.science+=a.science;n.gold+=a.gold}
  const at=G.originTile(n),comp=carried.companions[0],meta=G.COMPANIONS[comp?.id]
