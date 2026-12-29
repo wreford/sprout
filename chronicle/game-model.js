@@ -813,7 +813,9 @@ export function domesticNetwork(s,map,own=owners(s)){
  const impedance=r=>r.length*(r.kind==='sea'?.8:r.kind==='rail'?.65:1);
  candidates.sort((a,b)=>impedance(a)-impedance(b)||a.length-b.length||a.from-b.from||a.to-b.to||a.kind.localeCompare(b.kind));
  for(const route of candidates){const a=root(route.from),b=root(route.to);if(a===b)continue;parents.set(b,a);routes.push(route);for(const k of [route.from,route.to]){counts[k]=(counts[k]||0)+1;if(route.kind==='sea')seaCounts[k]=(seaCounts[k]||0)+1}}
- return {routes,counts,railway,...(Object.keys(seaCounts).length?{seaCounts}:{})};
+ // The shortest working sea lane, even where a road already joins the same cities.
+ const lane=candidates.find(r=>r.kind==='sea');
+ return {routes,counts,railway,...(lane?{lane}:{}),...(Object.keys(seaCounts).length?{seaCounts}:{})};
 }
 export function domesticBonus(engine,network,c){
  const n=network.counts[c.id]||0,sea=network.seaCounts?.[c.id]||0,land=n-sea;
@@ -822,8 +824,8 @@ export function domesticBonus(engine,network,c){
 }
 function rememberDomesticTrade(old,s,map){
  if(s.factionName||s.cities.length<2||s.domesticTrade&&(s.maritimeTrade||s.cities.filter(c=>c.buildings.includes('harbor')).length<2))return;
- const routes=domesticNetwork(s,map).routes;if(!routes.length)return;
- const previous=domesticNetwork(old,map).routes;
+ const now=domesticNetwork(s,map),routes=now.routes;if(!routes.length)return;
+ const before=domesticNetwork(old,map),previous=before.routes;
  const remember=(field,first,oldRoutes)=>{
   if(s[field]||!first)return;
   const a=s.cities.find(c=>c.id===first.from),b=s.cities.find(c=>c.id===first.to);
@@ -831,7 +833,9 @@ function rememberDomesticTrade(old,s,map){
   if(!oldRoutes.length)log(s,a.name+' and '+b.name+' are connected by a domestic '+first.kind+' route.');
  };
  remember('domesticTrade',routes.find(r=>r.kind!=='sea'),previous.filter(r=>r.kind!=='sea'));
- remember('maritimeTrade',routes.find(r=>r.kind==='sea'),previous.filter(r=>r.kind==='sea'));
+ // Trade takes the cheapest network, so a sea lane beside a road earns nothing extra.
+ // It is still a sea lane that two harbors opened, and the milestone counts it.
+ remember('maritimeTrade',now.lane,before.lane?[before.lane]:[]);
 }
 export function supplyFacts(s,map,j,own=owners(s),stocks=resourceStocks(s,map,own)){
  if(!s.rivals[j]||s.rivals[j].defeated||s.rivals[j].war||s.rivals[j].unavailable)return null;

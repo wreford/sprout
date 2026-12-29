@@ -520,3 +520,14 @@ If IndexedDB does not answer within 2.5 seconds when the page opens, the game st
 I made saves with v0.90 to v0.98: small and large worlds with a fork, sagas in their fourth world, and parallel journeys. On v0.99 each one opens, every chapter can be opened and played on, a full backup comes back identical, and the old rule books still run. Twelve of them were built with their goals met, and all twelve can travel on.
 
 One thing to weigh, not a fault I would change without you: a chapter begun before v0.95 now asks for more discoveries than when it began. The Broken Archive went from 15 to 18, and Home from 22 to 27. A player who was ready to leave may find they are not.
+
+## Third fault: The Far Shore could not be finished in a well-connected empire
+Its sea route goal stayed at 0, however many harbors stood. In a saga that is not parallel there is no other way on, so Home stayed out of reach.
+
+- **The cause:** the trade network keeps only the cheapest link between two cities. Where a road and a sea lane join the same two, the road wins and the lane was never counted. Two harbors on one coast, with a market, are exactly that case.
+- **How often:** I let Watch play six parallel journeys, all six worlds each. In four of them The Far Shore never met this goal, in 120 turns of a Micro journey or 160 of an Evening one. No other goal in any world was missed.
+- **The fix:** `domesticNetwork` also gives its shortest working sea lane, as `lane`, and `rememberDomesticTrade` counts that one. Four lines in `game-model.js`. The same four worlds now open their sea route on turns 30 to 44.
+- **Nothing else moves:** links and income are what they were, and the recorded games come out the same. A saved game that is stuck gets its sea route on the next turn.
+- **2 new tests,** in `sea-lane.test.mjs`. Your release folders give every version its own address, so none of these three pieces changes a stamp any more. The live page gets them with the next release folder.
+- **For your map, if you like it:** `network.lane` holds the tiles, so the lane could be drawn even where the road does the trading.
+
