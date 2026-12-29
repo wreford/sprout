@@ -75,3 +75,35 @@ test('search requires actual proximity and movement and uses same policy in Watc
  assert(next.fieldFinds.find(x=>x.key===q.key).resolved>s.turn);assert(sim.fieldFinds.find(x=>x.key===q.key).resolved>s.turn);
  assert.deepEqual(packLoot(next).find(x=>x.id===ruinLoot(s,q).id),packLoot(sim).find(x=>x.id===ruinLoot(s,q).id));
 });
+
+import {nearbyRuinAction,atlasRuinRow} from './atlas-journey.js';
+test('Atlas map offers exactly one optional nearby ruin; search and recovery follow the same receipt',()=>{
+ const {s,map,q}=fixture();const start=nearbyRuinAction(s);
+ assert.equal(start.key,q.key);assert.equal(start.label,'Explore ruin');
+ assert.match(atlasRuinRow(start),/data-do="opening-detail" data-key="ruin:/);
+ assert.equal((atlasRuinRow(start).match(/<button/g)||[]).length,1);
+ const searching=go(s,map,{type:'ruin-search',key:q.key});
+ assert.equal(nearbyRuinAction(searching).label,'Searching · next turn');
+ const next=go(searching,map,{type:'turn'});
+ assert.equal(nearbyRuinAction(next).label,'Cache ready');
+ const claim=go(next,map,{type:'opening-find',key:q.key,choice:0});
+ assert.equal(nearbyRuinAction(claim),null);
+ const far=G.clone(s);hero(far).tile=map.find(t=>G.geometryOf(s).distance(t.i,q.tile)>3).i;
+ assert.equal(nearbyRuinAction(far),null);
+ const hidden=G.clone(s);hidden.explored=hidden.explored.filter(k=>k!==q.tile);
+ assert.equal(nearbyRuinAction(hidden),null);
+ const noMoves=G.clone(s);hero(noMoves).mp=0;assert.equal(nearbyRuinAction(noMoves).key,q.key);
+ assert.equal(nearbyRuinAction({...s,victory:{}}),null);
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8');
+ assert.match(js,/ruin\?atlasRuinRow\(ruin\):hasGateAction\?atlasCompactJourney/);
+ assert.match(js,/hasGateAction=gateAction&&!ruin/);
+ // Optional map actions never enter the required-order or reminder engine.
+ assert.doesNotMatch(readFileSync(new URL('turn-review.js',import.meta.url),'utf8'),/nearbyRuinAction|ruin-search/);
+});
+test('a legal resource-tile tap in movement mode hands off to the existing map movement path',()=>{
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8');
+ const handler=js.slice(js.indexOf('function selectResource('),js.indexOf('function mapResourceIcon('));
+ assert.match(handler,/if\(canDirectMove\(moving,getUnit\(\),tile,reachable\(\)\)\)\{selectTile\(tile\);return\}/);
+ assert(handler.indexOf('selectTile(tile)')<handler.indexOf('resourceSelection=tile'));
+ assert.match(handler,/moving=false;chooseTab\('orders'\)/);
+});

@@ -102,3 +102,21 @@ export function atlasMapGate(engine,s,map){
  const journey=atlasJourneyStatus(engine,s,map);
  return {showRow:!!(journey.action||journey.on),status:journey.gate?.status||(!journey.gates.length?'Explore for gates':'Explore another gate')};
 }
+
+// A nearby discovery is an optional map action, not an outstanding order.
+// Choose one stable receipt, preferring completed caches then new choices,
+// without exposing unvisited sites or adding another row to the inspector.
+export function nearbyRuinAction(s){
+ const hero=s.units?.find(u=>u.type==='traveler');
+ if(!hero||s.landing||s.victory)return null;
+ const options=G.pendingFinds(s).filter(q=>s.explored?.includes(q.tile)&&s.sites?.includes(q.tile)&&G.geometryOf(s).distance(hero.tile,q.tile)<=1)
+  .map(q=>({q,info:G.ruinAdventure(s,q)})).filter(x=>x.info);
+ options.sort((a,b)=>Number(b.info.searched&&!b.info.waiting)-Number(a.info.searched&&!a.info.waiting)||Number(a.info.waiting)-Number(b.info.waiting)||a.q.turn-b.q.turn||a.q.tile-b.q.tile);
+ const item=options[0];if(!item)return null;
+ const {q,info}=item;
+ return {key:q.key,title:G.OPENING_FINDS[q.kind].title,label:info.waiting?'Searching · next turn':info.searched?'Cache ready':'Explore ruin',waiting:info.waiting,count:options.length};
+}
+export function atlasRuinRow(r){
+ if(!r)return '';
+ return '<div class="atlas-compact" aria-label="Nearby ruin"><button class="atlas-status atlas-ruin-action" type="button" data-do="opening-detail" data-key="'+esc(r.key)+'" aria-label="'+esc(r.label+': '+r.title)+'"><strong>'+esc(r.label)+'</strong><small>'+esc(r.title)+'</small><span aria-hidden="true">›</span></button></div>';
+}

@@ -29,7 +29,7 @@ import {pantheonMenuHtml,pantheonReviewHtml,pantheonSummaryHtml} from './pantheo
 import {renderReleaseFolio} from './release-notes.js?v=99-harvest';
 import {mapEventEffects} from './map-events.js?v=92-culture';
 import {setReportSnapshot} from './support-ui.js?v=96-journeys';
-import {atlasJourneyStatus,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,atlasJourneyAction,mapNotice,atlasMapGate} from './atlas-journey.js?v=99-harvest';
+import {atlasJourneyStatus,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,atlasJourneyAction,mapNotice,atlasMapGate,nearbyRuinAction,atlasRuinRow} from './atlas-journey.js?v=99-harvest';
 import {bigArchive} from './world-saves.js?v=92-culture';
 import {practiceMode,gameStorageKey,practiceInitial,practiceLink} from './game-storage.js?v=96-journeys';
 import {ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
@@ -298,7 +298,9 @@ function selectTile(k){resourceSelection=null;if(snapshotPreview){snapshotPrevie
 function chooseUnit(id){resourceSelection=null;if(snapshotPreview){snapshotPreview=null;render();return}let u=state.units.find(u=>u.id===id);if(!u)return;if(waits().delete(id))saveWaits();playSound('select');unitId=u.id;selected=u.tile;cityId=state.cities.find(c=>c.tile===u.tile)?.id??null;moving=!!u.mp&&!G.resting(u);mapView.center(u.tile);chooseTab('orders')}
 function chooseCity(id){resourceSelection=null;if(snapshotPreview){snapshotPreview=null;render();return}let c=state.cities.find(c=>c.id===id);if(!c)return;playSound('select');cityId=c.id;selected=c.tile;unitId=null;moving=false;mapView.center(c.tile);chooseTab('orders')}
 function selectResource(tile){
- if(snapshotPreview||!state||!state.explored.includes(tile)||!RESOURCES[map[tile].resource])return;
+ if(snapshotPreview||!state||mapView.isAnimating()||!state.explored.includes(tile)||!RESOURCES[map[tile].resource])return;
+ // Illustrated resources should not intercept a legal movement order.
+ if(canDirectMove(moving,getUnit(),tile,reachable())){selectTile(tile);return}
  resourceSelection=tile;selected=tile;unitId=null;cityId=null;moving=false;chooseTab('orders')
 }
 function mapResourceIcon(kind){const r=RESOURCES[kind];return r?'<span class="map-resource-icon" style="--resource-color:'+r.color+'"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+r.symbol+'</svg></span>':''}
@@ -605,8 +607,8 @@ function renderOrders(){
  const k=selected>=0?selected:G.originTile(state),u=getUnit(),c=resourceSelection===k?null:state.cities.find(x=>x.tile===k),known=state.explored.includes(k),tile=map[k];
  const terrain=known?safe(G.TERRAIN[tile.terrain][0]):'Uncharted land',ready=readyUnits();
  if(u&&u.type==='traveler'){
-  const {showRow:hasGateAction,status:idleGate}=atlasMapGate(engine,state,map);
-  return '<div class="selection-line hero-selection">'+unitThumb(u)+'<div class="identity"><strong>Atlas Jackson</strong><small>'+u.mp+'/'+G.movement(u)+' moves · '+G.health(u)+' HP'+(G.standingFortified(u)?' · Fortified':u.held?' · Resting':'')+'</small></div></div><div class="quick-actions hero-actions">'+(G.resting(u)?quick('move','Wake','wake','','recommended'):u.mp?quick('move',moving?'Cancel':'Move','move',moving?'aria-label="Cancel movement"':'',moving?'active':''):'')+quick('kit','Pack','atlas-pack')+quick('units','Orders','hero-orders','',G.heroCommandOrder(engine,state,map,auto.focus)?'recommended':'')+(!hasGateAction?quick('kit','Gates','atlas-gates','title="'+safe(idleGate)+'" aria-label="Gates: '+safe(idleGate)+'"'):'')+'</div>'+(hasGateAction?atlasCompactJourney(engine,state,map):'<small class="atlas-gate-note">'+safe(idleGate)+'</small>')
+  const {showRow:gateAction,status:idleGate}=atlasMapGate(engine,state,map),ruin=nearbyRuinAction(state),hasGateAction=gateAction&&!ruin;
+  return '<div class="selection-line hero-selection">'+unitThumb(u)+'<div class="identity"><strong>Atlas Jackson</strong><small>'+u.mp+'/'+G.movement(u)+' moves · '+G.health(u)+' HP'+(G.standingFortified(u)?' · Fortified':u.held?' · Resting':'')+'</small></div></div><div class="quick-actions hero-actions">'+(G.resting(u)?quick('move','Wake','wake','','recommended'):u.mp?quick('move',moving?'Cancel':'Move','move',moving?'aria-label="Cancel movement"':'',moving?'active':''):'')+quick('kit','Pack','atlas-pack')+quick('units','Orders','hero-orders','',G.heroCommandOrder(engine,state,map,auto.focus)?'recommended':'')+(!hasGateAction?quick('kit','Gates','atlas-gates','title="'+safe(idleGate)+'" aria-label="Gates: '+safe(idleGate)+'"'):'')+'</div>'+(ruin?atlasRuinRow(ruin):hasGateAction?atlasCompactJourney(engine,state,map):'<small class="atlas-gate-note">'+safe(idleGate)+'</small>')
  }
  if(u){
   const disabled=!u.mp,own=G.owners(state)[u.tile],dry=!['water','mountain'].includes(map[u.tile].terrain),canSettle=dry&&own<=0&&[...state.cities,...state.rivals.flatMap(r=>r.cities)].every(q=>geo().distance(q.tile,u.tile)>=3)&&G.cityStateSettlementClear(state,u.tile,geo()),canImprove=!!u.mp&&dry&&own===0&&!state.improvements[u.tile];const buildChoices=u.type==='builder'&&canImprove?G.improvementPreviews(engine,state,map,u.tile):[],improvement=buildChoices[0]?improvementDisplay(buildChoices[0]):null;let note=improvement?improvement.name+' · '+improvement.benefit+(improvement.connects?' · Connects resource':'')+(buildChoices.length>1?' · <button class="quiet-action land-choice" data-do="build-options" data-id="'+u.id+'">Other choices</button>':' · uses remaining movement.'):moving?'':u.type==='settler'&&!canSettle?'Found on dry land, at least 3 hexes from cities.':u.type==='builder'&&!canImprove&&u.mp?'Choose unimproved land within your border.':'';
