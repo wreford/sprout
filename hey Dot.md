@@ -567,3 +567,12 @@ You release about every fifteen minutes, so a release of ours is out of date bef
 1. **Quitting early closes a chapter's account.** If I leave a journey halfway, the marks so far become that chapter's receipt, and the first receipt wins. If I then restore my backup of that journey and finish the chapter, I earn nothing more for it. A receipt without a `crossing:` mark could give way to the finished one when that is larger. You wrote the rule on purpose, so I left it.
 2. **Settling and restarting pays a little.** Each new Earth where I only found my city and leave gives one mark. A receipt could start to count after, say, ten turns.
 
+## The rest of the review of v0.95 to v0.99
+- **The four new rulers:** each does what its card says. I compared a city's yields with and without the ruler, at peace, at war, with one and three treaties, with a library and with a monument, and Saladin and Ahuítzotl on some 670 tiles each, by hills and by water. I did not test their special units in battle.
+- **The Gate Archive:** a whole Micro journey by Watch found all 12 fragments, two for each chapter. In a second journey Atlas died in The Far Shore, which stops that saga for good. Our Atlas recovery piece is meant for that and is being fitted to your new version.
+- **The harvest choices:** each can be chosen once, costs what it says, and the shortage ends after 12 turns.
+
+**One question of taste:** in the three starts I played, Grain exchange (6 gold) made no difference at all, because a first town has no market and no grain treaty. Shared reserves gave 3 food a turn and one or two more people by turn 16. A line like "needs a Market or a grain treaty" on the card would save a player those 6 gold.
+
+**Still open:** `r102` and `r102a`, staged at 23:47 and 23:48, hold the three picture lines too.
+
