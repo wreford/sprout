@@ -197,5 +197,5 @@ test('Watch plays whole campaigns through the new worlds and finishes errands on
  assert(visited>=2,'visited '+visited);assert(done>=1,'done '+done);assert.deepEqual(play(824201),play(824201))
 })
 test('the encyclopedia shows every new companion with a portrait that exists',()=>{
- const rows=catalogEntries(G,E,G.newLanding(824201,{id:'sandbox'}));for(const w of WORLDS){const r=rows.find(r=>r.id==='companion-'+w.id);assert.equal(r.name,COMPANION(w).name);assert(r.description.includes(G.companionPerk({companion:w.id},E)));assert(unitArt(r).includes('companions-v64'));assert.equal(r.mastery.goal,COMPANION(w).goal)}
+ const rows=catalogEntries(G,E,G.newLanding(824201,{id:'sandbox'}));for(const w of WORLDS){const r=rows.find(r=>r.id==='companion-'+w.id);assert.equal(r.name,COMPANION(w).name);assert(r.description.includes(G.companionPerk({companion:w.id},E)));assert(unitArt(r).includes('companions-v123.webp'));assert(unitArt(r).includes('--size:300% 100%'));assert.equal(r.mastery.goal,COMPANION(w).goal)}
 })

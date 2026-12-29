@@ -8,4 +8,10 @@ test('every new discovery has a drawing of its own, and every new work a picture
  for(const k of Object.values(WORK_LOOKS))assert(Object.hasOwn(PROJECTS,k)&&!Object.hasOwn(ERA_WORKS,k),k)
 });
 test('the game shows them',()=>{assert.match(game,/WORK_LOOKS\[key\]\|\|key/);assert.match(game,/ERA_GLYPHS\[id\]\|\|/)});
-test('a work that one city or one nation holds says so, instead of being called built',()=>assert.match(game,/eraWorkBlock\(state,c,k\)\)\|\|'Already built or committed'/));
+import {productionBlock} from './production-view.js';
+test('a work that one city or one nation holds says so, instead of being called built',()=>{
+ const city={id:1,pop:4,buildings:['collegetown','market']},other={id:2,pop:4,buildings:['lanterns']},s={techs:['specialties','weaving'],cities:[city,other]};
+ assert.equal(productionBlock(s,city,'fairtown',[]),'This city is already a College Town');
+ assert.equal(productionBlock(s,city,'lanterns',[]),'Your nation has one already');
+ assert.match(game,/safe\(reason\)/,'actual reducer reason is shown by the card');
+});

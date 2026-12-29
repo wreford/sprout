@@ -967,3 +967,13 @@ dialog#dialog .expedition-lore[open] summary::before{content:"−"}
 dialog#dialog .expedition-lore p{font-size:13px;line-height:1.35;margin:0 0 5px}
 dialog#dialog .expedition-lore .expedition-field-note{padding:5px 0;margin:5px 0;background:none;border:0;border-top:1px solid #514631;border-radius:0}
 dialog#dialog .expedition-lore .expedition-field-note h3{font-size:14px;line-height:1.25;margin:4px 0;color:#e4cb96}
+
+/* Production is a decision screen, not a city ledger. Keep projects above
+   housekeeping and let the selected mode be obvious even on narrow phones. */
+.production-categories { margin: 8px 0; }
+.production-categories button { min-width: 0; padding-inline: 4px; font-size: clamp(10px,3vw,14px); }
+.build-option .project-benefit { display:block; font-size:12px; color:#a5d8c4; margin:3px 0; }
+.build-option .project-benefit .gain { color:#a5d8c4; }
+.build-extra { border-top:1px solid #5b4d35; margin:9px 0; padding:6px 0; }
+.build-extra summary { padding:8px 2px; color:#d0b886; font-size:13px; cursor:pointer; }
+.calling-note { margin:6px 0 10px; }

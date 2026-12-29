@@ -1,3 +1,4 @@
+import {companionPortrait,portraitPosition} from './companion-portraits.js';
 // A reference catalog, not a second roster or rules table. The live rules supply
 // costs, unlocks, movement, combat and variants; the browser never commits orders.
 import {UPGRADES,ARMS} from './military.js?v=92-culture'
@@ -8,7 +9,7 @@ const filters=[['all','All'],['army','Combat'],['civilian','Civilian'],['signatu
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const unitArt=(row,large=false)=>{
  if(row.variant){const a=signatureAtlas(row.variant);if(a)return atlas(a.file.replace(/\.webp$/,''),a.index,2,a.rows)}
- if(row.companion)return atlas('companions-v64',row.art,2,2)
+ if(row.companion){const p=companionPortrait(row.companion,row.art);if(p){const {size,position}=portraitPosition(p);return '<span aria-hidden="true" class="codex-figure" style="background-image:url(art/'+p.file+');--size:'+size+';--position:'+position+'"></span>'}}
  if(base.includes(row.type))return '<img class="codex-portrait" src="art/codex-'+row.type+'-v86.webp" alt="" loading="lazy" decoding="async">'
  return atlas('unit-roles-v77',8+Object.keys(ARMS).indexOf(row.type),4,4)
 }

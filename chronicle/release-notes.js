@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.22',
+ version:'1.23',
  cards:Object.freeze([
+  {kind:'City decisions',title:'Build with purpose',detail:'Compare actual yields and permanent city callings; queue a project without extra prompts.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
+  {kind:'Companion portraits',title:'Faces from other worlds',detail:'Kaisa, Marika and Hesper have distinct portraits across the roster, Watch and gate travel.',art:'art/companions-v123.webp',layout:'figures'},
   {kind:'New expeditions',title:'The Forge in the North',detail:'The mythical mill opens three distinct paths: food, coin, or bring its keeper home.',art:'art/world-sampo-v122.webp',layout:'landscape'},
  {kind:'New expeditions',title:'The City That Needs One Coin',detail:'One sale can save Vineta. New errands and companions follow the choices you make.',art:'art/world-vineta-v122.webp',layout:'landscape'},
  {kind:'New expeditions',title:'The Last Lit Place',detail:'Stand watch in the far future, answer a distant voice, or rescue a watcher.',art:'art/world-redoubt-v122.webp',layout:'landscape'},
