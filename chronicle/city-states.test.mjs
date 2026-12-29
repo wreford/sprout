@@ -79,7 +79,7 @@ test('Sprout rule and older source fallback agree; watch mode signs a real pact 
  assert.deepEqual(G.cityStateYield(out,out.cities[0],E),G.cityStateYield(out,out.cities[0]));
  const events=collectWatchEvents(s,out,map),event=events.find(q=>q.kind==='city-state');
  assert.equal(event.title,c.name+' signs a compact');
- assert.equal(sceneRecipe(event,out).art.file,G.CITY_STATE_TYPES[c.type].art);
+ assert.equal(sceneRecipe(event,out).art.file,'city-'+G.cityStateSpecialty(out,map,c)+'-v93.webp');
  const turn=watchStep(E,s,map,'commerce');assert.ok(G.hasCityStatePact(turn.state,c.id));
  assert.equal(turn.state.turn,s.turn+1);
  assert.ok(turn.events.length<=2); // other higher-priority scenes may take precedence

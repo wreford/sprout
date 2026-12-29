@@ -1,5 +1,5 @@
 import {createEngine} from './engine.js?v=92-culture';
-import {watchStart,watchStep} from './watch-model.js?v=92-culture';
+import {watchStart,watchStep} from './watch-model.js?v=93-diplomacy';
 let engine=null,state=null,map=null,busy=false;
 self.onmessage=async({data})=>{
  if(busy)return;busy=true;

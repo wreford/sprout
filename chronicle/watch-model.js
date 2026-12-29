@@ -64,8 +64,13 @@ export function collectWatchEvents(before,after,map,battles=[]){
  const oldCities=cityRegistry(before),newCities=cityRegistry(after),capital=G.originTile(after);
  const knownBefore=new Set(G.knownCityStates(before).map(c=>c.id));
  for(const c of G.knownCityStates(after)){
-  if(G.hasCityStatePact(after,c.id)&&!G.hasCityStatePact(before,c.id))add('city-state',c.name+' signs a compact',G.CITY_STATE_TYPES[c.type].text,c.tile,(before.cityStatePacts||[]).length?89:96,{cityStateType:c.type});
-  else if(!knownBefore.has(c.id))add('city-state',c.name+' discovered',G.CITY_STATE_TYPES[c.type].name+' · '+G.CITY_STATE_TYPES[c.type].quest,c.tile,knownBefore.size?70:89,{cityStateType:c.type});
+  const specialty=G.cityStateSpecialty(after,map,c),extra={cityStateType:c.type,cityStateSpecialty:specialty},name=G.CITY_STATE_SPECIALTIES[specialty].name;
+  if(G.hasCityStatePact(after,c.id)&&!G.hasCityStatePact(before,c.id))add('city-state',c.name+' signs a compact',name+' · '+G.CITY_STATE_TYPES[c.type].text,c.tile,(before.cityStatePacts||[]).length?89:96,extra);
+  else if(!knownBefore.has(c.id))add('city-state',c.name+' discovered',name+' · '+G.CITY_STATE_TYPES[c.type].quest,c.tile,knownBefore.size?70:89,extra);
+  const received=after.cityStateFavours?.[c.id]||[],old=before.cityStateFavours?.[c.id]||[],paid=(after.cityStateQuests?.[c.id]||[]).filter(q=>q.done&&!q.helped).length,prior=(before.cityStateQuests?.[c.id]||[]).filter(q=>q.done&&!q.helped).length;
+  if(received.length>old.length)add('city-state',c.name+' grants a favour',received.at(-1).said||'A compact bears fruit.',c.tile,88,extra);
+  else if(paid>prior)add('city-state',c.name+' honours a request','A request fulfilled; their gratitude brings resources and an earned favour.',c.tile,87,extra);
+  else if(after.cityStateClosest?.includes(c.id)&&!before.cityStateClosest?.includes(c.id))add('city-state',c.name+' chooses its closest friend','Your friendship earns a larger resource gift each turn.',c.tile,86,extra)
  }
  const captured=new Set();
  function capture(event,leader){
@@ -123,7 +128,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
 // Render-only composition data: these combinations are derived, never random claims.
 export function sceneRecipe(event,state){
  const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=['peace','golden-age','resource-accord','domestic-commerce','domestic-rail','maritime-commerce','hero-command'].includes(event.kind)?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
- const art=event.kind==='civic'?{file:'civic-'+(event.civicBranch==='founding'?'governance':event.civicBranch)+'-v89.webp',index:0,cols:1,rows:1}:event.kind==='city-state'&&G.CITY_STATE_TYPES[event.cityStateType]?{file:G.CITY_STATE_TYPES[event.cityStateType].art,index:0,cols:1,rows:1}:event.kind==='research'&&event.tech==='astronomy'?{file:'atlas-breakthrough-v72.webp',index:0,cols:1,rows:1}:event.kind==='research-insight'?{file:'atlas-insight-v68.webp',index:0,cols:1,rows:1}:event.kind==='opening-find'?{file:G.OPENING_FINDS[event.find].art,index:0,cols:1,rows:1}:event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
+ const art=event.kind==='civic'?{file:'civic-'+(event.civicBranch==='founding'?'governance':event.civicBranch)+'-v89.webp',index:0,cols:1,rows:1}:event.kind==='city-state'&&G.CITY_STATE_SPECIALTIES[event.cityStateSpecialty]?{file:'city-'+event.cityStateSpecialty+'-v93.webp',index:0,cols:1,rows:1}:event.kind==='city-state'&&G.CITY_STATE_TYPES[event.cityStateType]?{file:G.CITY_STATE_TYPES[event.cityStateType].art,index:0,cols:1,rows:1}:event.kind==='research'&&event.tech==='astronomy'?{file:'atlas-breakthrough-v72.webp',index:0,cols:1,rows:1}:event.kind==='research-insight'?{file:'atlas-insight-v68.webp',index:0,cols:1,rows:1}:event.kind==='opening-find'?{file:G.OPENING_FINDS[event.find].art,index:0,cols:1,rows:1}:event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
  ['rival','battle','capture','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
  return {art,variant:event.relicFamily||event.boonType||event.companion?3:variant,companion:G.COMPANIONS[event.companion]?.art??null,leader:event.leader||null,boon:event.boonType?['food','production','heal','survey'].indexOf(event.boonType):null,relic:event.relicFamily?G.RELIC_FAMILIES.findIndex(f=>f.id===event.relicFamily):null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':(['rival','battle','capture','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
 }
