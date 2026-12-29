@@ -34,6 +34,17 @@ function heroOrder(engine,s,map,focus){
  const ranked=[...reachable].map(([tile,cost])=>({tile,score:engine.runPolicy('scout-priority',[G.geometryOf(s).around(tile,2).filter(k=>!shown.has(k)).length,cost,!!map[tile].site])})).filter(q=>q.score>0).sort((a,b)=>b.score-a.score||a.tile-b.tile);
  return ranked.length?{type:'move',unit:hero.id,tile:ranked[0].tile,knownOnly:true}:null
 }
+// At most one discovery finishes each turn, however much science is stored. Once
+// the store and this turn's income pay for the next one, more science buys
+// nothing. The science route then makes every other choice (finds, buildings,
+// land and gates) as Balanced does, until the store runs low. It goes on
+// choosing what to discover, and what to trade, as the science style.
+export function watchStyle(engine,s,map,focus){
+ if(focus!=='science'||!s.cities.length||s.victory)return focus;
+ const next=G.TECHS.filter(t=>s.research?t.id===s.research:G.availableTech(s,t));if(!next.length)return 'balanced';
+ const income=G.gateScience(s,engine)+s.cities.reduce((n,c)=>n+G.economy(engine,s,map,c).science,0);
+ return s.science+income>=Math.min(...next.map(t=>G.researchQuote(engine,s,t).cost))?'balanced':focus
+}
 // Watch owns its own treasury. Spend on an occupied project only when it
 // removes real turns from a settlement or reachable end-game milestone. No
 // purchase in normal player automation, and no new game action or hidden data.
@@ -87,17 +98,18 @@ export function watchScienceOrders(engine,initial,map){
 export function watchStep(engine,initial,map,focus='balanced',{encounters=false,adaptive=false,scienceRoute=false}={}){
  if(initial.victory)return {state:initial,events:[],motions:[],rivalMotions:[],battles:[]};
  const style=WATCH_FOCI.includes(focus)?focus:'balanced',motions=[],battles=[];let s=initial.culture?.auto?G.freeze({...initial,culture:{...initial.culture,focus:style}}):initial;
+ const doing=adaptive&&scienceRoute?watchStyle(engine,s,map,style):style;
  {const order=chooseHarvest(engine,s);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
  {const order=chooseRomanPolicy(engine,s,style);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
- if(s.scenario?.pantheonStrength!==undefined&&!G.pantheonOf(s)&&s.cities.length){const chosen=G.transition(engine,s,map,{type:'pantheon',key:G.bestPantheon(s,map,style,engine)});if(!chosen.error)s=chosen.state}
+ if(s.scenario?.pantheonStrength!==undefined&&!G.pantheonOf(s)&&s.cities.length){const chosen=G.transition(engine,s,map,{type:'pantheon',key:G.bestPantheon(s,map,doing,engine)});if(!chosen.error)s=chosen.state}
  // If the same optional find policy chooses a search, spend the hero’s moves before travel.
  let searched=false;
- if(G.pendingFinds(s).some(q=>{const r=G.ruinAdventure(s,q);return r?.canSearch||encounters&&r?.encounter?.canStart})){const order=G.findOrder(engine,s,style,G.PROJECTS,{encounters});if(['ruin-search','ruin-encounter'].includes(order?.type)){const out=G.transition(engine,s,map,order);if(!out.error){s=out.state;searched=true}}}
- for(let n=0;n<3;n++){const order=heroOrder(engine,s,map,style);if(!order)break;const r=G.transition(engine,s,map,order);if(r.error||r.state===s)break;s=r.state;if(r.motion)motions.push(r.motion);if(r.battle)battles.push(r.battle)}
- const found=searched?null:G.findOrder(engine,s,style,G.PROJECTS,{encounters});if(found){const out=G.transition(engine,s,map,found);if(!out.error)s=out.state}
+ if(G.pendingFinds(s).some(q=>{const r=G.ruinAdventure(s,q);return r?.canSearch||encounters&&r?.encounter?.canStart})){const order=G.findOrder(engine,s,doing,G.PROJECTS,{encounters});if(['ruin-search','ruin-encounter'].includes(order?.type)){const out=G.transition(engine,s,map,order);if(!out.error){s=out.state;searched=true}}}
+ for(let n=0;n<3;n++){const order=heroOrder(engine,s,map,doing);if(!order)break;const r=G.transition(engine,s,map,order);if(r.error||r.state===s)break;s=r.state;if(r.motion)motions.push(r.motion);if(r.battle)battles.push(r.battle)}
+ const found=searched?null:G.findOrder(engine,s,doing,G.PROJECTS,{encounters});if(found){const out=G.transition(engine,s,map,found);if(!out.error)s=out.state}
  if(adaptive&&scienceRoute&&style==='science')s=watchScienceOrders(engine,s,map).state
- const plan=planAutomation(engine,s,map,settings(style),new Set(),{},96);
- s=plan.state;if(!found&&!searched){const next=G.findOrder(engine,s,style,G.PROJECTS,{encounters});if(next){const out=G.transition(engine,s,map,next);if(!out.error)s=out.state}}motions.push(...plan.motions);battles.push(...plan.battles);
+ const plan=planAutomation(engine,s,map,doing===style?settings(style):{...settings(style),cityGovernors:Object.fromEntries(s.cities.map(c=>[c.id,{mode:'governor',focus:doing}]))},new Set(),{},96);
+ s=plan.state;if(!found&&!searched){const next=G.findOrder(engine,s,doing,G.PROJECTS,{encounters});if(next){const out=G.transition(engine,s,map,next);if(!out.error)s=out.state}}motions.push(...plan.motions);battles.push(...plan.battles);
  // Watch swears and keeps vows through the same transition as the player.
  for(const pick of [()=>G.chooseVow(engine,s,map,style),()=>{const now=G.activeVow(s);if(now?.kind!=='hand')return null;const to=G.vowPartners(s).sort((a,b)=>(s.rivals[a].gold||0)-(s.rivals[b].gold||0)||a-b)[0];return to===undefined?null:{type:'vow-give',rival:to,gold:Math.min(s.gold,now.need-now.done)}}]){
   const order=pick(),out=order&&G.transition(engine,s,map,order);if(out&&!out.error)s=out.state

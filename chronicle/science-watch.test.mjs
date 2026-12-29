@@ -26,7 +26,7 @@ test('actual lab Watch path matches recovered development seed, preserving previ
  await assert.rejects(simulateBatch(source,{...opts,adaptive:false,scienceRoute:true}),/requires adaptive Watch/);
  const old=await simulateBatch(source,opts),candidate=await simulateBatch(source,{...opts,scienceRoute:true});
  assert.equal(old.results[0].hash,'aae01b5ac3a29ada');assert.equal(old.results[0].ending.kind,'rival');
- assert.equal(candidate.results[0].hash,'ca1d53ee9dfda306');assert.equal(candidate.results[0].ending.kind,'won');assert.equal(candidate.results[0].stopReason,'campaign-ended');assert.equal(candidate.scienceRoute,true);
+ assert.equal(candidate.results[0].hash,'e9b3085b9b7fe1fb');assert.equal(candidate.results[0].ending.kind,'won');assert.equal(candidate.results[0].stopReason,'campaign-ended');assert.equal(candidate.scienceRoute,true);
 });
 test('paired Science evidence has exact prior hashes, disjoint seeds and 28 real endings',async()=>{
  const {createHash}=await import('node:crypto'),json=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),'utf8'));
@@ -59,6 +59,6 @@ test('actual spectator worker default Science focus plays the recovered developm
    await self.onmessage({data:{type:'step',focus:'science',encounters:true}});
    assert.equal(frame.type,'frame');turns++;
   }
-  assert.equal(G.endingFacts(frame.state).kind,'won');assert.equal(E.hash(frame.state),'ca1d53ee9dfda306');assert(turns<80);
+  assert.equal(G.endingFacts(frame.state).kind,'won');assert.equal(E.hash(frame.state),'e9b3085b9b7fe1fb');assert(turns<80);
  }finally{if(oldSelf===undefined)delete globalThis.self;else globalThis.self=oldSelf;globalThis.fetch=oldFetch}
 });
