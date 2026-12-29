@@ -5,6 +5,7 @@
 //   node benchmark-huge.mjs --out before.json        keep the rows
 //   node benchmark-huge.mjs --against before.json    same rows again: every turn must match, then times
 //   node benchmark-huge.mjs --seeds 824201 --boosts 1 --profile    where the time goes
+//   node benchmark-huge.mjs --seeds 824201 --boosts 1 --memory     what it holds, with 100 turns of history as the page keeps
 //
 // Other choices: --turns 60,120  --focus balanced  --victory sandbox  --jobs 1  --no-worker  --no-emitted
 // Each row has a process of its own. Use --jobs 1 for times worth quoting: rows run side by side slow
@@ -17,6 +18,7 @@ import {Worker} from 'node:worker_threads'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
 import {cpus,loadavg} from 'node:os'
+import {PerformanceObserver} from 'node:perf_hooks'
 
 const here=name=>new URL(name,import.meta.url),read=name=>readFileSync(here(name),'utf8')
 export const SEEDS=[824201,23151,19681],BOOSTS=[1,10],TURNS=[60,120]
@@ -56,42 +58,65 @@ async function workerCheck(engine,worker,source,s,map,turns=2){
  return rows
 }
 
+// Jobs that several functions share. A sample counts once for each job on its stack, so jobs overlap:
+// a route asked for by the look ahead is in both.
+export const JOBS={'choosing builds and research':['chooseDevelopment'],'unit orders':['unitOrder'],'finding routes':['travelPlan','search','route','get dist'],'border maps':['owners','readOwners'],'roads, sea lanes and supplies':['domesticNetwork','resourceStocks','supplyNetwork'],'copying and freezing the state':['cloneState','copyJSON','deepFreeze'],'exploring: new land and its edge':['reveal','frontier','looksOut','knownTiles'],'Sprout rules':['run engine.js','runPolicy'],'collecting garbage':['(garbage collector)']}
 // Which rules the time is in: samples of the real run, counted once for each function on the stack.
 async function profiler(){
  const {Session}=await import('node:inspector/promises'),session=new Session();session.connect()
  await session.post('Profiler.enable');await session.post('Profiler.setSamplingInterval',{interval:1000});await session.post('Profiler.start')
  return async()=>{
   const {profile}=await session.post('Profiler.stop');session.disconnect()
-  const nodes=new Map(profile.nodes.map(n=>[n.id,n])),self=new Map(),under=new Map();for(const n of profile.nodes)for(const c of n.children||[])nodes.get(c).parent=n
+  const nodes=new Map(profile.nodes.map(n=>[n.id,n])),self=new Map(),under=new Map(),jobs=new Map();for(const n of profile.nodes)for(const c of n.children||[])nodes.get(c).parent=n
   const label=n=>{const f=n.callFrame;return (f.functionName||'(unnamed)')+(f.url?' '+f.url.split('/').pop().split('?')[0]+':'+(f.lineNumber+1):'')}
   const spent=new Map();profile.samples.forEach((id,i)=>spent.set(id,(spent.get(id)||0)+(profile.timeDeltas[i]||0)/1000))
-  for(const [id,t] of spent){const n=nodes.get(id),seen=new Set();self.set(label(n),(self.get(label(n))||0)+t);for(let p=n;p;p=p.parent)seen.add(label(p));for(const k of seen)under.set(k,(under.get(k)||0)+t)}
+  for(const [id,t] of spent){const n=nodes.get(id),seen=new Set();self.set(label(n),(self.get(label(n))||0)+t);for(let p=n;p;p=p.parent)seen.add(label(p));for(const k of seen)under.set(k,(under.get(k)||0)+t);for(const [job,names] of Object.entries(JOBS))if([...seen].some(k=>names.some(q=>k===q||k.startsWith(q+(q.includes('.js')?':':' ')))))jobs.set(job,(jobs.get(job)||0)+t)}
   const top=(m,n)=>[...m].filter(([k])=>!/^\((root|program|idle)\)/.test(k)).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([name,t])=>({name,ms:Math.round(t)}))
-  return {itself:top(self,40),withCalls:top(under,80)}
+  return {jobs:top(jobs,20),itself:top(self,40),withCalls:top(under,80)}
  }
 }
 
-export async function playRow({seed,boost,turns=TURNS,focus='balanced',victory='sandbox',worker=true,emitted=true,profile=false}){
+// What the game holds on to, and what it throws away. The history is kept as the page keeps it: every
+// turn, the last hundred, each stored through engine.intern so that equal parts are shared. Sizes are after a full collection; the peak is the most seen at a turn's end.
+function memoryWatch(G,engine,first){
+ let archive={version:1,active:0,branches:[{name:'Origin',history:[engine.intern(first)]}]},peak=0,gcMs=0,gcs=0,full=0;const ours=[]
+ // The collections this test asks for are not the game's, so they are left out.
+ const collect=()=>{const from=performance.now();globalThis.gc?.();ours.push([from,performance.now()])}
+ const seen=list=>{for(const e of list){if(ours.some(([a,b])=>e.startTime>=a-1&&e.startTime<=b))continue;gcs++;gcMs+=e.duration;if(e.detail?.kind===4)full++}},watch=new PerformanceObserver(l=>seen(l.getEntries()));watch.observe({entryTypes:['gc']})
+ const heap=()=>process.memoryUsage().heapUsed/1e6
+ return {
+  collect,
+  turn(s){archive=G.commit(archive,engine.intern(s),true);peak=Math.max(peak,heap())},
+  async mark(){
+   const {saveText,packValue}=await load('world-saves.js');await new Promise(r=>setTimeout(r));seen(watch.takeRecords());const gc={collections:gcs,full,ms:Math.round(gcMs)}
+   collect();const held=heap(),t=performance.now(),whole=packValue(archive).length,packMs=ms(performance.now()-t),saved=saveText(archive).length
+   return {turnsOfHistory:archive.branches[0].history.length,heldMB:Math.round(held),peakMB:Math.round(peak),residentMB:Math.round(process.memoryUsage().rss/1e6),gc,saveChars:whole,saveMs:packMs,storedChars:saved}
+  },
+  // Dropping the history shows how much of it was the history.
+  async close(){archive=null;globalThis.gc?.();watch.disconnect();return Math.round(heap())}
+ }
+}
+export async function playRow({seed,boost,turns=TURNS,focus='balanced',victory='sandbox',worker=true,emitted=true,profile=false,memory=false}){
  const {createEngine}=await load('engine.js'),{watchStart,watchStep}=await load('watch-model.js'),G=await load('game-model.js')
  const source=read('game.sp'),engine=await createEngine(source,emitted?{}:{aot:false}),begin=performance.now(),start=watchStart(engine,seed,{scenario:settings(boost,victory)}),startMs=ms(performance.now()-begin)
  let s=start.state;const map=start.map,marks=[...turns].sort((a,b)=>a-b),times=[],trail=[],checkpoints=[],thread=worker?openWorker():null,states=[]
  const world={hexes:G.geometryOf(s).n,rivals:s.rivals.length,pace:G.paceKey(s),independentCities:(s.cityStates||[]).length}
  const mark=target=>{
-  globalThis.gc?.();const {calls,misses,runtimeMs}=engine.stats,rulesMs=Math.round(runtimeMs);states.push(s)
+  if(held)held.collect();else globalThis.gc?.();const {calls,misses,runtimeMs}=engine.stats,rulesMs=Math.round(runtimeMs);states.push(s)
   checkpoints.push({target,turn:s.turn,ended:s.victory||null,hash:sha(JSON.stringify(s)),...timing(times),heapMB:globalThis.gc?Math.round(process.memoryUsage().heapUsed/1e6):null,stateChars:JSON.stringify(s).length,rules:{calls,worked:misses,ms:rulesMs},...counts(s)})
  }
- const stop=profile?await profiler():null
+ const stop=profile?await profiler():null,held=memory?memoryWatch(G,engine,s):null
  try{
   while(marks.length){
    const t=performance.now();const next=watchStep(engine,s,map,focus).state;times.push(performance.now()-t);s=next
-   trail.push(sha(JSON.stringify(s)).slice(0,10))
-   if(times.length===marks[0])mark(marks.shift())
-   if(s.victory){for(const target of marks.splice(0))mark(target)}
+   trail.push(sha(JSON.stringify(s)).slice(0,10));held?.turn(s)
+   const due=s.victory?marks.splice(0):times.length===marks[0]?[marks.shift()]:[]
+   for(const target of due){mark(target);if(held)checkpoints.at(-1).memory=await held.mark()}
   }
-  const hot=stop?await stop():null
+  const hot=stop?await stop():null,withoutHistory=held?await held.close():null
   // After the timed run, so the second thread never shares the machine with it.
   const checked=[];if(thread)for(const state of [start.state,...new Set(states)])checked.push(...await workerCheck(engine,thread,source,state,map))
-  return {seed,boost,focus,victory,emitted,world,startMs,checkpoints,...(worker?{worker:checked}:{}),...(hot?{hot}:{}),trail}
+  return {seed,boost,focus,victory,emitted,world,startMs,checkpoints,...(worker?{worker:checked}:{}),...(hot?{hot}:{}),...(held?{heldWithoutHistoryMB:withoutHistory}:{}),trail}
  }finally{await thread?.close()}
 }
 
@@ -113,16 +138,18 @@ const line=(r,c)=>[r.seed,r.boost+'x',c.turns,c.firstMs,c.lastMs,c.p50Ms,c.p90Ms
 export const table=rows=>['| Seed | Benefits | Turns | First ms | Last ms | p50 ms | p90 ms | Slowest ms | Total | Heap MB | Cities, player/rivals | Pacts, player/rivals | Ended early | State |','|'+'---|'.repeat(14),...rows.flatMap(r=>r.checkpoints.map(c=>'| '+line(r,c).join(' | ')+' |'))].join('\n')
 
 async function main(){
- const {values:v}=parseArgs({options:{row:{type:'string'},seeds:{type:'string'},boosts:{type:'string'},turns:{type:'string'},focus:{type:'string',default:'balanced'},victory:{type:'string',default:'sandbox'},jobs:{type:'string',default:'1'},out:{type:'string'},against:{type:'string'},profile:{type:'boolean',default:false},'no-worker':{type:'boolean',default:false},'no-emitted':{type:'boolean',default:false}}})
+ const {values:v}=parseArgs({options:{row:{type:'string'},seeds:{type:'string'},boosts:{type:'string'},turns:{type:'string'},focus:{type:'string',default:'balanced'},victory:{type:'string',default:'sandbox'},jobs:{type:'string',default:'1'},out:{type:'string'},against:{type:'string'},profile:{type:'boolean',default:false},memory:{type:'boolean',default:false},'no-worker':{type:'boolean',default:false},'no-emitted':{type:'boolean',default:false}}})
  if(v.row){process.stdout.write(JSON.stringify(await playRow(JSON.parse(v.row))));return}
  const list=(text,fallback)=>{const a=text?text.split(',').map(Number):fallback;if(!a.length||a.some(n=>!Number.isInteger(n)||n<1))throw Error('Whole numbers, please: '+text);return a}
- const todo=list(v.seeds,SEEDS).flatMap(seed=>list(v.boosts,BOOSTS).map(boost=>({seed,boost,turns:list(v.turns,TURNS),focus:v.focus,victory:v.victory,worker:!v['no-worker'],emitted:!v['no-emitted'],profile:v.profile}))),jobs=Math.max(1,+v.jobs||1)
+ const todo=list(v.seeds,SEEDS).flatMap(seed=>list(v.boosts,BOOSTS).map(boost=>({seed,boost,turns:list(v.turns,TURNS),focus:v.focus,victory:v.victory,worker:!v['no-worker'],emitted:!v['no-emitted'],profile:v.profile,memory:v.memory}))),jobs=Math.max(1,+v.jobs||1)
  const machine={node:process.version,cpu:cpus()[0]?.model||'',cores:cpus().length,rowsAtOnce:jobs,loadBefore:ms(loadavg()[0])},rows=new Array(todo.length);let next=0
  await Promise.all(Array.from({length:Math.min(jobs,todo.length)},async()=>{while(next<todo.length){const i=next++;rows[i]=await child(todo[i]);process.stderr.write('done '+todo[i].seed+' '+todo[i].boost+'x\n')}}))
  const result={machine,rows};if(v.out)writeFileSync(v.out,JSON.stringify(result)+'\n')
  console.log(JSON.stringify(machine)+'\n\n'+table(rows))
  for(const r of rows){
   if(r.worker)console.log('\n'+r.seed+' '+r.boost+'x, Next turn on the page and in the worker, same result each time: '+r.worker.map(q=>'turn '+q.turn+' '+q.pageMs+' / '+q.workerMs+' ms').join(', '))
+  if(r.checkpoints[0].memory)console.log('\n'+r.seed+' '+r.boost+'x, memory: '+r.checkpoints.map(c=>'after '+c.turns+' turns '+JSON.stringify(c.memory)).join('; ')+'; without the history at the end '+r.heldWithoutHistoryMB+' MB')
+  if(r.hot)console.log('\n'+r.seed+' '+r.boost+'x, ms by job (jobs overlap), of '+Math.round(sum(r.checkpoints.slice(-1).map(c=>c.totalMs)))+':\n'+r.hot.jobs.map(q=>String(q.ms).padStart(8)+'  '+q.name).join('\n'))
   if(r.hot)console.log('\n'+r.seed+' '+r.boost+'x, ms with everything it calls:\n'+r.hot.withCalls.map(q=>String(q.ms).padStart(8)+'  '+q.name).join('\n')+'\n\nms in the function itself:\n'+r.hot.itself.map(q=>String(q.ms).padStart(8)+'  '+q.name).join('\n'))
  }
  if(v.against){const found=compare(JSON.parse(readFileSync(v.against,'utf8')),result);console.log('\n'+JSON.stringify(found,null,1));if(found.some(q=>q.same!==true)){console.log('NOT the same game as before.');process.exitCode=1}else console.log('Every turn is exactly the same as before.')}

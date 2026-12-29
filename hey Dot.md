@@ -435,3 +435,14 @@ One fix again, for the second slowest part: scouts.
 - **Not tested:** a browser, Safari or a phone.
 
 `PERFORMANCE-huge.md` has the table. It also corrects my first reading, which blamed scouts with nowhere left to go.
+
+## Packet C: memory, routes, borders and the six-chapter saga
+Measured, not estimated. Only test files change: `benchmark-huge.mjs --memory` and `--profile`, and the new `benchmark-saga.mjs`. The tables are in `PERFORMANCE-huge.md`.
+
+- **Memory:** a Huge game held 194 to 217 MB after 120 turns in Node, about a third of it the last hundred turns of history.
+- **Routes and borders:** finding routes is 9% of the time and border maps 5%. Copying the state is 14%, so that is the next fix I would send.
+- **Your saga, played whole:** two seeds, all six chapters earned by Watch, none longer than 105 turns.
+- **Save size:** a finished saga is 5.8 to 6.3 million characters. It fits the page's room only by dropping history: every chapter keeps its last 21 turns. The present turn of every timeline always survived.
+- **Save time:** a finished saga takes 0.7 to 0.9 s to save in Node, after every turn. The packing starts again for each size it tries. If `saveText` began with the size that fitted last time, most of that would go.
+- **Going back:** all six chapters opened exactly as they were left, forks included, and their next two turns came out the same as if nobody had left. Home was unchanged afterwards.
+- **Not measured:** Safari, a phone, or any real browser's memory or storage limit.

@@ -72,3 +72,53 @@ Two games at once, v0.90 beside v0.91:
 Every turn of all six games ended in the same state as in v0.89 and v0.90, and the worker matched the page 36 times out of 36.
 
 Next in line: sharing the parts of the state no order changes (tried: 5 to 6% on 120 turns, same states).
+
+## Memory
+
+`node benchmark-huge.mjs --memory` keeps the last hundred turns, stored as the page stores them. v0.91, one run of each:
+
+| Seed | Benefits | Turns | Held | Most at a turn's end | Whole process | Collecting garbage | Whole save, characters | Save the page would write |
+|---|---|---|---|---|---|---|---|---|
+| 824201 | 1x | 60 | 102 MB | 167 MB | 380 MB | 11% | 1.41 million | 1.41 million |
+| 824201 | 1x | 120 | 194 MB | 247 MB | 510 MB | 15% | 4.01 million | 2.85 million |
+| 19681 | 10x | 60 | 107 MB | 164 MB | 385 MB | 11% | 1.54 million | 1.54 million |
+| 19681 | 10x | 120 | 217 MB | 266 MB | 547 MB | 15% | 4.26 million | 2.98 million |
+
+- Without its history, the game held 134 and 147 MB at the end, so the hundred turns are about a third.
+- After 120 turns the whole save no longer fits the page's room of 3.6 million characters. The page then keeps the last 60 turns.
+- This is Node's heap, not a browser's. Safari may allow less, and was not measured.
+
+## Finding routes and border maps
+
+`--profile` now also adds up whole jobs. One game, 824201 at 1x, 120 turns on v0.91. Jobs overlap, so they don't add up to 100%:
+
+| Job | Share of the time |
+|---|---|
+| Choosing builds and research | 33% |
+| Unit orders | 18% |
+| Collecting garbage | 16% |
+| Copying and freezing the state | 14% |
+| Finding routes | 9% |
+| Border maps | 5% |
+| New land and its edge | 5% |
+| Roads, sea lanes and supplies | 2% |
+
+Routes and border maps are not the next thing to fix. Copying the state is, and some of the garbage probably comes from it.
+
+## A six-chapter saga: save size, and going back
+
+`node --expose-gc benchmark-saga.mjs <seed> 150` plays all six chapters by Watch and earns every crossing. Seeds 824201 and 23151, 1x benefits, dense independent cities. All goals were met within 105 turns a chapter, and none had to be written in.
+
+| After finishing | Turns played | Whole save, million characters | Most turns kept in any chapter at 3.6 million | At 1.8 million | Time to save, ms | Heap, MB |
+|---|---|---|---|---|---|---|
+| Stranded | 27 and 25 | 0.11 and 0.10 | 28 and 26 | 28 and 26 | 5 and 6 | 35 and 33 |
+| The First Gate | 62 and 22 | 0.74 and 0.27 | 63 and 26 | 63 and 26 | 37 and 13 | 92 and 49 |
+| Roads of the Twelve | 38 and 56 | 1.40 and 1.43 | 63 and 57 | 63 and 57 | 58 and 53 | 112 and 115 |
+| The Broken Archive | 55 and 50 | 2.20 and 2.12 | 63 and 57 | 21 and 36 | 88 and 79 | 138 and 136 |
+| The Far Shore | 105 and 100 | 5.16 and 4.87 | 36 and 36 | 12 and 12 | 545 and 475 | 252 and 243 |
+| Home | 54 and 46 | 6.32 and 5.76 | 21 and 21 | 12 and 12 | 857 and 738 | 295 and 274 |
+
+- **Nothing current is lost.** Every timeline's present turn came back whole at every size, down to 400,000 characters.
+- **History is.** From The Far Shore on, a saga no longer fits, and each chapter keeps its last 36 turns, then its last 21. The page shows no message.
+- **Each save gets slow.** A finished saga takes 0.7 to 0.9 s to save in Node, because it is packed again from the start for each size it tries. The page saves after every turn, on the thread that draws. Remembering the size that fitted last time would avoid most of that. Not built.
+- **Going back works.** From a whole save, all six chapters opened with the same state, map and timelines as when they were left, a second timeline in Stranded included. Two further turns in each came out as if the player had never gone away, and Home was unchanged afterwards.
