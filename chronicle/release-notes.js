@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.32',
+ version:'1.33',
  cards:Object.freeze([
+  {kind:'New units and discoveries',title:'Twelve new roles across the ages',detail:'Train slingers, peltasts, pikemen, lancers and more through twelve new discoveries.',art:'art/arms-expansion-v133.webp',layout:'landscape'},
   {kind:'Epic campaigns',title:'Great empires take time',detail:'One pace for every journey. Short goals or huge Epic worlds with hundreds of turns.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'A better first chapter',title:'Found a home, choose a future',detail:'Choose your first city’s direction. Atlas finds ruins and pauses at gate choices.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
   {kind:'Atlas adventures',title:'Let Atlas seek the unknown',detail:'One standing Explore order seeks known gates, scouts, and waits for your choice at the doorway.',art:'art/world-ladyland-v126.webp',layout:'landscape'},

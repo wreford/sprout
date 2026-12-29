@@ -17,7 +17,7 @@ export const enteredChapter=(a,id)=>a.saga?.active===id||!!a.saga?.worlds?.[id]
 export const sagaFinished=a=>!!a.saga?.completed?.home
 export function sagaProgress(G,a,map=G.campaignMap(G.current(a))){
  const s=G.current(a),id=activeChapter(a)||'stranded',chapter=chapterOf(id)
- const target=s.sagaDiscoveryGoal??(id==='stranded'?chapter.goals.find(([k])=>k==='discoveries')[1]:discoveryGoal(chapter,s.scenario?.era??chapter.era,G.TECHS,G.ERAS))
+ const target=s.sagaDiscoveryGoal??(id==='stranded'?chapter.goals.find(([k])=>k==='discoveries')[1]:discoveryGoal(chapter,s.scenario?.era??chapter.era,G.techCatalog(s),G.ERAS))
  return chapterProgress(s,id,{siteCount:map.filter(t=>t.site).length,discoveryTarget:target})
 }
 const reject=(archive,error)=>({archive,error})
@@ -131,10 +131,10 @@ export function advanceSaga(G,engine,archive,choice={}){
  const next=p.next.id,baseSeed=sagaSeed(archive.saga.rootSeed,next),jump=archive.saga.parallel&&(choice.jump||choice.duration||archive.saga.duration)?chooseChronoJump(archive.saga.rootSeed,next,choice.jump,baseSeed,choice.duration||archive.saga.duration,archive.saga.jumpProfileVersion):null,seed=jump?.seed??baseSeed
  // Use the chapter's own specific region, era, world size and rivals. Preserve
  // the player's bonus choices, difficulty, and editable Sprout rule version.
- const settings=chapterSettings(next,{culture:true,...(s.openingAdventure===1||choice.openingAdventure===1?{openingAdventure:1}:{}),...(s.openingPace===1||choice.openingPace===1?{openingPace:1}:{}),difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next,archive.saga.jumpProfileVersion)}:{}),...(jump?.settings??{})})
+ const settings=chapterSettings(next,{culture:true,...(s.expandedArms===1||choice.expandedArms===1?{expandedArms:1}:{}),...(s.openingAdventure===1||choice.openingAdventure===1?{openingAdventure:1}:{}),...(s.openingPace===1||choice.openingPace===1?{openingPace:1}:{}),difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next,archive.saga.jumpProfileVersion)}:{}),...(jump?.settings??{})})
  const newBook=G.newArchive(seed,true,{...settings,...(s.tacticalRules===2||choice.tacticalRules===2?{tacticalRules:2}:{})}),n=G.clone(G.current(newBook))
  installTravelPack(n,travels.items,travels.stash,travels.gems,travels.layout,travels.autoSellDuplicates,travels.sanctuary,travels.craftSerials);
- n.sagaChapter=next;if(jump)n.chronoJump=jump.route;n.sagaDiscoveryGoal=jump?jumpDiscoveryGoal(G,p.next,n,jump.route):Math.max(discoveryGoal(p.next,settings.era,G.TECHS,G.ERAS),archive.saga.parallel?Math.min(G.TECHS.length,n.techs.length+4):0);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
+ n.sagaChapter=next;if(jump)n.chronoJump=jump.route;n.sagaDiscoveryGoal=jump?jumpDiscoveryGoal(G,p.next,n,jump.route):Math.max(discoveryGoal(p.next,settings.era,G.techCatalog(n),G.ERAS),archive.saga.parallel?Math.min(G.techCatalog(n).length,n.techs.length+4):0);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
  if(s.ruleKey!==undefined)n.ruleKey=s.ruleKey
  if(archive.saga.parallel){const legacy=parallelLegacy(completed);n.gold+=legacy.gold;n.science+=legacy.science;}
  for(const a of carried.artifacts){n.science+=a.science;n.gold+=a.gold}
@@ -146,7 +146,7 @@ export function advanceSaga(G,engine,archive,choice={}){
   if(comp.mastered){u.mastered=true;u.journeyProgress=G.companionJourney(u,engine).goal}else u.journeyProgress=Math.max(0,Math.min(G.companionJourney(u,engine).goal-1,comp.progress||0))
   n.units.push(u)
  }
- const tech=G.TECHS.find(t=>t.id===carried.knowledge[0])
+ const tech=G.techById(carried.knowledge[0])
  if(tech){
   if(n.techs.includes(tech.id))n.science+=8
   else{

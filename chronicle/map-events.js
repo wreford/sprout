@@ -42,7 +42,7 @@ export function mapEventFrame(kind,elapsed){
 export function researchUnlocks(before,after,map,G){
  const learned=(after.techs??[]).filter(k=>!(before.techs??[]).includes(k))
  if(!learned.length)return null
- const technologies=G.TECHS.filter(t=>t.id!==after.research&&G.availableTech(after,t)&&!G.availableTech(before,t)).map(t=>t.id)
+ const technologies=G.techCatalog(after).filter(t=>t.id!==after.research&&G.availableTech(after,t)&&!G.availableTech(before,t)).map(t=>t.id)
  const projects=[]
  for(const city of after.cities??[]){
   const old=before.cities?.find(c=>c.id===city.id)

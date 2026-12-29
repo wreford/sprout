@@ -1,7 +1,7 @@
 // A turn headline is a read model. It does not award research, advance time,
 // alter a save or require acknowledgment. The same selection works whether
 // the reducer ran locally or in a worker.
-import {TECHS} from './game-model.js?v=99-harvest';
+import {techById} from './game-model.js?v=99-harvest';
 import {TECH_ART} from './research-view.js?v=94-research';
 
 export const BREAKTHROUGH_ART='atlas-breakthrough-v72.webp';
@@ -9,7 +9,7 @@ export const VOW_ART='atlas-vow-v72.webp';
 export function completedDiscoveries(before,after){
  const old=new Set(before?.techs||[]);
  return (after?.techs||[]).filter((id,i,all)=>!old.has(id)&&all.indexOf(id)===i).flatMap(id=>{
-  const tech=TECHS.find(t=>t.id===id);
+  const tech=techById(id);
   return tech?[{id,name:tech.name,description:tech.desc,art:TECH_ART[id]||(['architecture','mathematics','astronomy'].includes(id)?BREAKTHROUGH_ART:null)}]:[];
  })
 }

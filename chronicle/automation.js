@@ -178,7 +178,7 @@ function valueDevelopment(engine,s,map,focus,weights,unitValues,cache){
 }
 function researchProspect(engine,s,tech,weights){
  const unlocks=Object.values(G.PROJECTS).filter(p=>p.req===tech),counts=k=>unlocks.filter(p=>p.type===k).length;
- return engine.runPolicy('research-prospect',[tech,counts('megaproject'),counts('building'),counts('unit'),G.TECHS.filter(t=>t.req===tech).length,s.cities.length,s.units.filter(u=>u.type==='scout').length,weights[1],weights[2],weights[5],weights[6]])
+ return engine.runPolicy('research-prospect',[tech,counts('megaproject'),counts('building'),counts('unit'),G.techCatalog(s).filter(t=>t.req===tech).length,s.cities.length,s.units.filter(u=>u.type==='scout').length,weights[1],weights[2],weights[5],weights[6]])
 }
 // The forecast keeps territory static; a settler must nevertheless have
 // somewhere legal to go. Rank only discovered, reachable sites and never
@@ -211,7 +211,7 @@ export function diplomaticOpportunity(engine,s,map,city,focus='balanced'){
 export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map()){
  const focus=settings.focus||'balanced',horizon=horizonOf(settings);
  const eligible=choices.flatMap(c=>{
-  if(c.order.type==='research'){const t=G.TECHS.find(t=>t.id===c.order.tech),quote=G.researchQuote(engine,s,t);return quote.saving?[{...c,priority:c.priority+engine.runPolicy('research-insight-priority',quote.saving),insight:quote.saving}]:[c]}
+  if(c.order.type==='research'){const t=G.techCatalog(s).find(t=>t.id===c.order.tech),quote=G.researchQuote(engine,s,t);return quote.saving?[{...c,priority:c.priority+engine.runPolicy('research-insight-priority',quote.saving),insight:quote.saving}]:[c]}
   if(c.order.type!=='project')return [c];
   const city=s.cities.find(q=>q.id===c.order.city),key=c.order.project;
   if(key==='settler'){const site=settlementOpportunity(engine,s,map,city,focus);return site?[{...c,priority:c.priority+site.value,site}]:[]}
@@ -234,7 +234,7 @@ export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map())
   let delta=valueDevelopment(engine,model.state,map,focus,weights,unitValues,cache)-baseValue;
   const turns=model.deadlines[deadlineKey]??null;
   if(a.type==='research'){
-    const future=G.TECHS.filter(t=>t.req===a.tech&&!s.techs.includes(t.id));
+    const future=G.techCatalog(s).filter(t=>t.req===a.tech&&!s.techs.includes(t.id));
     if(turns!==null){
       delta+=researchProspect(engine,s,a.tech,weights);
       for(const t of future){
@@ -256,7 +256,7 @@ export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map())
 // An existing legal queued/repeating order is a standing player commitment.
 const committedProject=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingProject(c)].filter(Boolean).find(k=>G.availableProject(s,c,k,map))||null;
 export function developmentAgenda(engine,s,map,settings=DEFAULT_AUTO){
- const research=s.research?null:chooseDevelopment(engine,s,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(s,t))),settings);
+ const research=s.research?null:chooseDevelopment(engine,s,map,researchChoices(engine,G.techCatalog(s).filter(t=>G.availableTech(s,t))),settings);
  const cities=s.cities.filter(c=>!committedProject(s,c,map)).map(c=>({city:c,plan:chooseDevelopment(engine,s,map,productionChoices(engine,s,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,c,k,map)),settings),settings)}));
  return {research,cities,horizon:horizonOf(settings)}
 }
@@ -316,7 +316,7 @@ export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=
   if(budgeted&&!defenseFirst){treaties();compacts(false)}
  }
  const cache=new Map();
- if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.TECHS.filter(t=>G.availableTech(state,t))),settings,cache).choice?.order)
+ if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.techCatalog(state).filter(t=>G.availableTech(state,t))),settings,cache).choice?.order)
  for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(committedProject(state,c,map))continue;const candidate=chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k,map)),local),local,cache);if(settings.advisorCity===c.id)development=candidate;attempt(candidate.choice?.order)}
  for(const original of [...state.units]){
    if(steps.length>=limit)break;

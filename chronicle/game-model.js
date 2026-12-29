@@ -18,7 +18,7 @@ import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.
 import {planWorld,buildWorld} from './world-maps.js?v=99-harvest';
 import {factionVisual} from './faction-visuals.js?v=92-culture';
 import {cityHeritage} from './map-options.js?v=96-journeys';
-import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=92-culture';
+import {ARMS,ARM_PROJECTS,ARM_TECHS,EXPANDED_ARM_TECHS,EXPANDED_ARM_KEYS,tacticalReference,UPGRADES} from './military.js?v=92-culture';
 export {ARMS};
 import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=99-harvest';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
@@ -75,6 +75,9 @@ export const TECHS=[
 ...ARM_TECHS,
 ...ERA_TECHS
 ];
+export const ALL_TECHS=Object.freeze([...TECHS,...EXPANDED_ARM_TECHS]);
+export const techCatalog=s=>s?.expandedArms===1?ALL_TECHS:TECHS;
+export const techById=id=>ALL_TECHS.find(t=>t.id===id);
 export const ERAS=Object.freeze([
  {id:'foundations',name:'Foundations'},
  {id:'classical',name:'Classical'},
@@ -84,7 +87,7 @@ export const ERAS=Object.freeze([
 ]);
 export function technologyEras(s){
  const known=new Set(s.techs);
- return ERAS.map(e=>{const techs=TECHS.filter(t=>t.era===e.id);return {...e,total:techs.length,known:techs.filter(t=>known.has(t.id)).length}})
+ return ERAS.map(e=>{const techs=techCatalog(s).filter(t=>t.era===e.id);return {...e,total:techs.length,known:techs.filter(t=>known.has(t.id)).length}})
 }
 export const PROJECTS={
  ...ARM_PROJECTS,
@@ -319,7 +322,7 @@ export function travelerStatus(s){
 }
 export function echoOptions(archive){
  const s=current(archive),seen=new Set(),out=[];
- for(let j=0;j<archive.branches.length;j++)if(j!==archive.active){const branch=archive.branches[j],other=branch.history.at(-1);for(const t of TECHS)if(!seen.has(t.id)&&other.techs.includes(t.id)&&availableTech(s,t)){seen.add(t.id);out.push({tech:t.id,name:t.name,branch:j,branchName:branch.name,turn:other.turn})}}
+ for(let j=0;j<archive.branches.length;j++)if(j!==archive.active){const branch=archive.branches[j],other=branch.history.at(-1);for(const t of techCatalog(s))if(!seen.has(t.id)&&other.techs.includes(t.id)&&availableTech(s,t)){seen.add(t.id);out.push({tech:t.id,name:t.name,branch:j,branchName:branch.name,turn:other.turn})}}
  return out;
 }
 export function recoverEcho(engine,archive,tech,branch){
@@ -456,7 +459,7 @@ function unit(s,type,tile,home=s.cities?.[0]?.id){let variant=signature(s,type),
 export function combatTargets(s,u){if(!isMilitary(u)||!u.mp||!s.rivals.some(r=>r.war))return [];const {distance}=geometryOf(s);const seen=knownTiles(s);return s.rivals.flatMap((r,j)=>!r.war?[]:[...(r.units||[]).map(t=>({...t,kind:'unit'})),...r.cities.map(t=>({...t,kind:'city'}))].filter(t=>seen.has(t.tile)&&distance(u.tile,t.tile)<=MILITARY[u.type].range).filter(t=>t.kind!=='city'||(!(r.units||[]).some(v=>v.tile===t.tile&&isMilitary(v))&&(MILITARY[u.type].range===1||(t.hp??100)>1))).map(t=>({...t,rival:j})))}
 // One enduring comrade per unit: proximity helps now, fighting together
 // deepens a bond. No support menus, chores or unbounded relationship tables.
-const mounted=u=>u?.type==='cavalry'||u?.type==='knight'
+const mounted=u=>u?.type==='cavalry'||ARMS[u?.type]?.role==='mounted'
 export function terrainCover(terrain,u,engine=null){
  const base={forest:11,hill:8,mountain:16,tundra:3}[terrain]||0;
  return engine?engine.runPolicy('terrain-cover',[terrain,mounted(u),!!u.fortified]):(mounted(u)?Math.floor(base/2):base)+(u.fortified?9:0)
@@ -510,6 +513,8 @@ const wardStrength=u=>Math.max(0,Number(u?.warded)||0);
 // New journeys use the same old Sprout damage words with the actual
 // terrain and matchup on both sides. Legacy snapshots keep their old laws.
 export const tacticalRules=s=>s?.tacticalRules===2?2:1
+const extendedArms=new Set(EXPANDED_ARM_KEYS);
+const matchupBonus=(engine,attacker,target,city)=>engine?engine.runPolicy(extendedArms.has(attacker)||extendedArms.has(target)?'expanded-tactical-bonus':'tactical-bonus',[attacker,target,city]):tacticalReference(attacker,target,city)
 export function attackPreview(s,map,u,target,engine=null){
  const a=combatStats(u,engine);if(!a||!target)return null;
  const d=combatStats(target,engine),geo=geometryOf(s),dist=geo.distance(u.tile,target.tile),terrain=map[target.tile].terrain;
@@ -518,7 +523,7 @@ export function attackPreview(s,map,u,target,engine=null){
  const ward=wardStrength(u),enemyWard=wardStrength(target),rally=rallyStrength(u),cover=terrainDefense+enemyFormation.strength+enemyWard;
  const cityTarget=target.kind==='city',hp=cityTarget?(target.hp??100):health(target);
  const defense=cityTarget?18:d?d.defense*.35:0;
- const special=engine?engine.runPolicy('tactical-bonus',[u.type,target.type||'',cityTarget]):tacticalReference(u.type,target.type||'',cityTarget);
+ const special=matchupBonus(engine,u.type,target.type||'',cityTarget);
  const leaderBonus=s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0,bonus=special+allyFormation.strength+rally+leaderBonus;
  const raw=engine?.source?.includes('combat-damage :')?engine.run('combat-damage',[a.attack,health(u),defense,cover,bonus]):Math.max(8,Math.round(a.attack*health(u)/100-defense-cover+bonus));
  const damage=Math.min(cityTarget&&a.range!==1?Math.max(0,hp-1):hp,raw);
@@ -527,7 +532,7 @@ export function attackPreview(s,map,u,target,engine=null){
  // when returning fire at a legal range; cities retain their existing rule.
  const replies=modern&&!cityTarget&&!!d&&damage<hp&&dist<=d.range;
  const counterTerrain=replies?terrainCover(map[u.tile].terrain,{...u,fortified:false},engine):0;
- const counterMatchup=replies?(engine?engine.runPolicy('tactical-bonus',[target.type,u.type||'',false]):tacticalReference(target.type,u.type||'',false)):0;
+ const counterMatchup=replies?matchupBonus(engine,target.type,u.type||'',false):0;
  const counterSupport=replies?enemyFormation.strength:0,counterRally=replies?rallyStrength(target):0;
  const counterDefense=a.defense*.35+allyFormation.strength+ward+counterTerrain-counterMatchup-counterSupport-counterRally;
  const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)-ward))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,counterDefense]):Math.max(5,Math.round(modern?d.attack*(hp-damage)/100-counterDefense:d.attack*(hp-damage)/100-a.defense*.35-allyFormation.strength-ward)))):0;
@@ -563,11 +568,11 @@ export function newLanding(seed=824199,options=null){
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
  if(options){
   const era=START_ERAS[config.era],level=DIFFICULTIES[config.difficulty];
-  s.scenario=config;s.pace=config.pace;if(config.openingAdventure===1)s.openingAdventure=1;if(config.openingPace===1)s.openingPace=1;s.rivals=s.rivals.slice(0,config.rivals);
+  s.scenario=config;s.pace=config.pace;if(config.expandedArms===1)s.expandedArms=1;if(config.openingAdventure===1)s.openingAdventure=1;if(config.openingPace===1)s.openingPace=1;s.rivals=s.rivals.slice(0,config.rivals);
   if(config.region!=='random'){const region=REGIONS.find(r=>r.key===config.region);s.arrival={...s.arrival,region:region.key,name:region.name}}
   if(era.year!==null)s.arrival.year=era.year;
   const cutoff=ERAS.findIndex(e=>e.id===config.era);
-  s.techs=cutoff>0?TECHS.filter(t=>ERAS.findIndex(e=>e.id===t.era)<cutoff).map(t=>t.id):[];
+  s.techs=cutoff>0?techCatalog(s).filter(t=>ERAS.findIndex(e=>e.id===t.era)<cutoff).map(t=>t.id):[];
   s.gold=level.gold;s.campaign={version:2,turnLimit:config.turnLimit*gamePace(s).turnScale,rivalGrace:level.grace*gamePace(s).turnScale,victory:config.victory};
   if(config.victory==='sandbox')s.campaign.freeplay=true;
   if(config.id==='frontier'){
@@ -591,7 +596,7 @@ export function newLanding(seed=824199,options=null){
  if(!s.gateSites)s.gateSites=openingSiteLayout(s,campaignMap(s));
  if(config?.cityStateDensity&&config.cityStateDensity!=='off'){s.cityStates=planCityStates(s,campaignMap(s),geometryOf(s),rnd);s.cityStatePacts=[];}
  if(config&&config.id!=='gateway')s.campaign.gate=1;
- if(options?.culture===true)s.culture=initialCulture(true);const divergence=prepareParallelLanding(s,TECHS,unit,settler.tile);s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);return sealDiplomacy(s)
+ if(options?.culture===true)s.culture=initialCulture(true);const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile);s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);return sealDiplomacy(s)
 }
 export function ensureHero(old){
  if(old.units.some(u=>u.type==='traveler')||old.heroIntroduced||old.landing)return old;
@@ -601,14 +606,15 @@ export function ensureHero(old){
 // Some discoveries need two others. `missingTechs` names what is still ahead.
 export const techNeeds=t=>[t?.req,t?.also].filter(Boolean);
 export const missingTechs=(s,t)=>techNeeds(t).filter(id=>!s.techs.includes(id));
-export const availableTech=(s,t)=>!!t&&!s.techs.includes(t.id)&&!missingTechs(s,t).length;
+const techInWorld=(s,t)=>!!t&&(!t.expandedArms||s.expandedArms===1);
+export const availableTech=(s,t)=>techInWorld(s,t)&&!s.techs.includes(t.id)&&!missingTechs(s,t).length;
 // A research plan is a prerequisite-ordered list, stored in immutable snapshots.
 export const queuedResearch=s=>Array.isArray(s?.researchQueue)?s.researchQueue:[];
-const byTech=id=>TECHS.find(t=>t.id===id);
+const byTech=techById;
 export function researchPath(s,target,includePlan=true){
- if(!byTech(target))return null;
+ if(!techInWorld(s,byTech(target)))return null;
  const known=new Set([...s.techs,...(includePlan?[s.research,...queuedResearch(s)]:[])].filter(Boolean)),visiting=new Set(),path=[];
- function add(id){if(known.has(id))return true;const t=byTech(id);if(!t||visiting.has(id))return false;visiting.add(id);if(!techNeeds(t).every(add))return false;visiting.delete(id);known.add(id);path.push(id);return true}
+ function add(id){if(known.has(id))return true;const t=byTech(id);if(!techInWorld(s,t)||visiting.has(id))return false;visiting.add(id);if(!techNeeds(t).every(add))return false;visiting.delete(id);known.add(id);path.push(id);return true}
  return add(target)?path:null
 }
 function startQueuedResearch(s){if(s.research&&!s.techs.includes(s.research))return;if(s.research)s.research=null;while(queuedResearch(s).length){const [next,...rest]=queuedResearch(s);s.researchQueue=rest;const q=byTech(next);if(q&&!s.techs.includes(next)&&availableTech(s,q)){s.research=next;return}}}
@@ -1281,7 +1287,7 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  if(q.project&&availableProject(s,q,q.project,map)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,projectCost(engine,s,q.project)]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {q.buildings.push(q.project);if(item.once)finishEraWork(s,item);if(forecastCache)common=forecastFacts(s,forecastCache,supply,network);else recordChapter(s,q,q.project)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(queuedProjects(q).length||repeatingProject(q))startQueued(s,q,map);}}
  else q.production+=e.prod;
  }
- economicInsights(engine,s);if(hasInsights(s)&&s.cities.length){const {adjacent}=geometryOf(s);for(const [tech,tile] of eraSparks(s,map,id=>s.techs.includes(id)||!!earnedInsight(s,id),c=>({near:adjacent(c.tile),own,links:network.counts[c.id]||0,military:isMilitary})))insight(engine,s,tech,tile)}s.science+=science+gateScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=TECHS.find(t=>t.id===s.research),cost=researchQuote(engine,s,t).cost;if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
+ economicInsights(engine,s);if(hasInsights(s)&&s.cities.length){const {adjacent}=geometryOf(s);for(const [tech,tile] of eraSparks(s,map,id=>s.techs.includes(id)||!!earnedInsight(s,id),c=>({near:adjacent(c.tile),own,links:network.counts[c.id]||0,military:isMilitary})))insight(engine,s,tech,tile)}s.science+=science+gateScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=techById(s.research),cost=researchQuote(engine,s,t).cost;if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
  advanceCulture(engine,s,log);
  for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);u.fortified=!!u.standingFortify;u.rallied=false;delete u.rallyStrength;}u.mp=movement(u)}
  for(let c of s.cities)if(c.hp!==undefined)c.hp=Math.min(100,c.hp+8);
@@ -1350,7 +1356,7 @@ export function vowRoom(s,map){
  for(const t of map)if(dry(t)&&own[t.i]<=0&&!near.has(t.i)){doors++;for(const k of around(t.i,2))near.add(k)}
  return {soil:map.filter(t=>own[t.i]===0&&dry(t)&&!s.improvements[t.i]).length,beams:s.cities.reduce((n,c)=>n+Object.keys(PROJECTS).filter(k=>PROJECTS[k].type!=='unit'&&availableProject(s,c,k,map)).length,0),
   kin:s.cities.reduce((n,c)=>n+12-c.pop,0),doors,edge:map.length-s.explored.length,stones:Math.min(gatewayWorldCount(s),map.filter(t=>t.site).length)-(s.expeditions||[]).length,
-  learn:TECHS.length-s.techs.length,roads:s.techs.includes('currency')||s.diplomaticLicense?vowPartners(s).filter(j=>!s.rivals[j].treaty).length:0,
+  learn:techCatalog(s).length-s.techs.length,roads:s.techs.includes('currency')||s.diplomaticLicense?vowPartners(s).filter(j=>!s.rivals[j].treaty).length:0,
   lamp:s.cities.length,drill:Infinity,watch:Infinity,hand:vowPartners(s).length?s.gold:0}
 }
 export const vowPartners=s=>{if(s.factionName)return [];const seen=knownTiles(s);return s.rivals.flatMap((r,j)=>!r.war&&!r.defeated&&!r.unavailable&&r.cities.some(c=>seen.has(c.tile))?[j]:[])};
@@ -1387,7 +1393,7 @@ function migrateRival(s,j){
 }
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
- return {...r,directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
+ return {...r,directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
  factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
 }
 // Rivals at war with each other: what one turn's fighting did to the others.
@@ -1429,7 +1435,7 @@ function advanceRival(engine,s,map,j,motions,battles){
  s.nextId=p.nextId;s.improvements=p.improvements;s.sites=p.sites;
  for(const c of r.cities)if(!existingCityIds.has(c.id))log(s,r.name+' founds '+c.name+'.');
  if(treaty&&!r.treaty)log(s,r.name+' opens a '+TREATY_TYPES[treatyKind(p.rivals[0])].name.toLowerCase()+'.');r.treaty=treaty;if(treaty){r.tradeType=treatyKind(p.rivals[0]);r.tradeSince=p.rivals[0].tradeSince??0}else{delete r.tradeType;delete r.tradeSince}
- const names=plan.steps.map(a=>a.type==='project'?PROJECTS[a.project].name:a.type==='research'?TECHS.find(t=>t.id===a.tech)?.name:a.type==='settle'?'Founding city':a.type==='improve'?'Improving land':null).filter(Boolean);
+ const names=plan.steps.map(a=>a.type==='project'?PROJECTS[a.project].name:a.type==='research'?techById(a.tech)?.name:a.type==='settle'?'Founding city':a.type==='improve'?'Improving land':null).filter(Boolean);
  r.lastDecision=names[0]||(plan.steps.length?'Exploring and moving units':'Developing cities');
 }
 export const improvementFor=terrain=>terrain==='hill'?'mine':terrain==='desert'?'trade':['water','mountain'].includes(terrain)?null:'farm';
@@ -1812,11 +1818,11 @@ export function fork(archive,branch,index){let source=archive.branches[branch];i
 // Quests of the independent cities. Everything for them stands here, at the end, where the facts they need exist.
 import {cityStateQuestRules} from './city-state-quests.js?v=92-culture';
 export {CITY_STATE_SPECIALTIES} from './city-state-quests.js?v=92-culture';
-const QUESTS=cityStateQuestRules({PROJECTS,TECHS,rnd,owners,geometryOf,gamePace,activeTreaty,isMilitary,coastalCity,worldWonderHolder,cityStateOffer});
+const QUESTS=cityStateQuestRules({PROJECTS,TECHS:ALL_TECHS,rnd,owners,geometryOf,gamePace,activeTreaty,isMilitary,coastalCity,worldWonderHolder,cityStateOffer});
 export const cityStateQuests=QUESTS.cityStateQuests,cityStateSpecialty=QUESTS.cityStateSpecialty;
 // And their favours, with the few things they may do to a draft.
 import {cityStateFavourRules} from './city-state-favours.js?v=92-culture';
-const FAVOURS=cityStateFavourRules({PROJECTS,TECHS,availableTech,MILITARY,TREATY_TYPES,geometryOf,treatyChoice,projectCost,availableProject,society,veteranName,cityStateSpecialty,helpQuests:QUESTS.helpQuests,
+const FAVOURS=cityStateFavourRules({PROJECTS,TECHS:ALL_TECHS,availableTech,MILITARY,TREATY_TYPES,geometryOf,treatyChoice,projectCost,availableProject,society,veteranName,cityStateSpecialty,helpQuests:QUESTS.helpQuests,
  teach:(engine,s,tech,c)=>{if(!markInsight(engine,s,tech,c.tile,byTech(tech),null))return false;s.researchInsights={...s.researchInsights,[tech]:{...s.researchInsights[tech],from:c.name}};return true},
  chart:(s,tiles)=>{s.explored=[...new Set([...s.explored,...tiles])].sort((a,b)=>a-b)},
  sign:(s,i,kind)=>{const r=s.rivals[i];r.treaty=true;r.tradeType=kind;r.tradeSince=s.turn;rememberResourceAccord(s,r,kind)},

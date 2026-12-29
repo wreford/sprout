@@ -195,15 +195,55 @@ expedition-value : [science gold injury legacy focus |
 -- Tactical matchup advantages are shared by manual orders, previews and CPU.
 tactical-bonus : [attacker target city |
  attacker match [
-  "cavalry", if (target = "archer") [10, 0],
-  "spearman", if ((target = "cavalry") or (target = "knight")) [14, 0],
-  "swordsman", if (target = "spearman") [8, 0],
+  "cavalry", if ((target = "archer") or (target = "slinger") or (target = "peltast") or (target = "longbowman")) [10, 0],
+  "spearman", if ((target = "cavalry") or (target = "knight") or (target = "horse-archer") or (target = "lancer") or (target = "dragoon")) [14, 0],
+  "swordsman", if ((target = "spearman")) [8, 0],
   "crossbow", if ((target = "swordsman") or (target = "knight")) [6, 0],
-  "knight", if ((target = "archer") or (target = "crossbow")) [10, 0],
+  "knight", if ((target = "archer") or (target = "crossbow") or (target = "slinger") or (target = "peltast") or (target = "longbowman")) [10, 0],
   "trebuchet", if city [22, 0],
   "musketeer", if ((target = "swordsman") or (target = "knight")) [6, 0],
   "cannon", if city [25, 0],
-  "rifleman", if (target = "musketeer") [8, 0],
+  "rifleman", if ((target = "musketeer")) [8, 0],
+  "slinger", if ((target = "scout")) [6, 0],
+  "shieldguard", if ((target = "slinger") or (target = "peltast")) [8, 0],
+  "peltast", if ((target = "spearman") or (target = "shieldguard") or (target = "pikeman")) [8, 0],
+  "horse-archer", if ((target = "archer") or (target = "crossbow") or (target = "longbowman")) [8, 0],
+  "catapult", if city [17, 0],
+  "axeman", if ((target = "spearman") or (target = "shieldguard")) [8, 0],
+  "pikeman", if ((target = "cavalry") or (target = "knight") or (target = "horse-archer") or (target = "lancer") or (target = "dragoon")) [18, 0],
+  "longbowman", if ((target = "slinger") or (target = "peltast") or (target = "axeman")) [6, 0],
+  "man-at-arms", if ((target = "axeman") or (target = "pikeman")) [8, 0],
+  "lancer", if ((target = "archer") or (target = "crossbow") or (target = "slinger") or (target = "peltast") or (target = "longbowman") or (target = "marksman")) [12, 0],
+  "dragoon", if ((target = "archer") or (target = "crossbow") or (target = "longbowman") or (target = "marksman")) [9, 0],
+  "marksman", if ((target = "archer") or (target = "crossbow") or (target = "peltast") or (target = "longbowman")) [8, 0],
+  any, 0
+ ]
+]
+
+-- Older saved rulebooks use this separate bundled fallback for newly introduced roles.
+expanded-tactical-bonus : [attacker target city |
+ attacker match [
+  "cavalry", if ((target = "archer") or (target = "slinger") or (target = "peltast") or (target = "longbowman")) [10, 0],
+  "spearman", if ((target = "cavalry") or (target = "knight") or (target = "horse-archer") or (target = "lancer") or (target = "dragoon")) [14, 0],
+  "swordsman", if ((target = "spearman")) [8, 0],
+  "crossbow", if ((target = "swordsman") or (target = "knight")) [6, 0],
+  "knight", if ((target = "archer") or (target = "crossbow") or (target = "slinger") or (target = "peltast") or (target = "longbowman")) [10, 0],
+  "trebuchet", if city [22, 0],
+  "musketeer", if ((target = "swordsman") or (target = "knight")) [6, 0],
+  "cannon", if city [25, 0],
+  "rifleman", if ((target = "musketeer")) [8, 0],
+  "slinger", if ((target = "scout")) [6, 0],
+  "shieldguard", if ((target = "slinger") or (target = "peltast")) [8, 0],
+  "peltast", if ((target = "spearman") or (target = "shieldguard") or (target = "pikeman")) [8, 0],
+  "horse-archer", if ((target = "archer") or (target = "crossbow") or (target = "longbowman")) [8, 0],
+  "catapult", if city [17, 0],
+  "axeman", if ((target = "spearman") or (target = "shieldguard")) [8, 0],
+  "pikeman", if ((target = "cavalry") or (target = "knight") or (target = "horse-archer") or (target = "lancer") or (target = "dragoon")) [18, 0],
+  "longbowman", if ((target = "slinger") or (target = "peltast") or (target = "axeman")) [6, 0],
+  "man-at-arms", if ((target = "axeman") or (target = "pikeman")) [8, 0],
+  "lancer", if ((target = "archer") or (target = "crossbow") or (target = "slinger") or (target = "peltast") or (target = "longbowman") or (target = "marksman")) [12, 0],
+  "dragoon", if ((target = "archer") or (target = "crossbow") or (target = "longbowman") or (target = "marksman")) [9, 0],
+  "marksman", if ((target = "archer") or (target = "crossbow") or (target = "peltast") or (target = "longbowman")) [8, 0],
   any, 0
  ]
 ]

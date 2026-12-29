@@ -42,7 +42,7 @@ function heroOrder(engine,s,map,focus){
 // choosing what to discover, and what to trade, as the science style.
 export function watchStyle(engine,s,map,focus){
  if(focus!=='science'||!s.cities.length||s.victory)return focus;
- const next=G.TECHS.filter(t=>s.research?t.id===s.research:G.availableTech(s,t));if(!next.length)return 'balanced';
+ const next=G.techCatalog(s).filter(t=>s.research?t.id===s.research:G.availableTech(s,t));if(!next.length)return 'balanced';
  const income=G.gateScience(s,engine)+s.cities.reduce((n,c)=>n+G.economy(engine,s,map,c).science,0);
  return s.science+income>=Math.min(...next.map(t=>G.researchQuote(engine,s,t).cost))?'balanced':focus
 }
@@ -136,7 +136,7 @@ export function watchScienceOrders(engine,initial,map){
  if(s.victory||s.campaign?.version!==2||s.campaign?.freeplay||!['all','celestial'].includes(s.campaign?.victory||'all'))return {state:s,orders};
  const apply=order=>{const out=G.transition(engine,s,map,order);if(!out.error){s=out.state;orders.push(order)}};
  if(!s.research&&s.techs.includes('masonry')&&!s.techs.includes('astronomy')){
-  const route=['irrigation','writing','architecture','astronomy'],next=route.find(id=>!s.techs.includes(id)),tech=G.TECHS.find(t=>t.id===next);
+  const route=['irrigation','writing','architecture','astronomy'],next=route.find(id=>!s.techs.includes(id)),tech=G.techById(next);
   if(G.availableTech(s,tech)&&engine.runPolicy('watch-science-research',[s.science,G.researchQuote(engine,s,tech).cost]))apply({type:'research',tech:next});
  }
  const idle=c=>![c.project,...G.queuedProjects(c),G.repeatingProject(c)].some(k=>k&&G.availableProject(s,c,k,map));
@@ -225,7 +225,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  const earned=Object.entries(after.researchInsights||{}).filter(([id])=>!before.researchInsights?.[id]);
  // Show the very first inspiration as a cinematic milestone. Later research
  // inspirations remain in the ordinary event flow, without dominating cutscenes.
- for(const [i,[id,q]] of earned.entries()){const t=G.TECHS.find(t=>t.id===id);if(t)add('research-insight',t.name+' inspired',G.INSIGHT_EVIDENCE[id]+' · '+(q.quotedSaving??q.saving)+' science saved on this discovery.',q.tile,!i&&!Object.keys(before.researchInsights||{}).length?(G.paceKey(after)==='marathon'?90:97):72,{turn:q.turn,tech:id})}
+ for(const [i,[id,q]] of earned.entries()){const t=G.techById(id);if(t)add('research-insight',t.name+' inspired',(G.INSIGHT_EVIDENCE[id]||'A remembered lesson helped')+' · '+(q.quotedSaving??q.saving)+' science saved on this discovery.',q.tile,!i&&!Object.keys(before.researchInsights||{}).length?(G.paceKey(after)==='marathon'?90:97):72,{turn:q.turn,tech:id})}
  const vowed=G.vowsOf(after).last;if(vowed&&vowed.turn!==G.vowsOf(before).last?.turn)add('vow',G.VOWS[vowed.kind].name+(vowed.kept?' · a vow kept':' · a vow broken'),vowed.text+'. '+(vowed.kept?G.vowGiftText(after,vowed.kind)+'.':'Every city hears of it.'),capital,vowed.kept?89:90,{turn:vowed.turn,vow:vowed.kind});
  for(const m of after.commandMoments||[])if(!(before.commandMoments||[]).some(q=>q.mode===m.mode))add('hero-command',m.title,m.detail+'.',m.tile,96,{turn:m.turn});
  for(const m of after.companionMoments||[])if(!(before.companionMoments||[]).some(q=>q.unit===m.unit))add('companion-mastery',m.title,m.detail+'.',m.tile,95,{companion:m.companion,turn:m.turn});
@@ -239,7 +239,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  }
  for(const gate of after.attunedGates||[])if(!(before.attunedGates||[]).includes(gate))add('gate','An ancient gate awakens','Atlas has opened a doorway beyond history.',gate,87)
  for(const id of after.culture?.completed??[])if(!(before.culture?.completed??[]).includes(id)){const c=CIVIC_BY_ID[id];if(c)add('civic',c.name+' established',c.policy+' unlocked.',capital,G.paceKey(after)==='marathon'?89:76,{civicBranch:c.branch})}
- for(const t of after.techs)if(!before.techs.includes(t)){const tech=G.TECHS.find(x=>x.id===t);if(tech)add('research',tech.name+' discovered',tech.desc,capital,G.paceKey(after)==='marathon'?95:74,{tech:t})}
+ for(const t of after.techs)if(!before.techs.includes(t)){const tech=G.techById(t);if(tech)add('research',tech.name+' discovered',tech.desc,capital,G.paceKey(after)==='marathon'?95:74,{tech:t})}
  if(after.domesticTrade&&!before.domesticTrade&&after.domesticTrade.turn!==null){const q=after.domesticTrade,kind=q.kind==='rail'?'domestic-rail':'domestic-commerce';add(kind,ATLAS_SCENES[kind].title,q.from+' and '+q.to+' are connected. The first domestic link enriches both cities.',q.tile,93)}
  if(after.maritimeTrade&&!before.maritimeTrade&&after.maritimeTrade.turn!==null){const q=after.maritimeTrade;add('maritime-commerce',ATLAS_SCENES['maritime-commerce'].title,q.from+' and '+q.to+' open their first sea lane. Trade enriches both coastal cities.',q.tile,94)}
  const previousChapters=new Set(projectChapters(before).map(q=>q.key));

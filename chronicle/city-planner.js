@@ -47,7 +47,7 @@ function districtSpec(engine,s,map,c,key){
    if(order){orders.push(order);project=base}
    else {
     const item=G.PROJECTS[base];
-    const tech=G.TECHS.find(t=>t.id===item.req);
+    const tech=G.techById(item.req);
     note=item.req&&!s.techs.includes(item.req)?'Quarter locked until '+(tech?.name||item.req)+'.':
       'This quarter needs '+G.projectTitle(s,base)+'; no free legal queue slot.';
    }

@@ -2,17 +2,19 @@ import {shorelineWavelets,waterGlints,createWaterLayer} from './map-atmosphere.j
 import {EVENT_DURATION,mapEventFrame} from './map-events.js?v=92-culture';
 import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost} from './terrain-style.js?v=99-harvest';
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
-import {ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
+import {MAP_EXPANSION_ART} from './map-expansion-art.js';
+const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART};
+import {ARM_KEYS,EXPANDED_ARM_KEYS,ALL_ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {LEGACY_LEADERS,NEW_LEADERS} from './leaders.js?v=96-journeys';
 import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
 import {UNIT_MARKERS} from './map-symbols.js?v=92-culture';
 import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork} from './game-model.js?v=99-harvest';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
-const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6};
+const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),...Object.fromEntries(EXPANDED_ARM_KEYS.map((k,i)=>[k,i+40])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6};
 // Old signature IDs remain 16–27; advanced units stay 28–35.
 const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map((k,i)=>[k,16+i]),...NEW_LEADERS.map((k,i)=>[k,36+i])]));
 export const unitMapArtIndex=u=>Object.hasOwn(signatureArtIndex,u.variant)?signatureArtIndex[u.variant]:unitArtIndex[u.type];
-const unitGlyph={...Object.fromEntries(ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒'};
+const unitGlyph={...Object.fromEntries(ALL_ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒'};
 const MINI_W=190,MINI_H=234;
 // Engraved dark-map palette: unknown terrain alone uses these cached ink
 // textures. Real terrain, borders, resources, routes and unit art stay intact.
@@ -49,11 +51,11 @@ export function figureHitRect(bounds,x,y,size,mounted=false,padding=5){
 }
 // The label solver reserves these actual projected figure silhouettes before
 // placing city banners or resource markers. Keep draw and hit geometry aligned.
-const mountedFigure=n=>n===14||n===23||n===31||n===37;
+const mountedFigure=n=>[14,23,31,37,43,49,50].includes(n);
 export function figureScreenBoxes(f,r,tactical=false){
  const {u,x,y,size,rr,n,active,embarked}=f;
  const br=Math.max(10,rr*.92);
- const body=tactical?{x:x-br-2,y:y-br-2,w:2*br+4,h:2*br+4}:embarked||!MAP_ART[n]?{x:x-size*.48,y:y-size*.48,w:size*.96,h:size*.96}:figureHitRect(MAP_ART[n],x,y,size,mountedFigure(n),3);
+ const body=tactical?{x:x-br-2,y:y-br-2,w:2*br+4,h:2*br+4}:embarked||!ALL_MAP_ART[n]?{x:x-size*.48,y:y-size*.48,w:size*.96,h:size*.96}:figureHitRect(ALL_MAP_ART[n],x,y,size,mountedFigure(n),3);
  const boxes=[body];
  if(isMilitary(u)&&(tactical||active||health(u)<100)){
   const bw=Math.max(19,r*.56),py=tactical?y-rr-8:y-size*(mountedFigure(n)?1.05:.84)-7,rank=veteranRank(u),chevrons=rank&&r>=28&&(active||tactical)?7:0;
@@ -372,9 +374,10 @@ export function mountMap(canvas,callbacks,mini){
  unitSheet.onload=()=>schedule();
  unitSheet.onerror=()=>schedule();
  unitSheet.src='./art/map-units-v77.webp';
- let signatureSheet=null;
+ let signatureSheet=null,expansionSheet=null;
  function spriteSheet(n){
    if(n<36)return unitSheet;
+   if(n>=40){if(!expansionSheet){expansionSheet=new Image();expansionSheet.onload=()=>schedule();expansionSheet.onerror=()=>schedule();expansionSheet.src='./art/map-arms-expansion-v133.webp'}return expansionSheet}
    // Don't download the added art until a new signature actually enters view.
    if(!signatureSheet){signatureSheet=new Image();signatureSheet.onload=()=>schedule();signatureSheet.onerror=()=>schedule();signatureSheet.src='./art/map-signatures-v96.webp'}
    return signatureSheet
@@ -390,12 +393,12 @@ export function mountMap(canvas,callbacks,mini){
    ellipseShade(x+size*.21,foot-size*.04,size*.33,size*.11,.24);
  }
  function drawUnitArt(n,x,y,size,flip,ready,gait=0){
-   const cell=MAP_ART[n],sheet=spriteSheet(n);if(!cell||!sheet.complete||!sheet.naturalWidth)return false;
+   const cell=ALL_MAP_ART[n],sheet=spriteSheet(n);if(!cell||!sheet.complete||!sheet.naturalWidth)return false;
    const b=figureLayout(cell,size,mountedFigure(n)),side=MAP_ART_SIZE*b.scale;
    if(!Number.isFinite(side)||side<=0)return false;
    ctx.save();ctx.translate(x,y);if(gait)ctx.rotate(gait);if(flip)ctx.scale(-1,1);
    // Spent figures stay opaque. The inspector and next-action control show readiness.
-   const i=n>=36?cell.i-28:cell.i;ctx.drawImage(sheet,(i%4)*MAP_ART_SIZE,Math.floor(i/4)*MAP_ART_SIZE,MAP_ART_SIZE,MAP_ART_SIZE,b.left,b.top,side,side);
+   const i=n>=40?cell.i:n>=36?cell.i-28:cell.i;ctx.drawImage(sheet,(i%4)*MAP_ART_SIZE,Math.floor(i/4)*MAP_ART_SIZE,MAP_ART_SIZE,MAP_ART_SIZE,b.left,b.top,side,side);
    ctx.restore();return true
  }
  const fogTiles=[];
@@ -640,7 +643,7 @@ export function mountMap(canvas,callbacks,mini){
   if(u.faction&&!active){ctx.save();ctx.strokeStyle=rivalLook(u.faction-1).color;ctx.lineWidth=Math.max(2,r*.045);ctx.lineCap='round';ctx.globalAlpha=.86;ctx.beginPath();ctx.moveTo(x-rr*.58,foot+2);ctx.lineTo(x+rr*.58,foot+2);ctx.stroke();ctx.restore()}
   const drawn=embarked?maritime((u.faction?world.state.rivals[u.faction-1].techs:world.state.techs)?.includes('navigation')?3:2,x,y,size*.9):drawUnitArt(n,x,y,size,flip,ready||active,gait);
   if(!drawn)label(u.type==='traveler'?'AT':unitGlyph[u.type],x,y,Math.max(18,rr*1.5),active?'#ffefb6':'#e5f2df');
-  else if(!embarked&&MAP_ART[n]){body=figureHitRect(MAP_ART[n],x,y,size,mountedFigure(n));badgeBoxes.push(body)}
+  else if(!embarked&&ALL_MAP_ART[n]){body=figureHitRect(ALL_MAP_ART[n],x,y,size,mountedFigure(n));badgeBoxes.push(body)}
  }
  if(isMilitary(u)&&(tactical||active||health(u)<100)){const bw=Math.max(19,r*.56),hh=4,px=x-bw/2,py=tactical?y-rr-8:foot-size*(mountedFigure(n)?1.05:.84)-7;ctx.fillStyle='#101510';ctx.fillRect(px-1,py-1,bw+2,hh+2);ctx.strokeStyle=active?'#e3ca85':'#9a8a6c';ctx.lineWidth=.7;ctx.strokeRect(px-1,py-1,bw+2,hh+2);ctx.fillStyle=u.faction?'#d17a64':'#8cceac';ctx.fillRect(px,py,bw*health(u)/100,hh);const rank=veteranRank(u);if(rank&&r>=28&&(active||tactical)){ctx.fillStyle='#ffdf88';for(let k=0;k<rank;k++){const cx=x+(k-(rank-1)/2)*5;ctx.beginPath();ctx.moveTo(cx-2.5,py-3);ctx.lineTo(cx,py-6.5);ctx.lineTo(cx+2.5,py-3);ctx.closePath();ctx.fill()}}badgeBoxes.push({x:px,y:py-(rank&&r>=28&&(active||tactical)?7:0),w:bw,h:hh+(rank&&r>=28&&(active||tactical)?7:0)})}
  unitTargets.push({id:u.id,faction:u.faction||0,tile:u.tile,x,y:tactical?y:y-size*.42,r:tactical?Math.max(14,rr):Math.max(15,size*.44),body});

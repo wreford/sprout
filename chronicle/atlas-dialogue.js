@@ -61,7 +61,7 @@ export function snapshotThoughts(s,G){
  if(s.attunedGates?.length)add('gate','gate','The stone remembers','atlas-gate-v29.webp')
  const cutoff=G.ERAS.findIndex(e=>e.id===s.scenario?.era),inherited=new Set((s.techs||[]).slice(0,s.openingTechBase??0))
  for(const tech of ['writing','astronomy','electricity']){
-  const t=G.TECHS.find(t=>t.id===tech)
+  const t=G.techById(tech)
   if(!s.landing&&!inherited.has(tech)&&s.techs?.includes(tech)&&cutoff<=G.ERAS.findIndex(e=>e.id===t?.era))add('tech:'+tech,tech,t.name,'atlas-research-v29.webp')
  }
  for(const e of s.expeditions||[]){const w=G.DIMENSIONS.find(x=>x.id===e.world);if(!w)continue;const art=G.dimensionImage(w);add('world:'+e.world,lines[e.world]?e.world:'dimension',w.name,art?.cols===1?art.file:'atlas-gate-v29.webp',e.turn)}

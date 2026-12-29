@@ -12,7 +12,7 @@ import {sceneRecipe} from './watch-model.js?v=99-harvest';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
-let scenario=G.scenarioSettings({openingPace:1,id:params.get('scenario')||'random',pace:params.get('pace')==='standard'?'standard':'marathon',...Object.fromEntries(['size','region','era','difficulty','rivals','victory','turnLimit','pantheonStrength','cityStateDensity','cityStateStrength','parallel'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))},G.REGIONS.map(r=>r.key));
+let scenario=G.scenarioSettings({openingPace:1,expandedArms:1,id:params.get('scenario')||'random',pace:params.get('pace')==='standard'?'standard':'marathon',...Object.fromEntries(['size','region','era','difficulty','rivals','victory','turnLimit','pantheonStrength','cityStateDensity','cityStateStrength','parallel'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))},G.REGIONS.map(r=>r.key));
 const seedValue=x=>{const n=Number(x);return x!==null&&String(x).trim()!==''&&Number.isInteger(n)&&n>=0&&n<2147483647?n:null};
 let voiceSeen=new Set(),voiceTurn=-Infinity;let worker=null,state=null,map=null,playing=true,busy=false,timer=null,sceneTimer=null,animationTimer=null,sequence=0,queue=[],latest=null,seed=0,introIndex=-1;
 const speed=()=>Number($('watch-speed').value)||1,randomSeed=()=>Math.floor(Math.random()*2147483647);

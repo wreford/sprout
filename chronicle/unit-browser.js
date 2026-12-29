@@ -1,7 +1,7 @@
 import {companionPortrait,portraitPosition} from './companion-portraits.js';
 // A reference catalog, not a second roster or rules table. The live rules supply
 // costs, unlocks, movement, combat and variants; the browser never commits orders.
-import {UPGRADES,ARMS} from './military.js?v=92-culture'
+import {UPGRADES,ARMS,EXPANDED_ARM_KEYS,armyKeys} from './military.js?v=92-culture'
 import {signatureAtlas} from './leaders.js?v=96-journeys'
 const base=['warrior','archer','cavalry','scout','builder','settler','traveler']
 const role={warrior:'Melee',archer:'Ranged',cavalry:'Mounted',scout:'Civilian',builder:'Civilian',settler:'Civilian',traveler:'Hero'}
@@ -11,6 +11,7 @@ export const unitArt=(row,large=false)=>{
  if(row.variant){const a=signatureAtlas(row.variant);if(a)return atlas(a.file.replace(/\.webp$/,''),a.index,2,a.rows)}
  if(row.companion){const p=companionPortrait(row.companion,row.art);if(p){const {size,position}=portraitPosition(p);return '<span aria-hidden="true" class="codex-figure" style="background-image:url(art/'+p.file+');--size:'+size+';--position:'+position+'"></span>'}}
  if(base.includes(row.type))return '<img class="codex-portrait" src="art/codex-'+row.type+'-v86.webp" alt="" loading="lazy" decoding="async">'
+ const extra=EXPANDED_ARM_KEYS.indexOf(row.type);if(extra>=0)return atlas('arms-expansion-v133',extra,4,3);
  return atlas('unit-roles-v77',8+Object.keys(ARMS).indexOf(row.type),4,4)
 }
 function atlas(file,i,cols,rows){return '<span aria-hidden="true" class="codex-figure" style="background-image:url(art/'+file+'.webp);--size:'+cols*100+'% '+rows*100+'%;--position:'+100*(i%cols)/(cols-1)+'% '+100*Math.floor(i/cols)/(rows-1)+'%"></span>'}
@@ -21,12 +22,12 @@ export function catalogEntries(G,engine,s){
   const units=s.units.filter(u=>u.type===type&&(u.variant??null)===variant&&(u.companion??null)===companion)
   const replacement=!v&&!companion&&G.leader(s)?.unit.base===type?G.leader(s).unit.name:null
   const researched=!p.req||s.techs.includes(p.req),buildable=p.type==='unit'&&!companion&&(!v||s.leaderId===variant)&&!replacement&&researched
-  const status=companion?(units.length?'Recruited':'Discover beyond a gate'):type==='traveler'?(units.length?'In your world':'Not present'):v&&s.leaderId!==variant?'Unique to '+v.civilization:researched?(replacement?'Replaced by '+replacement:'Unlocked'):'Requires '+(G.TECHS.find(t=>t.id===p.req)?.name??p.req)
+  const status=companion?(units.length?'Recruited':'Discover beyond a gate'):type==='traveler'?(units.length?'In your world':'Not present'):v&&s.leaderId!==variant?'Unique to '+v.civilization:researched?(replacement?'Replaced by '+replacement:'Unlocked'):'Requires '+(G.techById(p.req)?.name??p.req)
   const stats=G.combatStats(prototype,engine),movement=G.movement(prototype)
   const name=c?.name??v?.unit.name??p.name
-  rows.push({id:companion?'companion-'+companion:variant?'signature-'+variant:type,type,variant,companion,art:c?.art,name,role:c?'Companion':v?'Unique':role[type]??(ARMS[type]?.role||'Combat'),description:c?c.role+' · '+G.companionPerk(prototype,engine):v?p.desc+' · '+v.unit.desc:p.desc,stats,movement,cost:p.type==='unit'&&!companion?G.projectCost(engine,s,type):null,req:p.req?G.TECHS.find(t=>t.id===p.req)?.name??p.req:null,upgrade:UPGRADES[type]??null,upgradeName:UPGRADES[type]?G.PROJECTS[UPGRADES[type]].name:null,buildable,status,units,civilization:v?.civilization,mastery:c?G.companionJourney(prototype,engine):null})
+  rows.push({id:companion?'companion-'+companion:variant?'signature-'+variant:type,type,variant,companion,art:c?.art,name,role:c?'Companion':v?'Unique':role[type]??(ARMS[type]?.role||'Combat'),description:c?c.role+' · '+G.companionPerk(prototype,engine):v?p.desc+' · '+v.unit.desc:p.desc,stats,movement,cost:p.type==='unit'&&!companion?G.projectCost(engine,s,type):null,req:p.req?G.techById(p.req)?.name??p.req:null,upgrade:UPGRADES[type]??null,upgradeName:UPGRADES[type]?G.PROJECTS[UPGRADES[type]].name:null,buildable,status,units,civilization:v?.civilization,mastery:c?G.companionJourney(prototype,engine):null})
  }
- for(const type of [...base,...Object.keys(ARMS)])add(type)
+ for(const type of [...base,...armyKeys(s)])add(type)
  for(const [id,v] of Object.entries(G.LEADERS))add(v.unit.base,id)
  for(const [id,c] of Object.entries(G.COMPANIONS))add(c.unit,null,id)
  return rows

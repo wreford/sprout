@@ -72,8 +72,8 @@ export function chronoJumpOptions(rootSeed,chapterId,baseSeed=seedFor(rootSeed,c
 // Actual initial technology count, not a guessed era floor. At the end of the
 // tech tree all remaining discoveries count, even if fewer than target fresh.
 export function jumpDiscoveryGoal(G,chapter,arrival,route){
- const mode=modeOf(route?.id),duration=chronoDuration(route?.duration),baseline=discoveryGoal(chapter,arrival.scenario?.era??chapter.era,G.TECHS,G.ERAS);
- return Math.min(G.TECHS.length,Math.max(baseline+mode.shift*2+duration.discoveryShift,arrival.techs.length+duration.fresh[mode.shift+1]))
+ const mode=modeOf(route?.id),duration=chronoDuration(route?.duration),baseline=discoveryGoal(chapter,arrival.scenario?.era??chapter.era,G.techCatalog(arrival),G.ERAS);
+ return Math.min(G.techCatalog(arrival).length,Math.max(baseline+mode.shift*2+duration.discoveryShift,arrival.techs.length+duration.fresh[mode.shift+1]))
 }
 // More marks are only archived by the existing one-time chapter completion.
 // A forged bonus counter in a loaded file has no effect.

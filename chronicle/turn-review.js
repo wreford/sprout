@@ -1,4 +1,4 @@
-import {availableProject,availableTech,TECHS,geometryOf,isMilitary,standingFortified,fortifiedThreat,enemyNear,quietJourney,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice,growthEstimate} from './game-model.js?v=99-harvest'
+import {availableProject,availableTech,techCatalog,geometryOf,isMilitary,standingFortified,fortifiedThreat,enemyNear,quietJourney,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice,growthEstimate} from './game-model.js?v=99-harvest'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const {distance}=geometryOf(state),seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
@@ -8,7 +8,7 @@ export function pendingOrders(state,settings=DEFAULT_REMINDERS,waiting=new Set()
   if(!state||state.victory)return {units:[],cities:[],research:false,threats:[],count:0}
   const units=settings.units?state.units.filter(u=>u.mp>0&&!u.held&&!waiting.has(u.id)&&!quietJourney(state,u)&&(!standingFortified(u)||fortifiedThreat(state,u))):[]
   const cities=settings.cities?state.cities.filter(c=>!waiting.has('city:'+c.id)&&(!c.project||!availableProject(state,c,c.project,map))):[]
-  const research=!!(!state.landing&&settings.research&&!waiting.has('research')&&!state.research&&TECHS.some(t=>availableTech(state,t)))
+  const research=!!(!state.landing&&settings.research&&!waiting.has('research')&&!state.research&&techCatalog(state).some(t=>availableTech(state,t)))
   const threats=settings.threats?cityThreats(state).filter(c=>!waiting.has('threat:'+c.id)):[];return {units,cities,research,threats,count:units.length+cities.length+Number(research)+threats.length}
 }
 

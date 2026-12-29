@@ -3,12 +3,13 @@ import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import * as G from './game-model.js'
 import {createEngine} from './engine.js'
+import {EXPANDED_ARM_KEYS} from './military.js'
 import {catalogEntries,filterCatalog,catalogHtml,detailHtml,unitArt} from './unit-browser.js'
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'))
 const s=G.newLanding(824201,{id:'sandbox',pace:'marathon',rivals:1})
 const rows=catalogEntries(G,E,s)
 test('catalog covers real roster, historical variants and recruitable companions once',()=>{
- assert.equal(rows.length,Object.values(G.PROJECTS).filter(p=>p.type==='unit'||p.type==='hero').length+Object.keys(G.LEADERS).length+Object.keys(G.COMPANIONS).length)
+ assert.equal(rows.length,Object.entries(G.PROJECTS).filter(([k,p])=>!EXPANDED_ARM_KEYS.includes(k)&&(p.type==='unit'||p.type==='hero')).length+Object.keys(G.LEADERS).length+Object.keys(G.COMPANIONS).length)
  assert.equal(new Set(rows.map(r=>r.id)).size,rows.length)
  assert.equal(filterCatalog(rows,'signature').length,Object.keys(G.LEADERS).length)
  assert.equal(filterCatalog(rows,'companion').length,Object.keys(G.COMPANIONS).length)

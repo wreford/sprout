@@ -134,7 +134,7 @@ export function applyMasteryLanding(G,n,mastery){
   n.units=[...n.units,u];receipt.units.push({id:u.id,type:u.type,xp:u.xp??0})
  }
  if(b.inspirations){
-  const eligible=G.TECHS.filter(t=>G.availableTech(n,t)&&!n.researchInsights?.[t.id]).sort((a,c)=>a.tier-c.tier||a.id.localeCompare(c.id))
+  const eligible=G.techCatalog(n).filter(t=>G.availableTech(n,t)&&!n.researchInsights?.[t.id]).sort((a,c)=>a.tier-c.tier||a.id.localeCompare(c.id))
   const picks=eligible.slice(0,b.inspirations),insights={...n.researchInsights}
   for(const tech of picks){insights[tech.id]={turn:n.turn,tile,saving:4,source:'mastery'};receipt.inspired.push(tech.id)}
   n.researchInsights=insights

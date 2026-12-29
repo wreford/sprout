@@ -133,6 +133,6 @@ test('chart is opt-in planner; quick chooser remains compact and browsing nodes 
  assert.match(h,/<details class="tech-group discovery-catalog"><summary>All discoveries<\/summary>/);
  assert.doesNotMatch(researchScreenHtml({planning:false,pathHtml,future}),/CHART_ONLY|LONG_CATALOG/);
  const js=readFileSync(new URL('game.js',import.meta.url),'utf8');
- assert.match(js,/case 'research-focus':if\(tab==='research'&&researchPlanning&&G.TECHS.some\(t=>t.id===d.tech\)\)\{researchFocus=d.tech;render\(\);sheet.scrollTop=0;\}break/);
+ assert.match(js,/case 'research-focus':if\(tab==='research'&&researchPlanning&&G.techCatalog\(state\).some\(t=>t.id===d.tech\)\)\{researchFocus=d.tech;render\(\);sheet.scrollTop=0;\}break/);
  assert.match(js,/G.researchPath\(state,focus.id\)/);assert.match(js,/G.researchPlanForecast\(engine,state,rate,route\)/);
 });
