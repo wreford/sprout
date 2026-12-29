@@ -690,7 +690,10 @@ export function owners(s){
 // remembers the exact grid dimensions: equal tile counts do not imply equal
 // geography. Frozen city lists (especially other rulers during planning)
 // reuse their part of the signature instead of walking every rival again.
-const recentOwners=new Map(),frozenBorderGroups=new WeakMap();
+const recentOwners=new Map(),frozenBorderGroups=new WeakMap(),ownerFingerprints=new WeakMap();
+// An order-independent candidate fingerprint. It only avoids comparisons;
+// every possible match still needs exact tile-for-tile equality.
+const ownerTerm=(tile,faction)=>Math.imul(tile+1,0x9e3779b1)^Math.imul(faction+1,0x85ebca6b);
 function borderGroup(cities){
  let key=frozenBorderGroups.get(cities);if(key!==undefined)return key;
  let stable=Object.isFrozen(cities);key='';
@@ -714,15 +717,15 @@ function readOwners(s){
  const facts=groups.map(borderGroup),valid=facts.every(x=>x!==null)&&(!order||(Array.isArray(order)&&order.length===groups.length&&order.every(Number.isFinite)));
  const key=valid?w+'x'+h+'|'+JSON.stringify(order??null)+'|'+facts.join('|'):null,cached=recentOwners.get(key);
  if(cached!==undefined)return cached;
- const own=new Array(n).fill(-1),best=new Float64Array(n).fill(-Infinity),rank=g=>order?order[g]:g;
+ const own=new Array(n).fill(-1),best=new Float64Array(n).fill(-Infinity),rank=g=>order?order[g]:g;let fingerprint=0;
  for(let g=0;g<groups.length;g++)for(const c of groups[g]){
   const pull=c.pop*3+(c.buildings?.includes('monument')?4:0);
-  for(const k of around(c.tile,2)){const val=pull-distance(c.tile,k)*3;if(val>best[k]||val===best[k]&&rank(g)<rank(own[k])){best[k]=val;own[k]=g}}
+  for(const k of around(c.tile,2)){const val=pull-distance(c.tile,k)*3;if(val>best[k]||val===best[k]&&rank(g)<rank(own[k])){best[k]=val;if(own[k]!==g){if(own[k]>=0)fingerprint^=ownerTerm(k,own[k]);fingerprint^=ownerTerm(k,g);own[k]=g}}}
  }
  // Growth often changes the pull but not one border. Hand back the same map then,
  // so whatever was worked out from it still counts.
- let kept=null;for(const q of recentOwners.values())if(q.length===n&&q!==kept){let k=0;while(k<n&&q[k]===own[k])k++;if(k===n){kept=q;break}}
- kept??=Object.freeze(own);if(key!==null){recentOwners.set(key,kept);if(recentOwners.size>24)recentOwners.delete(recentOwners.keys().next().value)}return kept
+ let kept=null;for(const q of recentOwners.values())if(q.length===n&&ownerFingerprints.get(q)===fingerprint){let k=0;while(k<n&&q[k]===own[k])k++;if(k===n){kept=q;break}}
+ kept??=Object.freeze(own);ownerFingerprints.set(kept,fingerprint);if(key!==null){recentOwners.set(key,kept);if(recentOwners.size>24)recentOwners.delete(recentOwners.keys().next().value)}return kept
 }
 // Does this known tile still look out on unknown land? Answered one tile at a time,
 // and remembered for as long as the explored land stays the same.

@@ -35,3 +35,16 @@ test('shallow-frozen city lists with changing pull are not identity cached',()=>
  const old=G.owners(t);b.buildings.push('monument');const changed=G.owners(t)
  assert.deepEqual(changed,reference(t));assert.notEqual(old,changed)
 })
+test('matching candidate fingerprints never merge different faction assignments',()=>{
+ // The same equally sized claims with exchanged faction IDs can collide
+ // in a cheap candidate fingerprint. The full ownership map must decide.
+ const a={world:{w:16,h:24},cities:[city(91)],rivals:[{cities:[city(201)]}]}
+ const b={...a,cities:[city(201)],rivals:[{cities:[city(91)]}]}
+ const first=G.owners(a),second=G.owners(b)
+ assert.notDeepEqual(first,second);assert.deepEqual(first,reference(a));assert.deepEqual(second,reference(b))
+ assert.equal(G.owners({...a}),first);assert.equal(G.owners({...b}),second)
+ // Changing a distant single city's pull without changing the owned tiles
+ // should still hand back the identical canonical map, not just equal data.
+ const grown={...a,cities:[city(91,4)]}
+ assert.deepEqual(reference(grown),reference(a));assert.equal(G.owners(grown),first)
+})
