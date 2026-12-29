@@ -1,0 +1,41 @@
+// Presentation only. The caller supplies the actual expeditionChoice preview
+// and the reducer receipt; no rule, reward roll or action is recreated here.
+const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const count=(n,one)=>n+' '+one+(n===1?'':'s');
+const join=xs=>xs.filter(Boolean).join(' · ');
+export function expeditionRoute(p,{hp,charges,max,legacy='',boon='',gear=null,alreadyAwakened=false}){
+ const awaken=p.unlocks&&!alreadyAwakened,locked=hp<=p.hp?'Atlas needs more than '+p.hp+' HP':!p.affordable&&charges>=p.charge&&p.price?'Costs '+p.price+' gold':!p.affordable?'Requires '+count(p.charge,'charge')+' ('+charges+' available)':p.requiresCity?'Settle a city first':'';
+ // Same preview fields the reducer already supplies: the injury must be
+ // survivable before healing, and an earned resonance refunds one charge.
+ const hpAfter=Math.min(100,hp-p.hp+p.heal),chargeAfter=Math.min(max,charges-p.charge+Number(awaken));
+ const healthCost=p.hp?'−'+p.hp+' HP':'';
+ return {title:p.name,detail:p.detail,artifact:p.artifact,locked,gear,awaken,
+  cost:count(p.charge,'charge')+(p.affordable?' → '+chargeAfter+' left':'')+(p.price?' · '+p.price+' gold':''),
+  health:locked&&hp<=p.hp?'−'+p.hp+' HP':join([healthCost,hpAfter+' HP after']),
+  rewards:join([p.science?'+'+p.science+' science':'',p.gold?'+'+p.gold+' gold':'',legacy?legacy+'/turn in capital':'',boon]),
+  family:awaken?'Awaken '+p.family.name+' · '+p.family.effect+' · +1 charge restored':p.family.name+' collection · '+count(p.family.count+1,'relic')};
+}
+export function expeditionGearText(gear){
+ return gear?join([gear.rarity+' '+gear.name,count(gear.size,'space'),gear.gemAward?'Chrono gem':'']):''
+}
+export function expeditionScreenHtml({art,world,hp,charges,max,routes,tile,packAvailable=false}){
+ return '<section class="dimension-content expedition-page" aria-label="Gate expedition">'+art+
+  '<header class="expedition-head"><small>BEYOND THE GATE</small><h2>'+escape(world.name)+'</h2></header>'+
+  '<div class="expedition-status" aria-label="Atlas expedition status"><span><b>'+escape(hp)+'/100</b> HP</span><span><b>'+escape(charges)+'/'+escape(max)+'</b> charges</span><small>One path · uses all moves</small></div>'+
+  (packAvailable?'<label class="expedition-pack-choice"><input type="checkbox" id="expedition-pack-now"><span>Pack recovered gear if it fits<small>Otherwise available later</small></span></label>':'')+
+  '<div class="expedition-paths">'+routes.map((r,i)=>'<button class="choice dimension-choice expedition-path" data-do="expedition-choose" data-id="'+escape(tile)+'" data-choice="'+i+'" '+(r.locked?'disabled':'')+'>'+
+   '<span class="expedition-path-head"><strong>'+escape(r.title)+'</strong><small>'+escape(r.cost)+'</small></span>'+
+   '<small class="expedition-artifact"><b>Artifact: '+escape(r.artifact)+'</b> <span class="expedition-detail">· '+escape(r.detail)+'</span></small>'+
+   '<small class="expedition-rewards">'+escape(r.rewards||'Artifact reward')+' · <span class="expedition-health">'+escape(r.health)+'</span></small>'+
+   '<small class="expedition-gear">'+(r.gear?'Gear: '+escape(expeditionGearText(r.gear)):'')+(!r.awaken?(r.gear?' · ':'')+'<span class="expedition-family">'+escape(r.family)+'</span>':'')+'</small>'+
+   (r.awaken?'<small class="expedition-family awake">'+escape(r.family)+'</small>':'')+
+   (r.locked?'<small class="expedition-locked">Locked: '+escape(r.locked)+'</small>':'')+'</button>').join('')+'</div>'+
+  '<details class="expedition-lore"><summary>World notes · '+escape(world.source)+'</summary><p>'+escape(world.text)+'</p><small class="expedition-source">Inspired by <a href="'+escape(world.url)+'" target="_blank" rel="noopener">'+escape(world.source)+'</a>.</small></details></section>'
+}
+// A successful return uses the actual recorded artifact, gear disposition
+// after the reducer, and the actual remaining health/charge. No extra dialog.
+export function expeditionReceiptText({record,gear=null,packed=false,available=false,stashed=false,family='',gemsGained=0,hp,charges}){
+ if(!record)return '';
+ const receipt=gear?gear.rarity+' '+gear.name+(packed?' packed':stashed?' stored':available?' saved for later':' recovered'):'';
+ return join(['Recovered '+record.artifact,receipt,family?family+' awakened':'',gemsGained?'+'+count(gemsGained,'Chrono gem'):'',hp+' HP · '+count(charges,'charge')+' left'])
+}
