@@ -1,9 +1,11 @@
-import {parallelForChapter,parallelMarks,parallelLegacy} from './parallel-histories.js?v=96-journeys';
+import {chooseChronoJump,chronoDuration,jumpDiscoveryGoal,jumpBonusMarks} from './chrono-jumps.js?v=97-mastery';
+import {masteryStatus,applyMasteryLanding} from './atlas-mastery.js?v=97-mastery';
+import {parallelForChapter,parallelMarks,parallelLegacy} from './parallel-histories.js?v=97-mastery';
 import {relicFamily} from './dimensions.js?v=96-journeys'
 // A saga contains several independent playable timelines. The active chapter
 // uses the original archive shape; inactive chapters retain their own forks.
 // Never copy the entire archive into itself, or reuse a previous world's IDs.
-import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories,chapterOf,discoveryGoal} from './atlas-saga.js?v=95-saga'
+import {SAGA_CHAPTERS,chapterProgress,chapterSettings,selectCarryover,journeyMemories,chapterOf,discoveryGoal} from './atlas-saga.js?v=97-mastery'
 const activeBook=a=>({active:a.active,branches:a.branches})
 export const activeChapter=a=>a.saga?.active??null
 export const enteredChapter=(a,id)=>a.saga?.active===id||!!a.saga?.worlds?.[id]
@@ -20,14 +22,18 @@ export function keepSagaOpen(G,archive){
  if(s.victory&&!G.canContinueCampaign(s))return archive;
  return G.commit(archive,G.freeze({...s,campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:"sandbox",...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:"",sagaChapter:archive.saga.active}));
 }
-export function beginSaga(G,archive,{parallel=false}={}){
+export function beginSaga(G,archive,{parallel=false,duration=null}={}){
  if(archive.saga)return reject(archive,'A saga already exists.')
  const s=G.current(archive)
  if(!s.units.some(u=>u.type==='traveler'))return reject(archive,'Atlas must be alive. Rewind to a surviving timeline first.')
  if(s.victory&&!G.canContinueCampaign(s))return reject(archive,'Rewind to a surviving civilization first.')
  // Leave all earlier snapshots and alternate forks intact.
- const next=G.freeze({...s,campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:'sandbox',...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:'',sagaChapter:'stranded'})
- return {archive:{...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},...(parallel||s.scenario?.parallel?{parallel:true}:{})}},error:''}
+ const parallelMode=!!(parallel||s.scenario?.parallel),length=parallelMode&&duration?chronoDuration(duration):null;
+ // A new length selection never regenerates the player's current world.
+ // Count research since the original landing, including work already earned.
+ const opening=length?{...s,techs:s.techs.slice(0,s.openingTechBase??(s.landing?s.techs.length:0))}:null,firstGoal=length?jumpDiscoveryGoal(G,chapterOf('stranded'),opening,{id:'steady',duration:length.id}):null;
+ const next=G.freeze({...s,...(firstGoal!==null?{sagaDiscoveryGoal:firstGoal}:{}),campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:'sandbox',...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:'',sagaChapter:'stranded'})
+ return {archive:{...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},...(parallelMode?{parallel:true,...(length?{duration:length.id}:{})}:{})}},error:''}
 }
 export function sagaSeed(root,chapter){
  let n=(root>>>0)^0x65b9a911
@@ -68,15 +74,15 @@ export function advanceSaga(G,engine,archive,choice={}){
  // A failed parallel world becomes a remembered timeline. The gate carries
  // fragments, not the defeated empire; a fallen Atlas cannot bring a bodyguard.
  const carried=carryoverPreview(G,s,escaped&&!p.atlasAlive?{...choice,companions:[]}:choice)
- const entry={memory:journeyMemories(s),carried,turn:s.turn,...(escaped?{lost:true}:{}),...(archive.saga.parallel?{parallelMarks:parallelMarks(s,key)}:{})}
+ const entry={memory:journeyMemories(s),carried,turn:s.turn,...(escaped?{lost:true}:{}),...(archive.saga.parallel?{parallelMarks:[...parallelMarks(s,key),...(!escaped?jumpBonusMarks(s,key):[])]}:{})}
  const completed={...archive.saga.completed,[key]:entry}
  if(!p.next)return {archive:{...archive,saga:{...archive.saga,completed}},error:''}
- const next=p.next.id,seed=sagaSeed(archive.saga.rootSeed,next)
+ const next=p.next.id,baseSeed=sagaSeed(archive.saga.rootSeed,next),jump=archive.saga.parallel&&(choice.jump||choice.duration||archive.saga.duration)?chooseChronoJump(archive.saga.rootSeed,next,choice.jump,baseSeed,choice.duration||archive.saga.duration):null,seed=jump?.seed??baseSeed
  // Use the chapter's own specific region, era, world size and rivals. Preserve
  // the player's bonus choices, difficulty, and editable Sprout rule version.
- const settings=chapterSettings(next,{culture:true,difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next)}:{})})
+ const settings=chapterSettings(next,{culture:true,difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next)}:{}),...(jump?.settings??{})})
  const newBook=G.newArchive(seed,true,settings),n=G.clone(G.current(newBook))
- n.sagaChapter=next;n.sagaDiscoveryGoal=Math.max(discoveryGoal(p.next,settings.era,G.TECHS,G.ERAS),archive.saga.parallel?Math.min(G.TECHS.length,n.techs.length+4):0);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
+ n.sagaChapter=next;if(jump)n.chronoJump=jump.route;n.sagaDiscoveryGoal=jump?jumpDiscoveryGoal(G,p.next,n,jump.route):Math.max(discoveryGoal(p.next,settings.era,G.TECHS,G.ERAS),archive.saga.parallel?Math.min(G.TECHS.length,n.techs.length+4):0);n.sagaCarryover={artifacts:carried.artifacts.map(({science,gold,description,...a})=>a),knowledge:carried.knowledge}
  n.ruleKey=s.ruleKey
  if(archive.saga.parallel){const legacy=parallelLegacy(completed);n.gold+=legacy.gold;n.science+=legacy.science;}
  for(const a of carried.artifacts){n.science+=a.science;n.gold+=a.gold}
@@ -95,8 +101,9 @@ export function advanceSaga(G,engine,archive,choice={}){
    n.researchInsights={...n.researchInsights,[tech.id]:{turn:n.turn,tile:at,saving,source:'saga'}}
   }
  }
+ if(archive.saga.parallel)applyMasteryLanding(G,n,masteryStatus({...archive,saga:{...archive.saga,completed}}).mastery)
  n.log=[{turn:n.turn,text:(escaped?'An echo of Atlas escapes into ':'Atlas crosses into ')+p.next.name.split(' · ').at(-1)+'. '+(meta?meta.name+' has travelled with her. ':'')+(carried.artifacts.length?'Portable relics recovered.':'')},...n.log].slice(0,80)
  const book=G.commit(newBook,G.freeze(n))
  const worlds={...archive.saga.worlds,[key]:activeBook(archive)}
- return {archive:{...archive,...activeBook(book),saga:{...archive.saga,active:next,worlds,completed}},error:''}
+ return {archive:{...archive,...activeBook(book),saga:{...archive.saga,active:next,worlds,completed,...(jump?{duration:jump.duration.id}:{})}},error:''}
 }

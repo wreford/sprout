@@ -53,8 +53,9 @@ export function chapterProgress(s,id=s.sagaChapter??'stranded',{siteCount=Infini
   // Older random worlds could have fewer doorways or rivals. Retain their game,
   // and scale only those geographic requirements; never invent discoveries.
   const max=key==='worlds'?siteCount:key==='pacts'?(s.rivals??[]).filter(r=>!r.defeated).length:Infinity
-  const need=Math.min(key==='discoveries'?(discoveryTarget??target):target,max)
-  const note=key==='pacts'&&need<target?(need===0?'No surviving rivals. Diplomacy milestone waived.':'Only '+max+' surviving rival'+(max===1?'':'s')+'; peace with each is enough.'):key==='discoveries'&&facts[key]<need?((need-facts[key])+' more '+(need-facts[key]===1?'discovery':'discoveries')+' to learn.'):''
+  const routeTarget=['cities','worlds','pacts'].includes(key)&&Number.isInteger(s.chronoJump?.goals?.[key])&&s.chronoJump.goals[key]>0?s.chronoJump.goals[key]:target;
+  const need=Math.min(key==='discoveries'?(discoveryTarget??target):routeTarget,max)
+  const note=key==='pacts'&&need<routeTarget?(need===0?'No surviving rivals. Diplomacy milestone waived.':'Only '+max+' surviving rival'+(max===1?'':'s')+'; peace with each is enough.'):key==='discoveries'&&facts[key]<need?((need-facts[key])+' more '+(need-facts[key]===1?'discovery':'discoveries')+' to learn.'):''
   return {key,label:labels[key],value:facts[key],target:need,done:facts[key]>=need,...(note?{note}:{})}
  })
  const atlasAlive=(s.units??[]).some(u=>u.type==='traveler'),complete=atlasAlive&&goals.every(q=>q.done)

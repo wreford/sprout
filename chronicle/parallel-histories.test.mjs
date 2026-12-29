@@ -91,3 +91,23 @@ test('a lost parallel chapter banks its actual achievements and can move onward 
  assert.equal(G.current(back).victory,s.victory)
  const repeat=advanceSaga(G,E,back,{evacuate:true});assert.deepEqual(repeat.archive.saga.completed,crossing.archive.saga.completed)
 })
+
+test('chosen micro and peril jumps persist; earned marks buy a real mastery before a subsequent crossing',async()=>{
+ const {buyMastery,masteryStatus}=await import('./atlas-mastery.js')
+ const start=beginSaga(G,G.newArchive(824201,true,base),{parallel:true,duration:'micro'}).archive
+ assert.equal(start.saga.duration,'micro')
+ const ready=solve(start),first=advanceSaga(G,E,ready,{jump:'peril',duration:'micro'})
+ assert.equal(first.error,'');const firstState=G.current(first.archive);
+ assert.equal(firstState.chronoJump.id,'peril');assert.equal(firstState.scenario.pace,'standard')
+ assert.equal(firstState.scenario.difficulty,'hard');assert.equal(G.sizeOf(firstState).id,'compact')
+ assert(masteryStatus(first.archive).available>=1)
+ const bought=buyMastery(first.archive,'field-notebook');assert.equal(bought.error,'')
+ const s=G.clone(G.current(bought.archive));s.cities=[{id:2001,tile:G.originTile(s),name:'City 1',buildings:[]},{id:2002,tile:G.originTile(s)+1,name:'City 2',buildings:[]},{id:2003,tile:G.originTile(s)+2,name:'City 3',buildings:[]}];s.landing=false
+ s.techs=G.TECHS.map(t=>t.id);s.expeditions=G.DIMENSIONS.slice(0,6).map((w,i)=>({world:w.id,turn:14+i,choice:0,artifact:w.choices[0].artifact}))
+ const a=G.commit(bought.archive,G.freeze(s),true);assert(sagaProgress(G,a).complete)
+ const next=advanceSaga(G,E,a,{jump:'shelter',duration:'session'});assert.equal(next.error,'')
+ const landing=G.current(next.archive);assert.equal(landing.chronoJump.id,'shelter');assert.equal(next.archive.saga.duration,'session')
+ assert(landing.sagaMasteryArrival.unlocked.includes('field-notebook'));assert.equal(landing.sagaMasteryArrival.science,8)
+ assert.equal(next.archive.saga.completed['first-gate'].parallelMarks.filter(x=>x.includes(':peril:')).length,3)
+ assert.deepEqual(readSave(saveText(next.archive)),next.archive)
+})

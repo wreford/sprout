@@ -1,4 +1,4 @@
-import {prepareParallelLanding,grantParallelCapital} from './parallel-histories.js?v=96-journeys';
+import {prepareParallelLanding,grantParallelCapital} from './parallel-histories.js?v=97-mastery';
 import {initialCulture,applyCivicBonuses,advanceCulture,civicAction} from './civics.js?v=96-journeys';
 import {planCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,knownCityStates} from './city-states.js?v=92-culture';
 export {CITY_STATE_TYPES,CITY_STATE_DENSITIES,cityStateStrength,cityStates,knownCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,cityStateOrder,hasCityStatePact} from './city-states.js?v=92-culture';
@@ -9,12 +9,12 @@ export {relation,rivalsAtWar,rivalTies} from './relations.js?v=92-culture';
 import {PACES,paceKey,gamePace,pacedCost,expeditionCooldown,gateCooldown} from './pace.js?v=92-culture';
 export {PACES,paceKey,gamePace,expeditionCooldown,gateCooldown};
 import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.js?v=92-culture';
-import {planWorld,buildWorld} from './world-maps.js?v=96-journeys';
+import {planWorld,buildWorld} from './world-maps.js?v=97-mastery';
 import {factionVisual} from './faction-visuals.js?v=92-culture';
 import {cityHeritage} from './map-options.js?v=96-journeys';
 import {ARMS,ARM_PROJECTS,ARM_TECHS,tacticalReference,UPGRADES} from './military.js?v=92-culture';
 export {ARMS};
-import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=96-journeys';
+import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=97-mastery';
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
 import {recordChapter} from './atlas-scenes.js?v=92-culture';
 import {DIMENSIONS,gatewayWorldCount,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=96-journeys';
@@ -31,7 +31,7 @@ import {GATE_STAGES,staged,stagesDone,restoredGates,gatewayPlan,restoreCost,stag
 export {GATE_STAGES,staged,stagesDone,restoredGates,restoreCost};
 import {victoryRule,settleClaims,claimedVictory,claimWins,claimant,pathName,PATHS} from './victory-claims.js?v=92-culture';
 export {victoryRule,claimWins,claimant,pathName};
-import {planAutomation,DEFAULT_AUTO} from './automation.js?v=96-journeys';
+import {planAutomation,DEFAULT_AUTO} from './automation.js?v=97-mastery';
 // Chronicle world state. Pure deterministic transitions; no UI or random clock dependencies.
 // Everything below asks the campaign for its geometry. These exports describe
 // Compact only, for older tools and saves; never use them for another world.

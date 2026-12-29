@@ -49,7 +49,7 @@ export function grantParallelCapital(s,city){
 // The bonuses are deliberately small arrivals, not accumulating city yields.
 export function parallelMarks(s,chapter){
  const seen=new Set(['crossing:'+chapter]),add=(type,values)=>{for(const v of values||[])if(v!==undefined&&v!==null)seen.add(type+':'+String(v))};
- add('discovery',(s.techs||[]).slice(s.openingTechBase??0));
+ add('discovery',s.landing?[]:(s.techs||[]).slice(s.openingTechBase??0));
  add('world',(s.expeditions||[]).map(x=>x.world));
  add('city',(s.cities||[]).map(x=>x.tile));
  add('pact',(s.rivals||[]).filter(r=>r.treaty&&!r.war&&!r.defeated).map(r=>r.leaderId||r.name));

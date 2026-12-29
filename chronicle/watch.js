@@ -1,13 +1,13 @@
-import {parallelSummary} from './parallel-histories.js?v=96-journeys';
+import {parallelSummary} from './parallel-histories.js?v=97-mastery';
 import {eventThought,voiceLine} from './atlas-dialogue.js?v=96-journeys';
 import {playSound,changeAudio,audioSettings} from './audio.js?v=96-journeys';
 import {sceneCue} from './sound-policy.js?v=92-culture';
 import {portraitAtlas} from './leaders.js?v=96-journeys';
 import {HOME_SCENES} from './home-art.js?v=92-culture';
-import * as G from './game-model.js?v=96-journeys';
-import {mountMap} from './map-view.js?v=96-journeys';
+import * as G from './game-model.js?v=97-mastery';
+import {mountMap} from './map-view.js?v=97-mastery';
 import {ATLAS_SCENES} from './atlas-scenes.js?v=92-culture';
-import {sceneRecipe} from './watch-model.js?v=96-journeys';
+import {sceneRecipe} from './watch-model.js?v=97-mastery';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
@@ -75,7 +75,7 @@ function displayFrame(frame){
 }
 function start(nextSeed){
  clearTimers();clearTimeout(animationTimer);animationTimer=null;queue=[];latest=null;voiceSeen=new Set();voiceTurn=-Infinity;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
- const token=++sequence;worker=new Worker('watch-worker.js?v=96-journeys',{type:'module'});
+ const token=++sequence;worker=new Worker('watch-worker.js?v=97-mastery',{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
  scenario={...scenario,pace:$('watch-pace').value,culture:true};worker.postMessage({type:'start',seed,story:$('watch-story').checked,scenario})

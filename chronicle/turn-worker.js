@@ -2,8 +2,8 @@
 // the same endTurn on the same rules, so its answer is the one the page would
 // have reached itself.
 import {createEngine} from './engine.js?v=96-journeys';
-import * as G from './game-model.js?v=96-journeys';
-import {endTurn} from './turn-flow.js?v=96-journeys';
+import * as G from './game-model.js?v=97-mastery';
+import {endTurn} from './turn-flow.js?v=97-mastery';
 let engine=null,land=null,landKey='',line=Promise.resolve();
 async function play({id,source,baseSource,state,auto,fresh}){
  try{

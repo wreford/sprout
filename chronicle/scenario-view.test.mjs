@@ -38,3 +38,10 @@ test('new journey exposes a direct opt-in parallel mode and preview describes th
  const r=scenarioSettings({...config,parallel:'random'});
  assert.match(scenarioReviewHtml(r,824201,false,regions),/All capitals inherit/);
 });
+
+test('difficulty is hidden only for parallel worlds; ordinary setup retains its input and label',()=>{
+ const ordinary=scenarioSetupHtml(config,824201,regions,false),parallel=scenarioSettings({...config,parallel:'random'});
+ assert.match(ordinary,/data-ordinary-difficulty>Difficulty/);assert.match(scenarioSetupHtml(parallel,824201,regions,false),/data-ordinary-difficulty hidden>Difficulty/);
+ assert(Object.fromEntries(scenarioSummary(config)).Difficulty);
+ assert(!Object.hasOwn(Object.fromEntries(scenarioSummary(parallel)),'Difficulty'));
+});
