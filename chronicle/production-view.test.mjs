@@ -58,3 +58,42 @@ test('named yields and city calling shortcut communicate real choices without an
  const s=edit(mature,q=>{q.cities[0].project='collegetown'});
  assert(!hasUnchosenCalling(s,s.cities[0],map));
 });
+
+import {packValue,readSave} from './world-saves.js';
+import {cityAdvisor,planAutomation,DEFAULT_AUTO} from './automation.js';
+test('a different calling replaces the queued calling atomically, with unrelated jobs and production intact',()=>{
+ const s=edit(mature,q=>{const c=q.cities[0];c.project='granary';c.queue=['scout','fairtown','warrior'];c.production=G.projectCost(E,q,'collegetown')});
+ const city=s.cities[0],before=E.hash(s),planning=list(s,'calling',true);
+ assert.equal(planning.find(x=>x.k==='collegetown').reason,'Fair Town queued');
+ assert.equal(planning.find(x=>x.k==='fairtown').reason,'Already queued');
+ assert(action(s,{type:'queue-project',project:'collegetown'}).error);
+ const choice=list(s,'calling').find(x=>x.k==='collegetown');
+ assert(choice.enabled);assert.equal(choice.replaces,'Replaces Fair Town queued');assert.equal(choice.eta.left,0);
+ const r=action(s,{type:'project',project:'collegetown'});assert.equal(r.error,'');
+ const next=readSave(packValue(r.state));assert.deepEqual(next.cities[0].queue,['scout','warrior']);assert.equal(next.cities[0].production,city.production);
+ assert.equal(next.cities[0].project,'collegetown');assert.equal(E.hash(s),before);
+ const turned=G.transition(E,next,map,{type:'turn'});assert.equal(turned.error,'');
+ assert(turned.state.cities[0].buildings.includes('collegetown'));assert(!turned.state.cities[0].buildings.includes('fairtown'));
+ assert.equal(turned.state.cities[0].project,'scout');assert.deepEqual(turned.state.cities[0].queue,['warrior']);
+ assert(!turned.state.log.some(l=>l.text.includes('skipped unavailable Fair Town')));
+});
+test('under-construction and queued callings are described distinctly; changing a plan can start it now',()=>{
+ const active=edit(mature,q=>{q.cities[0].project='fairtown';q.cities[0].queue=['scout'];q.cities[0].production=13});
+ assert.equal(list(active,'calling',true).find(x=>x.k==='collegetown').reason,'Fair Town under construction');
+ assert.equal(list(active,'calling').find(x=>x.k==='collegetown').replaces,'Replaces Fair Town under construction');
+ let r=action(active,{type:'project',project:'collegetown'});assert.equal(r.error,'');assert.equal(r.state.cities[0].production,13);assert.deepEqual(r.state.cities[0].queue,['scout']);
+ const queued=edit(mature,q=>{q.cities[0].project='granary';q.cities[0].queue=['scout','fairtown','warrior'];q.cities[0].production=9});
+ assert.equal(list(queued,'calling').find(x=>x.k==='fairtown').replaces,'Starts queued Fair Town now');
+ r=action(queued,{type:'project',project:'fairtown'});assert.equal(r.error,'');assert.equal(r.state.cities[0].project,'fairtown');assert.deepEqual(r.state.cities[0].queue,['scout','warrior']);
+ assert.equal(r.state.cities[0].production,9);
+});
+test('governor and read-only advisor keep a manually queued calling; delegated idle choices still work',()=>{
+ const s=edit(mature,q=>{q.cities[0].project='granary';q.cities[0].queue=['fairtown'];q.units=[]});
+ const settings={...DEFAULT_AUTO,production:true,focus:'science',horizon:0},city=s.cities[0],hash=E.hash(s);
+ const advice=cityAdvisor(E,s,map,city,settings),actual=planAutomation(E,s,map,settings);
+ assert.equal(advice.committed,'granary');assert.equal(actual.state.cities[0].project,'granary');assert.deepEqual(actual.state.cities[0].queue,['fairtown']);assert.equal(E.hash(s),hash);
+ const idle=edit(mature,q=>{q.units=[];q.cities[0].project=null;q.cities[0].queue=[]});
+ const proposal=cityAdvisor(E,idle,map,idle.cities[0],settings);
+ assert(proposal.development.alternatives.some(c=>c.key==='collegetown'));
+ assert.equal(idle.cities[0].project,null); // advisor did not write.
+});

@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.23',
+ version:'1.24',
  cards:Object.freeze([
+  {kind:'Atlas journey',title:'One tap, then travel',detail:'Plan the next gate even when tired. Atlas waits during cooldown and travels on ordinary turns.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
+  {kind:'City and combat polish',title:'Commitment without clutter',detail:'Replace a queued calling cleanly. Threats open unit production now; combat shows certain losses.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'City decisions',title:'Build with purpose',detail:'Compare actual yields and permanent city callings; queue a project without extra prompts.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
   {kind:'Companion portraits',title:'Faces from other worlds',detail:'Kaisa, Marika and Hesper have distinct portraits across the roster, Watch and gate travel.',art:'art/companions-v123.webp',layout:'figures'},
   {kind:'New expeditions',title:'The Forge in the North',detail:'The mythical mill opens three distinct paths: food, coin, or bring its keeper home.',art:'art/world-sampo-v122.webp',layout:'landscape'},

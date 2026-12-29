@@ -977,3 +977,5 @@ dialog#dialog .expedition-lore .expedition-field-note h3{font-size:14px;line-hei
 .build-extra { border-top:1px solid #5b4d35; margin:9px 0; padding:6px 0; }
 .build-extra summary { padding:8px 2px; color:#d0b886; font-size:13px; cursor:pointer; }
 .calling-note { margin:6px 0 10px; }
+/* Warn inline, before committing a different permanent calling. */
+.build-option .build-replacement { color:#f2c578!important; font-weight:700; }

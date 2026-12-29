@@ -15,7 +15,7 @@ export function productionBlock(s,c,k,map,planning=false){
  if(p.buildingReq&&!c.buildings.includes(p.buildingReq))return 'Requires '+G.PROJECTS[p.buildingReq].name;
  if(p.coastal&&!G.coastalCity(s,c,map))return 'Requires a coastal city';
  if(!G.availableProject(s,c,k,map))return G.worldWonderHolder(s,k)?'Completed elsewhere':'Committed elsewhere';
- if(planning&&!G.canQueueProject(s,c,k,map))return G.queuedProjects(c).length>=G.QUEUE_LIMIT?'Queue full':'Already planned';
+ if(planning&&!G.canQueueProject(s,c,k,map))return p.type!=='unit'&&c.project===k?'Building now':p.type!=='unit'&&G.queuedProjects(c).includes(k)?'Already queued':G.queuedProjects(c).length>=G.QUEUE_LIMIT?'Queue full':'Already planned';
  if(!planning&&c.project===k)return 'Building now';
  return '';
 }
@@ -25,7 +25,9 @@ export function productionOptions(engine,s,map,c,category,planning,view){
   const p=G.PROJECTS[k],reason=productionBlock(s,c,k,map,planning),enabled=!reason;
   const benefit=enabled&&p.type!=='unit'?G.projectBenefit(engine,s,map,c,k,view):null;
   const cost=G.projectCost(engine,s,k),eta=enabled?(planning?G.queueForecast(engine,{...c,queue:[...G.queuedProjects(c),k]},rate,120,s).at(-1):G.projectEstimate(engine,c.production,rate,cost)):null;
-  return {k,p,reason,enabled,benefit,cost,eta,current:c.project===k};
+  const displacement=enabled&&!planning?G.projectDisplacements(c,k):[];
+  const replaces=displacement.length?'Replaces '+displacement.map(q=>G.PROJECTS[q.key].name+' '+q.status).join(' · '):enabled&&!planning&&p.type!=='unit'&&G.queuedProjects(c).includes(k)?'Starts queued '+G.PROJECTS[k].name+' now':'';
+  return {k,p,reason,enabled,benefit,cost,eta,current:c.project===k,replaces};
  }).sort((a,b)=>Number(b.enabled)-Number(a.enabled)||Number(b.current)-Number(a.current));
 }
 export function callingSummary(c){

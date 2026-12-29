@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {createEngine} from './engine.js';import * as G from './game-model.js';import {atlasJourneyStatus,atlasCompactJourney} from './atlas-journey.js';import {atlasMoments} from './atlas-scenes.js';import {turnHeadline} from './headline.js';import {watchStart,watchStep} from './watch-model.js';import {endTurn} from './turn-flow.js';
+import {createEngine} from './engine.js';import * as G from './game-model.js';import {atlasJourneyStatus,atlasCompactJourney} from './atlas-journey.js';import {atlasMoments} from './atlas-scenes.js';import {turnHeadline} from './headline.js';import {watchStart,watchStep} from './watch-model.js';import {endTurn,travelToGate} from './turn-flow.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),hero=s=>s.units.find(u=>u.type==='traveler');
 function begin(o={}){let s=G.newLanding(824201,{id:'random',size:'compact',pace:'standard',victory:'gateway',...o});const map=G.campaignMap(s);s=G.clone(G.transition(E,s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id}).state);s.rivals.forEach(r=>{r.units=[]});s.arrivalQuestRewarded=true;return {s,map}}
 const turn=(s,map)=>{const r=G.transition(E,G.freeze(G.clone(s)),map,{type:'turn'});assert.equal(r.error||'','');return G.clone(r.state)};
@@ -42,4 +42,10 @@ test('stages go on in Sandbox and after Keep playing, so gates can still be rest
   s.campaign.stages=[5,9];hero(s).tile=sites[0];hero(s).mp=3;s.science=5000;s.lastGateTurn=undefined;const out=G.transition(E,G.freeze(s),map,{type:'restore-gate',unit:hero(s).id,tile:sites[0]});assert.equal(out.error||'','');
   const q=G.clone(out.state);q.restoredGates=sites.slice(0,3);const end=turn(q,map);assert.equal(G.stagesDone(end),3);assert.equal(end.victory,'');
  }
+});
+
+test('arrival at a restorable gate without enough science stops with the truthful reason',()=>{
+ const {s,map}=begin({pace:'marathon'}),sites=crossed(s,map,4);s.campaign.stages=[5,9];s.science=0;hero(s).tile=sites[0];hero(s).mp=3;hero(s).journey={gate:sites[0],on:true};delete s.lastGateTurn;
+ const before=G.freeze(s),result=travelToGate(E,before,map).state;assert.equal(hero(result).journey.why,'science');assert.equal(result.science,0);assert.equal(G.restoredGates(result).length,0);
+ assert.match(turnHeadline(before,result).text,/needs more science/);
 });

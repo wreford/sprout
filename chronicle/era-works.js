@@ -46,7 +46,14 @@ export function eraWorkBlock(s,c,key,planned=false){
  const p=Object.hasOwn(ERA_WORKS,key)?ERA_WORKS[key]:null;if(!p)return '';
  const lined=q=>[q.project,...(Array.isArray(q.queue)?q.queue:[])];
  if(p.people&&c.pop<p.people)return 'Requires population '+p.people;
- if(p.group){const other=[...c.buildings,...(planned?lined(c):[])].find(k=>k!==key&&ERA_WORKS[k]?.group===p.group);if(other)return 'This city is already a '+ERA_WORKS[other].name}
+ if(p.group){
+  const conflicts=k=>k!==key&&ERA_WORKS[k]?.group===p.group,built=c.buildings.find(conflicts);
+  if(built)return 'This city is already a '+ERA_WORKS[built].name;
+  if(planned){
+   if(conflicts(c.project))return ERA_WORKS[c.project].name+' under construction';
+   const queued=(Array.isArray(c.queue)?c.queue:[]).find(conflicts);if(queued)return ERA_WORKS[queued].name+' queued';
+  }
+ }
  if((p.nation||p.single)&&s.cities.some(q=>q.buildings.includes(key)||q.id!==c.id&&lined(q).includes(key)))return 'Your nation has one already';
  return ''
 }

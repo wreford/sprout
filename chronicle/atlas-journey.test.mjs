@@ -53,11 +53,11 @@ test('the map presents a single relevant notice, not a duplicate order summary',
  assert.equal(mapNotice({finds:2}).kind,'finds');
  assert.equal(mapNotice({tactical:true}).label,'Tactical map');
 });
-test('passive Atlas gate status requires no extra row while legal actions remain',()=>{
+test('tired Atlas can set a standing wait order without adding an extra row',()=>{
  const {s,map,hero,site}=setup();hero.tile=site;
  assert.equal(atlasMapGate(E,s,map).showRow,true);
  const rest=G.clone(s);rest.units.find(u=>u.type==='traveler').mp=0;
- const q=atlasMapGate(E,rest,map);assert.equal(q.showRow,false);assert.match(q.status,/Next turn/i);
+ const q=atlasMapGate(E,rest,map);assert.equal(q.showRow,true);assert.match(q.status,/Next turn/i);assert.match(atlasCompactJourney(E,rest,map),/Wait here/);
 });
 test('mobile map tools fold but retain controls, pinch contract and Next Action',()=>{
  const html=readFileSync(new URL('index.html',import.meta.url),'utf8'),js=readFileSync(new URL('game.js',import.meta.url),'utf8'),css=readFileSync(new URL('atlas-journey.css',import.meta.url),'utf8');
@@ -65,4 +65,11 @@ test('mobile map tools fold but retain controls, pinch contract and Next Action'
  assert.match(html,/aria-expanded="false" aria-controls="map-tools-extra"/);assert.match(html,/pinch to zoom/);
  assert.match(css,/#map-tools-toggle\[aria-expanded=false\]\+#map-tools-extra\{display:none\}/);
  assert.match(js,/u\.mp\?quick\('move'/);assert.match(js,/hasGateAction\?atlasCompactJourney/);assert.match(js,/quick\('kit','Gates','atlas-gates'/);
+});
+
+test('threat shortcut opens actual unit production in change-now mode, not the ongoing queue',()=>{
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8');
+ assert.match(js,/data-do="project-dialog" data-category="unit" data-mode="now"/);
+ assert.match(js,/case 'project-dialog':projectDialog\(id,d.category,d.mode\|\|null\)/);
+ assert.match(js,/Your unit will fall/);
 });

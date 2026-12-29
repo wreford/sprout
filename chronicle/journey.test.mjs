@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {createEngine} from './engine.js';import * as G from './game-model.js';import {endTurn} from './turn-flow.js';import {DEFAULT_AUTO} from './automation.js';import {atlasJourneyStatus,atlasJourneyCard,atlasGatesMenu,atlasCompactJourney} from "./atlas-journey.js";import {pendingOrders,newAlarms} from './turn-review.js';import {turnHeadline} from './headline.js';import {saveText,readSave} from './world-saves.js';
+import {createEngine} from './engine.js';import * as G from './game-model.js';import {endTurn} from './turn-flow.js';import {DEFAULT_AUTO} from './automation.js';import {atlasJourneyStatus,atlasJourneyCard,atlasGatesMenu,atlasCompactJourney,atlasJourneyAction} from "./atlas-journey.js";import {pendingOrders,newAlarms} from './turn-review.js';import {turnHeadline} from './headline.js';import {saveText,readSave} from './world-saves.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),hero=s=>s.units.find(u=>u.type==='traveler');
 function begin(size='compact',pace='marathon'){
  let s=G.newLanding(824201,{id:'random',size,pace,victory:'sandbox'});const map=G.campaignMap(s);s=G.clone(G.transition(E,s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id}).state);s.explored=map.map(t=>t.i);s.rivals.forEach(r=>{r.units=[]});
@@ -39,4 +39,18 @@ test('the journey is part of the save and the branch, and an old save simply has
  let {s,map,far}=begin();assert.equal(hero(s).journey,undefined);const before=turn(s,map).state;assert.equal(hero(before).journey,undefined);
  s=go(s,map,{type:'journey',unit:hero(s).id,tile:far.tile});const next=turn(s,map).state,back=G.current(readSave(saveText({version:1,active:0,branches:[{name:'Origin',history:[next]}]})));assert.deepEqual(hero(back).journey,hero(next).journey);assert.equal(E.hash(turn(back,map).state),E.hash(turn(next,map).state));
  const auto={settings:{...DEFAULT_AUTO,runOnNext:true},overrides:{},skip:[]};assert.equal(hero(turn(s,map,auto).state).journey.gate,far.tile);
+});
+
+test('plan a distant gate once even after using all movement, then ordinary turns carry Atlas there',()=>{
+ let {s,map,geo,far}=begin();s=set(s,q=>hero(q).mp=0);const before=hero(s).tile,charge=G.travelerStatus(s).charge,shown=atlasJourneyStatus(E,s,map,far.tile);
+ assert.equal(shown.action,null);assert.equal(shown.planOrder.type,'journey');assert.match(atlasGatesMenu(E,s,map,far.tile),/Travel next turn/);
+ const order=atlasJourneyAction(E,s,map,far.tile);s=go(s,map,order);assert.equal(hero(s).tile,before);assert.equal(G.travelerStatus(s).charge,charge);
+ let taps=0;while(hero(s).journey.on&&taps<40){s=turn(s,map).state;taps++}
+ assert(geo.distance(hero(s).tile,far.tile)<=1);assert.equal(hero(s).journey.why,'awaken');assert.equal(G.travelerStatus(s).charge,charge);assert(!(s.attunedGates||[]).includes(far.tile));
+});
+test('a cooling gate offers a one-tap wait until ready; no gate or relic is activated',()=>{
+ let {s,map,far}=begin();s=set(s,q=>{hero(q).tile=far.tile;hero(q).mp=0;q.lastGateTurn=q.turn});const charge=G.travelerStatus(s).charge;
+ const order=atlasJourneyAction(E,s,map,far.tile);assert.equal(order.type,'journey');assert.equal(order.wait,true);assert.match(atlasCompactJourney(E,s,map,far.tile),/Wait here/);
+ s=go(s,map,order);let taps=0;while(hero(s).journey.on&&taps<25){s=turn(s,map).state;taps++}
+ assert(taps>0);assert.equal(hero(s).journey.why,'awaken');assert.equal(G.travelerStatus(s).charge,charge);assert(!(s.attunedGates||[]).includes(far.tile));
 });

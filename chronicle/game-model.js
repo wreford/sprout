@@ -442,7 +442,7 @@ export const resting=u=>!!u?.held||standingFortified(u);
 // Atlas can be sent to one known gate and travels there over ordinary turns. The
 // gate is part of her unit, so it follows saves and branches. She only travels:
 // awakening a gate, spending a charge or choosing a path is never done for you.
-export const JOURNEY_NEWS=Object.freeze({awaken:g=>'Atlas reaches '+g+' and can awaken the gate.',enter:g=>'Atlas reaches '+g+' and can enter.',restore:g=>'Atlas reaches '+g+', a gate she can restore.',charge:g=>'Atlas reaches '+g+', but needs a relic charge to enter.',blocked:g=>'Atlas stops: no known way to '+g+'.',gone:()=>'Atlas has nothing left to seek at that gate.'});
+export const JOURNEY_NEWS=Object.freeze({awaken:g=>'Atlas reaches '+g+' and can awaken the gate.',enter:g=>'Atlas reaches '+g+' and can enter.',restore:g=>'Atlas reaches '+g+', a gate she can restore.',science:g=>'Atlas reaches '+g+', but needs more science to restore the gate.',charge:g=>'Atlas reaches '+g+', but needs a relic charge to enter.',blocked:g=>'Atlas stops: no known way to '+g+'.',gone:()=>'Atlas has nothing left to seek at that gate.'});
 export const gateName=(s,tile)=>dimensionFor(s,tile)?.name||'the ancient ruins';
 export const journeying=u=>u?.type==='traveler'&&!!u.journey?.on;
 // On her way and in no danger: she needs no order this turn.
@@ -652,7 +652,20 @@ export function availableProject(s,c,p,map=null){
 export const QUEUE_LIMIT=5;
 export const queuedProjects=c=>Array.isArray(c?.queue)?c.queue:[];
 export function canQueueProject(s,c,p,map=null){return !!c&&queuedProjects(c).length<QUEUE_LIMIT&&availableProject(s,c,p,map)&&!eraWorkBlock(s,c,p,true)&&(PROJECTS[p].type==='unit'||c.project!==p&&!queuedProjects(c).includes(p))}
-function selectProject(s,c,p,map=null){if(!availableProject(s,c,p,map))return false;if(PROJECTS[p].type!=='unit'&&queuedProjects(c).includes(p))c.queue=queuedProjects(c).filter(k=>k!==p);c.project=p;return true}
+// A permanent calling is one commitment, not two mutually exclusive jobs.
+// The same predicate is used by the card's replacement label and the reducer.
+// It also repairs incompatible queued orders when promoting a saved old queue.
+export function projectDisplacements(c,p){
+ const group=PROJECTS[p]?.group;if(!group)return [];
+ const same=k=>k!==p&&PROJECTS[k]?.group===group;
+ return [...(same(c.project)?[{key:c.project,status:'under construction'}]:[]),...queuedProjects(c).filter(same).map(key=>({key,status:'queued'}))];
+}
+function selectProject(s,c,p,map=null){
+ if(!availableProject(s,c,p,map))return false;
+ const queue=queuedProjects(c),displaced=new Set(projectDisplacements(c,p).filter(q=>q.status==='queued').map(q=>q.key));
+ if(PROJECTS[p].type!=='unit'&&(queue.includes(p)||displaced.size))c.queue=queue.filter(k=>k!==p&&!displaced.has(k));
+ c.project=p;return true
+}
 export const repeatingProject=c=>PROJECTS[c?.repeatProject]?.type==='unit'?c.repeatProject:null;
 function startQueued(s,c,map=null){
  if(c.project&&availableProject(s,c,c.project,map))return;c.project=null;

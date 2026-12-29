@@ -14,7 +14,7 @@ export function travelToGate(engine,s,map){
   const u=state.units.find(u=>u.type==='traveler');if(!G.quietJourney(state,u))break;
   const g=atlasJourneyStatus(engine,state,map,u.journey.gate).gates.find(g=>g.tile===u.journey.gate);let action=null;
   if(!g||g.visited)action={type:'journey-stop',unit:u.id,why:'gone'};
-  else if(g.adjacent){if(!g.cooldown&&u.mp)action={type:'journey-stop',unit:u.id,why:g.restore?'restore':!g.attuned?'awaken':g.status==='Ready to enter'?'enter':'charge'}}
+  else if(g.adjacent){if(!g.cooldown&&u.mp)action={type:'journey-stop',unit:u.id,why:g.restore?(g.action?.type==='restore-gate'?'restore':'science'):!g.attuned?'awaken':g.status==='Ready to enter'?'enter':'charge'}}
   else if(!Number.isFinite(g.cost))action={type:'journey-stop',unit:u.id,why:'blocked'};
   else if(g.attuned&&!g.restore&&G.travelerStatus(state).charge<1)action={type:'journey-stop',unit:u.id,why:'charge'};
   else action=g.action;

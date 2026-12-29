@@ -20,7 +20,7 @@ function routeData(engine,s,map){
   const ready=adjacent&&!!hero?.mp&&!G.resting(hero)&&!s.victory;
   const cooldown=g.attuned&&!restore?G.expeditionCooldown(s):G.gateCooldown(s),price=restore?G.restoreCost(engine,s):0;
   const step=path.filter(k=>plan.dist.get(k)<=hero.mp).at(-1);
-  let status,action=null;
+  let status,action=null,planOrder=null;
   if(!hero||s.victory)status='Unavailable';
   else if(visited)status=G.restoredGates(s).includes(g.tile)?'Restored':'Explored';
   else if(G.resting(hero))status='Atlas is resting';
@@ -39,8 +39,17 @@ function routeData(engine,s,map){
   else if(g.attuned&&!restore&&charge<1)status='Needs 1 relic charge';
   else if(step===undefined)status=hero.mp?'Not enough movement for next step':'Continue next turn';
   else {status='Travel · '+cost+' movement to gate';action={type:'move',unit:hero.id,tile:step,knownOnly:true,gate:g.tile,attuned:g.attuned}}
-  return {...g,x:x+1,y:y+1,name:world?.name||'Ancient ruins',visited,restore,restored:G.restoredGates(s).includes(g.tile),adjacent,cost,distance,path,status,action,cooldown,ready};
- }).sort((a,b)=>Number(a.visited)-Number(b.visited)||Number(!!b.action)-Number(!!a.action)||a.cost-b.cost||a.distance-b.distance||a.tile-b.tile);
+  // A standing order can be given after using today's movement, or while
+  // waiting for an adjacent gate to settle. No action is taken or resources
+  // spent until ordinary turns refresh Atlas's movement or the gate.
+  if(hero&&!s.victory&&!visited&&!G.resting(hero)&&!action){
+   const affordable=restore?s.science>=price:!g.attuned||charge>0;
+   if(affordable&&(adjacent&&(cooldown>0||!hero.mp)||!adjacent&&Number.isFinite(cost)&&path.length&&step===undefined&&plan.dist.get(path[0])<=G.movement(hero))){
+    planOrder={type:'journey',unit:hero.id,tile:g.tile,wait:adjacent};
+   }
+  }
+  return {...g,x:x+1,y:y+1,name:world?.name||'Ancient ruins',visited,restore,restored:G.restoredGates(s).includes(g.tile),adjacent,cost,distance,path,status,action,planOrder,cooldown,ready};
+ }).sort((a,b)=>Number(a.visited)-Number(b.visited)||Number(!!(b.action||b.planOrder))-Number(!!(a.action||a.planOrder))||a.cost-b.cost||a.distance-b.distance||a.tile-b.tile);
  const data={engine,map,hero,charge,gates};cache.set(s,data);return data
 }
 // `on` says she is on her way by herself; `danger` that an enemy holds her up.
@@ -54,37 +63,37 @@ export function atlasJourneyStatus(engine,s,map,target=null){
  if(!gates.length)return {title,detail:charge?'Explore with a scout or use the Wayfinder to reveal ruins.':'Explore with a scout to reveal ruins.',gate:null,action:null,gates,charge};
  if(!gate)return {title:'Known worlds explored',detail:'Explore new land to discover another gate.',gate:null,action:null,gates,charge};
  const detail=gate.visited?'This world has already been explored. Select another gate.':gate.status+(gate.cooldown&&!gate.adjacent?' · '+gate.cooldown+' turn'+(gate.cooldown===1?'':'s')+' until ready':'');
- return {title,detail:!on||gate.visited?detail:danger?'Journey held · enemy near':gate.adjacent?detail+(gate.cooldown?' · Atlas waits here':''):Number.isFinite(gate.cost)?'On her way · '+gate.cost+' movement to go':detail,gate,action:gate.action,gates,charge,on,danger};
+ return {title,detail:!on||gate.visited?detail:danger?'Journey held · enemy near':gate.adjacent?detail+(gate.cooldown?' · Atlas waits here':''):Number.isFinite(gate.cost)?'On her way · '+gate.cost+' movement to go':detail,gate,action:gate.action,planOrder:gate.planOrder,gates,charge,on,danger};
 }
 export function atlasJourneyAction(engine,s,map,target){
  // Explicit destination only; a changed world never silently chooses another
  // gate or spends relics. Entry remains a UI choice, not a reducer command.
  const g=routeData(engine,s,map).gates.find(g=>g.tile===target);
- return g?.action||null;
+ return g?.action||g?.planOrder||null;
 }
 const counted=(n,one)=>n+' '+one+(n===1?'':'s');
 export const gatesLabel=q=>'Gates'+(q.gates.some(g=>!g.visited)?' '+q.gates.filter(g=>!g.visited).length:'');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function atlasJourneyCard(engine,s,map,target=null){
  const q=atlasJourneyStatus(engine,s,map,target),g=q.gate;
- const label=q.action?.type==='restore-gate'?'Restore gate':q.action?.type==='attune-gate'?'Awaken gate':q.action?.type==='expedition-open'?'Enter gate':q.action?.type==='move'?'Travel toward gate':'';
- return '<section class="atlas-mission" aria-label="Atlas journey"><div><strong>'+esc(q.title)+'</strong><small>'+esc(q.detail)+(g?' · '+g.x+', '+g.y:'')+'</small></div><button type="button" data-do="atlas-gates" aria-label="Open Atlas gates and journey">'+gatesLabel(q)+'</button>'+(q.on&&(!q.action||q.action.type==='move')?'<button type="button" class="journey-stop" data-do="atlas-journey-stop">Stop</button>':q.action?'<button class="primary" type="button" data-do="atlas-gate-step" data-id="'+g.tile+'">'+label+'</button>':'')+'</section>'
+ const label=q.action?.type==='restore-gate'?'Restore gate':q.action?.type==='attune-gate'?'Awaken gate':q.action?.type==='expedition-open'?'Enter gate':q.action?.type==='move'?'Travel toward gate':q.planOrder?.wait?'Wait for gate':q.planOrder?'Travel next turn':'';
+ return '<section class="atlas-mission" aria-label="Atlas journey"><div><strong>'+esc(q.title)+'</strong><small>'+esc(q.detail)+(g?' · '+g.x+', '+g.y:'')+'</small></div><button type="button" data-do="atlas-gates" aria-label="Open Atlas gates and journey">'+gatesLabel(q)+'</button>'+(q.on&&(!q.action||q.action.type==='move')?'<button type="button" class="journey-stop" data-do="atlas-journey-stop">Stop</button>':(q.action||q.planOrder)?'<button class="primary" type="button" data-do="atlas-gate-step" data-id="'+g.tile+'">'+label+'</button>':'')+'</section>'
 }
 export function atlasGatesMenu(engine,s,map,target=null){
  const q=atlasJourneyStatus(engine,s,map,target);
- return '<h2>Atlas · Gate journey</h2><p>'+esc(q.detail)+'</p><p class="small-note">'+counted(q.charge,'relic charge')+' · '+counted(q.gates.filter(g=>g.visited).length,'world')+' explored · '+counted(q.gates.length,'known gate')+'</p>'+q.gates.map(g=>'<div class="illustrated atlas-gate-card"><strong>'+esc(g.name)+' · '+g.x+', '+g.y+'</strong><small>'+esc(g.status)+'</small><div class="button-row"><button data-do="locate-gate" data-id="'+g.tile+'">Show on map</button>'+(q.on&&q.gate===g&&(!g.action||g.action.type==='move')?'<button class="journey-stop" data-do="atlas-journey-stop">Stop</button>':g.action?'<button class="primary" data-do="atlas-gate-step" data-id="'+g.tile+'">'+(g.action.type==='restore-gate'?'Restore':g.action.type==='attune-gate'?'Awaken':g.action.type==='expedition-open'?'Enter':'Travel')+'</button>':'')+'</div></div>').join('')+(q.gates.length?'':'<button class="choice" data-do="traveler-kit"><span>Open relic satchel</span><span>›</span></button>')
+ return '<h2>Atlas · Gate journey</h2><p>'+esc(q.detail)+'</p><p class="small-note">'+counted(q.charge,'relic charge')+' · '+counted(q.gates.filter(g=>g.visited).length,'world')+' explored · '+counted(q.gates.length,'known gate')+'</p>'+q.gates.map(g=>'<div class="illustrated atlas-gate-card"><strong>'+esc(g.name)+' · '+g.x+', '+g.y+'</strong><small>'+esc(g.status)+'</small><div class="button-row"><button data-do="locate-gate" data-id="'+g.tile+'">Show on map</button>'+(q.on&&q.gate===g&&(!g.action||g.action.type==='move')?'<button class="journey-stop" data-do="atlas-journey-stop">Stop</button>':(g.action||g.planOrder)?'<button class="primary" data-do="atlas-gate-step" data-id="'+g.tile+'">'+(g.action?.type==='restore-gate'?'Restore':g.action?.type==='attune-gate'?'Awaken':g.action?.type==='expedition-open'?'Enter':g.action?.type==='move'?'Travel':g.planOrder?.wait?'Wait for gate':'Travel next turn')+'</button>':'')+'</div></div>').join('')+(q.gates.length?'':'<button class="choice" data-do="traveler-kit"><span>Open relic satchel</span><span>›</span></button>')
 }
 
 // The compact map inspector must fit without scrolling on an in-app phone
 // viewport. Full destination details remain one tap away in the gates menu.
 export function atlasCompactJourney(engine,s,map,target=null){
  const q=atlasJourneyStatus(engine,s,map,target),g=q.gate,remaining=q.gates.filter(x=>!x.visited).length
- const label=q.action?.type==='restore-gate'?'Restore':q.action?.type==='attune-gate'?'Awaken':q.action?.type==='expedition-open'?'Enter':q.action?.type==='move'?'Travel':''
+ const label=q.action?.type==='restore-gate'?'Restore':q.action?.type==='attune-gate'?'Awaken':q.action?.type==='expedition-open'?'Enter':q.action?.type==='move'?'Travel':q.planOrder?.wait?'Wait here':q.planOrder?'Plan travel':''
  const going=q.on&&(!q.action||q.action.type==='move')
  const short=going?q.danger?'Held · enemy near':q.gate.adjacent?q.detail:Number.isFinite(g.cost)?'On her way · '+g.cost+' move'+(g.cost===1?'':'s')+' to go':q.detail:q.action?.type==='move'?g.cost+' move'+(g.cost===1?'':'s')+' to gate':q.action?.type==='restore-gate'?q.detail:q.action?.type==='attune-gate'?'Ready to awaken':q.action?.type==='expedition-open'?'Ready to enter':
   !q.gates.length?'Explore for ruins':g?.visited?'World explored':q.detail.replace('Atlas is resting','Resting').replace('Wake her to resume the journey.','Resting · wake to travel').replace('Explore new land to discover another gate.','Explore for another gate')
  const full=q.title+' · '+q.detail+(g?' · '+g.x+', '+g.y:'')
- return '<div class="atlas-compact" aria-label="Atlas journey"><button class="atlas-status" type="button" data-do="atlas-gates" aria-label="Gates: '+esc(full)+'" title="'+esc(full)+'"><strong>Gates'+(remaining?' '+remaining:'')+'</strong><small>'+esc(short)+'</small><span aria-hidden="true">›</span></button>'+(going?'<button class="atlas-step" type="button" data-do="atlas-journey-stop" aria-label="Stop the journey">Stop</button>':label?'<button class="atlas-step primary" type="button" data-do="atlas-gate-step" data-id="'+g.tile+'" title="'+esc(full)+'" aria-label="'+label+' gate">'+label+'</button>':'')+'</div>'
+ return '<div class="atlas-compact" aria-label="Atlas journey"><button class="atlas-status" type="button" data-do="atlas-gates" aria-label="Gates: '+esc(full)+'" title="'+esc(full)+'"><strong>Gates'+(remaining?' '+remaining:'')+'</strong><small>'+esc(short)+'</small><span aria-hidden="true">›</span></button>'+(going?'<button class="atlas-step" type="button" data-do="atlas-journey-stop" aria-label="Stop the journey">Stop</button>':label?'<button class="atlas-step primary" type="button" data-do="atlas-gate-step" data-id="'+g.tile+'" title="'+esc(full)+'" aria-label="'+(q.planOrder?(q.planOrder.wait?'Wait for gate':'Plan travel to gate'):label+' gate')+'">'+label+'</button>':'')+'</div>'
 }
 
 
@@ -100,7 +109,7 @@ export function mapNotice({threats=0,council='',finds=0,moving=false,tactical=fa
 }
 export function atlasMapGate(engine,s,map){
  const journey=atlasJourneyStatus(engine,s,map);
- return {showRow:!!(journey.action||journey.on),status:journey.gate?.status||(!journey.gates.length?'Explore for gates':'Explore another gate')};
+ return {showRow:!!(journey.action||journey.planOrder||journey.on),status:journey.gate?.status||(!journey.gates.length?'Explore for gates':'Explore another gate')};
 }
 
 // A nearby discovery is an optional map action, not an outstanding order.
