@@ -36,7 +36,8 @@ function currentState(){try{const a=liveSnapshot()||readSave(localStorage.getIte
 function buildReport(){const entry=document.querySelector('[data-game-build]')||document.querySelector('script[src^="game.js"]'),build=entry?.dataset.gameBuild||(entry?.src?new URL(entry.src).searchParams.get('v'):null)||'unknown'
  return createGameReport({storage:localStorage,search:location.search,build,events,liveArchive:liveSnapshot(),environment:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio,browser:navigator.userAgent},visible:{turn:$('turn')?.textContent,tab:$('app')?.dataset.screen,selection:$('sheet')?.querySelector('h2,h3')?.textContent,next:$('next-text')?.textContent}})}
 function button(label,action,detail=''){return '<button class="choice" data-support="'+action+'"><span>'+esc(label)+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><span>›</span></button>'}
-function show(html){content.innerHTML=html;content.scrollTop=0}
+// Also called from a page of the game, as in the Journal, where no dialog is open yet.
+function show(html){content.innerHTML=html;content.scrollTop=0;if(!dialog.open){dialog.className='';dialog.showModal()}}
 function reportMenu(){
  const s=currentState()
  show('<h2>Game report</h2><p>Send a snapshot so a problem can be reproduced without guessing.</p><div class="support-summary"><b>'+(s?'Turn '+esc(s.turn)+' · Seed '+esc(s.seed):'No local save found')+'</b><small>'+events.length+' recent game events · '+(s?.cities?.length??0)+' cities</small></div><p class="small-note">Includes the local save, rules, game settings, recent game actions, messages and errors. No account details or other website activity. Nothing is uploaded automatically.</p>'+button('Share game report','share','Send the JSON file to this chat')+button('Download report','download','Save a copy to Files')+'<p id="report-status" role="status" class="small-note"></p>')
