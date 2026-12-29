@@ -1,7 +1,12 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'0.99',
+ version:'1.0',
  cards:Object.freeze([
+  {kind:'New Wells expedition',title:'The Palace of Green Porcelain',detail:'Explore the forgotten museum of 802,701. Preserve its catalogue, instruments or orrery.',art:'art/world-porcelain-v100.webp',layout:'landscape'},
+  {kind:'New Wells expedition',title:'The Wells of the Morlocks',detail:'Descend into the hidden machine halls. Recover engineering, charts and a new relic.',art:'art/world-morlock-v100.webp',layout:'landscape'},
+  {kind:'New Wells expedition',title:'The Further Vision',detail:'Stand on the last shore beneath a red sun. Three choices and Atlas’s original field notes.',art:'art/world-farther-v100.webp',layout:'landscape'},
+  {kind:'Quality and reliability',title:'Safer game updates',detail:'Each release has its own verified runtime files. No mixed old and new game modules.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Interface refinement',title:'Choose before reading the lore',detail:'The harvest choices are upfront, with historical context tucked into an optional section.',art:'art/summer-failed-v99.webp',layout:'landscape'},
   {kind:'New historical jump',title:'The Summer That Failed',detail:'1816: crop failures, rival harvest choices and a shared-reserves or grain-trade council.',art:'art/summer-failed-v99.webp',layout:'landscape'},
   {kind:'Visual clarity',title:'The illustrated Gate Archive',detail:'A cinematic cover, clear progress and a readable evidence gallery.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
   {kind:'Every journey matters',title:'Mastery across campaigns',detail:'Bank a defeated world. Start a new Earth with all your learned masteries.',art:'art/mastery-gate-v97.webp',layout:'landscape'},

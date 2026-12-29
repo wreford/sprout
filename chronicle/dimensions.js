@@ -47,7 +47,16 @@ const BASE_DIMENSIONS=[
   {name:'Investigate the deeper chamber',detail:'Risk the dark stair to recover a metallic pivot',science:6,gold:24,hp:14,artifact:'Hourglass bearing'}]},
  {id:'purple',name:'The Last Observatory',source:'The Purple Cloud · M. P. Shiel, 1901',url:'https://www.gutenberg.org/ebooks/11229',text:'A violet haze drifts above deserted avenues and an isolated observatory. The lamps still burn. Behind a sealed door, instruments measure a sky that no one is watching.',choices:[
   {name:'Copy the observatory’s readings',detail:'Study records of the extraordinary atmosphere',science:16,gold:0,hp:4,artifact:'Violet spectroscope',legacy:'science'},
-  {name:'Recover the abandoned stores',detail:'Salvage provisions from a damaged outer building',science:3,gold:23,hp:10,artifact:'Last expedition manifest',legacy:'food'}]}
+  {name:'Recover the abandoned stores',detail:'Salvage provisions from a damaged outer building',science:3,gold:23,hp:10,artifact:'Last expedition manifest',legacy:'food'}]},
+ {id:'porcelain',name:'The Palace of Green Porcelain',source:'The Time Machine · H. G. Wells, 1895 · The Palace of Green Porcelain',url:'https://www.gutenberg.org/ebooks/35',text:'An immense green palace crowns the hills of 802,701. Beneath its cracked porcelain walls, Atlas finds a museum of extinct animals, ruined scientific instruments and the remains of a library no one can read.',choices:[
+  {name:'Rescue the scientific catalogue',detail:'Copy what survived before the pages crumble',science:18,gold:0,hp:0,artifact:'Porcelain museum catalogue',legacy:'science'},
+  {name:'Recover the cabinet of instruments',detail:'Teach the capital’s artisans how the old instruments fit together',science:6,gold:8,hp:0,artifact:'Museum instrument case',legacy:'production'}]},
+ {id:'morlock',name:'The Wells of the Morlocks',source:'The Time Machine · H. G. Wells, 1895 · The Morlocks',url:'https://www.gutenberg.org/ebooks/35',text:'A circular well descends beneath the Eloi gardens. Atlas hears great machinery in the dark. Whatever civilization survives below, it has inherited industries its neighbours have long forgotten.',choices:[
+  {name:'Sketch the silent machines',detail:'Study the workings from a safe ledge',science:15,gold:0,hp:4,artifact:'Morlock engine sketches',legacy:'production'},
+  {name:'Trace the ventilation shafts',detail:'Learn the geometry of the tunnels and safe ways back to the surface',science:8,gold:5,hp:0,artifact:'Ventilation shaft chart',legacy:'science'}]},
+ {id:'farther',name:'The Further Vision',source:'The Time Machine · H. G. Wells, 1895 · The Further Vision',url:'https://www.gutenberg.org/ebooks/35',text:'Millions of years beyond the gardens, a huge red sun hangs over a shore of salt and green slime. A white butterfly flutters past. Giant crab-like creatures roam the tidal flats. Atlas has never felt so far from home.',choices:[
+  {name:'Measure the dying sunlight',detail:'Record the changing sky and infer the deep history of the planet',science:24,gold:0,hp:6,artifact:'Red sun observations',legacy:'science'},
+  {name:'Collect the shore’s hardy life',detail:'Stay near the gate and gather samples of the altered ecosystem',science:6,gold:3,hp:0,artifact:'Last-shore specimen',legacy:'food'}]}
 ];
 // The adventurous route costs a second charge. Unlike the first two choices,
 // it brings something material back to the campaign, not just points.
@@ -73,13 +82,17 @@ const DEEP_ROUTES={
  flatland:{name:'Map the direction outside the map',detail:'Project a wide geometric survey back through this gate.',science:6,gold:0,hp:6,artifact:'Tesseract surveying tablet',boon:'survey',amount:6,family:'wayfinder'},
  blazing:{name:'Bring the polar harvest home',detail:'Escort a shipment of resilient crops through the opening.',science:4,gold:0,hp:8,artifact:'Polar harvest chest',boon:'food',amount:36,family:'guardian'},
  borderland:{name:'Recover the chamber of still time',detail:'Rest in an unusual pocket of time; return restored if the hazardous crossing is survivable.',science:7,gold:0,hp:16,artifact:'Still-hour chronometer',boon:'heal',amount:56,family:'guardian'},
- purple:{name:'Save the observatory workshop',detail:'Bring its precision machinery home to accelerate capital construction.',science:4,gold:0,hp:11,artifact:'Isolated workshop instruments',boon:'production',amount:36,family:'artificer'}
+ purple:{name:'Save the observatory workshop',detail:'Bring its precision machinery home to accelerate capital construction.',science:4,gold:0,hp:11,artifact:'Isolated workshop instruments',boon:'production',amount:36,family:'artificer'},
+ porcelain:{name:'Save the great observatory model',detail:'Recover the working sections of a neglected astronomical exhibit.',science:10,gold:0,hp:8,artifact:'Museum orrery',boon:'production',amount:32,family:'artificer'},
+ morlock:{name:'Follow the deeper passage',detail:'Mark the old well network and project its pattern onto your own world.',science:5,gold:8,hp:16,artifact:'Morlock well compass',boon:'survey',amount:6,family:'wayfinder'},
+ farther:{name:'Stay for the last eclipse',detail:'Risk the cold and the advancing shore for a record of the changing sky and the gate’s distant echoes.',science:18,gold:0,hp:20,artifact:'Last eclipse chronogram',boon:'survey',amount:7,family:'wayfinder'}
 };
 export const DIMENSIONS=Object.freeze(BASE_DIMENSIONS.map(w=>Object.freeze({...w,choices:Object.freeze([...w.choices,Object.freeze({...DEEP_ROUTES[w.id],charge:2})])})));
-const ORIGINAL_COUNT=6,CLASSIC_COUNT=12;
+const ORIGINAL_COUNT=6,CLASSIC_COUNT=12,EXPANDED_COUNT=16;
 const CLASSIC_WORLDS=Object.freeze(DIMENSIONS.slice(0,CLASSIC_COUNT));
-export const gatewayWorldCount=s=>s?.scenario?.expandedWorlds?DIMENSIONS.length:CLASSIC_COUNT;
-export const gatewayWorldPool=s=>s?.scenario?.expandedWorlds?DIMENSIONS:CLASSIC_WORLDS;
+const EXPANDED_WORLDS=Object.freeze(DIMENSIONS.slice(0,EXPANDED_COUNT));
+export const gatewayWorldPool=s=>s?.scenario?.wellsWorlds?DIMENSIONS:s?.scenario?.expandedWorlds?EXPANDED_WORLDS:CLASSIC_WORLDS;
+export const gatewayWorldCount=s=>gatewayWorldPool(s).length;
 const mod=(n,d)=>((n%d)+d)%d;
 export const LEGACY_LABELS={food:'+1 food',production:'+1 production',gold:'+1 gold',science:'+1 science'};
 export function dimensionFor(s,tile){
@@ -92,6 +105,15 @@ export function nextGatewayWorld(s){
  const candidates=gatewayWorldPool(s).filter(w=>!seen.has(w.id));
  if(!candidates.length)return null;
  const idx=(s.attunedGates||[]).length;
+ if(s.scenario?.wellsWorlds){
+  // Three new Wells destinations appear early and at known natural intervals.
+  // Preserve every recorded link; other authors still occupy the remaining gates.
+  const wells=candidates.filter(w=>DIMENSIONS.indexOf(w)>=EXPANDED_COUNT),
+   older=candidates.filter(w=>DIMENSIONS.indexOf(w)>=CLASSIC_COUNT&&DIMENSIONS.indexOf(w)<EXPANDED_COUNT),
+   classic=candidates.filter(w=>DIMENSIONS.indexOf(w)<CLASSIC_COUNT);
+  const preferred=[1,4,7].includes(idx)?wells:[2,5,8,10].includes(idx)?older:classic;
+  const pool=preferred.length?preferred:candidates;return pool[mod(s.seed+idx*7,pool.length)];
+ }
  if(s.scenario?.expandedWorlds){
   // Four new literary worlds share the same physical gate network. Every third
   // awakening, starting at the second gate, is an expanded destination while
@@ -108,7 +130,7 @@ export function nextGatewayWorld(s){
 }
 export function dimensionImage(world){
  const index=DIMENSIONS.indexOf(world);
- return index>=CLASSIC_COUNT?{file:'world-'+world.id+'-v96.webp',index:0,cols:1,rows:1}:index>=ORIGINAL_COUNT?{file:'world-'+world.id+'-v44.webp',index:0,cols:1,rows:1}:{file:'gateway-worlds-v25.webp',index,cols:2,rows:3};
+ return index>=EXPANDED_COUNT?{file:'world-'+world.id+'-v100.webp',index:0,cols:1,rows:1}:index>=CLASSIC_COUNT?{file:'world-'+world.id+'-v96.webp',index:0,cols:1,rows:1}:index>=ORIGINAL_COUNT?{file:'world-'+world.id+'-v44.webp',index:0,cols:1,rows:1}:{file:'gateway-worlds-v25.webp',index,cols:2,rows:3};
 }
 export function expeditionLegacy(s){
  const a=[0,0,0,0],keys=Object.keys(LEGACY_LABELS),seen=new Set();
@@ -134,7 +156,7 @@ const FAMILY_CHOICES=Object.freeze({
  wonderland:['wayfinder','artificer'],barsoom:['wayfinder','guardian'],atlantis:['scholar','artificer'],
  laputa:['scholar','artificer'],selenite:['scholar','artificer'],roc:['wayfinder','guardian'],
  emerald:['scholar','guardian'],erewhon:['scholar','artificer'],circe:['guardian','wayfinder'],
- flatland:['scholar','artificer'],blazing:['guardian','wayfinder'],borderland:['scholar','artificer'],purple:['scholar','guardian']
+ flatland:['scholar','artificer'],blazing:['guardian','wayfinder'],borderland:['scholar','artificer'],purple:['scholar','guardian'],porcelain:['scholar','artificer'],morlock:['artificer','wayfinder'],farther:['scholar','guardian']
 });
 export function relicFamily(world,choice){return choice===2?DEEP_ROUTES[world]?.family??null:FAMILY_CHOICES[world]?.[choice]??null}
 const collectionCache=new WeakMap();

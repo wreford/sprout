@@ -33,7 +33,7 @@ window.addEventListener('unhandledrejection',e=>record('error',{message:safeErro
 const toast=$('map-toast')
 if(toast)new MutationObserver(()=>{const text=toast.textContent.trim();if(text)record('message',{text:safeError(text)})}).observe(toast,{childList:true,characterData:true,subtree:true})
 function currentState(){try{const a=liveSnapshot()||readSave(localStorage.getItem(gameStorageKey('chronicle-v1-save')));return a?.branches?.[a.active]?.history?.at(-1)}catch{return null}}
-function buildReport(){const build=new URL(document.querySelector('script[src^="game.js"]').src).searchParams.get('v')||'unknown'
+function buildReport(){const entry=document.querySelector('[data-game-build]')||document.querySelector('script[src^="game.js"]'),build=entry?.dataset.gameBuild||(entry?.src?new URL(entry.src).searchParams.get('v'):null)||'unknown'
  return createGameReport({storage:localStorage,search:location.search,build,events,liveArchive:liveSnapshot(),environment:{width:innerWidth,height:innerHeight,pixelRatio:devicePixelRatio,browser:navigator.userAgent},visible:{turn:$('turn')?.textContent,tab:$('app')?.dataset.screen,selection:$('sheet')?.querySelector('h2,h3')?.textContent,next:$('next-text')?.textContent}})}
 function button(label,action,detail=''){return '<button class="choice" data-support="'+action+'"><span>'+esc(label)+(detail?'<small>'+esc(detail)+'</small>':'')+'</span><span>›</span></button>'}
 function show(html){content.innerHTML=html;content.scrollTop=0}

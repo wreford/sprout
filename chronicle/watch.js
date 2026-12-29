@@ -75,7 +75,7 @@ function displayFrame(frame){
 }
 function start(nextSeed){
  clearTimers();clearTimeout(animationTimer);animationTimer=null;queue=[];latest=null;voiceSeen=new Set();voiceTurn=-Infinity;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
- const token=++sequence;worker=new Worker('watch-worker.js?v=99-harvest',{type:'module'});
+ const token=++sequence;worker=new Worker(new URL('./watch-worker.js?v=99-harvest',import.meta.url),{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
  scenario={...scenario,pace:$('watch-pace').value,culture:true};worker.postMessage({type:'start',seed,story:$('watch-story').checked,scenario})
