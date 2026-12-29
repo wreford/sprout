@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.13',
+ version:'1.14',
  cards:Object.freeze([
+  {kind:'Sanctuary progression',title:'A home between worlds',detail:'Build three permanent facilities with earned Chrono gems. Collect trophies and store physical gear.',art:'art/sanctuary-facilities-v114.webp',layout:'figures'},
+  {kind:'Ruin encounters',title:'Four different ancient trials',detail:'Choose a risky optional route, preview the real costs and rare gear, then return to recover it.',art:'art/ruin-encounters-v114.webp',layout:'figures'},
   {kind:'Backpack',title:'Keep, pack or compare',detail:'Take discoveries straight into your pack, compare swaps, or opt into ordinary duplicate sales.',art:'art/atlas-gear-v107.webp',layout:'landscape'},
   {kind:'Map and feedback',title:'See the land and discoveries',detail:'Tap yields for their names, preview paths through artwork, and see brief earned-event effects.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
   {kind:'Turn flow',title:'Less asking, more deciding',detail:'Standing orders remember your choices, city growth is clearer and turn news is condensed.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},

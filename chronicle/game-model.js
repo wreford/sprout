@@ -1,4 +1,4 @@
-import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,packMove,packRotate,packAuto,gearOffer,fieldLoot,sellNewDuplicate,setAutoSellDuplicates,packReplace} from './atlas-pack.js?v=106-pack';
+import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,packMove,packRotate,packAuto,gearOffer,fieldLoot,sellNewDuplicate,setAutoSellDuplicates,packReplace,buildSanctuary} from './atlas-pack.js?v=106-pack';
 import {COURT_EXCHANGES,courtPartner,courtVisited,courtReward,courtReceipts} from './court-exchanges.js?v=109-courts';
 export {COURT_EXCHANGES,courtVisited,courtReceipts} from './court-exchanges.js?v=109-courts';
 import {romanYield,romanActive,chooseRomanPolicy,applyRomanPolicy,ROMAN_CHOICES} from './roman-crisis.js?v=104-rome';
@@ -29,8 +29,9 @@ import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGAC
 export {LEADERS,leader,unitVariant};
 import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=92-culture';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
-import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder,ruinAdventure,beginRuinSearch} from './opening.js?v=92-culture';
+import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,findOrder,ruinAdventure,beginRuinSearch,beginRuinEncounter} from './opening.js?v=92-culture';
 export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder,ruinAdventure};
+export {RUIN_ENCOUNTERS,RUIN_ENCOUNTER_ART,ruinEncounterReceipt} from './ruin-encounters.js';
 import {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowOffers,swearVow,advanceVows,vowRenown,vowWord,vowRanks,vowGiftYield,vowGiftKey} from './vows.js?v=92-culture';
 export {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowRenown,vowWord};
 import {GATE_STAGES,staged,stagesDone,restoredGates,gatewayPlan,restoreCost,stageGoals,advanceStage} from './gateway-stages.js?v=92-culture';
@@ -1355,7 +1356,7 @@ export function transition(engine,old,map,action){
   if(next.gold<plan.remaining||next.gold<plan.reserve)return bad('The treasury changed. Review the new quote.');
   return {state:next,error:'',bulk:{count:plan.orders.length,total:plan.total}}
  }
- const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:input,error:msg});if(s.victory&&!['noop','continue-campaign'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
+ const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:input,error:msg});if(s.victory&&!['noop','continue-campaign','sanctuary-build'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
  let paid=null;
  if(action.autoBudget){
   if(s.factionName||(!u&&action.type!=='trade')||!['upgrade-unit','trade'].includes(action.type))return bad('Invalid automatic purchase');
@@ -1406,13 +1407,27 @@ case 'vow-give':{const now=activeVow(s),r=s.rivals[action.rival];if(now?.kind!==
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
 case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,s,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,s,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length;for(const k of p){let cost=engine.run('travel',[map[k].terrain,(s.improvements[k]==='trade'||(map[k].terrain!=='water'&&map[k].terrain!=='mountain'&&s.cities.some(c=>c.buildings.includes('railway')))),s.techs.includes('sailing')]);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;if(discoverFind(s,k,rnd(s.seed+k*71)))log(s,'A discovery awaits your decision.');const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
 case 'ruin-search':{const why=beginRuinSearch(s,action.key);if(why)return bad(why);log(s,'Atlas searches the deeper chamber. The cache will be ready next turn.');break;}
+case 'ruin-encounter':{
+ const why=beginRuinEncounter(s,action.key);if(why)return bad(why);
+ const q=allFinds(s).find(v=>v.key===action.key),d=ruinAdventure(s,q).encounter;
+ log(s,d.title+' · expedition arranged. Cache ready in '+d.turns+' '+(d.turns===1?'turn':'turns')+'.');break;
+}
 case 'opening-find':{
  const q=pendingFinds(s).find(v=>v.key===action.key),p=q&&Number.isInteger(action.choice)&&OPENING_FINDS[q.kind].choices[action.choice];
  if(!p)return bad('Choose one available discovery reward');
- if(ruinAdventure(s,q)?.waiting)return bad('The deeper cache will be ready next turn.');
+ const ruin=ruinAdventure(s,q);if(ruin?.waiting)return bad(ruin.encounter?.waiting?'The expedition cache will be ready in '+ruin.encounter.remaining+' '+(ruin.encounter.remaining===1?'turn':'turns')+'.':'The deeper cache will be ready next turn.');
  const capital=s.cities[0];s.gold+=p.gold||0;s.science+=p.science||0;capital.food+=p.food||0;capital.production+=p.production||0;
  if(p.recruit)s.units.push(unit(s,p.recruit,capital.tile,capital.id));
- const detail=findRewardText(p,PROJECTS);s.fieldFinds=s.fieldFinds.map(v=>v===q?{...v,resolved:s.turn,choice:action.choice,detail}:v);
+ let detail=findRewardText(p,PROJECTS);
+ const encounter=ruin?.encounter?.started?ruin.encounter:null;
+ if(encounter){
+  const bonus=encounter.bonus,extra=[];
+  if(bonus.food){capital.food+=bonus.food;extra.push('+'+bonus.food+' food')}
+  if(bonus.science){s.science+=bonus.science;extra.push('+'+bonus.science+' science')}
+  if(bonus.radius){const old=s.explored.length;reveal(s,q.tile,bonus.radius);extra.push((s.explored.length-old)+' new hexes charted')}
+  detail+=' · '+encounter.title+' · '+GEAR[encounter.item.type].name+(extra.length?' · '+extra.join(' · '):'');
+ }
+ s.fieldFinds=s.fieldFinds.map(v=>v===q?{...v,resolved:s.turn,choice:action.choice,detail}:v);
  log(s,OPENING_FINDS[q.kind].title+': '+p.name+' · '+detail+'.');
  const loot=fieldLoot(s,s.fieldFinds.find(v=>v.key===q.key));
  if(loot&&s.units.some(u=>u.type==='traveler')){
@@ -1458,6 +1473,7 @@ case 'expedition':{
   log(s,pick.family.name+' resonance awakened. '+pick.family.effect+'; one charge restored.')
  }break;
 }
+case 'sanctuary-build':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=buildSanctuary(s,action.key);if(why)return bad(why);log(s,'Sanctuary facility built. It will support the next jump.');return {state:sealDiplomacy(s),error:''};}
 case 'gear-auto-sell':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=setAutoSellDuplicates(s,action.on);if(why)return bad(why);break;}
 case 'gear-replace':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=packReplace(s,action.key,action.old);if(why)return bad(why);log(s,'Gear swapped. Previous item stored in the sanctuary.');break;}
 case 'gear-take':case 'gear-discard':{

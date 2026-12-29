@@ -1,4 +1,4 @@
-import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelOptions,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons} from './atlas-pack.js?v=106-pack';
+import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelOptions,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES} from './atlas-pack.js?v=106-pack';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const size=n=>n+' '+(n===1?'space':'spaces');
 const charges=n=>n+' '+(n===1?'charge':'charges');
@@ -6,13 +6,26 @@ const ART_POS=Object.freeze({pulse:[0,0],salve:[50,0],lens:[100,0],folio:[0,50],
 const art=type=>{const [x,y]=ART_POS[type];return '<span class="pack-art" aria-hidden="true" style="--gear-x:'+x+'%;--gear-y:'+y+'%"></span>'};
 const icon=item=>'<i aria-hidden="true" class="pack-icon '+e(gearStats(item).rarity.toLowerCase())+'">'+art(item.type)+'</i>';
 // Reuse the exact item sprite and real derived statistics from the bag.
+export function encounterArtHtml(d,small=false){
+ if(!d)return '';
+ const index=d.index,x=(index%2)*100,y=Math.floor(index/2)*100;
+ return '<div class="'+(small?'ruin-encounter-thumb':'opening-art ruin-art ruin-encounter-art')+'" style="--ruin-x:'+x+'%;--ruin-y:'+y+'%" role="img" aria-label="'+e(d.artLabel)+'"></div>';
+}
+function encounterOfferHtml(d,info,key){
+ if(!d||d.started||info.searched)return '';
+ const g=gearStats(d.item),stats=[g.rarity,charges(d.item.charges),size(g.size),g.affix?CHRONO_SOCKETS[g.affix].name:'',d.item.gemAward?'Chrono gem':''].filter(Boolean).join(' · ');
+ return '<details class="ruin-encounter-offer"><summary><span><strong>'+e(d.title)+'</strong><small>'+e(g.rarity+' '+g.name+' · '+d.costText+' · '+d.turns+' '+(d.turns===1?'turn':'turns'))+'</small></span></summary><div class="ruin-encounter-intro">'+encounterArtHtml(d,true)+'<div><small>'+e(d.text)+'</small></div></div><div class="row ruin-loot">'+icon(d.item)+'<span class="copy"><strong>'+e(g.name)+'</strong><small>'+e(stats)+'</small><small>'+e(g.detail)+(d.bonusText?' · '+e(d.bonusText):'')+'</small></span></div>'+
+ '<button class="choice" data-do="ruin-encounter" data-key="'+e(key)+'" '+(!d.canStart?'disabled':'')+'><span><strong>Begin expedition</strong><small>'+e(d.costText)+' · spend Atlas’s '+(info.hero?.mp||0)+' remaining moves</small></span><span>'+d.turns+' '+(d.turns===1?'turn':'turns')+' ›</span></button>'+
+ (!d.canStart?'<small class="small-note">'+e(d.reason)+(info.hero&&info.located&&!info.nearby?' <button class="quiet-action" data-do="ruin-locate" data-key="'+e(key)+'">Locate ruin ›</button>':'')+'</small>':'')+'</details>';
+}
 export function ruinLootHtml(info,key){
  if(!info)return '';
- const item=info.item,g=gearStats(item),deep=gearStats(info.better);
+ const item=info.item,g=gearStats(item),deep=gearStats(info.better),encounter=info.encounter?.started?info.encounter:null;
  const traits=[g.rarity,charges(item.charges),size(g.size),g.affix?CHRONO_SOCKETS[g.affix].name:'',item.gemAward?'Chrono gem':''].filter(Boolean).join(' · ');
  const upgrade=[!g.affix&&deep.affix?CHRONO_SOCKETS[deep.affix].detail:'',!item.gemAward&&info.better.gemAward?'Chrono gem':''].filter(Boolean).join(' + ');
- return '<div class="row ruin-loot">'+icon(item)+'<span class="copy"><strong>'+e(g.name)+'</strong><small>'+e(traits)+'</small><small>'+e(g.detail)+'</small></span></div>'+
- (info.waiting?'<p class="small-note" role="status">Searching · ready next turn</p>':info.canSearch?'<button class="choice" data-do="ruin-search" data-key="'+e(key)+'"><span><strong>Search deeper</strong><small>'+e(upgrade)+' · spend Atlas’s '+info.hero.mp+' remaining moves</small></span><span>1 turn ›</span></button>':!info.searched&&info.meaningful?'<p class="small-note">'+e(info.reason)+(info.hero&&info.located&&!info.nearby?' <button class="quiet-action" data-do="ruin-locate" data-key="'+e(key)+'">Locate ruin ›</button>':'')+'</p>':'')+
+ return '<div class="row ruin-loot">'+icon(item)+'<span class="copy"><strong>'+e(g.name)+'</strong><small>'+e(traits)+'</small><small>'+e(g.detail)+(encounter?.bonusText?' · '+e(encounter.bonusText):'')+'</small></span></div>'+
+ (encounter?'<p class="small-note" role="status">'+e(encounter.title)+' · '+(encounter.waiting?e(info.waitLabel):'Cache ready')+'</p>':info.waiting?'<p class="small-note" role="status">Searching · ready next turn</p>':info.canSearch?'<button class="choice" data-do="ruin-search" data-key="'+e(key)+'"><span><strong>Search deeper</strong><small>'+e(upgrade)+' · spend Atlas’s '+info.hero.mp+' remaining moves</small></span><span>1 turn ›</span></button>':!info.searched&&info.meaningful?'<p class="small-note">'+e(info.reason)+(info.hero&&info.located&&!info.nearby?' <button class="quiet-action" data-do="ruin-locate" data-key="'+e(key)+'">Locate ruin ›</button>':'')+'</p>':'')+
+ encounterOfferHtml(info.encounter,info,key)+
  '<p class="small-note">'+(info.waiting?'The cache stays here if you jump before collecting it.':'Choose a reward below to recover this gear.')+'</p>';
 }
 // One quiet recovery control in the existing discovery dialog; a full
@@ -101,14 +114,26 @@ export function socketMenuHtml(s,id){
 export function packTravelHtml(s){
  const options=packTravelOptions(s),used=slotsUsed(packItems(s));
  const option=x=>'<label class="saga-option"><input type="checkbox" name="gear" value="'+e(x.id)+'" data-size="'+gearStats(x).size+'" '+(x.packed?'checked':'')+'>'+icon(x)+'<span><strong>'+e(GEAR[x.type].name)+'</strong><small>'+e(gearStats(x).rarity)+' · '+size(gearStats(x).size)+' · '+charges(x.charges)+(gearStats(x).affix?' · '+e(CHRONO_SOCKETS[gearStats(x).affix].name):'')+(gearStats(x).socket?' · ◆ Enhanced':'')+(x.gemAward?' · ◆ Gem':'')+'</small></span></label>';
- return '<details open class="saga-pack pack-crossing"><summary>Backpack · <span id="pack-travel-spaces">'+used+'</span>/'+PACK_CAPACITY+' spaces</summary><p>Only the backpack crosses. Unchecked gear stays safely in the sanctuary, ready for later jumps. Chrono gems are banked safely.</p><div id="pack-travel-layout">'+packTravelGridHtml(s)+'</div>'+(options.length?'<h4>Packed</h4>'+(options.some(x=>x.packed)?options.filter(x=>x.packed).map(option).join(''):'<p class="small-note">Nothing currently packed.</p>')+(options.some(x=>!x.packed)?'<h4>Sanctuary stash &amp; new finds</h4>'+options.filter(x=>!x.packed).map(option).join(''):''):'<p>Nothing packed yet.</p>')+'</details>';
+ return (s.units.some(u=>u.type==='traveler')&&sanctuaryOf(s).facilities.length<Object.keys(FACILITIES).length?'<details class="sanctuary-trophies sanctuary-travel"><summary>Sanctuary · '+chronoGems(s)+' Chrono gems</summary><p class="small-note">Prepare for the next world before crossing.</p><div class="sanctuary-travel-facilities">'+sanctuaryFacilityHtml(s,{travel:true})+'</div></details>':'')+'<details open class="saga-pack pack-crossing"><summary>Backpack · <span id="pack-travel-spaces">'+used+'</span>/'+PACK_CAPACITY+' spaces</summary><p>Only the backpack crosses. Unchecked gear stays safely in the sanctuary, ready for later jumps. Chrono gems are banked safely.</p><div id="pack-travel-layout">'+packTravelGridHtml(s)+'</div>'+(options.length?'<h4>Packed</h4>'+(options.some(x=>x.packed)?options.filter(x=>x.packed).map(option).join(''):'<p class="small-note">Nothing currently packed.</p>')+(options.some(x=>!x.packed)?'<h4>Sanctuary stash &amp; new finds</h4>'+options.filter(x=>!x.packed).map(option).join(''):''):'<p>Nothing packed yet.</p>')+'</details>';
 }
 
 // A quiet home between worlds, backed by the actual persisted stash rather
 // than a second progression screen. Pack selections happen at the gate.
+export function sanctuaryFacilityHtml(s,{travel=false}={}){
+ const home=sanctuaryOf(s),gems=chronoGems(s),alive=s.units.some(u=>u.type==='traveler');
+ const facilities=Object.entries(FACILITIES).map(([key,f])=>{
+  const built=home.facilities.includes(key),canBuild=alive&&!built&&gems>=f.cost;
+  return '<article class="pack-item sanctuary-facility"><span class="facility-art" style="--facility-x:'+f.art*50+'%;background-image:url(art/sanctuary-facilities-v114.webp)" aria-hidden="true"></span><div><strong>'+e(f.name)+'</strong><small>'+e(f.benefit)+'</small></div><div class="pack-actions">'+(built?'<span class="badge gold">Built</span>':'<button data-do="sanctuary-build" '+(travel?'data-mode="travel" ':'')+'data-key="'+e(key)+'" '+(canBuild?'':'disabled')+'>Build · ◆ '+f.cost+'</button>')+'</div></article>';
+ }).join('');
+ return '<section class="sanctuary-facilities"><h3>Facilities · '+home.facilities.length+'/'+Object.keys(FACILITIES).length+'</h3>'+facilities+'</section>';
+}
 export function sanctuaryHtml(s){
- const stash=stashItems(s),groups=[...stash].sort((a,b)=>a.type.localeCompare(b.type)||a.id.localeCompare(b.id));
- return '<div class="sanctuary-art"><img src="art/atlas-sanctuary-v107.webp" alt="Atlas returns to her island outside time" loading="lazy" decoding="async"><h2>The Sanctuary</h2></div><div class="sanctuary-stats"><span><b>'+stash.length+'</b> stored</span><span><b>'+chronoGems(s)+'</b> Chrono gems</span></div><p>Here, between worlds, everything you recover has a place. Choose the next backpack at a gate.</p>'+
- (groups.length?groups.map(x=>{const g=gearStats(x);return '<article class="pack-item sanctuary-item">'+icon(x)+'<div><small class="pack-rarity '+e(g.rarity.toLowerCase())+'">'+e(g.rarity)+' · '+size(g.size)+' · '+charges(x.charges)+'</small><strong>'+e(g.name)+'</strong><small>'+e(g.detail)+'</small>'+(g.affix?'<small class="pack-affix">'+e(CHRONO_SOCKETS[g.affix].name)+'</small>':'')+(g.socket?'<small class="pack-affix socketed">◆ '+e(CHRONO_SOCKETS[g.socket].name)+' socketed</small>':'')+'</div></article>'}).join(''):'<p class="small-note">Your collection is empty. Discover ruins, explore worlds and bring something home.</p>')+
+ const stash=stashItems(s),groups=[...stash].sort((a,b)=>a.type.localeCompare(b.type)||a.id.localeCompare(b.id)),home=sanctuaryOf(s),gems=chronoGems(s),alive=s.units.some(u=>u.type==='traveler');
+ const trophies=home.trophies.map(k=>'<div class="row"><i class="pack-icon rare" aria-hidden="true">'+art({gate:'compass',cache:'folio',craft:'gem'}[k])+'</i><span class="copy"><strong>'+e(TROPHIES[k].name)+'</strong><small>'+e(TROPHIES[k].detail)+'</small></span><span class="badge gold">Earned</span></div>').join('');
+ return '<div class="sanctuary-art"><img src="art/atlas-sanctuary-v107.webp" alt="Atlas returns to her island outside time" loading="lazy" decoding="async"><h2>The Sanctuary</h2></div><div class="sanctuary-stats"><span><b>'+stash.length+'</b> stored</span><span><b>'+gems+'</b> Chrono gems</span></div><p>Build lasting support for your next jump. No upkeep or repeated levels.</p>'+
+ sanctuaryFacilityHtml(s)+
+ '<details class="sanctuary-trophies"><summary>Trophies · '+home.trophies.length+'/'+Object.keys(TROPHIES).length+'</summary>'+(trophies||'<p class="small-note">Complete a gate expedition, search a deeper ruin or enhance a piece of gear to earn a trophy.</p>')+'</details>'+
+ '<details class="sanctuary-stash"><summary>Stored gear · '+groups.length+'</summary><p class="small-note">Choose what to carry at your next gate.</p>'+
+ (groups.length?groups.map(x=>{const g=gearStats(x);return '<article class="pack-item sanctuary-item">'+icon(x)+'<div><small class="pack-rarity '+e(g.rarity.toLowerCase())+'">'+e(g.rarity)+' · '+size(g.size)+' · '+charges(x.charges)+'</small><strong>'+e(g.name)+'</strong><small>'+e(g.detail)+'</small>'+(g.affix?'<small class="pack-affix">'+e(CHRONO_SOCKETS[g.affix].name)+'</small>':'')+(g.socket?'<small class="pack-affix socketed">◆ '+e(CHRONO_SOCKETS[g.socket].name)+' socketed</small>':'')+'</div></article>'}).join(''):'<p class="small-note">Your collection is empty. Discover ruins, explore worlds and bring something home.</p>')+'</details>'+
  '<button class="choice" data-do="atlas-pack"><span>Back to backpack</span><span>›</span></button>';
 }

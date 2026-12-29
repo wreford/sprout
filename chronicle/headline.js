@@ -1,3 +1,4 @@
+import {ruinEncounterReceipt} from './ruin-encounters.js';
 // The one line shown when a turn ends. It is chosen from what changed for the
 // player between two snapshots, never from whatever happened to be logged last,
 // so it reads the same whether the turn was played in a worker or on the page.
@@ -34,7 +35,11 @@ export function turnChanges(before,after,steps=[]){
  let built=0;for(const c of after.cities)if(oldCities.has(c.id)){const previous=new Set(oldCities.get(c.id).buildings||[]);built+=(c.buildings||[]).filter(k=>!previous.has(k)).length}
  const recruited=after.units.filter(u=>!oldUnits.has(u.id)).length,settled=new Set(steps.filter(a=>a.type==='settle').map(a=>a.unit));
  const lost=before.units.filter(u=>!newUnits.has(u.id)&&!settled.has(u.id)).length;
- const cacheReady=(after.fieldFinds||[]).filter(q=>q.resolved===undefined&&Number.isInteger(q.searchTurn)&&q.searchTurn>=before.turn&&q.searchTurn<after.turn).length;
+ const cacheReady=(after.fieldFinds||[]).filter(q=>{
+  if(q.resolved!==undefined)return false;
+  const r=ruinEncounterReceipt(q);
+  return r?r.ready>before.turn&&r.ready<=after.turn:Number.isInteger(q.searchTurn)&&q.searchTurn>=before.turn&&q.searchTurn<after.turn
+ }).length;
  const count=(n,singular,plural)=>n?n+' '+(n===1?singular:plural):'';
  return [count(lost,'unit lost','units lost'),count(cacheReady,'cache ready','caches ready'),count(founded,'new city','new cities'),count(grown,'city grew','cities grew'),count(built,'building finished','buildings finished'),count(recruited,'unit recruited','units recruited')].filter(Boolean)
 }

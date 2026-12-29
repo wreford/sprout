@@ -111,10 +111,10 @@ export function nearbyRuinAction(s){
  if(!hero||s.landing||s.victory)return null;
  const options=G.pendingFinds(s).filter(q=>s.explored?.includes(q.tile)&&s.sites?.includes(q.tile)&&G.geometryOf(s).distance(hero.tile,q.tile)<=1)
   .map(q=>({q,info:G.ruinAdventure(s,q)})).filter(x=>x.info);
- options.sort((a,b)=>Number(b.info.searched&&!b.info.waiting)-Number(a.info.searched&&!a.info.waiting)||Number(a.info.waiting)-Number(b.info.waiting)||a.q.turn-b.q.turn||a.q.tile-b.q.tile);
+ options.sort((a,b)=>Number((b.info.searched||b.info.encounter?.started)&&!b.info.waiting)-Number((a.info.searched||a.info.encounter?.started)&&!a.info.waiting)||Number(a.info.waiting)-Number(b.info.waiting)||a.q.turn-b.q.turn||a.q.tile-b.q.tile);
  const item=options[0];if(!item)return null;
  const {q,info}=item;
- return {key:q.key,title:G.OPENING_FINDS[q.kind].title,label:info.waiting?'Searching · next turn':info.searched?'Cache ready':'Explore ruin',waiting:info.waiting,count:options.length};
+ return {key:q.key,title:G.OPENING_FINDS[q.kind].title,label:info.waiting?(info.encounter?.waiting?info.waitLabel:'Searching · next turn'):(info.searched||info.encounter?.started)?'Cache ready':'Explore ruin',waiting:info.waiting,count:options.length};
 }
 export function atlasRuinRow(r){
  if(!r)return '';

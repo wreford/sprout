@@ -80,7 +80,7 @@ function start(nextSeed){
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
  scenario={...scenario,pace:$('watch-pace').value,culture:true};worker.postMessage({type:'start',seed,story:$('watch-story').checked,scenario})
 }
-function step(){if(busy||!state||state.victory)return;clearTimers();$('watch-scene').hidden=true;queue=[];busy=true;updateControls();worker.postMessage({type:'step',focus:$('watch-focus').value})}
+function step(){if(busy||!state||state.victory)return;clearTimers();$('watch-scene').hidden=true;queue=[];busy=true;updateControls();worker.postMessage({type:'step',focus:$('watch-focus').value,encounters:params.get('encounters')!=='0'})}
 $('watch-play').onclick=()=>{playing=!playing;updateControls();if(playing){if(!$('watch-scene').hidden)sceneClock();else schedule(turnDelay())}else{clearTimers()}};
 $('watch-step').onclick=()=>{if(!playing)step()};$('new-world').onclick=()=>start(randomSeed());
 $('watch-replay').onclick=()=>{const s=seedValue($('watch-seed').value);if(s===null){$('watch-seed').reportValidity();return}$('watch-dialog').close();start(s)};

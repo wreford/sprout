@@ -1,7 +1,10 @@
 // A pack holds six physical spaces, not an unlimited equipment ledger.
 // Loot is grounded in immutable, already-completed discoveries. Its claim
 // receipt lives in that world's snapshot; only chosen packed gear crosses.
+import {FACILITIES,TROPHIES,normalizeSanctuary,sanctuaryProgress,hasSanctuary} from './sanctuary.js?v=114-sanctuary';
+export {FACILITIES,TROPHIES} from './sanctuary.js?v=114-sanctuary';
 import {relicFamily} from './dimensions.js?v=96-journeys';
+import {RUIN_ENCOUNTERS,ruinEncounterReceipt} from './ruin-encounters.js';
 export const PACK_WIDTH=3,PACK_HEIGHT=2,PACK_CAPACITY=PACK_WIDTH*PACK_HEIGHT;
 export const GEAR=Object.freeze({
  pulse:Object.freeze({name:'Emergency pulse',rarity:'Rare',size:2,max:2,power:60,icon:'✧',detail:'Deal 60 damage to a hostile unit within two hexes. No retaliation. One charge, all remaining moves.'}),
@@ -188,10 +191,21 @@ export function ruinLoot(s,q,deep=false){
  found.charges=gearStats(found).max;return found;
 }
 
+// The alternate encounter changes the guaranteed gear/effect, never its ID.
+// Existing ordinary and deeper-search receipts stay byte-for-byte unchanged.
+export function encounterLoot(s,q){
+ const route=RUIN_ENCOUNTERS[q?.kind],basic=ruinLoot(s,q);if(!route||!basic)return null;
+ const item=rolledLoot(basic.id,route.type,'Ruin encounter · '+route.title,true,false);
+ item.rarity=RARITIES[Math.max(2,RARITIES.indexOf(item.rarity))];
+ item.affix=route.affix;item.gemAward=roll(item.id,'encounter-gem:'+route.id)<.22;item.charges=gearStats(item).max;
+ return item;
+}
+
 // A discovery preview and a recovery consume the same immutable loot receipt.
 export function fieldLoot(s,q){
  if(!q||!q.key||!Object.hasOwn(fieldGear,q.kind))return null;
  const id='loot:'+seed(s)+':field:'+q.key;if(!validId(id))return null;
+ const encounter=ruinEncounterReceipt(q);if(encounter&&(q.resolved??s.turn)>=encounter.ready)return encounterLoot(s,q);
  return ruinLoot(s,q,Number.isInteger(q.searchTurn)&&(q.resolved??s.turn)>q.searchTurn)||rolledLoot(id,fieldGear[q.kind],'Field discovery',false,false);
 }
 export function canPack(s,item){return !!item&&!!fitPack([...packItems(s),item],packLayout(s))}
@@ -233,9 +247,20 @@ export function packLoot(s){
  let firstGate=true;for(const q of s.expeditions||[])if(q.world&&Number.isInteger(q.choice)){add('world:'+q.world,expeditionGear[relicFamily(q.world,q.choice)]||'lens',q.artifact||'Gate expedition',true,firstGate);firstGate=false}
  return out;
 }
+export const sanctuaryOf=s=>sanctuaryProgress(s,[...packItems(s),...stashItems(s)]);
+export function buildSanctuary(s,key){
+ const facility=Object.hasOwn(FACILITIES,key)?FACILITIES[key]:null,home=sanctuaryOf(s);
+ if(!facility)return 'Choose a sanctuary facility.';
+ if(home.facilities.includes(key))return 'This facility is already built.';
+ if(chronoGems(s)<facility.cost)return 'Not enough Chrono gems.';
+ store(s,packItems(s),claims(s),stashItems(s),chronoGems(s)-facility.cost);
+ s.backpack.sanctuary={...home,facilities:[...home.facilities,key]};
+ return '';
+}
 function store(s,items,claimed=claims(s),stash=stashItems(s),gems=chronoGems(s),preferred=s.backpack?.layout){
  const layout=fitPack(items,preferred);if(!layout)throw Error('The pack has no legal arrangement.');
- s.backpack={version:1,items:items.map(cleanItem),stash:stash.map(cleanItem),claimed:[...new Set(claimed)].filter(validId),gems:Math.min(4096,Math.max(0,gems)),layout,...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{})};
+ const home=sanctuaryProgress(s,[...packItems(s),...stashItems(s),...items,...stash]);
+ s.backpack={version:1,items:items.map(cleanItem),stash:stash.map(cleanItem),claimed:[...new Set(claimed)].filter(validId),gems:Math.min(4096,Math.max(0,gems)),layout,...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{}),...(hasSanctuary(home)?{sanctuary:home}:{})};
 }
 export function packTake(s,id){
  const items=packItems(s),loot=packLoot(s).find(x=>x.id===id);
@@ -275,9 +300,10 @@ export function packTravelPlan(s,selected){
  const items=all.filter(x=>wanted.has(x.id)).map(cleanItem),stash=all.filter(x=>!wanted.has(x.id)).map(cleanItem),gems=chronoGems(s)+packLoot(s).filter(x=>x.gemAward).length;
  const layout=fitPack(items,packLayout(s));
  if(!layout)return {error:'Only six backpack spaces can cross the gate.'};
- return {items,stash,gems,layout,error:'',...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{})};
+ const home=sanctuaryProgress(s,[...items,...stash]);
+ return {items,stash,gems,layout,error:'',...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{}),...(hasSanctuary(home)?{sanctuary:home}:{})};
 }
-export function installTravelPack(s,items,stash=[],gems=0,layout={},sell=false){store(s,items,[],stash,gems,layout);if(sell)s.backpack.autoSellDuplicates=true;else delete s.backpack.autoSellDuplicates}
+export function installTravelPack(s,items,stash=[],gems=0,layout={},sell=false,home=null){store(s,items,[],stash,gems,layout);if(sell)s.backpack.autoSellDuplicates=true;else delete s.backpack.autoSellDuplicates;if(home&&hasSanctuary(normalizeSanctuary(home)))s.backpack.sanctuary=normalizeSanctuary(home)}
 // Read-only, same conditions in preview and reducer. A pulse never targets
 // cities, uncontacted enemies or civilians; it is a fictional emergency item.
 export function packTargets(G,s,hero){

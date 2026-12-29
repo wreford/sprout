@@ -13,14 +13,14 @@ function rowFor(engine,map,k){
  return [...a,0]
 }
 function action(engine,state,map,order){const r=G.transition(engine,state,map,order);return r.error?state:r.state}
-export function policyTurn(engine,s,map,rank,policy){
+export function policyTurn(engine,s,map,rank,policy,{encounters=false}={}){
  if(s.victory)return s
- const find=G.findOrder(engine,s,policy,G.PROJECTS,{onlyRuins:true});if(find)s=action(engine,s,map,find);
+ const find=G.findOrder(engine,s,policy,G.PROJECTS,{onlyRuins:true,encounters});if(find)s=action(engine,s,map,find);
  s=planAutomation(engine,s,map,{...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:policy},new Set(),{},96,rank).state
- if(!find){const next=G.findOrder(engine,s,policy,G.PROJECTS,{onlyRuins:true});if(next)s=action(engine,s,map,next)}
+ if(!find){const next=G.findOrder(engine,s,policy,G.PROJECTS,{onlyRuins:true,encounters});if(next)s=action(engine,s,map,next)}
  return action(engine,s,map,{type:'turn'})
 }
-export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,campaign=false,culture=false,onProgress=()=>{}}={}){
+export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,campaign=false,culture=false,encounters=false,onProgress=()=>{}}={}){
   games=Math.max(1,Math.min(128,Math.trunc(games)));turns=Math.max(1,Math.min(campaign?120:100,Math.trunc(turns)))
   if(!Number.isFinite(seed))throw Error('Seed must be finite')
   const accelerated=mode==='simd'||mode==='gpu'||mode==='js',start=now()
@@ -46,11 +46,11 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
     if(campaign)s=action(engine,s,maps[mi],{type:'settle',unit:s.units.find(u=>u.type==='settler').id});
     let rank=kernel.values.subarray(mi*G.N,(mi+1)*G.N)
     let t=0
-    for(;t<turns&&!s.victory;t++){const next=policyTurn(engine,s,maps[mi],rank,chosen);if(next===s)break;s=next;totalTurns++}
+    for(;t<turns&&!s.victory;t++){const next=policyTurn(engine,s,maps[mi],rank,chosen,{encounters});if(next===s)break;s=next;totalTurns++}
     results.push({seed:s.seed,policy:chosen,turn:s.turn,score:s.score,cities:s.cities.length,population:s.cities.reduce((n,c)=>n+c.pop,0),techs:s.techs.length,...(culture?{civics:s.culture.completed.length}:{}),megaprojects:s.cities.flatMap(c=>c.buildings).filter(p=>G.PROJECTS[p]?.type==='megaproject').length,victory:s.victory||'In progress',hash:engine.hash(s),...(includeState?{state:s}:{})})
     onProgress({done:i+1,games,turns:totalTurns,results:results.slice()})
     if(typeof setTimeout==='function'&&i%4===3)await new Promise(resolve=>setTimeout(resolve,0))
   }
   const simulationMs=now()-loopStart
-  return {games,seedCount,campaign,directDiplomacy:true,...(culture?{culture:true}:{}),paired:policy==='paired',requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs:kernel.ms,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/simulationMs,rankings:rows.length,backend:kernel.backend,device:kernel.device||'',stats:engine.stats,results}
+  return {games,seedCount,campaign,directDiplomacy:true,...(encounters?{encounters:true}:{}),...(culture?{culture:true}:{}),paired:policy==='paired',requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs:kernel.ms,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/simulationMs,rankings:rows.length,backend:kernel.backend,device:kernel.device||'',stats:engine.stats,results}
 }
