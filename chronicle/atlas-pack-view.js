@@ -1,4 +1,4 @@
-import {PACK_CAPACITY,GEAR,CHRONO_SOCKETS,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelOptions,slotsUsed,gearOffer} from './atlas-pack.js?v=106-pack';
+import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelOptions,slotsUsed,gearOffer} from './atlas-pack.js?v=106-pack';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const size=n=>n+' '+(n===1?'space':'spaces');
 const charges=n=>n+' '+(n===1?'charge':'charges');
@@ -13,19 +13,49 @@ export function packEntry(s){
  if(!s.units.some(u=>u.type==='traveler'))return '';
  return '<button class="choice pack-entry" data-do="atlas-pack"><span class="pack-entry-title">'+art('pack')+'<span><strong>Atlas’s backpack</strong><small>Limited-use equipment · carried through gates</small></span></span><span>'+e(packSummary(s))+' ›</span></button>'
 }
-function slots(items){
- const occupied=items.map(x=>{const g=gearStats(x);return '<span class="pack-slot-filled '+e(g.rarity.toLowerCase())+'" style="grid-column:span '+g.size+'" aria-hidden="true" title="'+e(g.name)+' · '+size(g.size)+'">'+art(x.type)+'</span>'}).join('');
- return '<div class="pack-spaces" role="img" aria-label="'+slotsUsed(items)+' of '+PACK_CAPACITY+' spaces used">'+occupied+Array.from({length:PACK_CAPACITY-slotsUsed(items)},()=>'<i aria-hidden="true">·</i>').join('')+'</div>';
+// Render actual board coordinates, not a row of space-count icons. Occupied
+// cells are touch targets; a piece's art is a separate, inert visual layer.
+export function packGridHtml(items,layout,{selected='',moving=false,anchors=[],interactive=true}={}){
+ const cells=packGridCells(items,layout),byId=new Map(items.map(x=>[x.id,x])),legal=new Set(anchors.map(p=>p.y*PACK_WIDTH+p.x)),first=new Set();
+ const squares=cells.map((id,i)=>{
+  const x=i%PACK_WIDTH,y=Math.floor(i/PACK_WIDTH),item=byId.get(id),g=item?gearStats(item):null,selectedCell=id===selected,anchor=moving&&legal.has(i),style=' style="grid-column:'+(x+1)+';grid-row:'+(y+1)+'"',label='column '+(x+1)+', row '+(y+1),classes='pack-grid-cell'+(item?' occupied '+g.rarity.toLowerCase():' empty')+(selectedCell?' selected':'')+(anchor?' legal-anchor':'');
+  if(interactive&&anchor)return '<button class="'+classes+'"'+style+' data-do="pack-place" data-x="'+x+'" data-y="'+y+'" aria-label="Place selected item at '+label+'"></button>';
+  if(interactive&&item&&!moving){const secondary=first.has(id);first.add(id);return '<button class="'+classes+'"'+style+' data-do="pack-select" data-key="'+e(id)+'" aria-label="'+e('Select '+g.name+', '+charges(item.charges)+', '+size(g.size))+'" aria-pressed="'+selectedCell+'"'+(secondary?' tabindex="-1"':'')+'></button>'}
+  return '<span class="'+classes+'"'+style+' aria-hidden="true">'+(!item?'·':'')+'</span>';
+ }).join('');
+ const pieces=items.map(item=>{
+  const pos=layout[item.id];if(!pos)return '';const g=gearStats(item),shape=gearFootprint(item,pos.rot),isL=g.size===3,elbow=isL?shape.cells.find(([x,y])=>shape.cells.filter(([a,b])=>Math.abs(x-a)+Math.abs(y-b)===1).length===2):null;
+  const marker=elbow?' style="grid-column:'+(elbow[0]+1)+';grid-row:'+(elbow[1]+1)+'"':'';
+  return '<span class="pack-grid-piece '+e(g.rarity.toLowerCase())+(item.id===selected?' selected':'')+(isL?' l-shape':'')+(shape.height>shape.width?' vertical':'')+'" data-rot="'+pos.rot+'" style="grid-column:'+(pos.x+1)+' / span '+shape.width+';grid-row:'+(pos.y+1)+' / span '+shape.height+';--piece-cols:'+shape.width+';--piece-rows:'+shape.height+'" aria-hidden="true"><span class="pack-piece-art"'+marker+'>'+art(item.type)+'<b class="pack-piece-charges">'+item.charges+'</b>'+(g.socket?'<span class="pack-piece-gem">◆</span>':'')+'</span></span>';
+ }).join('');
+ return '<div class="pack-grid'+(moving?' placing':'')+(!interactive?' readonly':'')+'" role="group" aria-label="Backpack grid: '+slotsUsed(items)+' of '+PACK_CAPACITY+' spaces used, '+PACK_WIDTH+' columns and '+PACK_HEIGHT+' rows">'+squares+pieces+'</div>';
 }
-export function backpackHtml(G,s){
+export function packTravelGridHtml(s,chosen=null){
+ const options=packTravelOptions(s),ids=Array.isArray(chosen)?new Set(chosen):null,items=options.filter(x=>ids?ids.has(x.id):x.packed);
+ const layout=fitPack(items,packLayout(s));
+ return layout?packGridHtml(items,layout,{interactive:false}):'<p class="warning">These items do not fit together.</p>';
+}
+function enhancements(g){
+ return (g.affix?'<small class="pack-affix">'+e(CHRONO_SOCKETS[g.affix].name)+' · '+e(CHRONO_SOCKETS[g.affix].detail)+'</small>':'')+(g.socket?'<small class="pack-affix socketed">◆ '+e(CHRONO_SOCKETS[g.socket].name)+' socketed</small>':'');
+}
+function inspector(G,s,item,moving){
+ const g=gearStats(item),offer=gearOffer(G,s,item),enhance=socketOptions(s,item.id),active=!s.victory&&!moving,shape=gearFootprint(item),pos=packLayout(s)[item.id],canRotate=shape.rotations>1&&packMoveOptions(s,item.id,(pos.rot+1)%shape.rotations).length>0,id=e(item.id);
+ return '<section class="pack-inspector" aria-label="Selected gear">'+icon(item)+'<div><small class="pack-rarity '+e(g.rarity.toLowerCase())+'">'+e(g.rarity)+' · '+size(g.size)+'</small><h3>'+e(g.name)+'</h3><div class="pack-charge-line"><strong>'+item.charges+'/'+g.max+'</strong> charges <span class="pack-charge-pips" aria-hidden="true">'+Array.from({length:g.max},(_,i)=>'<i class="'+(i<item.charges?'full':'')+'"></i>').join('')+'</span></div></div><div class="pack-inspector-detail"><p>'+e(g.detail)+'</p>'+enhancements(g)+(!offer.ready?'<small class="pack-unready">'+e(offer.reason)+'</small>':'')+'</div><div class="pack-primary-actions"><button data-do="gear-choose" data-key="'+id+'" '+(!active||!offer.ready?'disabled':'')+'>Use item</button><button data-do="gear-leave" data-key="'+id+'" '+(!active?'disabled':'')+'>Store</button>'+(enhance.length?'<button class="socket-button" data-do="gear-enhance" data-key="'+id+'" '+(!active?'disabled':'')+'>◆ Enhance</button>':'')+'</div><div class="pack-position-actions"><button data-do="pack-move-mode" data-key="'+id+'" '+(s.victory?'disabled':'')+' aria-pressed="'+moving+'">'+(moving?'Cancel move':'Move')+'</button><button data-do="pack-rotate" data-key="'+id+'" '+(s.victory||!canRotate||moving?'disabled title="No room to rotate. Try Auto-pack."':'')+'>↻ Rotate</button></div></section>';
+}
+function lootRow(G,s,x,used){
+ const g=gearStats(x),fits=used+g.size<=PACK_CAPACITY;
+ return '<article class="pack-item pack-find">'+icon(x)+'<div><small class="pack-rarity '+e(g.rarity.toLowerCase())+'">'+e(g.rarity)+' · '+size(g.size)+' · '+charges(x.charges)+'</small><strong>'+e(g.name)+'</strong><small>'+e(g.detail)+'</small>'+enhancements(g)+'<small>'+e(x.source)+(x.gemAward?' · <b class="chrono-gem">◆ Chrono gem</b>':'')+'</small></div><div class="pack-actions"><button data-do="gear-take" data-key="'+e(x.id)+'" '+(!fits||s.victory?'disabled':'')+'>'+(fits?'Pack':'Full')+'</button></div></article>';
+}
+export function backpackHtml(G,s,{selected='',moving=false}={}){
  const items=packItems(s),loot=packLoot(s),used=slotsUsed(items),alive=s.units.some(u=>u.type==='traveler');
- const row=(x,found=false)=>{const g=gearStats(x),offer=gearOffer(G,s,x),fits=used+g.size<=PACK_CAPACITY,enhance=socketOptions(s,x.id);
-  return '<article class="pack-item">'+icon(x)+'<div><small class="pack-rarity '+e(g.rarity.toLowerCase())+'">'+e(g.rarity)+' · '+size(g.size)+' · '+charges(x.charges)+'</small><strong>'+e(g.name)+'</strong><small>'+e(g.detail)+'</small>'+(g.affix?'<small class="pack-affix">'+e(CHRONO_SOCKETS[g.affix].name)+' · '+e(CHRONO_SOCKETS[g.affix].detail)+'</small>':'')+(g.socket?'<small class="pack-affix socketed">◆ '+e(CHRONO_SOCKETS[g.socket].name)+' socketed</small>':'')+(found?'<small>'+e(x.source)+(x.gemAward?' · <b class="chrono-gem">◆ Chrono gem</b>':'')+'</small>':'')+'</div><div class="pack-actions">'+(found?'<button data-do="gear-take" data-key="'+e(x.id)+'" '+(!fits||s.victory?'disabled':'')+'>'+(fits?'Pack':'Full')+'</button>':'<button data-do="gear-choose" data-key="'+e(x.id)+'" '+(!offer.ready?'disabled title="'+e(offer.reason)+'"':'')+'>Use</button><button data-do="gear-leave" data-key="'+e(x.id)+'" '+(s.victory?'disabled':'')+'>Store</button>'+(enhance.length?'<button class="socket-button" data-do="gear-enhance" data-key="'+e(x.id)+'">◆ Enhance</button>':''))+'</div>'+(!found&&!offer.ready?'<small class="pack-unready">'+e(offer.reason)+'</small>':'')+'</article>';
- };
  if(!alive)return '<h2>Atlas’s backpack</h2><p>Atlas is not here to carry it.</p>';
- return '<div class="pack-head"><h2>Atlas’s backpack</h2><span class="badge gold">'+used+'/'+PACK_CAPACITY+'</span></div>'+slots(items)+'<div class="chrono-gem-row">'+art('gem')+'<b>Chrono gems</b><strong>'+chronoGems(s)+'</strong><small>Spend one to enhance a packed item once.</small></div><p>Six spaces. Charges never refill when you jump.</p><div class="pack-shortcuts"><button data-do="sanctuary">Sanctuary · '+stashItems(s).length+'</button><button data-do="traveler-kit">Relics</button></div>'+
- (items.length?items.map(x=>row(x)).join(''):'<p class="small-note">The pack is empty.</p>')+
- (loot.length?'<h3>Found in this world</h3><p class="small-note">Pack what you need now. Other finds go to the sanctuary at your next jump.</p>'+loot.map(x=>row(x,true)).join(''):'<p class="small-note">Explore ruins or venture through an ancient gate to find rare gear.</p>');
+ const item=items.find(x=>x.id===selected)||items[0],id=item?.id||'',placing=!!(moving&&id===selected&&!s.victory),layout=packLayout(s);
+ return '<div class="pack-head">'+art('pack')+'<div><h2>Atlas’s backpack</h2><small>Six physical spaces</small></div><span class="badge gold">'+used+'/'+PACK_CAPACITY+'</span></div>'+
+ packGridHtml(items,layout,{selected:id,moving:placing,anchors:placing?packMoveOptions(s,id):[]})+
+ '<div class="pack-board-controls"><small role="status">'+(placing?'Tap a highlighted square to place the item.':'Tap an item to inspect it.')+'</small><button data-do="pack-auto" '+(!items.length||s.victory?'disabled':'')+'>Auto-pack</button></div>'+
+ (item?inspector(G,s,item,placing):'<p class="small-note">The pack is empty.</p>')+
+ '<div class="chrono-gem-row">'+art('gem')+'<b>Chrono gems</b><strong>'+chronoGems(s)+'</strong><small>Spend one to enhance a packed item once.</small></div><p class="small-note">Charges never refill when you jump.</p><div class="pack-shortcuts"><button data-do="sanctuary">Sanctuary · '+stashItems(s).length+'</button><button data-do="traveler-kit">Relics</button></div>'+
+ (loot.length?'<h3>Found in this world</h3><p class="small-note">Packing automatically finds room; other finds go to the sanctuary at your next jump.</p>'+loot.map(x=>lootRow(G,s,x,used)).join(''):'<p class="small-note">Explore ruins or venture through an ancient gate to find rare gear.</p>');
 }
 export function pulseTargetHtml(G,s,key){
  const x=packItems(s).find(x=>x.id===key);if(x?.type!=='pulse')return '';
@@ -41,7 +71,7 @@ export function socketMenuHtml(s,id){
 export function packTravelHtml(s){
  const options=packTravelOptions(s),used=slotsUsed(packItems(s));
  const option=x=>'<label class="saga-option"><input type="checkbox" name="gear" value="'+e(x.id)+'" data-size="'+gearStats(x).size+'" '+(x.packed?'checked':'')+'>'+icon(x)+'<span><strong>'+e(GEAR[x.type].name)+'</strong><small>'+e(gearStats(x).rarity)+' · '+size(gearStats(x).size)+' · '+charges(x.charges)+(gearStats(x).affix?' · '+e(CHRONO_SOCKETS[gearStats(x).affix].name):'')+(gearStats(x).socket?' · ◆ Enhanced':'')+(x.gemAward?' · ◆ Gem':'')+'</small></span></label>';
- return '<details open class="saga-pack pack-crossing"><summary>Backpack · <span id="pack-travel-spaces">'+used+'</span>/'+PACK_CAPACITY+' spaces</summary><p>Only the backpack crosses. Unchecked gear stays safely in the sanctuary, ready for later jumps. Chrono gems are banked safely.</p>'+(options.length?'<h4>Packed</h4>'+(options.some(x=>x.packed)?options.filter(x=>x.packed).map(option).join(''):'<p class="small-note">Nothing currently packed.</p>')+(options.some(x=>!x.packed)?'<h4>Sanctuary stash &amp; new finds</h4>'+options.filter(x=>!x.packed).map(option).join(''):''):'<p>Nothing packed yet.</p>')+'</details>';
+ return '<details open class="saga-pack pack-crossing"><summary>Backpack · <span id="pack-travel-spaces">'+used+'</span>/'+PACK_CAPACITY+' spaces</summary><p>Only the backpack crosses. Unchecked gear stays safely in the sanctuary, ready for later jumps. Chrono gems are banked safely.</p><div id="pack-travel-layout">'+packTravelGridHtml(s)+'</div>'+(options.length?'<h4>Packed</h4>'+(options.some(x=>x.packed)?options.filter(x=>x.packed).map(option).join(''):'<p class="small-note">Nothing currently packed.</p>')+(options.some(x=>!x.packed)?'<h4>Sanctuary stash &amp; new finds</h4>'+options.filter(x=>!x.packed).map(option).join(''):''):'<p>Nothing packed yet.</p>')+'</details>';
 }
 
 // A quiet home between worlds, backed by the actual persisted stash rather

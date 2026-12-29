@@ -2,7 +2,7 @@
 // Loot is grounded in immutable, already-completed discoveries. Its claim
 // receipt lives in that world's snapshot; only chosen packed gear crosses.
 import {relicFamily} from './dimensions.js?v=96-journeys';
-export const PACK_CAPACITY=6;
+export const PACK_WIDTH=3,PACK_HEIGHT=2,PACK_CAPACITY=PACK_WIDTH*PACK_HEIGHT;
 export const GEAR=Object.freeze({
  pulse:Object.freeze({name:'Emergency pulse',rarity:'Rare',size:2,max:2,power:60,icon:'✧',detail:'Deal 60 damage to a hostile unit within two hexes. No retaliation. One charge, all remaining moves.'}),
  salve:Object.freeze({name:'Healing kit',rarity:'Common',size:1,max:2,power:40,icon:'✚',detail:'Restore up to 40 Atlas HP. One charge and one move.'}),
@@ -36,6 +36,105 @@ export function gearStats(x){
  forge:'Add '+power+' production to the capital. One charge and one move.',
  ward:'Protect Atlas through the next turn (+'+ward+' ward) and restore '+power+' HP. One charge and one move.'})[x.type]||g.detail;
  return {...g,rarity,max,size,power,ward,affix,socket,detail};
+}
+// Physical shapes are based on the original item's space cost, including
+// a Fold crystal. 1×1, rotatable domino, and four orientations of an L.
+// Every legal v1 capacity combination fits this 3×2 board; no old loot is lost.
+export function gearFootprint(item,rot=0){
+ const n=gearStats(item).size,rotations=n===1?1:n===2?2:4;
+ if(!Number.isInteger(rot)||rot<0||rot>=rotations)return null;
+ let cells=n===1?[[0,0]]:n===2?[[0,0],[1,0]]:[[0,0],[0,1],[1,1]];
+ for(let i=0;i<rot;i++){
+  const h=Math.max(...cells.map(c=>c[1]))+1;
+  cells=cells.map(([x,y])=>[h-1-y,x]);
+ }
+ return {cells,width:Math.max(...cells.map(c=>c[0]))+1,height:Math.max(...cells.map(c=>c[1]))+1,rotations};
+}
+function cellIndices(item,p){
+ if(!p||!Number.isInteger(p.x)||!Number.isInteger(p.y))return null;
+ const shape=gearFootprint(item,p.rot);if(!shape)return null;
+ const cells=shape.cells.map(([x,y])=>[x+p.x,y+p.y]);
+ if(cells.some(([x,y])=>x<0||y<0||x>=PACK_WIDTH||y>=PACK_HEIGHT))return null;
+ return cells.map(([x,y])=>y*PACK_WIDTH+x);
+}
+function positions(item){
+ const out=[],n=gearFootprint(item).rotations;
+ for(let rot=0;rot<n;rot++){const shape=gearFootprint(item,rot);
+  for(let y=0;y<=PACK_HEIGHT-shape.height;y++)for(let x=0;x<=PACK_WIDTH-shape.width;x++)out.push({x,y,rot})
+ }
+ return out;
+}
+const placement=(layout,id)=>layout&&Object.hasOwn(layout,id)?layout[id]:null;
+const samePosition=(a,b)=>!!a&&!!b&&a.x===b.x&&a.y===b.y&&a.rot===b.rot;
+export function validPackLayout(items,layout){
+ if(!layout||cellsUsed(items,layout)===null)return false;
+ return true;
+}
+function cellsUsed(items,layout){
+ const used=new Set();for(const item of items){
+  const p=placement(layout,item.id),cells=cellIndices(item,p);if(!cells||cells.some(k=>used.has(k)))return null;
+  for(const k of cells)used.add(k);
+ }
+ return used;
+}
+// Exact backtracking on at most six cells. Prefer the existing legal
+// positions, then fall back to a fresh solution when they fragment the board.
+export function fitPack(items,preferred={}){
+ if(slotsUsed(items)>PACK_CAPACITY)return null;
+ const sorted=items.map((item,index)=>({item,index})).sort((a,b)=>gearStats(b.item).size-gearStats(a.item).size||a.index-b.index).map(q=>q.item);
+ function solve(lock){
+  const occupied=new Set(),chosen=new Map(),remaining=[];
+  for(const item of sorted){
+   const p=placement(preferred,item.id),cells=cellIndices(item,p);
+   if(lock&&cells&&!cells.some(k=>occupied.has(k))){chosen.set(item.id,{x:p.x,y:p.y,rot:p.rot});for(const k of cells)occupied.add(k)}
+   else remaining.push(item);
+  }
+  function run(i){
+   if(i===remaining.length)return true;
+   const item=remaining[i],p=placement(preferred,item.id),candidates=positions(item);
+   if(cellIndices(item,p))candidates.sort((a,b)=>Number(samePosition(b,p))-Number(samePosition(a,p)));
+   for(const q of candidates){const cells=cellIndices(item,q);
+    if(cells.some(k=>occupied.has(k)))continue;
+    chosen.set(item.id,q);for(const k of cells)occupied.add(k);
+    if(run(i+1))return true;
+    chosen.delete(item.id);for(const k of cells)occupied.delete(k);
+   }
+   return false;
+  }
+  return run(0)?Object.fromEntries(items.map(x=>[x.id,chosen.get(x.id)])):null;
+ }
+ return solve(true)||solve(false);
+}
+export function packLayout(s){return fitPack(packItems(s),s.backpack?.layout)||{}}
+export function packGridCells(items,layout){
+ const cells=Array(PACK_CAPACITY).fill(null);for(const item of items){const p=placement(layout,item.id);for(const k of cellIndices(item,p)||[])cells[k]=item.id}
+ return cells;
+}
+export function packMoveOptions(s,id,rot=null){
+ const items=packItems(s),item=items.find(x=>x.id===id),layout=packLayout(s);if(!item)return [];
+ const fixed=items.filter(x=>x.id!==id),used=cellsUsed(fixed,layout);if(!used)return [];
+ const orientation=rot===null?layout[id].rot:rot;
+ return positions(item).filter(p=>p.rot===orientation&&cellIndices(item,p).every(k=>!used.has(k)));
+}
+export function packMove(s,id,x,y){
+ const items=packItems(s),layout=packLayout(s),p=packMoveOptions(s,id).find(q=>q.x===x&&q.y===y);
+ if(!p)return 'Choose an open highlighted position.';
+ store(s,items,claims(s),stashItems(s),chronoGems(s),{...layout,[id]:p});return '';
+}
+export function packRotate(s,id){
+ const items=packItems(s),item=items.find(x=>x.id===id),layout=packLayout(s);
+ if(!item)return 'Choose an item in the backpack.';
+ const here=layout[id],count=gearFootprint(item).rotations;
+ if(count===1)return 'This item does not need rotating.';
+ const rot=(here.rot+1)%count,options=packMoveOptions(s,id,rot);
+ if(!options.length)return 'No room to rotate here. Move another item or use Auto-pack.';
+ options.sort((a,b)=>Math.abs(a.x-here.x)+Math.abs(a.y-here.y)-Math.abs(b.x-here.x)-Math.abs(b.y-here.y)||a.y-b.y||a.x-b.x);
+ store(s,items,claims(s),stashItems(s),chronoGems(s),{...layout,[id]:options[0]});return '';
+}
+export function packAuto(s){
+ const items=packItems(s);if(!items.length)return 'The backpack is empty.';
+ const layout=fitPack(items);if(!layout)return 'These items do not fit.';
+ store(s,items,claims(s),stashItems(s),chronoGems(s),layout);return '';
 }
 export const chronoGems=s=>Number.isSafeInteger(s.backpack?.gems)?Math.max(0,Math.min(4096,s.backpack.gems)):0;
 // Seeded independently for quality, affix and gem. The receipt ID consists of
@@ -85,7 +184,10 @@ export function packLoot(s){
  let firstGate=true;for(const q of s.expeditions||[])if(q.world&&Number.isInteger(q.choice)){add('world:'+q.world,expeditionGear[relicFamily(q.world,q.choice)]||'lens',q.artifact||'Gate expedition',true,firstGate);firstGate=false}
  return out;
 }
-function store(s,items,claimed=claims(s),stash=stashItems(s),gems=chronoGems(s)){s.backpack={version:1,items:items.map(cleanItem),stash:stash.map(cleanItem),claimed:[...new Set(claimed)].filter(validId),gems:Math.min(4096,Math.max(0,gems))}}
+function store(s,items,claimed=claims(s),stash=stashItems(s),gems=chronoGems(s),preferred=s.backpack?.layout){
+ const layout=fitPack(items,preferred);if(!layout)throw Error('The pack has no legal arrangement.');
+ s.backpack={version:1,items:items.map(cleanItem),stash:stash.map(cleanItem),claimed:[...new Set(claimed)].filter(validId),gems:Math.min(4096,Math.max(0,gems)),layout};
+}
 export function packTake(s,id){
  const items=packItems(s),loot=packLoot(s).find(x=>x.id===id);
  if(!loot)return 'That discovery is no longer available.';
@@ -122,10 +224,11 @@ export function packTravelPlan(s,selected){
  const all=packTravelOptions(s),wanted=Array.isArray(selected)?new Set(selected):new Set(all.filter(x=>x.packed).map(x=>x.id));
  if([...wanted].some(id=>!all.some(x=>x.id===id)))return {error:'A chosen item is no longer available.'};
  const items=all.filter(x=>wanted.has(x.id)).map(cleanItem),stash=all.filter(x=>!wanted.has(x.id)).map(cleanItem),gems=chronoGems(s)+packLoot(s).filter(x=>x.gemAward).length;
- if(slotsUsed(items)>PACK_CAPACITY)return {error:'Only six backpack spaces can cross the gate.'};
- return {items,stash,gems,error:''};
+ const layout=fitPack(items,packLayout(s));
+ if(!layout)return {error:'Only six backpack spaces can cross the gate.'};
+ return {items,stash,gems,layout,error:''};
 }
-export function installTravelPack(s,items,stash=[],gems=0){store(s,items,[],stash,gems)}
+export function installTravelPack(s,items,stash=[],gems=0,layout={}){store(s,items,[],stash,gems,layout)}
 // Read-only, same conditions in preview and reducer. A pulse never targets
 // cities, uncontacted enemies or civilians; it is a fictional emergency item.
 export function packTargets(G,s,hero){

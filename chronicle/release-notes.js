@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.07',
+ version:'1.08',
  cards:Object.freeze([
+  {kind:'Phone-first research',title:'Choices, not dashboards',detail:'See available discoveries immediately. Open the planner only when you want to plan ahead.',art:'art/tech-steam-v94.webp',layout:'landscape'},
+  {kind:'Spatial inventory',title:'Pack for the next world',detail:'Rotatable gear fits a real six-cell backpack. Tap to inspect or arrange; auto-pack is one tap.',art:'art/atlas-gear-v107.webp',layout:'landscape'},
   {kind:'Sanctuary',title:'A home outside time',detail:'Your gear collection, random rarities and Chrono gems. Each jump carries only six spaces.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
   {kind:'New gear system',title:'One backpack across the ages',detail:'Six spaces. Find gear, spend its charges, and leave the rest in the sanctuary for future jumps.',art:'art/saga-first-gate-v88.webp',layout:'landscape'},
   {kind:'Adventure journal',title:'Atlas: Chronoexplorer',detail:'A story-first Journal, optional timeline tools, and a different pace for each jump.',art:'art/saga-archive-v88.webp',layout:'landscape'},

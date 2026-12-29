@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as G from './game-model.js';
 import {createEngine} from './engine.js';
-import {GEAR,PACK_CAPACITY,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelPlan,slotsUsed} from './atlas-pack.js';
-import {backpackHtml,packTravelHtml,pulseTargetHtml,socketMenuHtml,sanctuaryHtml} from './atlas-pack-view.js';
+import {GEAR,PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,gearFootprint,fitPack,validPackLayout,packLayout,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelPlan,slotsUsed} from './atlas-pack.js';
+import {backpackHtml,packTravelHtml,packTravelGridHtml,packGridHtml,pulseTargetHtml,socketMenuHtml,sanctuaryHtml} from './atlas-pack-view.js';
 import {beginSaga,advanceSaga,sagaProgress,openSagaChapter,restartParallelSaga} from './saga-engine.js';
 import {readSave,saveText} from './world-saves.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
@@ -139,4 +139,73 @@ test('sanctuary is an illustrated read-only view of the actual stored collection
  const s=settled(),item=packItems(s).find(x=>x.type==='salve'),n=go(s,{type:'gear-discard',key:item.id});
  const html=sanctuaryHtml(n);assert.match(html,/atlas-sanctuary-v107.webp/);assert.match(html,/Healing kit/);assert.match(html,/2 charges/);assert.match(html,/<b>1<\/b> stored/);assert.match(backpackHtml(G,n),/Sanctuary · 1/);
  assert(!html.includes('data-do="gear-take"'));assert.match(readFileSync(new URL('game.js',import.meta.url),'utf8'),/quick\('kit','Pack','atlas-pack'\)/);
+});
+const fixtureItem=(n,i)=>({id:'spatial-'+i,type:n===1?'salve':n===2?'pulse':'ward',source:'test',charges:1});
+test('every original legal six-space combination fits the physical 3×2 pack with no lost gear',()=>{
+ assert.equal(PACK_WIDTH,3);assert.equal(PACK_HEIGHT,2);
+ const combos=[];
+ const all=(prefix=[],left=6)=>{combos.push(prefix);for(let n=1;n<=3&&n<=left;n++)all([...prefix,n],left-n)};
+ all();
+ for(const sizes of combos){
+  const items=sizes.map(fixtureItem),layout=fitPack(items);
+  assert(layout,'no layout for '+sizes.join(','));
+  assert(validPackLayout(items,layout));assert.equal(packGridCells(items,layout).filter(Boolean).length,slotsUsed(items));
+  const state=settled();state.backpack={version:1,items,stash:[],claimed:[],gems:2};
+  const before=JSON.stringify(state);assert.deepEqual(packItems(state),items);assert(validPackLayout(packItems(state),packLayout(state)));assert.equal(JSON.stringify(state),before);
+ }
+ assert(combos.length>50);
+});
+test('one-, two- and three-space gear have actual distinct shapes and legal rotations',()=>{
+ const one=fixtureItem(1,0),domino=fixtureItem(2,1),ward=fixtureItem(3,2);
+ assert.deepEqual(gearFootprint(one).cells,[[0,0]]);assert.equal(gearFootprint(one,1),null);
+ assert.deepEqual(gearFootprint(domino,0).cells,[[0,0],[1,0]]);assert.deepEqual(gearFootprint(domino,1).cells,[[0,0],[0,1]]);
+ assert.equal(gearFootprint(ward).rotations,4);
+ assert.equal(new Set([0,1,2,3].map(r=>JSON.stringify(gearFootprint(ward,r).cells.slice().sort()))).size,4);
+ const compact={...ward,affix:'compact'};assert.equal(gearFootprint(compact).cells.length,2);
+});
+test('movement and rotation are actual immutable actions; invalid overlaps/out-of-bounds do not modify state',()=>{
+ let s=settled(),items=packItems(s),pulse=items.find(x=>x.type==='pulse'),salve=items.find(x=>x.type==='salve');
+ const start=packLayout(s),before=JSON.stringify(s);assert(validPackLayout(items,start));
+ const overlap=step(s,{type:'gear-move',key:pulse.id,x:1,y:0});assert(overlap.error);assert.equal(JSON.stringify(overlap.state),before);
+ assert(step(s,{type:'gear-move',key:pulse.id,x:-1,y:0}).error);
+ assert(step(s,{type:'gear-move',key:pulse.id,x:0,y:2}).error);
+ assert(step(s,{type:'gear-move',key:'forged',x:0,y:0}).error);
+ assert(step(s,{type:'gear-rotate',key:salve.id}).error);
+ assert(packMoveOptions(s,pulse.id).some(p=>p.x===0&&p.y===1));
+ let n=go(s,{type:'gear-move',key:pulse.id,x:0,y:1});assert.deepEqual(packLayout(n)[pulse.id],{x:0,y:1,rot:0});assert.deepEqual(packLayout(n)[salve.id],start[salve.id]);assert.deepEqual(packItems(n),items);
+ n=go(n,{type:'gear-rotate',key:pulse.id});assert.equal(packLayout(n)[pulse.id].rot,1);assert(validPackLayout(items,packLayout(n)));assert.equal(packLayout(n)[pulse.id].y,0);assert.deepEqual(packItems(n),items);
+ const a=go(n,{type:'gear-autopack'});assert.deepEqual(packLayout(a),fitPack(items));assert.deepEqual(packItems(a),items);assert.equal(JSON.stringify(s),before);
+});
+test('automatic fitting repairs fragmentation without discarding a single item; corrupted old coordinates do not erase gear',()=>{
+ const items=[fixtureItem(2,0),fixtureItem(1,1),fixtureItem(3,2)],fragmented={[items[0].id]:{x:0,y:0,rot:0},[items[1].id]:{x:1,y:1,rot:0}};
+ const packed=fitPack(items,fragmented);assert(validPackLayout(items,packed));assert.equal(packGridCells(items,packed).filter(Boolean).length,6);
+ // Previous positions could not be preserved simultaneously; exact solver
+ // placed all three rather than silently removing a charge or an item.
+ assert.notDeepEqual([packed[items[0].id],packed[items[1].id]],[fragmented[items[0].id],fragmented[items[1].id]]);
+ const s=settled();s.backpack={version:1,items,stash:[],claimed:[],gems:2,layout:{[items[0].id]:{x:900,y:0,rot:0},[items[1].id]:{x:0,y:0,rot:0}}};
+ assert.deepEqual(packItems(s),items);assert(validPackLayout(items,packLayout(s)));
+});
+test('compact enhancement and old pack acquisition keep legal exact positions; save and gate carry layout',()=>{
+ let s=settled(),base=packItems(s),pulse=base.find(x=>x.type==='pulse');s.backpack={version:1,items:base,stash:[],claimed:[],gems:1};
+ s=go(s,{type:'gear-rotate',key:pulse.id});assert.equal(packLayout(s)[pulse.id].rot,1);
+ s=go(s,{type:'gear-socket',key:pulse.id,socket:'compact'});assert.equal(gearStats(packItems(s).find(x=>x.id===pulse.id)).size,1);assert.equal(packLayout(s)[pulse.id].rot,0);assert(validPackLayout(packItems(s),packLayout(s)));
+ let a=beginSaga(G,make(),{parallel:true,duration:'short'}).archive;a=G.commit(a,G.freeze({...s,sagaChapter:'stranded',campaign:{...s.campaign,freeplay:true},sagaDiscoveryGoal:1}));
+ a=solve(a);const old=G.current(a),selected=packItems(old).map(x=>x.id),plan=packTravelPlan(old,selected);
+ assert.equal(plan.error,'');assert.deepEqual(plan.layout,packLayout(old));
+ const out=advanceSaga(G,E,a,{gear:selected,jump:'steady'});assert.equal(out.error,'');const n=G.current(out.archive);
+ assert.deepEqual(packLayout(n),plan.layout);assert.deepEqual(packItems(n),plan.items);assert.equal(chronoGems(n),plan.gems);
+ const save=readSave(saveText(out.archive,10000));assert.deepEqual(G.current(save).backpack,n.backpack);assert(validPackLayout(packItems(G.current(save)),packLayout(G.current(save))));
+});
+test('mobile inventory markup has six addressable touch cells, one item inspector, legal move anchors and noninteractive gate preview',()=>{
+ const s=settled(),items=packItems(s),pulse=items.find(x=>x.type==='pulse'),layout=packLayout(s);
+ const html=backpackHtml(G,s,{selected:pulse.id});
+ assert.equal((html.match(/class="pack-grid-cell/g)||[]).length,6);assert.match(html,/3 columns and 2 rows/);
+ assert.equal((html.match(/class="pack-inspector"/g)||[]).length,1);assert.match(html,/Emergency pulse/);assert.match(html,/data-do="pack-auto"/);assert.match(html,/data-do="pack-select"/);assert.match(html,/data-do="pack-rotate"/);
+ const moving=backpackHtml(G,s,{selected:pulse.id,moving:true});assert.match(moving,/Tap a highlighted square/);
+ assert.equal((moving.match(/data-do="pack-place"/g)||[]).length,packMoveOptions(s,pulse.id).length);
+ assert.doesNotMatch(moving,/data-do="pack-select"/);
+ const gate=packTravelGridHtml(s,[pulse.id]);assert.match(gate,/2 of 6 spaces used/);assert.doesNotMatch(gate,/data-do="pack-/);
+ assert.match(packTravelHtml(s),/id="pack-travel-layout"/);
+ const ward=fixtureItem(3,0),wardGrid=packGridHtml([ward],{[ward.id]:{x:0,y:0,rot:2}});
+ assert.match(wardGrid,/l-shape/);assert.match(wardGrid,/data-rot="2"/);
 });

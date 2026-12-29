@@ -26,3 +26,66 @@ test('all direct prerequisites and unlocks are described, with learned prerequis
  assert.deepEqual(unmetRequirements(techs[2],[],techs),['Writing','Currency']);
  assert.deepEqual(discoveryUnlocks(techs[1],techs,{market:{req:'b'}},k=>k),['market','Charter']);
 });
+
+import {compactTechRow,activeResearchLine,researchScreenHtml} from './research-view.js?v=91-scouts-20261228';
+import {readFileSync} from 'node:fs';
+import {createEngine} from './engine.js';
+import {chooseDevelopment} from './automation.js?v=99-harvest';
+import {researchChoices} from './automation-policy.js?v=92-culture';
+test('portrait default begins with useful choices and no repeated science, mode tabs, era deck or large advisor',()=>{
+ const tech=G.TECHS.find(t=>t.id==='irrigation'),row=compactTechRow({tech,picture:'<img alt="">',costIcon:'<svg/>',enabled:true,cost:80,time:'~30 turns',accessibleTime:'~30 turns at the current rate',recommended:true,saving:6,objective:'Build a farm',unlocks:['Writing','Field terraces']});
+ assert.match(row,/data-do="research" data-tech="irrigation"/)
+ assert.match(row,/Farms yield \+1 extra food/)
+ assert.match(row,/Suggested/)
+ assert.match(row,/~30 turns/)
+ assert.match(row,/−6 inspired/)
+ assert(row.indexOf('</button>')<row.indexOf('<details'),'optional insight is separate from research click')
+ assert.match(row,/<details class="compact-tech-info"><summary[^>]*>ⓘ<\/summary>/)
+ assert.match(row,/Build a farm/)
+ const h=researchScreenHtml({active:'',queueCount:2,available:[row],future:'FUTURE_PRIVATE',known:'KNOWN_PRIVATE',eraProgress:'ERA_PRIVATE',context:'CONTEXT_PRIVATE',queueHtml:'QUEUE_PRIVATE'});
+ assert.match(h,/Planner · 2/)
+ assert(h.indexOf('Planner')<h.indexOf('data-tech="irrigation"'))
+ assert.doesNotMatch(h,/Stored science|Per turn|era-overview|subtabs|national-advisor|PRIVATE/)
+})
+test('planner alone shows queued orders, prerequisites, era progress, and conditions',()=>{
+ const tech=G.TECHS.find(t=>t.id==='astronomy'),row=compactTechRow({tech,picture:'<svg/>',costIcon:'<svg/>',planning:true,enabled:true,requirements:['Engineering'],route:['Writing','Engineering'],cost:110,time:'~24 turns'});
+ assert.match(row,/data-do="plan-research" data-tech="astronomy"/)
+ assert.match(row,/Needs Engineering/);assert.match(row,/Via Writing → Engineering/)
+ const h=researchScreenHtml({planning:true,active:'ACTIVE',queueCount:2,queueHtml:'QUEUE',available:[],future:row,known:'KNOWN',eraProgress:'ERA',context:'CONTEXT'});
+ for(const t of ['Research plan','data-mode="now"','ACTIVE','QUEUE','data-tech="astronomy"','KNOWN','Era progress','ERA','Research conditions','CONTEXT'])assert(h.includes(t),t)
+ const done=compactTechRow({tech,picture:'<svg/>',done:true});assert.match(done,/disabled/);assert.match(done,/Known/)
+ const blocked=compactTechRow({tech,picture:'<svg/>',requirements:['Engineering']});assert.match(blocked,/disabled/);assert.match(blocked,/Needs Engineering/)
+})
+test('current discovery is one compact progress line, with exact remaining science and ETA',()=>{
+ const h=activeResearchLine({tech:{name:'Pottery'},picture:'<img alt="">',progress:'<div role="progressbar"></div>',time:'~6 turns',remaining:18,saving:2})
+ assert.match(h,/Current research/);assert.match(h,/Pottery/);assert.match(h,/~6 turns/);assert.match(h,/18 science left/);assert.match(h,/role="progressbar"/)
+ assert.doesNotMatch(h,/Stored science|Per turn|science income/)
+})
+test('recommendation and queue use real shared Sprout strategy and orders, not UI-only assumptions',async()=>{
+ const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),s=G.clone(G.newWorld()),map=G.campaignMap(s);s.research=null;
+ const available=G.TECHS.filter(t=>G.availableTech(s,t)),suggested=chooseDevelopment(E,s,map,researchChoices(E,available),{focus:'balanced',horizon:0});
+ assert.equal(suggested.horizon,0);assert(available.some(t=>t.id===suggested.choice.key))
+ const chosen=G.transition(E,s,map,suggested.choice.order);
+ assert.equal(chosen.error,'');assert.equal(chosen.state.research,suggested.choice.key);
+ const plan=G.transition(E,chosen.state,map,{type:'plan-research',tech:'astronomy'});
+ assert.equal(plan.error,'');assert(G.queuedResearch(plan.state).includes('astronomy'))
+ assert.equal(s.research,null)
+ const cleared=G.transition(E,plan.state,map,{type:'clear-research-plan'});assert.equal(cleared.error,'');assert.equal(G.queuedResearch(cleared.state).length,0)
+})
+test('live entry wiring opens ordinary selector by default, keeps planner click actions, and uses ATLAS in the game header only',()=>{
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8'),html=readFileSync(new URL('index.html',import.meta.url),'utf8')
+ assert.match(html,/<div class="brand">[^\n]*<h1>ATLAS<\/h1>/)
+ assert.match(html,/<h1>ATLAS<br><em>CHRONOEXPLORER<\/em><\/h1>/)
+ assert.match(js,/if\(t==='research'&&tab!=='research'\)researchPlanning=false/)
+ assert.match(js,/if\(!researchPlanning\)return researchScreenHtml\(base\)/)
+ assert.match(js,/case 'research-mode':researchPlanning=d.mode==='plan';render\(\);sheet.scrollTop=0/)
+ assert.doesNotMatch(js,/getItem\(gameStorageKey\('chrono-research-mode'\)\)/)
+ assert.match(js,/case 'plan-research':if\(act\(\{type:'plan-research',tech:d.tech\}\)/)
+})
+
+test('only the redundant choose-research footer disappears; all distinct next actions remain',()=>{
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8'),css=readFileSync(new URL('research-view.css',import.meta.url),'utf8');
+ assert.match(js,/next\.dataset\.redundant=String\(tab==='research'&&qa.kind==='research'&&!researchPlanning&&!autoRunning&&!thinking&&!state.landing&&!state.victory&&!snapshotPreview\)/);
+ assert.match(css,/#app\[data-screen=research\]:has\(#next\[data-redundant=true\]\) #turn-control\{display:none\}/);
+ assert.match(css,/#app\[data-screen=research\]:has\(#next\[data-redundant=true\]\) \.inspector\{bottom:0\}/);
+})

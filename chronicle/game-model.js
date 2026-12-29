@@ -1,4 +1,4 @@
-import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,gearOffer} from './atlas-pack.js?v=106-pack';
+import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,packMove,packRotate,packAuto,gearOffer} from './atlas-pack.js?v=106-pack';
 import {ENVOY_MISSIONS,envoyPartner,envoyVisited,envoyExperience,envoyRank,envoyReward} from './envoy-missions.js?v=105-envoys';
 export {ENVOY_MISSIONS,envoyVisited,envoyRank,envoyExperience} from './envoy-missions.js?v=105-envoys';
 import {romanYield,romanActive,chooseRomanPolicy,applyRomanPolicy,ROMAN_CHOICES} from './roman-crisis.js?v=104-rome';
@@ -1492,6 +1492,11 @@ case 'gear-take':case 'gear-discard':{
  const item=(action.type==='gear-take'?packLoot(s):packItems(s)).find(x=>x.id===action.key);
  const error=action.type==='gear-take'?packTake(s,action.key):packDiscard(s,action.key);
  if(error)return bad(error);log(s,GEAR[item.type].name+(action.type==='gear-take'?' packed for the journey.'+(item.gemAward?' Chrono gem recovered!':''):' sent to the sanctuary stash.'));break;
+}
+case 'gear-move':case 'gear-rotate':case 'gear-autopack':{
+ if(s.factionName||!s.units.some(q=>q.type==='traveler'))return bad('Atlas must be present.');
+ const error=action.type==='gear-move'?packMove(s,action.key,action.x,action.y):action.type==='gear-rotate'?packRotate(s,action.key):packAuto(s);
+ if(error)return bad(error);break;
 }
 case 'gear-socket':{
  if(s.factionName||!s.units.some(q=>q.type==='traveler'))return bad('Atlas must be present.');

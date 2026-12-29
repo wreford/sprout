@@ -18,7 +18,7 @@ export function policyTurn(engine,s,map,rank,policy){
  s=planAutomation(engine,s,map,{...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,envoys:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:policy},new Set(),{},96,rank).state
  return action(engine,s,map,{type:'turn'})
 }
-export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,campaign=false,culture=false,onProgress=()=>{}}={}){
+export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',includeState=false,flat=true,campaign=false,culture=false,directDiplomacy=false,onProgress=()=>{}}={}){
   games=Math.max(1,Math.min(128,Math.trunc(games)));turns=Math.max(1,Math.min(campaign?120:100,Math.trunc(turns)))
   if(!Number.isFinite(seed))throw Error('Seed must be finite')
   const accelerated=mode==='simd'||mode==='gpu'||mode==='js',start=now()
@@ -39,6 +39,7 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
   let results=[],totalTurns=0,loopStart=now()
   for(let i=0;i<games;i++){
     const mi=Math.floor(i/perSeed);let s=campaign?G.newLanding(seed+mi*991):G.newWorld(seed+mi*991),chosen=policy==='mixed'||policy==='paired'?POLICIES[i%POLICIES.length]:policy
+    if(directDiplomacy)s=G.directDiplomacyState(s);
     if(culture)s=G.freeze({...s,culture:{...initialCulture(true),focus:chosen}});
     if(campaign)s=action(engine,s,maps[mi],{type:'settle',unit:s.units.find(u=>u.type==='settler').id});
     let rank=kernel.values.subarray(mi*G.N,(mi+1)*G.N)
@@ -49,5 +50,5 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
     if(typeof setTimeout==='function'&&i%4===3)await new Promise(resolve=>setTimeout(resolve,0))
   }
   const simulationMs=now()-loopStart
-  return {games,seedCount,campaign,...(culture?{culture:true}:{}),paired:policy==='paired',requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs:kernel.ms,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/simulationMs,rankings:rows.length,backend:kernel.backend,device:kernel.device||'',stats:engine.stats,results}
+  return {games,seedCount,campaign,...(directDiplomacy?{directDiplomacy:true}:{}),...(culture?{culture:true}:{}),paired:policy==='paired',requestedTurns:turns,totalTurns,initMs,setupMs,kernelMs:kernel.ms,validationMs,simulationMs,totalMs:now()-start,turnsPerSecond:totalTurns*1000/simulationMs,rankings:rows.length,backend:kernel.backend,device:kernel.device||'',stats:engine.stats,results}
 }

@@ -26,3 +26,30 @@ export function unmetRequirements(tech,known,techs){
 export function discoveryUnlocks(tech,techs,projects,title){
  return [...Object.entries(projects).filter(([k,p])=>techRequirements(p).includes(tech.id)).map(([k])=>title(k)),...techs.filter(t=>techRequirements(t).includes(tech.id)).map(t=>t.name)]
 }
+
+// Portrait research selector: the persistent HUD already owns science stock
+// and income. This page owns choices, current progress, and an opt-in planner.
+const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+export function compactTechRow({tech,picture,costIcon,done=false,enabled=false,planning=false,planned=false,recommended=false,requirements=[],route=[],cost=0,time='',accessibleTime=time,saving=0,objective='',unlocks=[]}){
+ const name=e(tech.name),req=requirements.join(' + '),routeText=route.join(' → '),state=done?'known':enabled?'available':'locked';
+ const label=done?'Known '+tech.name:planning?(planned?'Planned '+tech.name:enabled?'Plan '+tech.name+(route.length?' via '+routeText:''):'Unavailable '+tech.name):enabled?'Research '+tech.name+' · '+cost+' science · '+accessibleTime:'Locked '+tech.name;
+ const info=[...(objective&&!done?['<p><strong>Inspiration</strong> '+e(objective)+'</p>']:[]),...(unlocks.length?['<p><strong>Opens</strong> '+e(unlocks.join(' · '))+'</p>']:[])].join('');
+ const card='<button class="tech-card '+state+(recommended?' recommended-tech':'')+'" data-do="'+(planning?'plan-research':'research')+'" data-tech="'+e(tech.id)+'" '+(!enabled?'disabled':'')+' aria-label="'+e(label+' · '+tech.desc+(req?' · needs '+req:'')+(saving?' · Inspired, '+saving+' science saved':''))+'">'+picture+'<span class="tech-copy"><strong>'+name+'</strong><span>'+e(tech.desc)+'</span>'+(recommended?'<small class="tech-suggested">✦ Suggested</small>':'')+(req?'<small class="tech-route">Needs '+e(req)+'</small>':'')+(planning&&route.length?'<small class="tech-route">Via '+e(routeText)+'</small>':'')+'</span><span class="tech-cost">'+(done?'Known':planned&&planning?'Planned':enabled?costIcon+' '+e(cost):'Locked')+(enabled?'<small>'+e(time)+'</small>':'')+(saving&&!done?'<small class="tech-saved">−'+e(saving)+' inspired</small>':'')+'</span></button>';
+ // A true sibling disclosure: revealing an inspiration cannot start research.
+ return '<div class="compact-tech-entry '+state+(info?' has-info':'')+'">'+card+(info?'<details class="compact-tech-info"><summary aria-label="Details for '+name+'" title="Details">ⓘ</summary><div>'+info+'</div></details>':'')+'</div>'
+}
+export function activeResearchLine({tech,picture,progress,time,remaining,saving}){
+ return '<section class="compact-research-active" aria-label="Current research">'+picture+'<div><small>Researching</small><strong>'+e(tech.name)+'</strong>'+progress+'</div><span class="compact-research-eta"><b>'+e(time)+'</b><small>'+e(remaining)+' science left'+(saving?' · inspired':'')+'</small></span></section>'
+}
+export function researchScreenHtml({planning=false,active='',queueCount=0,queueHtml='',available=[],future='',known='',eraProgress='',context='',knownAll=false}){
+ const toolbar='<header class="research-toolbar"><h2>'+ (planning?'Research plan':'Research')+'</h2><button data-do="research-mode" data-mode="'+(planning?'now':'plan')+'" class="quiet-action research-planner">'+(planning?'‹ Research':'Planner'+(queueCount?' · '+queueCount:'')+' ›')+'</button></header>';
+ const empty='<p class="research-no-choices">'+(knownAll?'Every discovery is complete.':'No other discoveries available now.')+'</p>';
+ const choices='<div class="compact-tech-list">'+(available.length?available.join(''):empty)+'</div>';
+ if(!planning)return '<section class="research-selector">'+toolbar+active+(active&&available.length?'<p class="research-switch-note">Choose another discovery</p>':'')+choices+'</section>';
+ return '<section class="research-selector research-planning">'+toolbar+active+queueHtml+
+ '<p class="research-switch-note">Choose a discovery to add its missing prerequisites.</p>'+
+ (available.length?'<h3 class="research-section-title">Available now</h3>':'')+choices+future+known+
+ (eraProgress?'<details class="tech-group research-era-fold"><summary>Era progress</summary>'+eraProgress+'</details>':'')+
+ (context?'<details class="tech-group research-context"><summary>Research conditions</summary>'+context+'</details>':'')+
+ '</section>';
+}

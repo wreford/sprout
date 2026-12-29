@@ -37,3 +37,7 @@ The new direction is Desktop Dungeons/Advance Wars-level clarity, no administrat
 - Replace obsolete Envoy references in scenario/item/leader text and old UI prompts while preserving imported legacy snapshots. Verify actual legal direct trade and governor budget, no new unit training.
 - Propose one compact sanctuary progression based on recovered artifacts, without a second menu-heavy city/idle game. Distinguish physical pack from sanctuary collection; make future finds open interesting strategies, not tiny passive stats.
 - Audit phone layouts, high-latency storage, and Huge performance. Keep incremental changes independently tested and scoped.
+
+### 1.08 — portrait-first pass
+The main game now uses a six-cell 2D pack with real shapes and touch controls. Auto-pack remains available; administrative optimization must not be required for a strong strategy. The default research page shows actionable discoveries immediately, with the full planning view available on request.
+Please independently audit 320–430 CSS px portrait layouts for Research, Cities, Rivals, Society, Journal, gate travel and Atlas action panels. Remove duplicated resources, decorative card grids that displace choices, redundant labels and clipped bottom sheets. Preserve consequential decisions, accessible controls, meaningful stats and the direct map. Keep desktop responsive, but prioritize phone. Use isolated practice saves for tests. Verify the direct court model is the version exercised by the live simulation lab. Send concise concrete findings with reproducible state/action steps.

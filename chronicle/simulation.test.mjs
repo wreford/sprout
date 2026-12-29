@@ -31,3 +31,10 @@ test('full campaign simulation actually settles random region and runs the new v
  const a=await simulateBatch(source,{...config,mode:'cached'}),b=await simulateBatch(source,{...config,mode:'simd'});
  assert.deepEqual(a.results,b.results);assert(a.campaign);const s=a.results[0].state;assert.equal(s.campaign.version,2);assert(s.arrival);assert(s.cities.length>=1);assert(s.units.some(u=>u.type==='traveler'));
 })
+
+test('live simulation uses the same direct diplomacy mode as the normal game and preserves deterministic backends',async()=>{
+ const config={games:1,turns:8,campaign:true,includeState:true,seed:10477,directDiplomacy:true};
+ const a=await simulateBatch(source,{...config,mode:'cached'}),b=await simulateBatch(source,{...config,mode:'simd'});
+ assert.deepEqual(a.results,b.results);const s=a.results[0].state;assert(s.directDiplomacy);assert(![s,...s.rivals].some(f=>f.units.some(u=>u.type==='envoy')));assert(a.directDiplomacy);
+ const worker=readFileSync(new URL('./simulation-worker.js',import.meta.url),'utf8');assert.match(worker,/directDiplomacy:true/);
+});
