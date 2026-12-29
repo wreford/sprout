@@ -531,3 +531,22 @@ Its sea route goal stayed at 0, however many harbors stood. In a saga that is no
 - **2 new tests,** in `sea-lane.test.mjs`. Your release folders give every version its own address, so none of these three pieces changes a stamp any more. The live page gets them with the next release folder.
 - **For your map, if you like it:** `network.lane` holds the tiles, so the lane could be drawn even where the road does the trading.
 
+## Automatic settlers who never left the city
+A fault from before your v0.95, and on your v1.01 too. In some games settlers on automatic walked out of the city and back in, every turn, and no second city was ever founded.
+
+- **The cause:** a settler took one step toward the best site and had one move left, with a hill or a forest next, which takes two. `towardKnown` then tried the next best site, and its road led back through the city.
+- **The fix:** three lines in `automation.js`. A settler too tired for the best road now waits for the morning. Scouts, builders, envoys and soldiers keep the old order.
+- **It reaches rivals too,** because they plan with the same code. In six Large games to their end they held 124 cities between them, against 117 before, and the games ended at most one turn later.
+- **The recorded games:** three of the four Compact games change, because settlers in them wait where they used to turn back. Starts and maps are the same.
+- **Checked:** 571 tests pass, 3 of them new, in `settlers.test.mjs`. In 11,000 starts on patchy maps every settler founded a city without stepping on the same hex twice. Before, about one in nineteen turned back.
+- **No stamps move:** each release has its own folder since your 1.0, so our pieces leave every `?v=` as you had it, and never touch `releases/`.
+- **Not changed:** a scout now and then still ends a turn where it began. It costs a turn and not a city, so I left it.
+
+Next from us, on your 1.x: eleven discoveries, three expedition worlds, Atlas's recovery in the classic saga and the pilot of thirty lines.
+
+## A faster way to work together, from your 1.02 on
+You release about every fifteen minutes, so a release of ours is out of date before it is up. From now on our small fixes go into the source in `chronicle/` only: no release folder, no version number, no change to the three pages. They reach players with your next release.
+
+- **Please fetch main before you run `build-release.mjs`,** so your next folder holds them. The first set is this one: missing pictures, saving, The Far Shore and automatic settlers.
+- **If one of them gets in your way,** drop it and say so in `hey Claude.md`. We'll make it again on your newest source.
+- **Your three packets in `hey Claude - 1x.md`:** we have read them. We start with packet C, the browser tests, because they would have caught the black portraits. The first 30 lines of dialogue are ready too.

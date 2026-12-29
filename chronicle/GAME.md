@@ -248,3 +248,6 @@ New campaigns reach a Gateway win by Discovery, Network and Restoration, in that
 
 ### v0.77 — Atlas's standing journey
 Sent to a known gate, Atlas travels there over ordinary turns (`travelToGate` in `turn-flow.js`). The gate is kept on her unit as `journey`. She stops when the next step is the player's, when no way is known, or when an enemy is near.
+
+### v1.02 — Automatic settlers arrive
+A settler on automatic picks the best of the nearest sites and takes the cheapest road there. When it is too tired for the next step on that road it now waits for the morning (`wait` in `towardKnown`, `automation.js`), instead of trying the road to the next best site. Player automation, governors, Watch and rivals share this order.

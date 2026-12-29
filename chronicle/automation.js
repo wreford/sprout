@@ -40,13 +40,15 @@ function* nearestFirst(geo,from,tiles,wanted,compare=null){
   else for(const k of ring.sort((a,b)=>a-b))if(wanted(k))yield k
  }
 }
-// A unit too tired for any next step goes nowhere, however good the route.
-function towardKnown(engine,s,map,u,reachable,targets,plan){
+// A unit too tired for any next step goes nowhere, however good the route. With `wait`, being
+// too tired for the best route ends the day too: the next best may lead back the way it came.
+function towardKnown(engine,s,map,u,reachable,targets,plan,wait=false){
  if(!reachable.size)return null;
  const all=plan();
  for(const k of targets){
   const route=all.route(k);if(!route)continue;
-  let step=null;for(const n of route){if(!reachable.has(n))break;step=n}if(step!==null)return {type:'move',unit:u.id,tile:step,knownOnly:true}
+  let step=null;for(const n of route){if(!reachable.has(n))break;step=n}if(step!==null)return {type:'move',unit:u.id,tile:step,knownOnly:true};
+  if(wait&&u.mp<G.movement(u))return null
  }
  return null
 }
@@ -141,7 +143,7 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
   const choices=[...reachable].filter(([k])=>legalSettle(s,map,k,own)).map(([k,cost])=>({key:String(k).padStart(3,'0'),category:'expansion',priority:site(k)-cost,order:{type:'move',unit:u.id,tile:k,knownOnly:true}}))
   const local=rankOrders(engine,choices,focus).find(c=>(here===null||c.priority>here+5))?.order;if(local)return local;if(here!==null)return {type:'settle',unit:u.id};
   const distant=nearestFirst(geo,u.tile,seen,k=>legalSettle(s,map,k,own),(a,b)=>site(b)-site(a))
-  return towardKnown(engine,s,map,u,reachable,distant,plan)
+  return towardKnown(engine,s,map,u,reachable,distant,plan,true)
 
  }
  if(u.type==='envoy'){
