@@ -87,13 +87,22 @@ export function atlasGatesMenu(engine,s,map,target=null){
 // The compact map inspector must fit without scrolling on an in-app phone
 // viewport. Full destination details remain one tap away in the gates menu.
 export function atlasCompactJourney(engine,s,map,target=null,{suppressStep=false}={}){
- const q=atlasJourneyStatus(engine,s,map,target),g=q.gate,remaining=q.gates.filter(x=>!x.visited).length
- const label=q.action?.type==='restore-gate'?'Restore':q.action?.type==='attune-gate'?'Awaken':q.action?.type==='expedition-open'?'Enter':q.action?.type==='move'?'Travel':q.planOrder?.wait?'Wait here':q.planOrder?'Plan travel':''
- const going=q.on&&(!q.action||q.action.type==='move'),auto=atlasExploring(routeData(engine,s,map).hero)
- const short=going?q.danger?'Held · enemy near':q.gate.adjacent?q.detail:Number.isFinite(g.cost)?'On her way · '+g.cost+' move'+(g.cost===1?'':'s')+' to go':q.detail:q.action?.type==='move'?g.cost+' move'+(g.cost===1?'':'s')+' to gate':q.action?.type==='restore-gate'?q.detail:q.action?.type==='attune-gate'?'Ready to awaken':q.action?.type==='expedition-open'?'Ready to enter':
-  !q.gates.length?'Explore for ruins':g?.visited?'World explored':q.detail.replace('Atlas is resting','Resting').replace('Wake her to resume the journey.','Resting · wake to travel').replace('Explore new land to discover another gate.','Explore for another gate')
- const full=q.title+' · '+q.detail+(g?' · '+g.x+', '+g.y:''),heading=g?(g.attuned?g.name:'Ancient ruins'):'Gates'+(remaining?' '+remaining:'')
- return '<div class="atlas-compact" aria-label="Atlas journey"><button class="atlas-status" type="button" data-do="atlas-gates" aria-label="Gates: '+esc(full)+'" title="'+esc(full)+'"><strong>'+esc(heading)+'</strong><small>'+esc(short)+'</small><span aria-hidden="true">›</span></button>'+(suppressStep?'':going&&auto?'':going?'<button class="atlas-step" type="button" data-do="atlas-journey-stop" aria-label="Stop the journey">Stop</button>':label?'<button class="atlas-step primary" type="button" data-do="atlas-gate-step" data-id="'+g.tile+'" title="'+esc(full)+'" aria-label="'+(q.planOrder?(q.planOrder.wait?'Wait for gate':'Plan travel to gate'):label+' gate')+'">'+label+'</button>':'')+'</div>'
+ const q=atlasJourneyStatus(engine,s,map,target),g=q.gate,remaining=q.gates.filter(x=>!x.visited).length,hero=routeData(engine,s,map).hero;
+ const label=q.action?.type==='restore-gate'?'Restore':q.action?.type==='attune-gate'?'Awaken':q.action?.type==='expedition-open'?'Enter':q.action?.type==='move'?'Travel':q.planOrder?.wait?'Wait here':q.planOrder?'Auto travel':''
+ const going=q.on&&(!q.action||q.action.type==='move'),auto=atlasExploring(hero),manualDecision=['restore-gate','expedition-open'].includes(q.action?.type);
+ // The turn after a crossing has no chosen destination yet. Do not present
+ // an unrelated prospective gate as her standing route, or offer Auto twice.
+ const seeking=auto&&target==null&&hero.journey.gate==null&&!G.resting(hero)&&!s.victory&&!manualDecision;
+ const countdown=g?.adjacent&&!g.visited&&g.cooldown&&!G.resting(hero)&&!s.victory
+  ?(g.restore?'Restore':g.attuned?'Opens':'Awaken')+' in '+counted(g.cooldown,'turn'):null;
+ const short=seeking?(G.enemyNear(s,hero)?'Paused · enemy nearby':hero.mp?'Seeking a gate':'Continues next turn')
+  :going&&q.danger?'Paused · enemy nearby':countdown||(
+  going?q.gate.adjacent?q.detail:Number.isFinite(g.cost)?counted(g.cost,'move')+' to go · auto':q.detail:
+  q.action?.type==='move'?counted(g.cost,'move')+' to gate':q.action?.type==='restore-gate'?q.detail:q.action?.type==='attune-gate'?'Ready to awaken':q.action?.type==='expedition-open'?'Ready to enter':
+  !q.gates.length?'Explore for ruins':g?.visited?'World explored':q.detail.replace('Atlas is resting','Resting').replace('Wake her to resume the journey.','Resting · wake to travel').replace('Explore new land to discover another gate.','Explore for another gate'));
+ const heading=seeking?'Auto exploration':g?(g.attuned?g.name:'Ancient ruins'):'Gates'+(remaining?' '+remaining:'');
+ const full=seeking?heading+' · '+short:q.title+' · '+q.detail+(g?' · '+g.x+', '+g.y:'');
+ return '<div class="atlas-compact" aria-label="Atlas journey"><button class="atlas-status" type="button" data-do="atlas-gates" aria-label="Gates: '+esc(full)+'" title="'+esc(full)+'"><strong>'+esc(heading)+'</strong><small>'+esc(short)+'</small><span aria-hidden="true">›</span></button>'+(suppressStep||seeking?'':going&&auto?'':going?'<button class="atlas-step" type="button" data-do="atlas-journey-stop" aria-label="Stop the journey">Stop</button>':label?'<button class="atlas-step primary" type="button" data-do="atlas-gate-step" data-id="'+g.tile+'" title="'+esc(full)+'" aria-label="'+(q.planOrder?(q.planOrder.wait?'Wait for gate':'Travel automatically to gate'):label+' gate')+'">'+label+'</button>':'')+'</div>'
 }
 
 

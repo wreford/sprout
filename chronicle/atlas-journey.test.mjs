@@ -90,3 +90,19 @@ test('city selection is a city summary, not a misleading production-unit portrai
 
 
 test('a gate with its own main action does not duplicate the button in Atlas’s inspector',()=>{const {s,map,hero,site}=setup();hero.tile=site;const view=atlasCompactJourney(E,s,map,site,{suppressStep:true});assert.match(view,/Ancient ruins/);assert.doesNotMatch(view,/data-do="atlas-gate-step"/);assert.match(view,/data-do="atlas-gates"/)});
+
+test('compact cooldown says the actual remaining turns in one readable line without hiding the legal action',()=>{
+ const {s,map,hero,site}=setup();hero.tile=site;s.lastGateTurn=s.turn;hero.mp=0;
+ const n=G.gateCooldown(s),html=atlasCompactJourney(E,s,map,site);
+ assert(n>0);assert.match(html,new RegExp('<small>Awaken in '+n+' turn'));
+ assert.match(html,/Wait here/);assert.match(html,/Awakening ready in/);
+ const next=G.clone(s);next.attunedGates=[site];next.expeditions=[{world:'previous-test-world',turn:next.turn}];
+ const k=G.expeditionCooldown(next);assert(k>0);assert.match(atlasCompactJourney(E,next,map,site),new RegExp('<small>Opens in '+k+' turn'));
+ const resting=G.clone(s);resting.units.find(u=>u.type==='traveler').held=true;assert.doesNotMatch(atlasCompactJourney(E,resting,map,site),/<small>Awaken in/);
+});
+test('an automatic journey without its next destination does not suggest a second auto order',()=>{
+ const {s,map,hero}=setup();hero.mp=0;hero.journey={gate:null,on:true,mode:'expedition'};
+ const html=atlasCompactJourney(E,s,map);assert.match(html,/<strong>Auto exploration<\/strong><small>Continues next turn/);assert.doesNotMatch(html,/data-do="atlas-gate-step"/);
+ const far=G.geometryOf(s).around(hero.tile,3).find(k=>k!==hero.tile&&map[k].site)||s.gateSites.find(k=>G.geometryOf(s).distance(hero.tile,k)>2);
+ assert(far!==undefined);const manual=G.clone(s);manual.units.find(u=>u.type==='traveler').journey={gate:null,on:false};const h=atlasCompactJourney(E,manual,map,far);assert.match(h,/Auto travel/);
+});

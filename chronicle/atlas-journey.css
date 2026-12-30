@@ -14,13 +14,13 @@
 .atlas-gate-card strong{color:#f4dda0}
 .atlas-gate-card small{color:#d6dce2}
 .atlas-gate-card .button-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
-/* A flat one-line gate control replaces the clipped stacked card in the
-   map inspector. The full Orders dialog still has the detailed status. */
+/* Two short lines inside the existing 44px target: never squeeze status
+   into leftover width after a long world name. Full detail remains one tap away. */
 .atlas-compact{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:4px;margin-top:4px}
-.atlas-compact .atlas-status{display:flex;align-items:center;gap:5px;min-width:0;padding:3px 7px;min-height:44px;background:#171f27;border:1px solid #776e50;border-radius:5px;color:#eddbad;text-align:left}
-.atlas-compact .atlas-status strong{font-size:11px;white-space:nowrap;flex:none}
-.atlas-compact .atlas-status small{font-size:10px;line-height:1.15;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#d5dce2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;flex:1}
-.atlas-compact .atlas-status span{font-size:16px;margin-left:auto;flex:none;color:#e6c98b}
+.atlas-compact .atlas-status{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;align-items:center;gap:1px 5px;min-width:0;padding:3px 7px;min-height:44px;background:#171f27;border:1px solid #776e50;border-radius:5px;color:#eddbad;text-align:left}
+.atlas-compact .atlas-status strong{grid-column:1;grid-row:1;font-size:12px;line-height:1.12;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.atlas-compact .atlas-status small{grid-column:1;grid-row:2;font-size:11px;line-height:1.12;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d5dce2}
+.atlas-compact .atlas-status span{grid-column:2;grid-row:1/3;font-size:16px;color:#e6c98b}
 .atlas-compact .atlas-step{min-height:44px;padding:4px 9px;font-size:11px;white-space:nowrap;border-radius:5px}
 .atlas-compact:has(.atlas-status:only-child){grid-template-columns:minmax(0,1fr)}
 #app[data-screen=orders] .inspector:not(.expanded):has(.hero-selection){max-height:min(184px,calc(100dvh - var(--chrome-bottom) - 24px))}
@@ -44,7 +44,7 @@
 @media(max-width:359px){
  #app[data-screen=orders] .hero-actions .quick-action{font-size:10px;flex-direction:row}
  .atlas-compact .atlas-step{padding:4px 6px;font-size:10px}
- .atlas-compact .atlas-status{padding:3px 4px;gap:3px}
+ .atlas-compact .atlas-status{padding:3px 4px;gap:1px 3px}
 }
 /* The menu tabs keep their words inside, and the governor’s focus is as easy to tap as the choice below it. */
 @media(max-width:359px){dialog#dialog .menu-tabs button{font-size:12px;padding-inline:1px}}
