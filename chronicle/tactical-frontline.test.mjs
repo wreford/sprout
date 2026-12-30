@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {createEngine} from './engine.js';
+import {attackSetups} from './attack-setup.js';
 import * as G from './game-model.js';
 import {DEFAULT_AUTO,knownReachable,exactVisibleRoute,planAutomation} from './automation.js';
 import {endTurn} from './turn-flow.js';
@@ -163,7 +164,7 @@ test('combat dialog quotes the real reducer, warns of lethal attacks, and keeps 
  const {s,map,guard,from,to}=field(),u=unit(800,'cavalry',from,2,35);
  s.units=[u];s.rivals[0].units=[unit(900,'spearman',guard,2),unit(901,'warrior',to,2,10)];
  let html='';const source=readFileSync(new URL('game.js',import.meta.url),'utf8'),start=source.indexOf('function battleHP('),end=source.indexOf('function supplyNames(',start);
- const scope={G,engine:E,state:s,map,safe:String,unitThumb:()=>'',veteranInfo:()=> 'Regular',dialog:v=>{html=v}};
+ const scope={G,engine:E,state:s,map,attackSetups,safe:String,unitThumb:()=>'',veteranInfo:()=> 'Regular',dialog:v=>{html=v}};
  const {combatMenu,battleResult}=runInNewContext(source.slice(start,end)+';({combatMenu,battleResult})',scope);
  combatMenu(u);const entries=html.match(/<section class="battle-entry">.*?<\/section>/gs);assert.equal(entries.length,2);
  for(const [i,t] of G.combatTargets(s,u).entries()){

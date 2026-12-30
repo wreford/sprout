@@ -1123,3 +1123,36 @@ dialog#dialog .choice.expedition-path.legendary-path{border-color:#bfa46b;backgr
 .program-resource .resource-icon{width:24px;height:24px}
 @media(max-width:359px){.program-resource{width:32px;height:40px}.program-resource .resource-icon{width:21px;height:21px}}
 @media(max-width:359px){.production-categories{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.production-categories button{min-width:0;min-height:44px;font-size:11px}.build-active:has(+button[data-do="stop-program"]){grid-template-columns:minmax(0,1fr);align-items:start}}
+
+/* A short, deliberate repositioning option, not another combat wizard. */
+.battle-setups{margin-top:6px;padding-top:0}
+.battle-setups h3{font-size:14px;margin:4px 0}
+.battle-setups .small-note{margin:4px 0 8px;font-size:12px}
+dialog .battle-setup-card{grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:9px;border-color:#66735b;align-items:center}
+.battle-setup-card strong{display:block;font-size:13px;color:#f1e4c3}
+.battle-setup-card small{display:block;font-size:11px;line-height:1.3;margin-top:3px;color:#bec9c7;white-space:normal}
+.battle-setup-card .battle-cta{white-space:nowrap}
+
+/* Combat stays on the map: the existing corner control is the actual Attack.
+   The inspector is a compact live quote, not a modal or second toolbar. */
+#app[data-screen=orders][data-battle-focus=true] .inspector:not(.collapsed){max-height:190px}
+.inline-battle{display:grid;gap:4px}
+.inline-battle-heading{display:flex;align-items:center;gap:3px;min-height:35px}
+.inline-battle-title{flex:1;min-width:0;text-align:left;border:0;background:transparent;color:#f1e4c3;font-size:13px;font-weight:650;padding:2px 0;white-space:normal;line-height:1.2;min-height:36px}
+.inline-battle-close{flex:none;width:44px;height:44px;min-height:44px;padding:0;font-size:22px;background:transparent;border-color:#786847;color:#e8d5a9}
+.inline-battle-hp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.inline-battle .battle-hp{display:grid;grid-template-columns:1fr;gap:1px;margin:0}
+.inline-battle .battle-hp>b{font-size:13px;white-space:nowrap}
+.inline-battle .battle-hp>span:first-child{font-size:10px;color:#c5c3b8}
+.inline-battle .battle-hp .battle-track{height:5px}
+.inline-battle-warning{font-size:11px;line-height:1.15;color:#eac68c}
+.inline-battle-warning.danger{color:#ff9f99;font-weight:650}
+.inline-battle-after{font-size:10px;color:#c5c3b8}
+.inline-battle-move{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:44px;width:100%;min-width:0;text-align:left;padding:5px 7px;border:1px solid #6c9c92;border-radius:6px;background:#172c28;color:#e8f0d9;margin-top:2px}
+.inline-battle-move>span:first-child{min-width:0;flex:1}
+.inline-battle-move strong,.inline-battle-move small{display:block;white-space:normal}
+.inline-battle-move strong{font-size:11px;color:#dce6c6}
+.inline-battle-move small{font-size:10px;color:#a9d5bd;line-height:1.25}
+.inline-move-cta{font-size:12px;color:#d7eab8;white-space:nowrap}
+#next[data-kind=battle-attack]{background:radial-gradient(circle at 35% 25%,#ffd8a9,#ba783f 76%);border-color:#ffe2b2}
+#next[data-kind=battle-move]{background:radial-gradient(circle at 35% 25%,#c9f0d4,#83a692 76%);border-color:#d3ffe1}

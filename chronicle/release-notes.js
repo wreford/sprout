@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.87',
+ version:'1.88',
  cards:Object.freeze([
+  {kind:'Living cities',title:'Cities grow beyond one hex',detail:'Actual buildings and housing spread across eligible land, with tall original architecture.',art:'art/city-library-map-v189.webp',layout:'square'},
+  {kind:'Map landmarks',title:'Gates come alive',detail:'Centered animated gates have distinct stonework, ready states and direct tile inspection.',art:'art/gate-forest-v188.webp',layout:'square'},
+  {kind:'Tactical combat',title:'Choose a better position',detail:'Tap an enemy, compare the real exchange and reposition on the map before attacking.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Campaign balance',title:'Discovery takes time',detail:'New worlds slow late research and construction while preserving the opening and older saves.',art:'art/atlas-library-v49.webp',layout:'landscape'},
   {kind:'City interface',title:'Four focused production tabs',detail:'City specialties appear among relevant buildings, with their permanent effects and local benefits.',art:'art/atlas-library-v49.webp',layout:'landscape'},
   {kind:'Rogue journey',title:'What you carried home',detail:'See actual gear, gems, marks and mastery retained from the last expedition, even after retreat.',art:'art/atlas-gate-v29.webp',layout:'landscape'},

@@ -1,3 +1,5 @@
+import {revealedGatePlaces,gatePlaceGeometry,gateApertureHit,paintGateGround,paintGateAperture,gateLightSample,createGateLightLayer,GATE_MIN_RADIUS} from './gate-places.js';
+import {CITY_NEIGHBORHOOD_ART,neighborhoodDetail,planCityNeighborhoods,neighborhoodOpacity} from './city-neighborhood.js';
 import {BATTLE_DURATION,BATTLE_LIMIT,visibleBattles,battlePriority,battleFrame} from './battle-presentation.js';
 import {shorelineWavelets,waterGlints,createWaterLayer,fogMistSample,createFogMistLayer} from './map-atmosphere.js?v=96-journeys';
 import {EVENT_DURATION,mapEventFrame,gateEventFrame,GATE_EVENT_KINDS,promotionEventFrame} from './map-events.js?v=92-culture';
@@ -319,10 +321,26 @@ export function mountMap(canvas,callbacks,mini){
   }
   return bounds;
  }
+ // Tall original miniatures share a measured ground anchor; they are loaded
+ // only when a completed matching building is actually visible at map zoom.
+ const neighborhoodImages=new Map();
+ function neighborhoodArt(piece,x,y,r,figureBoxes){
+  const art=CITY_NEIGHBORHOOD_ART[piece.kind],sz=r*(piece.kind==='housing'?1.25:1.72),foot=y+r*.13,left=x-sz*.5,top=foot-sz*.78;
+  const bounds={x:left+sz*.14,y:top+sz*.10,w:sz*.72,h:sz*.68};
+  ctx.save();ctx.globalAlpha=neighborhoodOpacity(bounds,figureBoxes,piece.tile===selection);
+  // Union of the parcel and safe surrounding land clips taller roofs without
+  // covering unknown geography or real map objects. The ground stays anchored.
+  const clip=new Path2D();for(const tile of [piece.tile,...piece.overhang]){const [cx,cy]=pos(tile);for(let i=0;i<6;i++){const a=(i*60-90)*Math.PI/180,px=cx+Math.cos(a)*(r+.15),py=cy+Math.sin(a)*(r+.15)*TILT;i?clip.lineTo(px,py):clip.moveTo(px,py)}clip.closePath()}ctx.clip(clip);
+  let drawn=false;if(art){let img=neighborhoodImages.get(art);if(!img){img=new Image();img.onload=()=>schedule();img.src='./art/'+art;neighborhoodImages.set(art,img)}if(img.complete&&img.naturalWidth){ctx.drawImage(img,left,top,sz,sz);drawn=true}else drawn=district(({market:2,library:3,workshop:1})[piece.kind],x,foot-sz*.26,sz*.91)}
+  else if(piece.kind==='housing')drawn=prop(7,x,foot,sz,ctx.globalAlpha);
+  else drawn=landmark(piece.kind,x,foot-sz*.24,sz*.94);
+  if(!drawn){ctx.fillStyle='#b5a58a';ctx.strokeStyle='#4b483d';ctx.lineWidth=1;ctx.fillRect(x-r*.29,foot-r*.37,r*.58,r*.37);ctx.strokeRect(x-r*.29,foot-r*.37,r*.58,r*.37);ctx.fillStyle='#685b49';ctx.beginPath();ctx.moveTo(x-r*.35,foot-r*.37);ctx.lineTo(x,foot-r*.63);ctx.lineTo(x+r*.35,foot-r*.37);ctx.fill()}
+  ctx.restore()
+ }
  let maritimeArt=new Image(),maritimeRequested=false;maritimeArt.onload=()=>schedule();
  function maritime(i,x,y,size){if(!maritimeRequested){maritimeRequested=true;maritimeArt.src='./art/map-maritime-v61.webp'}if(!maritimeArt.complete||!maritimeArt.naturalWidth)return false;const n=maritimeArt.naturalWidth/2;ctx.drawImage(maritimeArt,(i%2)*n,Math.floor(i/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
- const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],yieldTargets=[],reachable=new Set(),settlementHint=null,waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas),mistLayer=createFogMistLayer(canvas);let motion=null,work=null,battleFX=[],battleExpiryTimer=null,eventFX=[],eventExpiryTimer=null,friendMotion=new Map(),rivalMotion=new Map();
+ const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],yieldTargets=[],gateTargets=[],reachable=new Set(),settlementHint=null,waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas),mistLayer=createFogMistLayer(canvas),gateLayer=createGateLightLayer(canvas);let motion=null,work=null,battleFX=[],battleExpiryTimer=null,eventFX=[],eventExpiryTimer=null,friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  const yieldCache=createTileYieldCache(callbacks.tileYields);
  const resourceArt=new Image();let resourceRequested=false;resourceArt.onload=()=>schedule();
@@ -334,11 +352,11 @@ export function mountMap(canvas,callbacks,mini){
   ctx.drawImage(resourceArt,cell.sx,cell.sy,cell.sw,cell.sh,draw.x,draw.y,draw.w,draw.h);ctx.restore();return true;
  }
 
- reduced.addEventListener?.('change',()=>{waterLayer.hide();mistLayer.hide();clearBattleFX();schedule()});
+ reduced.addEventListener?.('change',()=>{waterLayer.hide();mistLayer.hide();gateLayer.hide();clearBattleFX();schedule()});
  // A hidden page or non-map game pane must not run a background compositor.
  const app=canvas.closest?.('#app'),mapVisible=()=>!document.hidden&&!app?.inert&&(!app?.dataset.screen||app.dataset.screen==='orders');
- document.addEventListener?.('visibilitychange',()=>{if(mapVisible())schedule();else{mistLayer.hide();clearBattleFX()}});
- if(app&&typeof MutationObserver!=='undefined'){let visible=mapVisible();new MutationObserver(()=>{const next=mapVisible();if(next===visible)return;visible=next;if(next)schedule();else{mistLayer.hide();clearBattleFX()}}).observe(app,{attributes:true,attributeFilter:['data-screen','inert']})}
+ document.addEventListener?.('visibilitychange',()=>{if(mapVisible())schedule();else{mistLayer.hide();gateLayer.hide();clearBattleFX()}});
+ if(app&&typeof MutationObserver!=='undefined'){let visible=mapVisible();new MutationObserver(()=>{const next=mapVisible();if(next===visible)return;visible=next;if(next)schedule();else{mistLayer.hide();gateLayer.hide();clearBattleFX()}}).observe(app,{attributes:true,attributeFilter:['data-screen','inert']})}
 
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
  let gemTradingPost=null,fortArt=null;
@@ -363,17 +381,19 @@ export function mountMap(canvas,callbacks,mini){
   }
   return prop(({farm:4,mine:5,trade:6,timber:3})[kind],x,y,size,alpha)
  }
- // Every actual known gate uses the same quiet grounded miniature. Draw it
- // in the terrain pass, below figures/resources, without moving its marker
- // or creating an extra hit target. The opaque base is at y188 of 256;
- // the faint alpha is [33,1]–[222,204], within the painted hex.
- let ancientGateArt=null;
- function ancientGateProp(x,y,r){
-  const size=r*1.04,scale=size/256,left=x+r*.29-127.5*scale,top=y+r*.30-188*scale;
-  if(left+222*scale<=0||left+33*scale>=w||top+204*scale<=0||top+scale>=h)return true;
-  if(!ancientGateArt){ancientGateArt=new Image();ancientGateArt.onload=()=>schedule();ancientGateArt.src='./art/ancient-gate-map-v182.webp'}
-  if(!ancientGateArt.complete||!ancientGateArt.naturalWidth)return false;
-  ctx.drawImage(ancientGateArt,left,top,size,size);return true;
+ // Actual known sites have grounded art, lazy-loaded by the visible biome.
+ const gateImages=new Map();
+ function gateImage(file){
+  if(!gateImages.has(file)){const img=new Image();img.onload=()=>schedule();img.onerror=()=>schedule();gateImages.set(file,img);img.src='./art/'+file}
+  return gateImages.get(file)
+ }
+ function ancientGateProp(p){
+  const {left,top,size}=p;if(left+size<=0||left>=w||top+size<=0||top>=h)return p;
+  const image=gateImage(p.art),fallback=p.art==='ancient-gate-map-v182.webp'?image:gateImage('ancient-gate-map-v182.webp');
+  const art=image.complete&&image.naturalWidth?image:fallback;
+  if(!art.complete||!art.naturalWidth)return false;
+  if(art===fallback&&image!==fallback)Object.assign(p,gatePlaceGeometry(p.x,p.y,p.r,'ancient-gate-map-v182.webp'),{art:'ancient-gate-map-v182.webp'});
+  ctx.drawImage(art,p.left,p.top,p.size,p.size);return p;
  }
  let naturalArt=new Image(),naturalRequested=false;naturalArt.onload=()=>schedule()
  function naturalProp(feature,x,y,r){
@@ -556,7 +576,7 @@ export function mountMap(canvas,callbacks,mini){
   for(const [id,tiles] of routes)rivalMotion.set(id,{id,tiles,offset:unitOffset(before,id,tiles[0]),start,duration:Math.min(1100,Math.max(350,(tiles.length-1)*220))});
   if(rivalMotion.size)schedule()
  }
- function clearMotion(){waterLayer.hide();mistLayer.hide();motion=null;work=null;clearBattleFX();eventFX=[];if(eventExpiryTimer!==null){clearTimeout(eventExpiryTimer);eventExpiryTimer=null;}friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
+ function clearMotion(){waterLayer.hide();mistLayer.hide();gateLayer.hide();motion=null;work=null;clearBattleFX();eventFX=[];if(eventExpiryTimer!==null){clearTimeout(eventExpiryTimer);eventExpiryTimer=null;}friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
  function friendlyPosition(m,t){
   const f=t*t*(3-2*t),z=t*(m.tiles.length-1),i=Math.floor(z),p=pos(m.tiles[i]),q=pos(m.tiles[i+1]),v=z-i;
   const end=unitOffset(world.state,m.id,m.tiles.at(-1)),sx=m.offset[0]+(end[0]-m.offset[0])*f,sy=m.offset[1]+(end[1]-m.offset[1])*f;
@@ -710,7 +730,7 @@ export function mountMap(canvas,callbacks,mini){
   ctx.restore()
  }
  function tacticalUnit(u,x,y,rr,active,ready){const radius=Math.max(10,rr*.92),color=u.faction?rivalLook(u.faction-1).color:active?'#f8de93':ready?'#a3ddc3':'#83929c';ctx.save();ctx.shadowColor='#061622';ctx.shadowBlur=2;ctx.beginPath();ctx.arc(x,y,radius+2,0,Math.PI*2);ctx.fillStyle='#102332';ctx.fill();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=active?'#fff1bd':'#dce8eb';ctx.lineWidth=active?2:1;ctx.stroke();ctx.fillStyle='#142431';ctx.textAlign='center';ctx.textBaseline='middle';const marker=UNIT_MARKERS[u.type]?.[0]||'?';ctx.font='800 '+Math.max(7,radius*(marker.length===2?.75:1))+'px system-ui';ctx.fillText(marker,x,y+.5);ctx.restore();return radius}
- function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals,now}=frameMotion(),phase=friends.size>0;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=CARTOGRAPHY_PALETTE.ink;ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,tactical=mode==='tactical';unitTargets=[];cityTargets=[];resourceTargets=[];yieldTargets=[];
+ function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals,now}=frameMotion(),phase=friends.size>0;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=CARTOGRAPHY_PALETTE.ink;ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,tactical=mode==='tactical';unitTargets=[];cityTargets=[];resourceTargets=[];yieldTargets=[];gateTargets=[];
  paintBudget=world.geo.compact?Infinity:tactical?0:60;visualFrame.clear();materialFrame.clear();
  for(const k of onScreen(1)){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let t=world.map[k],known=seen.has(k);hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known){if(tactical){ctx.fillStyle=TACTICAL_PALETTE[t.terrain]||'#6d838b';ctx.fillRect(x-r,y-r,2*r,2*r)}else tileArt(t,x,y,r)}else{if(tactical){ctx.fillStyle=CARTOGRAPHY_PALETTE.tacticalFog;ctx.fillRect(x-r,y-r,2*r,2*r)}else ctx.drawImage(fogTile(k),x-r,y-r*TILT,2*r,2*r*TILT);hexPath([x,y],r+.25);}
  if(known&&own[k]>=0){ctx.fillStyle=own[k]===0?'#53e5c61a':rivalLook(own[k]-1).color+'24';ctx.fillRect(x-r,y-r,2*r,2*r)}
@@ -720,13 +740,16 @@ export function mountMap(canvas,callbacks,mini){
  if(!known)continue;
  }
  // Terrain features are original alpha sprites, depth-sorted by row, not painted into repeated square tiles.
+ const urban=!tactical&&neighborhoodDetail(r)?world.neighborhood:null;
  const cityTiles=new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities),...cityStates(world.state)].map(c=>c.tile)),passTiles=world.state.mountainPass===1?new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities)].filter(c=>c.buildings.includes('mountain-pass')).map(c=>c.passTile)):null;
+ const gates=revealedGatePlaces({visible:onScreen(2),seen,map:world.map,state:world.state,pos,r,w,h,adjacent}),gateAt=new Map(gates.map(p=>[p.tile,p]));
+ if(!tactical)for(const place of gates)paintGateGround(ctx,place);
  let fortOccupants=null;
  for(const k of onScreen(2)){if(!seen.has(k))continue;let [x,y]=pos(k);if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue;
    const t=world.map[k],imp=world.state.improvements[k],n=rnd(k*117+9),o=rnd(k*31+8),occupied=cityTiles.has(k);
    if(tactical){if(t.terrain==='mountain'&&passTiles?.has(k))label('⌒',x,y,Math.max(10,r*.5),'#e7d6a5');else if(!occupied&&!imp)tacticalMark(t,x,y,r);if(imp&&!occupied)label({farm:'F',mine:'M',trade:'T',timber:'L',fort:'▣'}[imp],x,y,Math.max(9,r*.24),'#f4e8bf')}
    else if(occupied&&imp){const progress=work?.tile===k?build:1;landProp(imp,t,x+r*.53,y+r*.32,r*.73,.25+.75*progress)}
-   if(!tactical&&!occupied){
+   if(!tactical&&!occupied&&!urban?.byTile.has(k)){
      if(imp){const progress=work?.tile===k?build:1;
       // Leave the courtyard visible below an occupying figure, never atop its HP.
       if(imp==='fort'){fortOccupants??=new Set([...world.state.units,...world.state.rivals.flatMap(q=>q.units||[])].map(u=>u.tile));const occupiedFort=fortOccupants.has(k);landProp(imp,t,x,y+r*(occupiedFort ? .59 : .25),r*((occupiedFort ? 1.57 : 1.26)+.18*progress),.25+.75*progress)}
@@ -740,9 +763,13 @@ export function mountMap(canvas,callbacks,mini){
      else if(t.terrain==='desert'&&n>.36)prop(10,x+(o-.5)*r*.45,y+r*.28,r*1.25);
      else if(t.terrain==='tundra')prop(11,x,y+r*.28,r*1.35);
 
-     if(t.site&&!ancientGateProp(x,y,r))prop(8,x+r*.16,y+r*.19,r*.91)
    }
-   if(t.site)label((world.state.attunedGates||[]).includes(k)?'✦':'✧',x,y-r*.38,Math.max(13,r*.36),(world.state.attunedGates||[]).includes(k)?'#9bfff4':'#ffeb93');
+   const place=gateAt.get(k);
+   if(place&&(tactical||r<GATE_MIN_RADIUS)){
+    const lit=['awakened','restoration','restored'].includes(place.status);
+    if(!tactical)prop(8,x+r*.16,y+r*.19,r*.91);
+    label(lit?'✦':place.status==='visited'?'◇':'✧',x,y-r*.38,Math.max(13,r*.36),lit?'#9bfff4':place.status==='visited'?'#c6b182':place.status==='waiting'?'#93baad':'#ffeb93')
+   }
    // Resource artwork is drawn in a final legibility pass above terrain and units.
    if(!tactical&&imp&&imp!=='fort'&&(!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═',timber:'L',fort:'▣'}[imp],x,y,Math.max(12,r*.27),'#e1f5d9');
    if(work?.tile===k){const z=.2+.8*(1-build);hexPath([x,y],r*(.45+build*.52));ctx.strokeStyle='rgba(255,234,157,'+z+')';ctx.lineWidth=3*(1-build)+.8;ctx.stroke()}
@@ -818,6 +845,13 @@ export function mountMap(canvas,callbacks,mini){
  }
  if(!phase&&previewPath.length>1){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();for(let i=0;i<previewPath.length;i++){const [x,y]=pos(previewPath[i]);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.strokeStyle='#092a3bcf';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#ffe7a5';ctx.lineWidth=2.8;ctx.setLineDash([7,4]);ctx.stroke();ctx.setLineDash([]);for(let i=1;i<previewPath.length;i++){const [x,y]=pos(previewPath[i]);ctx.fillStyle='#ffdb8b';ctx.strokeStyle='#122b3c';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,i===previewPath.length-1?5:3,0,Math.PI*2);ctx.fill();ctx.stroke()}ctx.restore()}
  if(selection>=0){let p=pos(selection);hexPath(p,r*.95);ctx.strokeStyle='#143340c0';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle='#ffe069';ctx.lineWidth=3.4;ctx.stroke()}
+ // Tall monuments stand above ground borders and underneath units and
+ // resources; a neighboring hex outline never cuts their stonework.
+ if(!tactical&&r>=GATE_MIN_RADIUS)for(const p of gates){
+  const {x,y,status}=p,lit=['awakened','restoration','restored'].includes(status);
+  if(!ancientGateProp(p)){prop(8,x+r*.16,y+r*.19,r*1.2);label(lit?'✦':status==='visited'?'◇':'✧',x,y-r*.38,Math.max(13,r*.36),lit?'#9bfff4':status==='waiting'?'#93baad':'#ffeb93')}
+  else {paintGateAperture(ctx,p);gateTargets.push(p)}
+ }
  // Miniatures are composed in ground-shadow and depth-sorted figure passes.
  // Shadows stay attached to the moving unit rather than jumping to its destination.
  const unitGroups=new Map(),figures=[];
@@ -832,13 +866,15 @@ export function mountMap(canvas,callbacks,mini){
  }}
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
  const figureBoxes=figures.flatMap(f=>figureScreenBoxes(f,r,tactical));
+ if(urban)for(const k of onScreen(2)){const piece=urban.byTile.get(k);if(!piece)continue;const [x,y]=pos(k);if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue;neighborhoodArt(piece,x,y,r,figureBoxes)}
  // Restrict the resource solver to nearby silhouettes; it must still show
  // a resource even in a completely filled hex.
  const localFigureBoxes=(x,y)=>figureBoxes.filter(o=>o.x<x+r&&o.x+o.w>x-r&&o.y<y+r&&o.y+o.h>y-r);
  // Cities get a castle silhouette and a distinct banner; labels are drawn over the tiles.
- const resourcePins=[],labelPainters=[],leaderPainters=[],leaderBoxes=[],pinBoxes=[...chromeBoxes];
+ const gateBoxes=!tactical&&r>=GATE_MIN_RADIUS?gates.map(p=>({gatePlace:true,x:p.cx-p.rx-3,y:p.cy-p.ry-3,w:p.rx*2+6,h:p.ry*2+6})):[];
+ const resourcePins=[],labelPainters=[],leaderPainters=[],leaderBoxes=[],pinBoxes=[...chromeBoxes,...gateBoxes];
  for(const k of onScreen(1)){if(!seen.has(k)||!world.map[k].resource)continue;const [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;
-  const preferred=Math.min(22,Math.max(7,r*.40)),spot=resourceBadgeSlot(x,y,r,preferred,x-r*.27,y+r*.16,[...chromeBoxes,...localFigureBoxes(x,y)]);
+  const preferred=Math.min(22,Math.max(7,r*.40)),spot=resourceBadgeSlot(x,y,r,preferred,x-r*.27,y+r*.16,[...chromeBoxes,...gateBoxes,...localFigureBoxes(x,y)]);
   resourcePins.push({tile:k,cx:x,cy:y,...spot});pinBoxes.push({resource:true,x:spot.x-spot.br-1,y:spot.y-spot.br-1,w:spot.br*2+2,h:spot.br*2+2});
  }
  const cityList=[...world.state.cities.map(c=>({...c,faction:0})),...world.state.rivals.flatMap((ra,j)=>ra.cities.map(c=>({...c,name:c.name||ra.name,faction:j+1}))),...cityStates(world.state).map(c=>({...c,faction:-1,pop:1,buildings:[],neutral:true}))];
@@ -847,13 +883,13 @@ export function mountMap(canvas,callbacks,mini){
  let techs=c.neutral?[]:c.faction===0?world.state.techs:world.state.rivals[c.faction-1].techs;let era=cityArtStage(c,techs);let cityScale=work?.tile===c.tile&&!world.state.improvements[c.tile]?(.75+.25*build):1;const culture=cityHeritageArt(c,c.neutral?null:c.faction?world.state.rivals[c.faction-1].leaderId:world.state.leaderId,world.state.arrival?.region),growth=cityGrowthLayout(c,r,cityScale);let drawn=!tactical&&(heritage(culture,x+growth.core.x,y+growth.core.y,growth.core.size)||sprite(era,x+growth.core.x,y+growth.core.y,growth.core.size));if(!drawn){ctx.fillStyle='#c2b9a0';ctx.strokeStyle='#333f3b';ctx.lineWidth=1.4;ctx.fillRect(x-r*.34,y-r*.27,r*.68,r*.48);ctx.strokeRect(x-r*.34,y-r*.27,r*.68,r*.48);for(let d of [-.28,0,.28]){ctx.fillStyle='#d2cbb4';ctx.fillRect(x+r*d-r*.11,y-r*.45,r*.23,r*.55);ctx.fillStyle=clr;ctx.beginPath();ctx.moveTo(x+r*d-r*.13,y-r*.45);ctx.lineTo(x+r*d,y-r*.64);ctx.lineTo(x+r*d+r*.13,y-r*.45);ctx.fill()}}
  if(!tactical&&r>=27&&c.buildings.includes('harbor')){const coast=adjacent(c.tile).find(k=>seen.has(k)&&world.map[k].terrain==='water');if(coast!==undefined){const [bx,by]=pos(coast);maritime(c.buildings.includes('lighthouse')?1:0,x+(bx-x)*.56,y+(by-y)*.56-r*.07,r*1.05)}}
  const lm=!tactical&&r>=27?cityLandmarks(c,r>=48?2:1):[];
- for(let j=0;j<lm.length;j++)if(lm[j]!=='celestial')landmark(lm[j],x+(j===0?.62:-.62)*r,y-r*.48,r*.84);
+ for(let j=0;j<lm.length;j++)if(lm[j]!=='celestial'&&!urban?.placedByCenter.get(c.tile)?.has(lm[j]))landmark(lm[j],x+(j===0?.62:-.62)*r,y-r*.48,r*.84);
  if(!tactical&&growth.housing.length){
   // New housing belongs to the known city hex only. This keeps the expanding
   // silhouette out of adjacent unknown terrain and does not add any markers.
   ctx.save();hexPath([x,y],r-.7);ctx.clip();const role=cityDistrict(c);
   growth.housing.forEach((piece,j)=>{const px=x+piece.x,py=y+piece.y;
-   if(j!==0||!role||!district(role.art,px,py-piece.size*.25,piece.size))prop(7,px,py,piece.size)
+   if(j!==0||!role||urban?.placedByCenter.get(c.tile)?.has(role.building)||!district(role.art,px,py-piece.size*.25,piece.size))prop(7,px,py,piece.size)
   });ctx.restore()
  }
  if(lm.includes('celestial'))pinBoxes.push(celestialLandmark(x,y,r));
@@ -948,6 +984,15 @@ export function mountMap(canvas,callbacks,mini){
   for(const t of combatTargets(world.state,activeUnit))excluded.add(t.tile)
   waterLayer.show(waterGlints({visible:onScreen(1),seen,map:world.map,pos,r,w,h,excluded,obstacles:[...figureBoxes,...badgeBoxes]}),w,h,dpr)
  }
+ // Gate light uses the same cached camera geometry, never another map tick.
+ if(!mapVisible()||tactical||reduced.matches||motion||friends.size||rivals.size||work||battleFX.length||eventFX.length||drag?.moved||pin)gateLayer.hide();
+ else{
+  const reserved=[...figureBoxes,...badgeBoxes.filter(o=>!o.gatePlace),...leaderBoxes,...chromeBoxes];
+  // Route preview strokes keep their contrast. Cost badges are already
+  // part of badgeBoxes; the mild ground glow needn't hide entire move tiles.
+  for(let i=1;i<previewPath.length;i++){const [x,y]=pos(previewPath[i-1]),[a,b]=pos(previewPath[i]);reserved.push({x:Math.min(x,a)-4,y:Math.min(y,b)-4,w:Math.abs(a-x)+8,h:Math.abs(b-y)+8})}
+  gateLayer.show(gateLightSample(gates,reserved,r,w,h),w,h,dpr)
+ }
  // Only opaque unknown geography receives the low-opacity drifting cloud.
  // No map loop: the ordinary camera/state draw updates its small raster mask.
  if(!mapVisible()||tactical||reduced.matches||motion||friends.size||rivals.size||work||battleFX.length||eventFX.length||drag?.moved||pin)mistLayer.hide();
@@ -972,12 +1017,18 @@ export function mountMap(canvas,callbacks,mini){
   const yieldHit=yieldTargets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h);
   if(yieldHit)return {kind:'yield',tile:yieldHit.tile};
   const pin=resourceTargets.map(t=>({...t,d:Math.hypot(t.x-x,t.y-y)})).filter(t=>t.d<=t.r).sort((a,b)=>a.d-b.d)[0];if(pin)return {kind:'resource',tile:pin.tile};
+  // Only the drawn opening is an inspection target. Unit bodies, city and
+  // resource pins keep precedence; outside the opening, normal tile movement
+  // is unchanged. Other moving units retain their usual movement selection.
+  if(callbacks.gate&&(!reachable.size||world.state.units.some(u=>u.id===selectedUnit&&u.type==='traveler'))){
+   const place=gateTargets.find(p=>gateApertureHit(p,x,y));if(place)return {kind:'gate',tile:place.tile};
+  }
   let closest=-1,d=Infinity;for(const k of onScreen(2)){let p=pos(k),dist=(p[0]-x)**2+((p[1]-y)/TILT)**2;if(dist<d){closest=k;d=dist}}if(d>=view.r**2)return null;if(reachable.has(closest))return {kind:'tile',tile:closest};const neutral=cityStates(world.state).find(c=>c.tile===closest&&world.seen.has(closest));if(neutral)return {kind:'foreign-city-state',id:neutral.id,tile:closest,faction:-1};const c=world.state.cities.find(c=>c.tile===closest);if(c)return {kind:'city',id:c.id,tile:closest,faction:0};for(const [j,r] of world.state.rivals.entries()){const c=r.cities.find(c=>c.tile===closest);if(c&&world.seen.has(closest))return {kind:'foreign-city',id:c.id,tile:closest,faction:j+1}}return {kind:'tile',tile:closest}
  }
  function clearPreview(){if(previewTile!==-1||previewPath.length){previewTile=-1;previewPath=[];schedule()}}
  function movementHit(t){return !!t&&['tile','resource','yield'].includes(t.kind)&&reachable.has(t.tile)}
  function hoverPreview(p){if(!world||motion||!reachable.size){clearPreview();return}const t=target(p.x,p.y),tile=movementHit(t)?t.tile:-1;if(tile===previewTile)return;previewTile=tile;previewPath=tile>=0?callbacks.route?.(tile)||[]:[];schedule()}
- function pick(x,y){let t=target(x,y);if(!t)return;if(movementHit(t)){callbacks.select(t.tile);return}if(t.kind==='yield'&&callbacks.yield)callbacks.yield(t.tile);else if(t.kind==='city'&&callbacks.city)callbacks.city(t.id);else if(t.kind==='unit'&&callbacks.unit)callbacks.unit(t.id);else if(t.kind==='resource'&&callbacks.resource)callbacks.resource(t.tile);else if(t.kind.startsWith('foreign-')&&callbacks.foreign)callbacks.foreign(t);else callbacks.select(t.tile)}
+ function pick(x,y){let t=target(x,y);if(!t)return;if(movementHit(t)){callbacks.select(t.tile);return}if(t.kind==='gate'&&callbacks.gate)callbacks.gate(t.tile);else if(t.kind==='yield'&&callbacks.yield)callbacks.yield(t.tile);else if(t.kind==='city'&&callbacks.city)callbacks.city(t.id);else if(t.kind==='unit'&&callbacks.unit)callbacks.unit(t.id);else if(t.kind==='resource'&&callbacks.resource)callbacks.resource(t.tile);else if(t.kind.startsWith('foreign-')&&callbacks.foreign)callbacks.foreign(t);else callbacks.select(t.tile)}
  let holdTimer=0,lastContext=0;function cancelHold(){clearTimeout(holdTimer);holdTimer=0}
  function contextAt(p,e){if(!world||!callbacks.context||Date.now()-lastContext<500)return;const t=target(p.x,p.y);if(t){lastContext=Date.now();callbacks.context(t,e.clientX,e.clientY)}}
  canvas.addEventListener('contextmenu',e=>{e.preventDefault();cancelHold();if(drag)drag.moved=true;contextAt(local(e),e)});
@@ -1002,5 +1053,5 @@ export function mountMap(canvas,callbacks,mini){
   if(selection>=0){const [x,y]=miniPoint(selection,r);c.beginPath();c.arc(x,y,compact?4:3,0,Math.PI*2);c.fillStyle='#f7d58c';c.fill()}
  }
  if(mini)mini.addEventListener('click',e=>{if(!world)return;const box=mini.getBoundingClientRect(),r=miniScale(),x=(e.clientX-box.left)*MINI_W/box.width,y=(e.clientY-box.top)*MINI_H/box.height;let nearest=-1,best=Infinity;for(const k of world.seen){const [px,py]=miniPoint(k,r),d=(x-px)**2+(y-py)**2;if(d<best){best=d;nearest=k}}if(nearest>=0)center(nearest,true)});
- return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null,settleHint=null){const moved=!!world&&world.geo!==geometryOf(s);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};useRegionalTerrain(s.arrival?.region);yieldCache.update(s,map,callbacks.yieldVersion?.());selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;settlementHint=settleHint;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,animateEvents,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
+ return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null,settleHint=null){const moved=!!world&&world.geo!==geometryOf(s);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}const previous=world;world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};world.neighborhood=previous?.state===s&&previous.map===map?previous.neighborhood:planCityNeighborhoods([...s.cities.map(c=>({...c,faction:0})),...s.rivals.flatMap((q,j)=>q.cities.map(c=>({...c,faction:j+1}))),...cityStates(s).map(c=>({...c,neutral:true,faction:-1}))],map,world.geo,world.owner,world.seen,s.improvements);useRegionalTerrain(s.arrival?.region);yieldCache.update(s,map,callbacks.yieldVersion?.());selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;settlementHint=settleHint;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,animateEvents,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
 }

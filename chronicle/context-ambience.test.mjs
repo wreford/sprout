@@ -16,6 +16,6 @@ test('only explicit map inspection, not turn or render, requests context audio',
  const source=readFileSync(new URL('./game.js',import.meta.url),'utf8');
  const calls=source.match(/playContextAmbience\(/g)||[];
  assert.equal(calls.length,3);
- for(const name of ['selectTile','chooseUnit','chooseCity'])assert.match(source,new RegExp('function '+name+'\\([^\\n]+playContextAmbience'));
+ for(const name of ['selectTile','chooseUnit','chooseCity']){const start=source.indexOf('function '+name+'('),end=source.indexOf('\nfunction ',start+1);assert(start>=0&&end>start);assert.match(source.slice(start,end),/playContextAmbience\(/)}
  assert.match(source,/data-audio="ambience"/);
 });
