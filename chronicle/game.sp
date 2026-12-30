@@ -667,6 +667,15 @@ roman-crossroads-choice : [gold science turns cost focus |
   ((gold * trade-weight) + (science * learn-weight)) * turns - cost * 0.5
 ]
 
+-- 1666: reward actual completed works in one rebuilt capital, then carry a
+-- bounded memory through the next jump. Both the player and rivals use this.
+rebuild-prize : [route | route match ["lanes", [25, 0, 8, 0], "avenues", [0, 25, 0, 8], any, [0, 0, 0, 0]]]
+rebuild-choice-value : [gold science missing focus |
+  merchant : if (focus = "commerce") [2, 1]
+  scholar : if (focus = "science") [2, 1]
+  (gold * merchant) + (science * scholar) - (missing * 3)
+]
+
 -- Direct court exchanges earn a finite reward once per counterpart, with a
 -- small civilization-level experience bonus.
 court-exchange-reward : [kind veteran |

@@ -1,3 +1,4 @@
+import {rebuildProject} from './rebuilding.js';
 import {budgetFor,spendPermission,purchaseMandate,spendingRoom} from './automation-budget.js';
 // Player automation is a pure, deterministic planner over actual immutable
 // game transitions. It cannot end a turn; paid orders require delegated authority.
@@ -255,9 +256,16 @@ export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map())
 }
 // An existing legal queued/repeating order is a standing player commitment.
 const committedProject=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingProject(c)].filter(Boolean).find(k=>G.availableProject(s,c,k,map))||null;
+function cityDevelopment(engine,s,map,c,settings,cache=new Map()){
+ const assigned=rebuildProject(G,s,map,c);
+ const list=Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,c,k,map)&&(!assigned||k===assigned));
+ const plan=chooseDevelopment(engine,s,map,productionChoices(engine,s,c,list,settings),settings,cache);
+ if(assigned&&plan.choice)plan.choice={...plan.choice,rebuilding:true};
+ return plan
+}
 export function developmentAgenda(engine,s,map,settings=DEFAULT_AUTO){
  const research=s.research?null:chooseDevelopment(engine,s,map,researchChoices(engine,G.techCatalog(s).filter(t=>G.availableTech(s,t))),settings);
- const cities=s.cities.filter(c=>!committedProject(s,c,map)).map(c=>({city:c,plan:chooseDevelopment(engine,s,map,productionChoices(engine,s,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,c,k,map)),settings),settings)}));
+ const cities=s.cities.filter(c=>!committedProject(s,c,map)).map(c=>({city:c,plan:cityDevelopment(engine,s,map,c,settings)}));
  return {research,cities,horizon:horizonOf(settings)}
 }
 // Delegate specialist districts only with city production authority. A manually
@@ -317,7 +325,7 @@ export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=
  }
  const cache=new Map();
  if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.techCatalog(state).filter(t=>G.availableTech(state,t))),settings,cache).choice?.order)
- for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(committedProject(state,c,map))continue;const candidate=chooseDevelopment(engine,state,map,productionChoices(engine,state,c,Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(state,c,k,map)),local),local,cache);if(settings.advisorCity===c.id)development=candidate;attempt(candidate.choice?.order)}
+ for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(committedProject(state,c,map))continue;const candidate=cityDevelopment(engine,state,map,c,local,cache);if(settings.advisorCity===c.id)development=candidate;attempt(candidate.choice?.order)}
  for(const original of [...state.units]){
    if(steps.length>=limit)break;
    if(settings.advisorCity!==undefined&&homeCity(state,original)?.id!==settings.advisorCity||waiting.has(original.id)||!automationEnabled(settings,original,overrides,state))continue
@@ -344,6 +352,6 @@ export function cityAdvisor(engine,s,map,city,settings=DEFAULT_AUTO,waiting=new 
  const choice=development?.choice;
  // Report precisely what the shared policy evaluated, not invented tactical
  // reasoning or a guarantee about future enemy moves.
- const rationale=committed?'Keep your existing production order.':choice?choice.site?'Known land offers a reachable settlement prospect.':choice.race!==undefined?'Observed rival wonder production was considered.':choice.estimate!==null&&choice.estimate!==undefined?'Highest ranked of '+development.alternatives.length+' forecast options for '+focus+'.':'Top legal Sprout-ranked option for '+focus+'.':'No legal new project.';
+ const rationale=committed?'Keep your existing production order.':choice?choice.rebuilding?'Completes a work in your chosen rebuilding plan.':choice.site?'Known land offers a reachable settlement prospect.':choice.race!==undefined?'Observed rival wonder production was considered.':choice.estimate!==null&&choice.estimate!==undefined?'Highest ranked of '+development.alternatives.length+' forecast options for '+focus+'.':'Top legal Sprout-ranked option for '+focus+'.':'No legal new project.';
  return {development,committed,rationale,defenseFirst:!!plan.defenseFirst,budget:room,remaining:after?.available??null,steps:plan.steps,state:plan.state,units:s.units.filter(u=>homeCity(s,u)?.id===city.id),focus}
 }

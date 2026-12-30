@@ -1,3 +1,4 @@
+import {chooseRebuild,applyRebuildChoice,claimRebuild,REBUILD_ROUTES} from './rebuilding.js';
 import {otherTravellerOffer} from './other-traveller.js';
 import {legendaryOffer} from './legendary-routes.js';
 import {worldLawYield} from './world-laws.js';
@@ -190,7 +191,8 @@ export const REGIONS=Object.freeze([
  {key:'anatolia',name:'Anatolian uplands',w:[.35,.2,.3,.08,.01,.06],coast:.35},
  {key:'mesopotamia',name:'Mesopotamian plains',w:[.43,.07,.15,.29,.01,.05],coast:.25},
  {key:'baltic',name:'Baltic woodlands',w:[.27,.43,.15,.01,.11,.03],coast:.6},
- {key:'italy',name:'Italian peninsula',w:[.37,.26,.25,.03,.01,.08],coast:.75,authored:true}
+ {key:'italy',name:'Italian peninsula',w:[.37,.26,.25,.03,.01,.08],coast:.75,authored:true},
+ {key:'thames',name:'Thames valley',w:[.46,.32,.14,.01,.04,.03],coast:.66,authored:true}
 ]);
 export function arrivalForSeed(seed){const randomRegions=REGIONS.filter(r=>!r.authored),region=randomRegions[Math.floor(rnd(seed+17237)*randomRegions.length)];let year=Math.floor(-6200+rnd(seed+729349)*7650);if(year===0)year=-1;return {region:region.key,name:region.name,year}}
 export const ARRIVAL_STORIES=Object.freeze({
@@ -199,6 +201,7 @@ export const ARRIVAL_STORIES=Object.freeze({
  mesopotamia:{art:0,title:'Between the rivers',text:'Clay, water and fertile plains offer a fragile start.',goal:'farm',objective:'Establish a farm within your borders.'},
  andes:{art:1,title:'Above the clouds',text:'Cold ridges frame the valleys. Stone will shape this new settlement.',goal:'mine',objective:'Build a mine within your borders.'},
  aegean:{art:2,title:'Beyond the coast',text:'Across the glittering water, other shores wait.',goal:'coast',objective:'Find open water and establish a city.'},
+ thames:{art:3,title:'After the fire',text:'A new city rises along the Thames. What will you preserve?',goal:'trade',objective:'Establish a trading post or a trade agreement.'},
  italy:{art:2,title:'The old road',text:'Stone roads still connect the towns of the western empire.',goal:'trade',objective:'Establish a trading post or a trade agreement.'},
  anatolia:{art:2,title:'Roads of stone',text:'Ridges and open plains invite a settlement at an ancient crossroads.',goal:'mine',objective:'Build a mine within your borders.'},
  'great-lakes':{art:3,title:'Waters without end',text:'Freshwater and forests stretch away into an unknown land.',goal:'explore',objective:'Reveal at least 55 hexes.'},
@@ -1313,6 +1316,7 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  }
  economicInsights(engine,s);if(hasInsights(s)&&s.cities.length){const {adjacent}=geometryOf(s);for(const [tech,tile] of eraSparks(s,map,id=>s.techs.includes(id)||!!earnedInsight(s,id),c=>({near:adjacent(c.tile),own,links:network.counts[c.id]||0,military:isMilitary})))insight(engine,s,tech,tile)}s.science+=science+gateScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=techById(s.research),cost=researchQuote(engine,s,t).cost;if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
  advanceCulture(engine,s,log);
+ if(!forecastCache&&s.rebuilding){const receipt=claimRebuild(engine,s);if(receipt)log(s,'Capital rebuilt · '+REBUILD_ROUTES[receipt.key].name+' · '+(receipt.gold?'+'+receipt.gold+' gold':'+'+receipt.science+' science')+'.')}
  for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);u.fortified=!!u.standingFortify;u.rallied=false;delete u.rallyStrength;}u.mp=movement(u)}
  for(let c of s.cities)if(c.hp!==undefined)c.hp=Math.min(100,c.hp+8);
  awardGoldenAge(engine,s,beforeGolden);
@@ -1447,7 +1451,7 @@ function advanceRival(engine,s,map,j,motions,battles){
  const existingCityIds=new Set([s.cities,...s.rivals.map(q=>q.cities)].flatMap(cs=>cs.map(c=>c.id)));
  if(r.war&&r.warSince===undefined)r.warSince=s.turn-8; // migrate ongoing wars once
  if((r.leaderId?['military','expansion'].includes(r.focus):j===2)&&s.turn>=18*gamePace(s).chapterScale&&!r.war&&!r.treaty&&s.turn>=(r.peaceUntil||0)&&rivalTies(s,j).wars.length<2&&r.units.some(isMilitary)&&s.cities.some(c=>r.explored.includes(c.tile))&&r.units.filter(isMilitary).length>=s.units.filter(isMilitary).length+1){r.war=true;r.warSince=s.turn;log(s,r.name+' declares war.')}
- const was=rivalPerspective(s,j);let p=cloneState(was);if(p.leaderId)for(const c of p.cities)if(!c.workPolicy){c.workPolicy=({growth:'growth',industry:'industry',commerce:'commerce',science:'science',military:'industry',wonders:'industry',expansion:'growth'})[p.focus]||'balanced';c.workPolicyAuto=true}if(!p.society?.worldview&&p.cities.some(c=>c.pop>=3)){p.society={...society(p),worldview:['plural','secular','spiritual'][j%3],values:[['exchange','stewardship'],['inquiry','craft'],['craft','solidarity']][j%3],claim:{key:['shade','soil','stars'][j%3],adopted:p.turn,tested:false}}}if(p.scenario?.pantheonStrength!==undefined&&!pantheonOf(p)){p.society={...society(p),pantheon:bestPantheon(p,map,r.focus,engine)}}{const order=chooseHarvest(engine,p);if(order)applyHarvestChoice(engine,p,order.key)}{const order=chooseRomanPolicy(engine,p,p.focus);if(order)applyRomanPolicy(engine,p,order.key)}advanceEconomy(engine,p,map);keepVows(engine,was,p,{type:'turn'});if(p.society?.claim?.tested&&!CLAIMS[p.society.claim.key][1])p.society.claim=null;
+ const was=rivalPerspective(s,j);let p=cloneState(was);if(p.leaderId)for(const c of p.cities)if(!c.workPolicy){c.workPolicy=({growth:'growth',industry:'industry',commerce:'commerce',science:'science',military:'industry',wonders:'industry',expansion:'growth'})[p.focus]||'balanced';c.workPolicyAuto=true}if(!p.society?.worldview&&p.cities.some(c=>c.pop>=3)){p.society={...society(p),worldview:['plural','secular','spiritual'][j%3],values:[['exchange','stewardship'],['inquiry','craft'],['craft','solidarity']][j%3],claim:{key:['shade','soil','stars'][j%3],adopted:p.turn,tested:false}}}if(p.scenario?.pantheonStrength!==undefined&&!pantheonOf(p)){p.society={...society(p),pantheon:bestPantheon(p,map,r.focus,engine)}}{const order=chooseHarvest(engine,p);if(order)applyHarvestChoice(engine,p,order.key)}{const order=chooseRomanPolicy(engine,p,p.focus);if(order)applyRomanPolicy(engine,p,order.key)}{const order=chooseRebuild(engine,p,p.focus);if(order)applyRebuildChoice(engine,p,order.key)}advanceEconomy(engine,p,map);keepVows(engine,was,p,{type:'turn'});if(p.society?.claim?.tested&&!CLAIMS[p.society.claim.key][1])p.society.claim=null;
  const settings={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:r.war||rivalTies(s,j).wars.length?'military':r.focus};
  const plan=planAutomation(engine,freeze(p),map,settings,new Set(),{},64);
  p=cloneState(plan.state);if(s.turn%4===j%4){const vow=chooseVow(engine,p,map,settings.focus);if(vow)p=cloneState(transition(engine,p,map,vow).state)}motions.push(...plan.motions);battles.push(...plan.battles);
@@ -1457,7 +1461,7 @@ function advanceRival(engine,s,map,j,motions,battles){
  s.units=p.rivals[0].units;s.cities=p.rivals[0].cities;if(p.rivals[0].resourceAccord&&!s.resourceAccord)s.resourceAccord=p.rivals[0].resourceAccord;
  if(p.rivals[0].defeated){s.victory='Defeat · '+r.name+' captures the capital';log(s,s.victory)}
  for(const event of p.log.filter(x=>x.text.includes(' attacks ')||x.text.includes(' captures ')))log(s,event.text);
- for(const key of ['cities','units','explored','techs','research','researchQueue','science','gold','society','relics','chapters','goldenAge','resourceAccord','researchInsights','cityStatePacts','vows','culture','harvestCrisis','romanCrisis','courtVisits','diplomaticLicense'])if(p[key]!==undefined)r[key]=p[key];
+ for(const key of ['cities','units','explored','techs','research','researchQueue','science','gold','society','relics','chapters','goldenAge','resourceAccord','researchInsights','cityStatePacts','vows','culture','harvestCrisis','romanCrisis','rebuilding','courtVisits','diplomaticLicense'])if(p[key]!==undefined)r[key]=p[key];
  r.tier=r.techs.length;r.score=score(engine,{...p,rivals:[p.rivals[0]]});const met=s.campaign?.version===2&&!s.campaign?.freeplay?campaignFlags(engine,campaignFacts({...p,score:r.score},map)):null;r.victory=s.campaign?.freeplay||met&&victoryRule(engine,s)?false:met?((!s.campaign.victory||['all','celestial'].includes(s.campaign.victory))&&met[1]||(!s.campaign.victory||['all','heritage'].includes(s.campaign.victory))&&met[4]):(r.cities.length>=3&&(r.cities.some(c=>c.buildings.includes('celestial'))||r.score>=140&&r.techs.length>=4));
  s.nextId=p.nextId;s.improvements=p.improvements;s.sites=p.sites;
  for(const c of r.cities)if(!existingCityIds.has(c.id))log(s,r.name+' founds '+c.name+'.');
@@ -1802,6 +1806,7 @@ case 'trade':{const r=s.rivals[action.rival];if(!directTreatyReady(s,action.riva
  for(const q of s.units)if(companionOf(q)?.journey==='trade'&&!q.courts?.includes(courtPartner(r))){q.courts=[...(q.courts||[]),courtPartner(r)];companionAdvance(engine,s,q,'trade',1)}
  break;}
 case 'renegotiate':{const r=s.rivals[action.rival];if(!renegotiateReady(s,r))return bad('Wait five turns before renegotiating an active treaty');if(!Object.hasOwn(TREATY_TYPES,action.kind)||action.kind===treatyKind(r))return bad('Choose a different treaty');if(s.gold<6)return bad('Renegotiation costs 6 gold');s.gold-=6;r.tradeType=action.kind;r.tradeSince=s.turn;rememberResourceAccord(s,r,action.kind);log(s,TREATY_TYPES[action.kind].name+' replaces the treaty with '+r.name+'.');break;}
+case 'rebuild-choice':{const err=applyRebuildChoice(engine,s,action.key);if(err)return bad(err);log(s,REBUILD_ROUTES[action.key].name+' chosen.');const receipt=claimRebuild(engine,s);if(receipt)log(s,'Capital rebuilt · '+(receipt.gold?'+'+receipt.gold+' gold':'+'+receipt.science+' science')+'.');break;}
 case 'roman-choice':{const err=applyRomanPolicy(engine,s,action.key);if(err)return bad(err);log(s,ROMAN_CHOICES[action.key].name+' adopted after the empire.');break;}
 case 'harvest-choice':{const err=applyHarvestChoice(engine,s,action.key);if(err)return bad(err);log(s,HARVEST_CHOICES[action.key].name+' adopted for the harvest crisis.');break;}
 case 'turn':{

@@ -403,3 +403,5 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 @media(prefers-reduced-motion:no-preference){.sanctuary-art img{animation:sanctuary-reveal .35s ease-out}@keyframes sanctuary-reveal{from{opacity:.65}to{opacity:1}}}
 
 .expedition-path.legendary-path{border-color:#c5a453;background:linear-gradient(120deg,#362916,#152224);box-shadow:inset 0 0 0 1px #bfa46b55}
+
+.rebuild-scene{display:block;width:100%;max-height:150px;object-fit:cover;border-radius:5px;margin:8px 0;border:1px solid #795f36}.rebuild-checklist{list-style:none;padding:0;margin:6px 0}.rebuild-checklist li{font-size:13px;padding:3px 0}.rebuilding .choice{margin-top:7px}.rebuilding details a{color:#e5ce9c;font-size:12px}

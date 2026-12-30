@@ -3,7 +3,7 @@
 // avoid a repeated checkerboard or a different world after a reload.
 const dry=new Set(['nile','mesopotamia','sahel','anatolia','rift'])
 const tropical=new Set(['mekong','indus'])
-const cool=new Set(['great-lakes','baltic','andes'])
+const cool=new Set(['great-lakes','baltic','andes','thames'])
 const mediterranean=new Set(['aegean','anatolia'])
 const unit=(seed,x,y)=>{
  let n=(seed|0)^Math.imul(x|0,0x9e3779b1)^Math.imul(y|0,0x85ebca77)

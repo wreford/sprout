@@ -1,3 +1,4 @@
+import {rebuildLegacy} from './rebuilding.js';
 import {carryOtherTraveller} from './other-traveller.js';
 import {cityEchoFrom} from './city-echo.js';
 import {applySanctuaryLanding} from './sanctuary.js?v=114-sanctuary';
@@ -41,7 +42,7 @@ export function beginSaga(G,archive,{parallel=false,duration=null,profile=0}={})
  const opening=length?{...s,techs:s.techs.slice(0,s.openingTechBase??(s.landing?s.techs.length:0))}:null,firstGoal=length?jumpDiscoveryGoal(G,chapterOf('stranded'),opening,{id:'steady',duration:length.id}):null;
  const route=s.landing&&s.openingAdventure===1&&!s.chronoJump&&length?firstChronoRoute(G.sizeOf(s).id,s.rivals.length,length.id):null;
  const next=G.freeze({...s,...(route?{chronoJump:route}:{}),...(firstGoal!==null?{sagaDiscoveryGoal:firstGoal}:{}),campaign:{...(s.campaign||{}),version:2,freeplay:true,victory:'sandbox',...(s.victory?{achieved:s.victory,resultTurn:s.turn}:{})},victory:'',sagaChapter:'stranded'})
- let book={...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},...(parallelMode?{parallel:true,...(length?{duration:length.id}:{}),...(profile===3?{jumpProfileVersion:3}:{})}:{})}};
+ let book={...G.commit(archive,next),saga:{version:1,active:'stranded',rootSeed:s.seed,worlds:{},completed:{},...(parallelMode?{parallel:true,...(length?{duration:length.id}:{}),...([3,4].includes(profile)?{jumpProfileVersion:profile}:{})}:{})}};
  if(parallelMode&&archive.legacyProfile){const mastery=masteryStatus(book).mastery,n=G.clone(G.current(book));applyMasteryLanding(G,n,mastery);book=G.commit({...book,saga:{...book.saga,mastery}},G.freeze(n))}
  return {archive:book,error:''}
 }
@@ -49,7 +50,7 @@ export function beginSaga(G,archive,{parallel=false,duration=null,profile=0}={})
 // regenerates the world or wipes an earlier branch. Existing classic chapters
 // retain their receipts; only actual stored chapter heads can earn old marks.
 export function unifyRogueCampaign(G,archive,duration='marathon'){
- if(!archive)return archive;if(archive.saga?.parallel)return [1,2,3].includes(archive.saga.jumpProfileVersion)?archive:{...archive,saga:{...archive.saga,jumpProfileVersion:1}};
+ if(!archive)return archive;if(archive.saga?.parallel)return [1,2,3,4].includes(archive.saga.jumpProfileVersion)?archive:{...archive,saga:{...archive.saga,jumpProfileVersion:1}};
  const s=G.current(archive);if(!s)return archive;
  if(!archive.saga){
   const begun=beginSaga(G,archive,{parallel:true,duration});
@@ -104,7 +105,7 @@ export function sagaRetreatStatus(G,archive,p=sagaProgress(G,archive)){
  const voluntary=eligible&&!emergency&&!p.complete&&!s.landing&&s.cities.length>0&&s.turn>=6;
  const allowed=!!(emergency||voluntary);
  // Preserve the old rule promising that a failed crossing retained every gem.
- const tolled=voluntary||emergency&&archive.saga?.jumpProfileVersion===3;
+ const tolled=voluntary||emergency&&[3,4].includes(archive.saga?.jumpProfileVersion);
  return {allowed,voluntary:!!voluntary,emergency:!!emergency,gemCost:tolled&&p.next?Number((packTravelPlan(s).gems||0)>0):0};
 }
 export function advanceSaga(G,engine,archive,choice={}){
@@ -125,7 +126,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  const pack=packTravelPlan(s,choice.gear);if(pack.error)return reject(archive,pack.error);carried.gear=pack.items;
  if(escaped)pack.gems=Math.max(0,pack.gems-retreat.gemCost);
  const late=lateFinds(G,archive),travels=withLateFinds(pack,late);
- const legacyMark=archive.saga.parallel?romanLegacy(s):null;
+ const legacyMark=archive.saga.parallel?(romanLegacy(s)||rebuildLegacy(s)):null;
  const entry={memory:journeyMemories(s),carried,turn:s.turn,...(p.next?{packReceipt:packReceipt(s)}:{}),...(legacyMark?{historicalLegacy:legacyMark}:{}),...(s.chronoJump?.history?{route:s.chronoJump,history:s.scenario?.parallel}:{}),...(escaped?{lost:true,retreat:{kind:retreat.voluntary?'voluntary':'emergency',gemCost:retreat.gemCost}}:{}),...(archive.saga.parallel?{parallelMarks:[...parallelMarks(s,key).filter(m=>!escaped||!m.startsWith('crossing:')),...(!escaped?jumpBonusMarks(s,key):[])]}:{})}
  const completed={...archive.saga.completed,[key]:entry}
  if(!p.next)return {archive:{...archive,saga:{...archive.saga,completed}},error:''}
@@ -143,7 +144,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  if(s.ruleKey!==undefined)n.ruleKey=s.ruleKey
  if(archive.saga.parallel){const legacy=parallelLegacy(completed);n.gold+=legacy.gold;n.science+=legacy.science;}
  for(const a of carried.artifacts){n.science+=a.science;n.gold+=a.gold}
- if(legacyMark){n.gold+=legacyMark.gold;n.science+=legacyMark.science;n.historicalArrival={world:'roman-crossroads',...legacyMark}}
+ if(legacyMark){n.gold+=legacyMark.gold;n.science+=legacyMark.science;n.historicalArrival={world:s.rebuilding?'london-rebuilding':'roman-crossroads',...legacyMark}}
  const at=G.originTile(n),comp=carried.companions[0],meta=G.COMPANIONS[comp?.id]
  if(meta){
   const u={id:n.nextId++,type:meta.unit,tile:at,companion:comp.id,xp:Math.min(12,Math.max(0,comp.xp||0)),mp:G.movement({type:meta.unit})}
@@ -170,13 +171,13 @@ export function advanceSaga(G,engine,archive,choice={}){
 // Explicitly start a different parallel Earth. Keep the durable compact ledger
 // and mastery acquisition order; the new world has its own playable archive.
 // The UI must offer a full backup before replacing the old book.
-export function restartParallelSaga(G,archive,newBook,{duration='marathon'}={}){
+export function restartParallelSaga(G,archive,newBook,{duration='marathon',profileVersion=3}={}){
  if(!archive.saga?.parallel&&!archive.legacyProfile)return reject(archive,'No parallel travel history.');
  const profile=bankUnfinished(archive,G.current(archive)),fresh=G.current(newBook);
  if(!fresh?.landing||fresh.turn!==1)return reject(archive,'A new journey must begin at its landing.');
  const result=beginSaga(G,{...newBook,legacyProfile:profile},{parallel:true,duration});
  if(result.error)return result;
- let next={...result.archive,saga:{...result.archive.saga,jumpProfileVersion:3}};const n=G.clone(G.current(next));
+ let next={...result.archive,saga:{...result.archive.saga,jumpProfileVersion:[3,4].includes(profileVersion)?profileVersion:3}};const n=G.clone(G.current(next));
  const mastery=masteryStatus(next).mastery;applyMasteryLanding(G,n,mastery);
  const pack=journeyPack(G,archive);installTravelPack(n,pack.items,pack.stash,pack.gems,pack.layout,pack.autoSellDuplicates,pack.sanctuary,pack.craftSerials);
  applySanctuaryLanding(G,n);

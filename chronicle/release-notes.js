@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.44',
+ version:'1.45',
  cards:Object.freeze([
+  {kind:'Historical turning point',title:'London Reimagined',detail:'Choose a rebuilding plan in 1666. Complete two real works for resources and a legacy across worlds.',art:'art/london-rebuilding-v145.webp',layout:'landscape'},
   {kind:'The other traveller',title:'Letters from Elias Vale',detail:'Exchange charts after a gate expedition; earned trust makes later exchanges cheaper on new Earths.',art:'art/atlas-elias-vale-v144.webp',layout:'landscape'},
   {kind:'Legendary expeditions',title:'Bring the right gear',detail:'Charged tools or a mastered companion unlock an optional expedition path and a gem.',art:'art/atlas-lunar-legend-v143.webp',layout:'landscape'},
   {kind:'Sanctuary restoration',title:'A home that grows with you',detail:'Each real facility you build visibly restores Atlas’s timeless refuge, with three new paintings.',art:'art/atlas-sanctuary-stage3-v142.webp',layout:'landscape'},

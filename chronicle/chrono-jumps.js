@@ -63,7 +63,7 @@ export function chooseChronoJump(rootSeed,chapterId,id='steady',baseSeed=seedFor
  const rivals=Math.max(1,Math.min(room.maxRivals,mode.shift<0?Math.ceil(baseRivals/2):baseRivals+2*mode.shift));
  const parallel=parallelForJump(rootSeed,chapterId,mode.id,profile),history=parallelHistory(parallel),goals=goalsFor(chapter,mode,rivals,size,duration),fresh=duration.fresh[mode.shift+1];
  const detail=mode.id==='shelter'?'More starting supplies, fewer opponents and shorter milestones.':mode.id==='peril'?'Scarcer supplies, wealthier rivals and longer milestones. Complete this chapter for three additional legacy marks.':'Ordinary starting supplies and the chosen journey length’s usual scale and milestones.';
- const route=Object.freeze({id:mode.id,duration:duration.id,goals,...(profile===3?{history:parallel}:{})}); // persisted data, no repeatable prize counter
+ const route=Object.freeze({id:mode.id,duration:duration.id,goals,...([3,4].includes(profile)?{history:parallel}:{})}); // persisted data, no repeatable prize counter
  return {id:mode.id,name:mode.name,tone:mode.tone,detail,seed:routeSeed(baseSeed,mode.id),settings:{parallel,size,rivals,difficulty:mode.difficulty,pace:duration.pace,turnLimit:duration.turnLimit,...(history?.region?{region:history.region}:history?.procedural?{region:'random'}:{})},history,goals,fresh,bonusMarks:mode.bonus,route,duration,summary:room.name+' · '+rivals+' rivals · '+fresh+' or more fresh discoveries (or all remaining)'+(goals.turns?' · '+goals.turns+' turns to complete':'')}
 }
 export function chronoJumpOptions(rootSeed,chapterId,baseSeed=seedFor(rootSeed,chapterId),duration='marathon',profile=0){
