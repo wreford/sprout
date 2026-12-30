@@ -32,6 +32,7 @@ export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
 import {recordChapter} from './atlas-scenes.js?v=92-culture';
 import {DIMENSIONS,gatewayWorldCount,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=96-journeys';
 import {errandText,errandOffer,advanceErrands} from './expedition-errands.js?v=99-harvest';
+import {classicErrandPick} from './classic-errands.js';
 export {errandText};
 export {DIMENSIONS,gatewayWorldCount,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
 import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,ADDED_LEADERS,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
@@ -301,7 +302,7 @@ export function expeditionChoice(engine,s,world,index,tile=null,legendary=false)
  const hero=s.units?.find(u=>u.type==='traveler'),capital=s.cities[0],charge=(pick.charge||1)+(special?.charge||0);
  const [food,craft,heal,radius]=pick.boon?engine.runPolicy('expedition-boon',[pick.boon,pick.amount,hero?health(hero):100,hp,!!capital]):[0,0,0,0];
  const revealed=radius&&tile!==null?geometryOf(s).around(tile,radius).filter(k=>!s.explored.includes(k)).length:0,recruit=capital&&pick.recruit?pick.recruit:null,companion=recruit&&COMPANIONS[world.id]?world.id:null;
- const price=pick.price||0,short=price>(s.gold||0),detail=price?pick.detail+' Costs '+price+' gold'+(short?', and you have '+Math.max(0,Math.floor(s.gold||0)):'')+'.':pick.detail,errand=errandOffer(engine,errandFacts(s),s,pick,gamePace(s).chapterScale);
+ const price=pick.price||0,short=price>(s.gold||0),detail=price?pick.detail+' Costs '+price+' gold'+(short?', and you have '+Math.max(0,Math.floor(s.gold||0)):'')+'.':pick.detail,errand=errandOffer(engine,errandFacts(s),s,classicErrandPick(s,world.id,index,pick),gamePace(s).chapterScale);
  return {...pick,...(special?{name:'Legendary · '+special.name,legendary:special}:{}),detail:special?special.detail:detail,price,errand,companion,perk:companion?companionPerk({companion},engine):null,science:science+(special?.science||0),gold,hp,production:capital?production+craft+(special?.production||0):0,food:food+(special?.food||0),heal,radius,revealed,recruit,charge,affordable:(s.traveler?.charge??0)>=charge&&!short,requiresCity:!!(pick.recruit||['food','production'].includes(pick.boon)||special?.food||special?.production)&&!capital,family:families[fi],unlocks}
 }
 
@@ -595,7 +596,7 @@ export function newLanding(seed=824199,options=null){
  const config=options?scenarioSettings(options,REGIONS.map(r=>r.key)):null,arrival=arrivalForSeed(seed);
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}

@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.60',
+ version:'1.61',
  cards:Object.freeze([
+  {kind:'Gate expeditions',title:'Bring the lessons home',detail:'Seven classic worlds gain distinct optional errands that reward ordinary play.',art:'art/world-atlantis-v161.webp',layout:'landscape'},
+  {kind:'Original world art',title:'The storm over Atlantis',detail:'An original harbour painting, shared by the expedition, journal and Watch.',art:'art/world-atlantis-v161.webp',layout:'landscape'},
   {kind:"Gear decisions",title:"Know what you are bringing home",detail:"Before claiming a find, compare exact charges, power and size against gear you own.",art:"art/atlas-foundation-v29.webp",layout:"landscape"},
   {kind:"Original soundtrack",title:"The River Keeps Time",detail:"A fifth original chamber score: soft harp, reeds and a gentle 6/8 pulse.",art:"art/home-nile-v26.webp",layout:"landscape"},
   {kind:"Regional terrain art",title:"Life along ancient rivers",detail:"Sixteen new natural textures bring richer riverbanks, limestone and dry steppe to five regions.",art:"art/home-nile-v26.webp",layout:"landscape"},

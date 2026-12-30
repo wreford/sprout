@@ -138,6 +138,8 @@ export function nextGatewayWorld(s){
 }
 export function dimensionImage(world){
  if(world.art)return world.art;
+ // A dedicated landscape replaces the older atlas-sheet crop, in all renderers.
+ if(world.id==='atlantis')return {file:'world-atlantis-v161.webp',index:0,cols:1,rows:1};
  const index=DIMENSIONS.indexOf(world);
  if(index>=0&&index<3)return {file:'world-'+world.id+'-v119.webp',index:0,cols:1,rows:1};
  return index>=EXPANDED_COUNT?{file:'world-'+world.id+'-v100.webp',index:0,cols:1,rows:1}:index>=CLASSIC_COUNT?{file:'world-'+world.id+'-v96.webp',index:0,cols:1,rows:1}:index>=ORIGINAL_COUNT?{file:'world-'+world.id+'-v44.webp',index:0,cols:1,rows:1}:{file:'gateway-worlds-v25.webp',index,cols:2,rows:3};
