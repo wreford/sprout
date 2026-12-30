@@ -1,5 +1,5 @@
 import {sanctuaryScene} from './sanctuary.js';
-import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelOptions,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES,CRAFT_RECIPES,craftOffer,restorationOffers,packComboHints} from './atlas-pack.js?v=106-pack';
+import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelOptions,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES,CRAFT_RECIPES,craftOffer,restorationOffers,packComboHints,ownedGearComparisons,gearComparisonFacts} from './atlas-pack.js?v=106-pack';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const size=n=>n+' '+(n===1?'space':'spaces');
 const charges=n=>n+' '+(n===1?'charge':'charges');
@@ -30,23 +30,41 @@ export function ruinLootHtml(info,key){
  encounterOfferHtml(info.encounter,info,key)+
  '<p class="small-note">'+(info.waiting?'The cache stays here if you jump before collecting it.':'Choose a reward below to recover this gear.')+'</p>';
 }
+const pairText=(label,values)=>label+' '+values[0]+(values[0]===values[1]?'':' → '+values[1]);
+function comparisonLine(facts){
+ if(!facts)return '';
+ const oldCharges=facts.charges[0]+'/'+facts.max[0],newCharges=facts.charges[1]+'/'+facts.max[1];
+ const lines=[pairText('Charges',[oldCharges,newCharges]),pairText('Spaces',facts.spaces)];
+ if(facts.effect)lines.push(pairText(facts.effect.label,facts.effect.values));
+ if(facts.ward)lines.push(pairText('Ward',facts.ward));
+ if(facts.rarity[0]!==facts.rarity[1])lines.push(facts.rarity.join(' → '));
+ const trait=(k,values)=>values[0]===values[1]?'':pairText(k,values.map(v=>v?CHRONO_SOCKETS[v].name:'none'));
+ const native=trait('Affix',facts.affix),socket=trait('Socket',facts.socket);if(native)lines.push(native);if(socket)lines.push(socket);
+ return lines.join(' · ');
+}
+function ownedCompareHtml(s,item){
+ const pairs=ownedGearComparisons(s,item);if(!pairs.length)return '';
+ const row=q=>'<div class="loot-compare-row"><small><strong>'+e(q.location)+'</strong> · '+e(gearStats(q.item).name)+' → New find</small><small>'+e(comparisonLine(q.facts))+'</small>'+(q.combos.length?'<small>Linked: '+e(q.combos.join(' · '))+'</small>':'')+'</div>';
+ return '<section class="loot-owned-compare" aria-label="Compare with owned gear">'+row(pairs[0])+(pairs.length>1?'<details><summary>'+ (pairs.length-1)+' more owned '+(pairs.length===2?'copy':'copies')+'</summary>'+pairs.slice(1).map(row).join('')+'</details>':'')+'</section>';
+}
 // One quiet recovery control in the existing discovery dialog; a full
 // backpack never disables the civilization's reward.
 export function findLootControls(s,q,{ruin=false}={}){
  const item=fieldLoot(s,q);if(!item||!s.units.some(u=>u.type==='traveler'))return '';
  const g=gearStats(item),fits=canPack(s,item),sale=autoSellDuplicates(s)&&duplicateQuote(s,item);
- return (ruin?'':'<div class="row">'+icon(item)+'<span class="copy"><strong>'+e(g.name)+'</strong><small>'+e(g.rarity)+' · '+charges(item.charges)+' · '+size(g.size)+'</small></span></div>')+
+ return (ruin?'':'<div class="row">'+icon(item)+'<span class="copy"><strong>'+e(g.name)+'</strong><small>'+e(g.rarity)+' · '+charges(item.charges)+' · '+size(g.size)+'</small><small>'+e(g.detail)+'</small>'+enhancements(g)+'</span></div>')+
+ ownedCompareHtml(s,item)+
  '<fieldset class="find-loot-options"><legend>Recovered gear</legend>'+
  '<label><input type="radio" name="find-loot-mode" value="keep" '+(!sale?'checked':'')+'><span>Keep</span></label>'+
  '<label><input type="radio" name="find-loot-mode" value="pack" '+(!fits?'disabled':'')+'><span>'+(fits?'Pack now':'Pack full')+'</span></label>'+
- (sale?'<label><input type="radio" name="find-loot-mode" value="sell" checked><span>Sell +'+sale.gold+'</span></label>':'')+'</fieldset><small class="small-note">'+(sale?'Sell this ordinary duplicate for '+sale.gold+' gold. ':'')+'Kept gear goes to the sanctuary at your next jump.</small>';
+ (sale?'<label><input type="radio" name="find-loot-mode" value="sell" checked><span>Sell +'+sale.gold+'</span></label>':'')+'</fieldset><small class="small-note">'+(sale?'Sell this ordinary duplicate for '+sale.gold+' gold. ':'')+(fits?'Pack now takes the gear immediately; kept gear goes to the sanctuary at your next jump.':'Pack full. Keep this find; make room in the backpack later, or choose it at your next jump.')+'</small>';
 }
 const comparisonStats=x=>{const g=gearStats(x);return '<small>'+e(g.rarity)+' · '+charges(x.charges)+' · '+size(g.size)+'</small><small>'+e(g.detail)+'</small>'+enhancements(g)};
 export function gearComparisonHtml(s,id){
  const pairs=gearComparisons(s,id);if(!pairs.length)return '';
  const incoming=pairs[0].incoming,g=gearStats(incoming);
  return '<h2>Compare gear</h2><article class="pack-item">'+icon(incoming)+'<div><small>New find</small><strong>'+e(g.name)+'</strong>'+comparisonStats(incoming)+'</div></article><p class="small-note">The replaced item stays in the sanctuary, with its current charges.</p>'+
- pairs.map(({old})=>'<article class="pack-item">'+icon(old)+'<div><small>Currently packed</small><strong>'+e(gearStats(old).name)+'</strong>'+comparisonStats(old)+'</div><div class="pack-actions"><button data-do="gear-replace" data-key="'+e(id)+'" data-old="'+e(old.id)+'">Swap</button></div></article>').join('')+
+ pairs.map(({old})=>'<article class="pack-item">'+icon(old)+'<div><small>Currently packed</small><strong>'+e(gearStats(old).name)+'</strong>'+comparisonStats(old)+(gearComparisonFacts(incoming,old)?'<small class="loot-compare-row">'+e(comparisonLine(gearComparisonFacts(incoming,old)))+'</small>':'')+'</div><div class="pack-actions"><button data-do="gear-replace" data-key="'+e(id)+'" data-old="'+e(old.id)+'">Swap</button></div></article>').join('')+
  '<button class="choice" data-do="atlas-pack">Back to backpack</button>';
 }
 export function packSummary(s){

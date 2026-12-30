@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.59',
+ version:'1.60',
  cards:Object.freeze([
+  {kind:"Gear decisions",title:"Know what you are bringing home",detail:"Before claiming a find, compare exact charges, power and size against gear you own.",art:"art/atlas-foundation-v29.webp",layout:"landscape"},
+  {kind:"Original soundtrack",title:"The River Keeps Time",detail:"A fifth original chamber score: soft harp, reeds and a gentle 6/8 pulse.",art:"art/home-nile-v26.webp",layout:"landscape"},
   {kind:"Regional terrain art",title:"Life along ancient rivers",detail:"Sixteen new natural textures bring richer riverbanks, limestone and dry steppe to five regions.",art:"art/home-nile-v26.webp",layout:"landscape"},
   {kind:'City decisions',title:'Start with useful production',detail:'Artisans start a Granary; idle cities suggest real projects for defense or development.',art:'art/city-artisan-v93.webp',layout:'landscape'},
   {kind:'World identity',title:'A home in every Earth',detail:'Cities reflect each world’s region and era. Tap a city’s name to rename it.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},

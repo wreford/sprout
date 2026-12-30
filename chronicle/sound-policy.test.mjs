@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,statSync,readFileSync} from 'node:fs';
 import {normalizeAudio,SCORE_TRACKS,nextScore,actionCue,turnCue,sceneCue} from './sound-policy.js';
-test('old sound preferences survive; default quietly rotates four actual local recordings',()=>{
+test('old sound preferences survive; default quietly rotates five actual local recordings',()=>{
  const a=normalizeAudio({music:false,sfx:true,musicVolume:.25,sfxVolume:2});
  assert.equal(a.music,false);assert.equal(a.musicVolume,.25);assert.equal(a.sfxVolume,1);assert.equal(a.musicTrack,'cycle');assert.equal(a.turnChime,false);
  assert.equal(normalizeAudio({musicVolume:NaN,musicTrack:'fake'}).musicVolume,.38);
+ assert.equal(normalizeAudio({musicTrack:'river'}).musicTrack,'river');assert.equal(nextScore('river','journey',true),'river');
  for(const path of Object.values(SCORE_TRACKS)){const file=new URL(path.split('?')[0],import.meta.url);assert(existsSync(file));assert(statSync(file).size>500000)}
- assert.equal(nextScore('cycle',null),'journey');assert.equal(nextScore('cycle','journey',true),'quiet');assert.equal(nextScore('cycle','quiet',true),'unwritten');assert.equal(nextScore('cycle','unwritten',true),'doorway');assert.equal(nextScore('cycle','doorway',true),'journey');assert.equal(nextScore('cycle','unwritten'),'unwritten');assert.equal(nextScore('unwritten','quiet',true),'unwritten');
+ assert.equal(nextScore('cycle',null),'journey');assert.equal(nextScore('cycle','journey',true),'quiet');assert.equal(nextScore('cycle','quiet',true),'unwritten');assert.equal(nextScore('cycle','unwritten',true),'doorway');assert.equal(nextScore('cycle','doorway',true),'river');assert.equal(nextScore('cycle','river',true),'journey');assert.equal(nextScore('cycle','unwritten'),'unwritten');assert.equal(nextScore('unwritten','quiet',true),'unwritten');
  assert.equal(nextScore('quiet','journey',true),'quiet');assert.equal(nextScore('cycle','quiet'),'quiet');
 });
 test('distinct sounds reflect real terrain and Atlas actions; automated clicks do not spam',()=>{
@@ -55,6 +56,7 @@ test('real audio module waits for a gesture, retries rejected play, preserves po
   media.pause();mediaHandlers.ended();await settle();assert.equal(source,SCORE_TRACKS.unwritten);assert(!paused);
   media.currentTime=21;handlers.pointerdown();await settle();assert.equal(media.currentTime,21);
   media.pause();mediaHandlers.ended();await settle();assert.equal(source,SCORE_TRACKS.doorway);assert(!paused);
+  media.pause();mediaHandlers.ended();await settle();assert.equal(source,SCORE_TRACKS.river);assert(!paused);
   media.pause();mediaHandlers.ended();await settle();assert.equal(source,SCORE_TRACKS.journey);assert(!paused);
   sound.changeAudio('musicTrack','unwritten');await settle();assert.equal(source,SCORE_TRACKS.unwritten);
   media.pause();mediaHandlers.ended();await settle();assert.equal(source,SCORE_TRACKS.unwritten);assert(!paused);
@@ -72,5 +74,5 @@ test('actual action entry plays one cue for successful discoveries, no error cue
   const body=js.split("case '"+kind+"':")[1].split("case '")[0];
   assert.doesNotMatch(body,/playSound\(/);
  }
- assert.match(js,/\['unwritten','The Unwritten Maps'\]/);assert.match(js,/\['doorway','Doorway Beneath the Stars'\]/);
+ assert.match(js,/\['unwritten','The Unwritten Maps'\]/);assert.match(js,/\['doorway','Doorway Beneath the Stars'\]/);assert.match(js,/\['river','The River Keeps Time'\]/);
 });

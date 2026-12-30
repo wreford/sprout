@@ -277,6 +277,23 @@ export function sellNewDuplicate(s,id){
  if(!autoSellDuplicates(s)||!quote)return 0;
  store(s,packItems(s),[...claims(s),id]);s.gold+=quote.gold;return quote.gold;
 }
+// A preview compares the exact prospective item against real owned copies.
+// Packed copies are most relevant to the immediate space decision; sanctuary
+// copies are also shown rather than pretending a duplicate is new to Atlas.
+const effectLabel=Object.freeze({pulse:'Damage',salve:'Healing HP',lens:'Survey radius',folio:'Science',forge:'Production',seedvault:'Food',condenser:'Relic charges',surgeon:'HP per soldier',ward:'Healing HP'});
+export function gearComparisonFacts(incoming,owned){
+ if(!incoming||!owned||incoming.type!==owned.type)return null;
+ const a=gearStats(owned),b=gearStats(incoming),effect=effectLabel[incoming.type];
+ return {charges:[owned.charges,incoming.charges],max:[a.max,b.max],spaces:[a.size,b.size],rarity:[a.rarity,b.rarity],effect:effect?{label:effect,values:[a.power,b.power]}:null,
+  ward:incoming.type==='ward'?[a.ward,b.ward]:null,affix:[a.affix,b.affix],socket:[a.socket,b.socket]};
+}
+export function ownedGearComparisons(s,incoming){
+ if(!incoming)return [];
+ const linked=packCombos(s),peers=[...packItems(s).map(item=>({item,location:'Backpack'})),...stashItems(s).map(item=>({item,location:'Sanctuary'}))];
+ return peers.filter(q=>q.item.id!==incoming.id&&q.item.type===incoming.type).sort((a,b)=>{
+  const x=gearStats(a.item),y=gearStats(b.item);return Number(b.location==='Backpack')-Number(a.location==='Backpack')||y.power-x.power||y.ward-x.ward||b.item.charges-a.item.charges||x.size-y.size||a.item.id.localeCompare(b.item.id)
+ }).map(q=>({...q,facts:gearComparisonFacts(incoming,q.item),combos:linked.filter(c=>c.active===q.item.id||c.support===q.item.id).map(c=>c.name)}));
+}
 export function gearComparisons(s,id){
  const incoming=packLoot(s).find(x=>x.id===id);if(!incoming)return [];
  const items=packItems(s);
