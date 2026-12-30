@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.54',
+ version:'1.55',
  cards:Object.freeze([
+  {kind:'Interface refinement',title:'Stay with Atlas',detail:'Her selected figure stays in view on automatic journeys, without moving a browsed map.',art:'art/home-angkor-v151.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'Atlas knows the way',detail:'A readable gate countdown and clear automatic travel, with no extra controls.',art:'art/home-angkor-v151.webp',layout:'landscape'},
   {kind:'Original soundtrack',title:'Doorway Beneath the Stars',detail:'A fourth original two-minute score: quiet oboe, strings and plucked instruments.',art:'art/home-peten-v151.webp',layout:'landscape'},
   {kind:'Original world art',title:'Angkor at dawn',detail:'Atlas crosses a Khmer causeway in a new illustrated home-screen scene.',art:'art/home-angkor-v151.webp',layout:'landscape'},

@@ -312,7 +312,8 @@ function playTurn(){
 }
 function dropStaleTurn(){if(thinking&&(state!==thinking.old||archive!==thinking.book||source!==thinking.rules)){thinking=null;turns.cancel()}}
 // Shows a finished turn. Automatic units move in view, while the selection,
-// the open panel and the camera stay where the player left them.
+// the open panel and camera are preserved; only a selected Atlas about to
+// leave the visible area can get a small camera nudge.
 function finishTurn(old,out){
  if(out.error){toast(out.error);playSound('error');return false}
  lastUndo=null;moving=false;snapshotPreview=null;const seal=s=>engine.intern({...s,ruleKey:engine.hash(source)});
