@@ -1,0 +1,108 @@
+// Sound follows actual actions/state deltas, not every render or AI order.
+export const SCORE_TRACKS=Object.freeze({journey:'./audio/theme.mp3?v=19',quiet:'./audio/quiet-v83.mp3',unwritten:'./audio/unwritten-v120.mp3',doorway:'./audio/doorway-stars-v152.mp3',river:'./audio/river-keeps-time-v160.mp3'});
+export const SCORE_MODES=Object.freeze(['cycle','journey','quiet','unwritten','doorway','river']);
+export const AUDIO_DEFAULTS=Object.freeze({music:true,sfx:true,muted:false,musicVolume:.38,sfxVolume:.55,musicTrack:'cycle',turnChime:false,ambience:false});
+export function normalizeAudio(raw={}){
+ const x={...AUDIO_DEFAULTS};if(!raw||typeof raw!=='object')return x;
+ for(const k of ['music','sfx','muted','turnChime','ambience'])if(typeof raw[k]==='boolean')x[k]=raw[k];
+ for(const k of ['musicVolume','sfxVolume'])if(Number.isFinite(raw[k]))x[k]=Math.min(1,Math.max(0,raw[k]));
+ if(SCORE_MODES.includes(raw.musicTrack))x.musicTrack=raw.musicTrack;
+ return x;
+}
+export const musicEnabled=a=>a.music&&!a.muted;
+export const effectsEnabled=a=>a.sfx&&!a.muted;
+// Only intentional inspection, never render or automatic turns. Return one of
+// two bounded environmental cues; a shared 15-second interval keeps it quiet.
+export function contextAmbience(settings,kind,now,last){
+ return settings.ambience&&effectsEnabled(settings)&&['city','field'].includes(kind)&&Number.isFinite(now)&&now-last>=15?'ambience-'+kind:null;
+}
+// An audio cursor is only a short-lived, same-tab presentation preference.
+// It never enters a saved game and cannot change the chosen soundtrack.
+export function scoreResume(raw,mode,now=Date.now()){
+ if(!raw||raw.mode!==mode||!Object.hasOwn(SCORE_TRACKS,raw.key)||mode!=='cycle'&&mode!==raw.key)return null;
+ if(!Number.isFinite(raw.at)||raw.at<0||raw.at>3600||!Number.isFinite(raw.when)||now-raw.when<0||now-raw.when>15*60*1000)return null;
+ return {key:raw.key,at:raw.at}
+}
+export function nextScore(mode,current,ended=false){
+ if(Object.hasOwn(SCORE_TRACKS,mode))return mode;
+ const rotation=Object.keys(SCORE_TRACKS),index=rotation.indexOf(current);
+ if(index<0)return rotation[0];
+ return ended?rotation[(index+1)%rotation.length]:current;
+}
+const ACTION_CUES=Object.freeze({move:'move',settle:'settle',improve:'improve',trade:'treaty',gadget:'relic',recharge:'relic',attack:'attack',fortify:'fortify',war:'danger',peace:'treaty',project:'select',research:'select',buy:'purchase',hold:'select',wake:'select',expedition:'return',rally:'banner',ward:'relic',pantheon:'tradition','opening-find':'discovery','choose-patron':'banner',worldview:'select',value:'select','examine':'discovery','gear-take':'loot','gear-replace':'loot','gear-use':'relic','gear-socket':'enhance','ruin-search':'excavate','ruin-encounter':'excavate','city-state-favour':'treaty','city-state-pact':'treaty'});
+// A gate receipt is the committed change, not the clicked button, a log
+// string, or how many times an illustration is shown. Both old saves and
+// restored timelines can be inspected without emitting anything. A committed
+// turn/frame coalesces multiple fresh gates into one brief cue.
+const newGate=(before,after,key)=>(after[key]||[]).some(tile=>!(before[key]||[]).includes(tile));
+export function gateCue(before,after){
+ if(!before||!after)return null;
+ if(newGate(before,after,'restoredGates'))return 'gate-restore';
+ if(newGate(before,after,'attunedGates'))return 'gate-awaken';
+ return null
+}
+function gatePriority(before,after,result){
+ const gate=gateCue(before,after);if(!gate)return null;
+ if(after.victory&&!before.victory)return outcomeCue(after.victory);
+ return result?.battle||result?.battles?.length?'attack':gate
+}
+// Completion is the paid receipt carried by the expedition, never a log,
+// progress counter, opened quest screen, or the crossing itself.
+export function questCue(before,after){
+ if(!before||!after||after.turn<before.turn)return null;
+ const completed=q=>Number.isInteger(q?.turn)&&q.done>=q.need;
+ const old=new Map((before.expeditions||[]).map(e=>[e.world,e.boon?.errand]));
+ return (after.expeditions||[]).some(e=>{
+  const q=e.boon?.errand;
+  return completed(q)&&q.turn>=before.turn&&q.turn<=after.turn&&!completed(old.get(e.world))&&
+   (old.has(e.world)||e.turn>=before.turn&&e.turn<=q.turn);
+ })?'quest-complete':null;
+}
+function questPriority(before,after,result,type){
+ if(!questCue(before,after))return null;
+ if(after.victory&&!before.victory)return outcomeCue(after.victory);
+ if(type==='war'||result.events?.some(e=>e.kind==='capture')||before.cities?.some(c=>!after.cities?.some(n=>n.id===c.id)))return 'danger';
+ if(type==='attack'||result.battle||result.battles?.length)return 'attack';
+ return studyCue(before,after)||'quest-complete';
+}
+export function actionCue(type,terrain,automated=false,before=null,after=null,result={}){
+ const gate=gatePriority(before,after,result);if(gate)return gate;
+ const quest=questPriority(before,after,result,type);if(quest)return quest;
+ if(automated)return null;
+ if(type==='move')return terrain==='water'?'sail':terrain==='forest'?'forest-step':terrain==='hill'||terrain==='mountain'?'stone-step':'move';
+ return ACTION_CUES[type]||null;
+}
+export function outcomeCue(outcome){
+ if(!outcome)return null;
+ return /^(Defeat|A rival)/i.test(outcome)?'defeat':'victory';
+}
+// Only committed discoveries count. A civic and a technology in the same
+// turn share one cue; a new research selection or inspiration is not completion.
+export function studyCue(before,after){
+ if(!before||!after)return null;
+ if((after.techs||[]).some(id=>!(before.techs||[]).includes(id)))return 'research';
+ if((after.culture?.completed||[]).some(id=>!(before.culture?.completed||[]).includes(id)))return 'civic-complete';
+ return null
+}
+export function turnCue(old,next,result={},turnChime=false){
+ if(next.victory&&!old.victory)return outcomeCue(next.victory);
+ const gate=gatePriority(old,next,result);if(gate)return gate;
+ const study=studyCue(old,next);if(study)return study;
+ const quest=questPriority(old,next,result);if(quest)return quest;
+ if(next.cities.some(c=>c.buildings.length>(old.cities.find(q=>q.id===c.id)?.buildings.length??0))||next.units.length>old.units.length)return 'complete';
+ if(next.cities.some(c=>c.pop>(old.cities.find(q=>q.id===c.id)?.pop??c.pop)))return 'growth';
+ if(result.battles?.length)return 'attack';
+ return turnChime?'turn':null;
+}
+// Watch uses the same actual gate delta even if the matching scene was
+// dropped by the cinematic priority limit or the player disabled scenes.
+export const watchGateCue=(before,next,result={})=>gatePriority(before,next,result);
+export function watchFrameCue(before,next,result={}){
+ if(!before||!next)return null;
+ if(next.victory&&!before.victory)return outcomeCue(next.victory);
+ return watchGateCue(before,next,result)||studyCue(before,next)||questPriority(before,next,result);
+}
+export function sceneCue(event){
+ const kinds={capture:'danger','opening-find':'discovery','research-insight':'discovery','hero-command':'banner','companion-mastery':'banner','golden-age':'tradition',foundation:'settle',dimension:'return',gate:'gate-awaken',research:'research','domestic-rail':'complete','domestic-commerce':'treaty','maritime-commerce':'sail',chapter:'complete',wonder:'complete','resource-accord':'treaty',trade:'treaty',peace:'treaty',battle:'attack'};
+ return event?.kind==='legacy'?outcomeCue(event.title):kinds[event?.kind]||null;
+}
