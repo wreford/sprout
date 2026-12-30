@@ -37,7 +37,7 @@ test('full figure hit target includes head and feet at every scale, including mo
 
 test('measured boot contact fixes asymmetric original sprites while mirrored art and hit targets agree',()=>{
  for(const [n,ground] of Object.entries(UNIT_GROUND_CONTACT)){
-  const b={...(MAP_ART[n]||COMPANION_MAP_ART[n]||(n==='60'?{x:62,y:11,w:67,h:170}:{x:65,y:11,w:61,h:170})),...ground};
+  const b={...(MAP_ART[n]||COMPANION_MAP_ART[n]||(n==='60'?{x:62,y:11,w:67,h:170}:n==='61'?{x:64,y:9,w:63,h:174}:{x:65,y:11,w:61,h:170})),...ground};
   for(const size of [26,51,78,100]){
    const l=figureLayout(b,size),x=177,y=226;
    assert(Math.abs(l.left+ground.groundX*l.scale)<1e-10);

@@ -7,9 +7,9 @@ import {MAP_EXPANSION_ART} from './map-expansion-art.js';
 // Measured opaque lower-footprint bounds (bottom 13% of figure; alpha >=180).
 // Long props/clothing displace the full-art centre; anchor the feet instead.
 // Keep the original art and its full silhouette available to the hit solver.
-export const UNIT_GROUND_CONTACT=Object.freeze({4:{groundX:111.5,groundWidth:81},33:{groundX:79,groundWidth:86},35:{groundX:79,groundWidth:76},57:{groundX:98,groundWidth:54},58:{groundX:95.5,groundWidth:47},59:{groundX:91,groundWidth:46},60:{groundX:97,groundWidth:50}});
+export const UNIT_GROUND_CONTACT=Object.freeze({4:{groundX:111.5,groundWidth:81},33:{groundX:79,groundWidth:86},35:{groundX:79,groundWidth:76},57:{groundX:98,groundWidth:54},58:{groundX:95.5,groundWidth:47},59:{groundX:91,groundWidth:46},60:{groundX:97,groundWidth:50},61:{groundX:96,groundWidth:46}});
 export const COMPANION_MAP_ART=Object.freeze({58:{i:0,x:66,y:12,w:59,h:168},59:{i:0,x:61,y:11,w:69,h:170}});
-const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART,56:{i:0,x:64,y:13,w:64,h:170},57:{i:0,x:65,y:11,w:61,h:170},...COMPANION_MAP_ART,60:{i:0,x:62,y:11,w:67,h:170}};
+const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART,56:{i:0,x:64,y:13,w:64,h:170},57:{i:0,x:65,y:11,w:61,h:170},...COMPANION_MAP_ART,60:{i:0,x:62,y:11,w:67,h:170},61:{i:0,x:64,y:9,w:63,h:174}};
 for(const [n,ground] of Object.entries(UNIT_GROUND_CONTACT))ALL_MAP_ART[n]={...ALL_MAP_ART[n],...ground};
 import {ARM_KEYS,EXPANDED_ARM_KEYS,ALL_ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {LEGACY_LEADERS,NEW_LEADERS,ADDED_LEADERS} from './leaders.js?v=96-journeys';
@@ -19,7 +19,7 @@ import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,orig
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),...Object.fromEntries(EXPANDED_ARM_KEYS.map((k,i)=>[k,i+40])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,'field-physician':57};
 // Old signature IDs remain 16–27; advanced units stay 28–35.
-const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map((k,i)=>[k,16+i]),...NEW_LEADERS.map((k,i)=>[k,36+i]),...ADDED_LEADERS.map((k,i)=>[k,52+i]),['amanirenas',56],['harald',60]]));
+const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map((k,i)=>[k,16+i]),...NEW_LEADERS.map((k,i)=>[k,36+i]),...ADDED_LEADERS.map((k,i)=>[k,52+i]),['amanirenas',56],['harald',60],['mamun',61]]));
 // A companion keeps the same identity when recruited, moved, or upgraded.
 const companionMapArt=Object.freeze({plateau:58,roc:59});
 export const unitMapArtIndex=u=>Object.hasOwn(companionMapArt,u.companion)?companionMapArt[u.companion]:Object.hasOwn(signatureArtIndex,u.variant)?signatureArtIndex[u.variant]:unitArtIndex[u.type];
@@ -357,6 +357,18 @@ export function mountMap(canvas,callbacks,mini){
   }
   return prop(({farm:4,mine:5,trade:6,timber:3})[kind],x,y,size,alpha)
  }
+ // Every actual known gate uses the same quiet grounded miniature. Draw it
+ // in the terrain pass, below figures/resources, without moving its marker
+ // or creating an extra hit target. The opaque base is at y188 of 256;
+ // the faint alpha is [33,1]–[222,204], within the painted hex.
+ let ancientGateArt=null;
+ function ancientGateProp(x,y,r){
+  const size=r*1.04,scale=size/256,left=x+r*.29-127.5*scale,top=y+r*.30-188*scale;
+  if(left+222*scale<=0||left+33*scale>=w||top+204*scale<=0||top+scale>=h)return true;
+  if(!ancientGateArt){ancientGateArt=new Image();ancientGateArt.onload=()=>schedule();ancientGateArt.src='./art/ancient-gate-map-v182.webp'}
+  if(!ancientGateArt.complete||!ancientGateArt.naturalWidth)return false;
+  ctx.drawImage(ancientGateArt,left,top,size,size);return true;
+ }
  let naturalArt=new Image(),naturalRequested=false;naturalArt.onload=()=>schedule()
  function naturalProp(feature,x,y,r){
   if(feature.i<0)return true
@@ -492,10 +504,11 @@ export function mountMap(canvas,callbacks,mini){
  unitSheet.onload=()=>schedule();
  unitSheet.onerror=()=>schedule();
  unitSheet.src='./art/map-units-v77.webp';
- let signatureSheet=null,expansionSheet=null,civilizationSheet=null,kushSheet=null,physicianSheet=null,norseSheet=null;
+ let signatureSheet=null,expansionSheet=null,civilizationSheet=null,kushSheet=null,physicianSheet=null,norseSheet=null,courierSheet=null;
  const companionSheets=new Map();
  function spriteSheet(n){
    if(n<36)return unitSheet;
+   if(n===61){if(!courierSheet){courierSheet=new Image();courierSheet.onload=()=>schedule();courierSheet.onerror=()=>schedule();courierSheet.src='./art/baghdad-courier-map-v182.webp'}return courierSheet}
    if(n===60){if(!norseSheet){norseSheet=new Image();norseSheet.onload=()=>schedule();norseSheet.onerror=()=>schedule();norseSheet.src='./art/norse-surveyor-map-v170.webp'}return norseSheet}
    if(n===58||n===59){if(!companionSheets.has(n)){const sheet=new Image();sheet.onload=()=>schedule();sheet.onerror=()=>schedule();sheet.src='./art/'+(n===58?'mara':'idris')+'-map-v169.webp';companionSheets.set(n,sheet)}return companionSheets.get(n)}
    if(n===57){if(!physicianSheet){physicianSheet=new Image();physicianSheet.onload=()=>schedule();physicianSheet.onerror=()=>schedule();physicianSheet.src='./art/field-physician-v167.webp'}return physicianSheet}
@@ -643,7 +656,7 @@ export function mountMap(canvas,callbacks,mini){
      else if(t.terrain==='desert'&&n>.36)prop(10,x+(o-.5)*r*.45,y+r*.28,r*1.25);
      else if(t.terrain==='tundra')prop(11,x,y+r*.28,r*1.35);
 
-     if(t.site)prop(8,x+r*.16,y+r*.19,r*.91)
+     if(t.site&&!ancientGateProp(x,y,r))prop(8,x+r*.16,y+r*.19,r*.91)
    }
    if(t.site)label((world.state.attunedGates||[]).includes(k)?'✦':'✧',x,y-r*.38,Math.max(13,r*.36),(world.state.attunedGates||[]).includes(k)?'#9bfff4':'#ffeb93');
    // Resource artwork is drawn in a final legibility pass above terrain and units.

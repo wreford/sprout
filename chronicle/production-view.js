@@ -59,6 +59,23 @@ export function cityProductionAdvice(engine,s,map,c,{focus='balanced',view=null}
  const reason=best.category==='military'?(reinforce?'Enemies nearby':guard?'City needs a defender':'Defense focus'):best.key===assigned?'Rebuilding plan':({growth:'Growth',industry:'Industry',science:'Science',expansion:'Expansion',commerce:'Trade',wonders:'Great works'}[best.category]||'City development');
  return {key:best.key,category:projectCategory(best.key),reason};
 }
+// An earned non-ruin milestone can offer the very unit the existing advisor
+// recommends. The card only points to the original illustrated choice; neither
+// claiming a reward nor selecting/changing production is implicit.
+export function expansionMilestoneOffer(s,c,advice,{planning=false,option=null}={}){
+ if(!c||s.landing||s.victory||planning||c.id!==s.cities[0]?.id||advice?.key!=='settler'||option?.k!=='settler'||!option.enabled)return null;
+ for(const q of G.pendingFinds(s)){
+  if(!['crossroads','horizon','exchange'].includes(q.kind))continue;
+  const f=G.OPENING_FINDS[q.kind],reward=f.choices.find(p=>p.recruit==='settler');
+  if(reward)return {key:q.key,title:f.title,reward:G.findRewardText(reward,G.PROJECTS)}
+ }
+ return null
+}
+const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+export function expansionMilestoneHtml(offer){
+ if(!offer)return '';
+ return '<button class="choice expansion-milestone" type="button" data-do="opening-detail" data-key="'+esc(offer.key)+'" aria-label="Review earned milestone: '+esc(offer.title)+' · '+esc(offer.reward)+'"><span><strong>Earned milestone</strong><small>'+esc(offer.reward)+'</small></span><span aria-hidden="true">›</span></button>';
+}
 export function productionBlock(s,c,k,map,planning=false){
  const p=G.PROJECTS[k];if(!p||p.fieldCare&&s.fieldCare!==1||p.mountainPass&&s.mountainPass!==1)return 'Unavailable';
  if(p.type!=='unit'&&c.buildings.includes(k))return 'Already built';

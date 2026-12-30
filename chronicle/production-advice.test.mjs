@@ -116,3 +116,38 @@ test('real building errand preview counts actual completed buildings and wonders
 test('optional discovery labels communicate the actual action without another notice',()=>{
  assert.equal(openingActionLabel('archive'),'Investigate archive');assert.equal(openingActionLabel('council'),'Meet the council');
 });
+
+import {expansionMilestoneOffer,expansionMilestoneHtml} from './production-view.js';
+test('earned settlement milestone is an optional capital expansion alternative, with real reducer and preserved orders',()=>{
+ // Controlled Nile start: put the real capital at the T21 milestone condition,
+ // then have the existing reducer actually earn (not fabricate) its receipt.
+ const {s,map}=start({size:'compact'}),founded=council(s,map);
+ let ready=edit(founded,q=>{q.turn=21;q.techs=['masonry','bronze','irrigation','herding'];q.cities[0].project=null;q.cities[0].production=7;q.cities[0].pop=5;q.cities[0].buildings=['granary','workshop'];q.units.push({id:q.nextId++,type:'warrior',home:q.cities[0].id,tile:q.cities[0].tile,hp:100,mp:0,fortified:true,standingFortify:true})});
+ ready=go(ready,map,{type:'work-policy',city:ready.cities[0].id,key:'balanced'});
+ assert(G.pendingFinds(ready).some(q=>q.key==='crossroads'));
+ const c=ready.cities[0],view=G.economyView(E,ready,map),a=cityProductionAdvice(E,ready,map,c,{view,focus:'expansion'}),option=productionOptions(E,ready,map,c,'unit',false,view).find(q=>q.k==='settler');
+ assert.equal(a.key,'settler');assert(option.enabled);
+ const hash=E.hash(ready),offer=expansionMilestoneOffer(ready,c,a,{option});
+ assert.deepEqual(offer,{key:'crossroads',title:'A civilization takes root',reward:'Settler joins · +12 food'});
+ assert.match(expansionMilestoneHtml(offer),/data-do="opening-detail" data-key="crossroads"/);
+ assert.match(expansionMilestoneHtml(offer),/Settler joins · \+12 food/);
+ assert.doesNotMatch(expansionMilestoneHtml(offer),/opening-choose/);
+ assert.equal(E.hash(ready),hash);
+ for(const no of [expansionMilestoneOffer(ready,c,a,{planning:true,option}),expansionMilestoneOffer(ready,c,{key:'warrior'},{option}),expansionMilestoneOffer(ready,c,a,{option:{...option,enabled:false}}),expansionMilestoneOffer(ready,{...c,id:-1},a,{option}),expansionMilestoneOffer(ready,c,a,{option:null})]){assert.equal(no,null);assert.equal(expansionMilestoneHtml(no),'')}
+ // Choosing ordinary production instead leaves the reward intact.
+ const manual=go(ready,map,{type:'project',city:c.id,project:'settler'});
+ assert.equal(manual.cities[0].production,c.production);assert.equal(manual.cities[0].project,'settler');assert(G.pendingFinds(manual).some(q=>q.key===offer.key));
+ // The very same existing decision supports a different reward too.
+ const alternate=go(ready,map,{type:'opening-find',key:offer.key,choice:1});
+ assert.equal(alternate.cities[0].production,c.production+28);
+ assert.equal(alternate.units.filter(u=>u.type==='settler').length,ready.units.filter(u=>u.type==='settler').length);
+ const count=ready.units.filter(u=>u.type==='settler').length;
+ const claim=go(ready,map,{type:'opening-find',key:offer.key,choice:0});
+ assert.equal(claim.units.filter(u=>u.type==='settler').length,count+1);
+ assert.equal(claim.cities[0].food,c.food+12);assert.equal(claim.cities[0].production,c.production);assert.equal(claim.cities[0].project,c.project);assert.deepEqual(claim.cities[0].queue,c.queue);
+ assert.equal(expansionMilestoneOffer(claim,claim.cities[0],a,{option}),null);
+ assert(G.transition(E,claim,map,{type:'opening-find',key:offer.key,choice:0}).error);
+ const restored=G.current(readSave(saveText(G.commit(G.newArchive(ready.seed,true),claim))));
+ assert.equal(expansionMilestoneOffer(restored,restored.cities[0],a,{option}),null);
+ assert.equal(E.hash(ready),hash);
+});

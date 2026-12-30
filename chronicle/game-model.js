@@ -38,7 +38,7 @@ import {publishMuseum} from './porcelain-museum.js';
 export {errandText};
 export {DIMENSIONS,MORE_WORLDS,gatewayWorldCount,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
 import {FIELD_PHYSICIAN,fieldCareEnabled,physicianOffer,physicianDemand,applyFieldCare} from './field-physician.js';
-import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,ADDED_LEADERS,rulerInRoster,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
+import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,ADDED_LEADERS,rulerInRoster,scholarReceiptCount,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
 export {LEADERS,leader,unitVariant};
 import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=92-culture';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
@@ -649,12 +649,12 @@ export function newWorld(seed=824199,world=null){const [start,...homes]=world?.s
 export const originTile=s=>s.cities[0]?.tile??s.units.find(u=>u.type==='settler')?.tile??s.units[0]?.tile??s.world?.starts[0]??id(7,9)
 // A legacy full roster had no spare patrons. Keep its original exception;
 // a sixteen-ruler roster always has at least four independent patrons.
-export const patronAvailable=(s,key)=>Object.hasOwn(LEADERS,key)&&rulerInRoster(s,key)&&(!ADDED_LEADERS.includes(key)||!s.scenario||[2,3,4].includes(s.scenario.rosterVersion))&&(!s.rivals.some(r=>r.leaderId===key)||!s.scenario?.expandedRoster&&s.rivals.filter(r=>r.leaderId).length>=LEGACY_LEADERS.length);
+export const patronAvailable=(s,key)=>Object.hasOwn(LEADERS,key)&&rulerInRoster(s,key)&&(!ADDED_LEADERS.includes(key)||!s.scenario||[2,3,4,5].includes(s.scenario.rosterVersion))&&(!s.rivals.some(r=>r.leaderId===key)||!s.scenario?.expandedRoster&&s.rivals.filter(r=>r.leaderId).length>=LEGACY_LEADERS.length);
 export function newLanding(seed=824199,options=null){
  // Historical rulers pulled into the same age by the fictional gateway.
  const config=options?scenarioSettings(options,REGIONS.map(r=>r.key)):null,arrival=arrivalForSeed(seed);
- // Scenario normalization intentionally stays untouched; fresh v3/v4 worlds persist the roster marker here.
- if([3,4].includes(options?.rosterVersion))Object.assign(config,{rosterVersion:options.rosterVersion,expandedRoster:true});
+ // Scenario normalization intentionally stays untouched; fresh v3–v5 worlds persist the roster marker here.
+ if([3,4,5].includes(options?.rosterVersion))Object.assign(config,{rosterVersion:options.rosterVersion,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
  const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
@@ -1368,8 +1368,8 @@ export function courtOptions(engine,s,j){
  const seen=knownTiles(s),city=r.cities.find(c=>seen.has(c.tile));if(!city)return [];
  return Object.entries(COURT_EXCHANGES).flatMap(([kind,q])=>{
   if(q.pact&&!activeTreaty(r))return [];
-  const [gold,science,radius]=courtReward(engine,courtReceipts(s).length,kind);
-  return [{kind,name:q.name,detail:q.detail,gold,science,radius,tile:city.tile,fresh:radius?geometryOf(s).around(city.tile,radius).filter(k=>!seen.has(k)).length:0}]
+  const [gold,baseScience,radius]=courtReward(engine,courtReceipts(s).length,kind),abbasid=s.leaderId==='mamun'&&kind==='scholars',science=abbasid?engine.runPolicy('abbasid-scholar-reward',baseScience):baseScience;
+  return [{kind,name:q.name,detail:q.detail,...(abbasid?{bonusDetail:'House of Wisdom: +'+(science-baseScience)+' science; '+(scholarReceiptCount(s)<2?'Library cities gain +1 science per turn.':'Library bonus already at its +2 cap.')}:{}),gold,science,radius,tile:city.tile,fresh:radius?geometryOf(s).around(city.tile,radius).filter(k=>!seen.has(k)).length:0}]
  })
 }
 export function path(engine,s,map,from,to){return travelPlan(engine,s,map,from,{to}).route(to)}
@@ -1458,7 +1458,7 @@ function forecastYield(engine,s,map,c,own,cache,supply,network,common,atTurn=s.t
 export const YIELD_TECHS=Object.freeze(['irrigation','navigation']);
 function forecastFacts(s,cache,supply,network,atTurn=s.turn){
  const great=[...new Set(s.cities.flatMap(q=>q.buildings.filter(k=>PROJECTS[k]?.type==='megaproject'||PROJECTS[k]?.nation)))].sort(),mood=s.society&&{...s.society,cohesion:s.society.cohesion>=85?1:s.society.cohesion<=35?-1:0};
- const key='facts'+JSON.stringify([YIELD_TECHS.map(t=>+s.techs.includes(t)),s.cities[0]?.id,great,mood,s.culture?.policies,pantheonStrength(s),s.cityStatePacts,s.scenario?.cityStateStrength,s.relics,s.expeditions,s.leaderId,goldenAgeActive(s,atTurn),s.rivals.map(r=>[activeTreaty(r),treatyKind(r)]),supply,network.railway,s.harvestCrisis?.choice,harvestActive(s,atTurn),s.romanCrisis?.choice,romanActive(s,atTurn)]);
+ const key='facts'+JSON.stringify([YIELD_TECHS.map(t=>+s.techs.includes(t)),s.cities[0]?.id,great,mood,s.culture?.policies,pantheonStrength(s),s.cityStatePacts,s.scenario?.cityStateStrength,s.relics,s.expeditions,s.leaderId,goldenAgeActive(s,atTurn),s.rivals.map(r=>[activeTreaty(r),treatyKind(r)]),supply,network.railway,s.harvestCrisis?.choice,harvestActive(s,atTurn),s.romanCrisis?.choice,romanActive(s,atTurn),...(s.leaderId==='mamun'?[scholarReceiptCount(s)]:[])]);
  let name=cache.get(key);if(!name)cache.set(key,name='y'+cache.size+':');return name
 }
 // The final score asks the same yield question as the next economic turn,

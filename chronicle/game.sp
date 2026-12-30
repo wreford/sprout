@@ -672,6 +672,12 @@ denmark-leader-yield : [sea-links harbor |
   [0, if harbor [1, 0], if harbor [(sea-links min 2) * 2, 0], 0]
 ]
 
+-- Abbasids reward completed, distinct diplomatic scholar exchanges.
+abbasid-leader-yield : [scholars library |
+  [0, 0, 0, if library [scholars min 2, 0]]
+]
+abbasid-scholar-reward : [science-award | science-award + 4]
+
 -- Noncombat field care uses bounded abstract game values, shared by rivals.
 field-care-recovery : [hp | (100 - hp min 8) max 0]
 field-care-priority : [wounded missing | 35 + ((wounded min 3) * 8) + ((missing min 80) * 0.3)]
