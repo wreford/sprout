@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {newWorld,clone,TECHS} from './game-model.js'
-import {pendingOrders,nextOrder,canDirectMove,DEFAULT_REMINDERS} from './turn-review.js'
+import {pendingOrders,unitNeedsOrder,newAlarms,nextOrder,canDirectMove,DEFAULT_REMINDERS} from './turn-review.js'
 test('turn review respects movement, deliberate waits, idle production and research',()=>{
  const s=clone(newWorld())
  s.units[1].mp=0;s.cities[0].project=null;s.research=null
@@ -69,7 +69,7 @@ test('fully explored scout never offers an empty auto action; known frontier off
  const frontier=G.clone(s);frontier.explored=G.around(u.tile,1);
  const ready=automationReadiness(E,frontier,map,settings);assert.equal(ready.canRun,true);assert.equal(ready.first.type,'move');
 });
-test('manual fortify persists through turns and saves, heals, and stays silent except for visible threats',()=>{
+test('manual fortify persists through turns and saves, heals, and stays silent while danger is announced separately',()=>{
  let s=quietFixture();const u={id:992,type:'warrior',tile:s.cities[0].tile,mp:2,hp:50};s.units=[u];
  const apply=a=>{const out=G.transition(E,s,map,a);assert.equal(out.error,'');s=G.clone(out.state)};
  apply({type:'fortify',unit:u.id});assert(G.standingFortified(s.units[0]));assert.equal(s.units[0].mp,0);
@@ -77,8 +77,8 @@ test('manual fortify persists through turns and saves, heals, and stays silent e
  const v=s.units.find(q=>q.id===u.id);assert(G.standingFortified(v));assert(v.hp>=90);assert(v.mp>0);
  assert.equal(pendingOrders(s).units.some(q=>q.id===u.id),false);assert.equal(rosterStatus(v,new Set(),()=>false),'fortified');
  assert(!automationEnabled({...DEFAULT_AUTO,military:true},v,{},s));assert(G.standingFortified(JSON.parse(JSON.stringify(v))));
- s.rivals[0].war=true;s.rivals[0].defeated=false;s.rivals[0].units=[{id:994,type:'warrior',tile:G.adjacent(v.tile)[0],mp:2,hp:100}];
- assert(pendingOrders(s).units.some(q=>q.id===u.id));const mp=v.mp;apply({type:'wake',unit:u.id});assert(!G.standingFortified(s.units.find(q=>q.id===u.id)));assert.equal(s.units.find(q=>q.id===u.id).mp,mp);
+ const before=G.clone(s);s.rivals[0].war=true;s.rivals[0].defeated=false;s.rivals[0].units=[{id:994,type:'warrior',tile:G.adjacent(v.tile)[0],mp:2,hp:100}];
+ assert(!unitNeedsOrder(s,v));assert(!pendingOrders(s).units.some(q=>q.id===u.id));assert.deepEqual(newAlarms(before,s).map(q=>q.id),[u.id]);assert.deepEqual(newAlarms(s,s),[]);const warning=pendingOrders(s).threats[0];assert(warning);assert.deepEqual(nextOrder(pendingOrders(s)),{kind:'threat',id:warning.id});assert.deepEqual(nextOrder(pendingOrders(s,DEFAULT_REMINDERS,new Set(['threat:'+warning.id]))),{kind:'turn'});assert(G.standingFortified(v));const mp=v.mp;apply({type:'wake',unit:u.id});assert(!G.standingFortified(s.units.find(q=>q.id===u.id)));assert.equal(s.units.find(q=>q.id===u.id).mp,mp);assert(unitNeedsOrder(s,s.units.find(q=>q.id===u.id)));
 });
 test('automatic resting remains one-turn fortification and restores readiness',()=>{
  let s=quietFixture();s.units=[{id:995,type:'warrior',tile:s.cities[0].tile,mp:2,hp:50}];

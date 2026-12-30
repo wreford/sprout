@@ -1,12 +1,17 @@
-import {availableProject,availableTech,techCatalog,geometryOf,isMilitary,standingFortified,fortifiedThreat,enemyNear,quietJourney,quietSettlementRoute,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice,growthEstimate} from './game-model.js?v=99-harvest'
+import {availableProject,availableTech,techCatalog,geometryOf,isMilitary,standingFortified,enemyNear,quietJourney,quietSettlementRoute,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice,growthEstimate} from './game-model.js?v=99-harvest'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const {distance}=geometryOf(state),seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
  return state.cities.flatMap(c=>{const nearby=enemies.filter(u=>distance(c.tile,u.tile)<=2);return nearby.length?[{id:c.id,name:c.name,tile:c.tile,enemies:nearby}]:[]})
 }
+// Standing orders are deliberate. Danger is presented separately (city warnings
+// and the newAlarms headline), never as an instruction to wake a resting unit.
+export function unitNeedsOrder(state,u,waiting=new Set()){
+ return (u.mp>0||u.settlementArrived===true)&&!u.held&&!standingFortified(u)&&!waiting.has(u.id)&&!quietJourney(state,u)&&!quietSettlementRoute(state,u)
+}
 export function pendingOrders(state,settings=DEFAULT_REMINDERS,waiting=new Set(),map=null){
   if(!state||state.victory)return {units:[],cities:[],research:false,threats:[],count:0}
-  const units=settings.units?state.units.filter(u=>(u.mp>0||u.settlementArrived===true)&&!u.held&&!waiting.has(u.id)&&!quietJourney(state,u)&&!quietSettlementRoute(state,u)&&(!standingFortified(u)||fortifiedThreat(state,u))):[]
+  const units=settings.units?state.units.filter(u=>unitNeedsOrder(state,u,waiting)):[]
   const cities=settings.cities?state.cities.filter(c=>!waiting.has('city:'+c.id)&&(!c.project||!availableProject(state,c,c.project,map))):[]
   const research=!!(!state.landing&&settings.research&&!waiting.has('research')&&!state.research&&techCatalog(state).some(t=>availableTech(state,t)))
   const threats=settings.threats?cityThreats(state).filter(c=>!waiting.has('threat:'+c.id)):[];return {units,cities,research,threats,count:units.length+cities.length+Number(research)+threats.length}

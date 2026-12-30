@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.62',
+ version:'1.63',
  cards:Object.freeze([
+  {kind:'Fewer interruptions',title:'Let guards stand guard',detail:'Fortified units stop asking for orders. Real city danger remains visible.',art:'art/atlas-rally-v65.webp',layout:'landscape'},
+  {kind:'Original legendary gear art',title:'A scholar’s treasured folio',detail:'Legendary folios have a new handcrafted portrait, in loot, pack and crossing.',art:'art/gear-legendary-folio-v163.webp',layout:'square'},
   {kind:'Settlement guidance',title:'A good place to settle',detail:'See a useful site and let your settler travel there. You decide when to found.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},
   {kind:'Audio settings',title:'A quieter expedition',detail:'One master mute keeps your chosen music and sound effect levels intact.',art:'art/home-nile-v26.webp',layout:'landscape'},
   {kind:'Atlas’s journal',title:'Lessons brought home',detail:'Fourteen original reflections appear only when Atlas puts a literary lesson to use.',art:'art/world-atlantis-v161.webp',layout:'landscape'},

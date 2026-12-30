@@ -209,3 +209,11 @@ test('mobile inventory markup has six addressable touch cells, one item inspecto
  const ward=fixtureItem(3,0),wardGrid=packGridHtml([ward],{[ward.id]:{x:0,y:0,rot:2}});
  assert.match(wardGrid,/l-shape/);assert.match(wardGrid,/data-rot="2"/);
 });
+
+test('a real legendary Scholar’s folio has its own original art in pack, inspector and crossing; ordinary ink stays distinct',()=>{
+ let s=settled(),map=G.campaignMap(s),tile=s.gateSites[0];Object.assign(hero(s),{tile,mp:3,hp:100});s.attunedGates=[tile];s.gatewayLinks={[tile]:'atlantis'};s.traveler.charge=6;
+ s=go(s,{type:'expedition',tile,choice:0,loot:'pack'},map);const item=packItems(s).find(x=>x.type==='folio');assert(item);assert.equal(gearStats(item).rarity,'Legendary');
+ const bag=backpackHtml(G,s,{selected:item.id});assert((bag.match(/legendary-folio-art/g)||[]).length>=2);assert.match(packTravelGridHtml(s,[item.id]),/legendary-folio-art/);
+ const rare={...item,rarity:'Rare'};assert.doesNotMatch(packGridHtml([rare],{[rare.id]:{x:0,y:0,rot:0}}),/legendary-folio-art/);
+ const css=readFileSync(new URL('atlas-journey.css',import.meta.url),'utf8');assert.match(css,/legendary-folio-art\{background-image:url\(art\/gear-legendary-folio-v163.webp\)/);const bytes=readFileSync(new URL('art/gear-legendary-folio-v163.webp',import.meta.url));assert.equal(bytes.toString('ascii',8,12),'WEBP');
+});

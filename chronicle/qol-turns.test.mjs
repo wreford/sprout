@@ -62,8 +62,8 @@ test('quiet summary preserves new danger and groups routine changes once without
  assert.deepEqual(turnChanges(q,gone),['1 unit lost']);assert.deepEqual(turnChanges(q,gone,[{type:'settle',unit:recruited.id}]),[]);
 });
 
-test('a threatened fortified standing unit gets the same real warning as a held unit',()=>{
+test('a threatened fortified standing unit keeps its real warning without a repeated manual order',()=>{
  const {s}=fixture();const q=G.clone(s),c=q.cities[0],geo=G.geometryOf(q),tile=geo.adjacent(c.tile)[0];q.cities=[];q.rivals[0].war=true;q.rivals[0].units=[];q.units.push({id:9100,type:'warrior',tile,mp:2,hp:100,fortified:true,standingFortify:true});q.explored=[...new Set([...q.explored,tile])];
  const danger=next(q,r=>r.rivals[0].units.push({id:9200,type:'warrior',tile,mp:2,hp:100}));
- assert(pendingOrders(danger).units.some(u=>u.id===9100));assert.equal(turnHeadline(q,danger).text,'Enemy near your fortified Infantry.');assert.match(turnSummary(q,danger).text,/Enemy near your fortified Infantry/);
+ assert(!pendingOrders(danger).units.some(u=>u.id===9100));assert.equal(turnHeadline(q,danger).text,'Enemy near your fortified Infantry.');assert.match(turnSummary(q,danger).text,/Enemy near your fortified Infantry/);
 });

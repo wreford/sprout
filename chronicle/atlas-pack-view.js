@@ -5,8 +5,8 @@ const size=n=>n+' '+(n===1?'space':'spaces');
 const charges=n=>n+' '+(n===1?'charge':'charges');
 const ART_POS=Object.freeze({pulse:[0,0],salve:[50,0],lens:[100,0],folio:[0,50],forge:[50,50],compass:[100,50],ward:[0,100],gem:[50,100],pack:[100,100]});
 const CRAFT_ART=Object.freeze({seedvault:0,condenser:50,surgeon:100});
-const art=type=>{if(Object.hasOwn(CRAFT_ART,type))return '<span class="pack-art crafted-gear-art" aria-hidden="true" style="--gear-x:'+CRAFT_ART[type]+'%;--gear-y:50%"></span>';const [x,y]=ART_POS[type];return '<span class="pack-art" aria-hidden="true" style="--gear-x:'+x+'%;--gear-y:'+y+'%"></span>'};
-const icon=item=>'<i aria-hidden="true" class="pack-icon '+e(gearStats(item).rarity.toLowerCase())+'">'+art(item.type)+'</i>';
+const art=(type,rarity=null)=>{if(type==='folio'&&rarity==='Legendary')return '<span class="pack-art legendary-folio-art" aria-hidden="true"></span>';if(Object.hasOwn(CRAFT_ART,type))return '<span class="pack-art crafted-gear-art" aria-hidden="true" style="--gear-x:'+CRAFT_ART[type]+'%;--gear-y:50%"></span>';const [x,y]=ART_POS[type];return '<span class="pack-art" aria-hidden="true" style="--gear-x:'+x+'%;--gear-y:'+y+'%"></span>'};
+const icon=item=>'<i aria-hidden="true" class="pack-icon '+e(gearStats(item).rarity.toLowerCase())+'">'+art(item.type,gearStats(item).rarity)+'</i>';
 // Reuse the exact item sprite and real derived statistics from the bag.
 export function encounterArtHtml(d,small=false){
  if(!d)return '';
@@ -88,7 +88,7 @@ export function packGridHtml(items,layout,{selected='',moving=false,anchors=[],i
  const pieces=items.map(item=>{
   const pos=layout[item.id];if(!pos)return '';const g=gearStats(item),shape=gearFootprint(item,pos.rot),isL=g.size===3,elbow=isL?shape.cells.find(([x,y])=>shape.cells.filter(([a,b])=>Math.abs(x-a)+Math.abs(y-b)===1).length===2):null;
   const marker=elbow?' style="grid-column:'+(elbow[0]+1)+';grid-row:'+(elbow[1]+1)+'"':'';
-  return '<span class="pack-grid-piece '+e(g.rarity.toLowerCase())+(item.id===selected?' selected':'')+(isL?' l-shape':'')+(shape.height>shape.width?' vertical':'')+'" data-rot="'+pos.rot+'" style="grid-column:'+(pos.x+1)+' / span '+shape.width+';grid-row:'+(pos.y+1)+' / span '+shape.height+';--piece-cols:'+shape.width+';--piece-rows:'+shape.height+'" aria-hidden="true"><span class="pack-piece-art"'+marker+'>'+art(item.type)+'<b class="pack-piece-charges">'+item.charges+'</b>'+(g.socket?'<span class="pack-piece-gem">◆</span>':'')+'</span></span>';
+  return '<span class="pack-grid-piece '+e(g.rarity.toLowerCase())+(item.id===selected?' selected':'')+(isL?' l-shape':'')+(shape.height>shape.width?' vertical':'')+'" data-rot="'+pos.rot+'" style="grid-column:'+(pos.x+1)+' / span '+shape.width+';grid-row:'+(pos.y+1)+' / span '+shape.height+';--piece-cols:'+shape.width+';--piece-rows:'+shape.height+'" aria-hidden="true"><span class="pack-piece-art"'+marker+'>'+art(item.type,g.rarity)+'<b class="pack-piece-charges">'+item.charges+'</b>'+(g.socket?'<span class="pack-piece-gem">◆</span>':'')+'</span></span>';
  }).join('');
  return '<div class="pack-grid'+(moving?' placing':'')+(!interactive?' readonly':'')+'" role="group" aria-label="Backpack grid: '+slotsUsed(items)+' of '+PACK_CAPACITY+' spaces used, '+PACK_WIDTH+' columns and '+PACK_HEIGHT+' rows">'+squares+pieces+'</div>';
 }
