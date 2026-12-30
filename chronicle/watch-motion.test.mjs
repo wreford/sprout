@@ -236,3 +236,26 @@ test('gem trading post requests once on visible finished trade, below figures an
   view.draw();assert.equal(gemRequest().length,1);view.setMode('tactical');draws.length=0;view.draw();assert(!draws.some(d=>d[0].includes('gem-trading-post-v166')));
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
+
+
+test('Celestial Atlas draws only as a completed known city landmark, lazily and without tactical clutter',()=>{
+ const requests=[],draws=[];
+ const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url?.includes('celestial-atlas-map-v171'))draws.push(coords)},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:320,height:568,left:0,top:0,right:320,bottom:568},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
+ class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=url.includes('celestial-atlas-map-v171');this.naturalWidth=this.complete?256:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ const count=()=>requests.filter(url=>url.includes('celestial-atlas-map-v171')).length;
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const s=G.clone(G.newWorld()),map=G.makeMap(s.seed),view=mountMap(canvas,{},null),c=s.cities[0];
+  c.project='celestial';c.production=80;c.buildings=['observatory'];
+  view.update(s,map,c.tile,null);assert.equal(count(),0);
+  const explored=s.explored;s.explored=explored.filter(k=>k!==c.tile);c.buildings.push('celestial');
+  view.update(s,map,c.tile,null);assert.equal(count(),0);
+  view.setMode('tactical');s.explored=explored;view.update(s,map,c.tile,null);assert.equal(count(),0);
+  view.setMode('landscape');draws.length=0;view.draw();assert.equal(count(),1);assert.equal(draws.length,1);
+  assert.equal(draws[0].length,4);assert.equal(draws[0][2],draws[0][3]);
+  view.draw();assert.equal(count(),1);view.setMode('tactical');draws.length=0;view.draw();assert.equal(draws.length,0);
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});

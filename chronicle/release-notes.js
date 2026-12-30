@@ -1,7 +1,12 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.70',
+ version:'1.71',
  cards:Object.freeze([
+  {kind:'Rare gear',title:'The Travelling forge',detail:'A rare forge delivers production to the city you choose, not just your capital.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
+  {kind:'A more accessible hero',title:'Always find Atlas',detail:'Select Atlas in one tap when she shares a city or a unit tile, even with no moves left.',art:'art/home-farther-v165.webp',layout:'portrait'},
+  {kind:'New wonder artwork',title:'The Celestial Atlas',detail:'The completed wonder now stands above its city as a real illustrated landmark.',art:'art/celestial-atlas-map-v171.webp',layout:'square'},
+  {kind:'Sound continuity',title:'Keep the music playing',detail:'The same chosen score resumes where you left it when switching to Watch or refreshing.',art:'art/home-porcelain-v165.webp',layout:'portrait'},
+  {kind:'Save reliability',title:'Your choice stays made',detail:'Gear results, gate returns and history forks survive a refresh without charging twice.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
   {kind:'New civilization',title:'Harald of Denmark',detail:'Connected sea lanes earn capped gold; harbors gain production. Norse surveyors move farther.',art:'art/harald-v170.webp',layout:'portrait'},
   {kind:'New mountain infrastructure',title:'A road through the mountains',detail:'Build a fixed Mountain Pass to connect otherwise separated markets on real explored land.',art:'art/mountain-pass-card-v170.webp',layout:'square'},
   {kind:'New backpack combination',title:'Guardian aid',detail:'Place the Healing kit beside the Guardian charm for a temporary ward on a real heal.',art:'art/atlas-gear-v107.webp',layout:'landscape'},

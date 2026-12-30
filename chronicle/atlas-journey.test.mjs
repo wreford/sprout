@@ -114,3 +114,27 @@ test('an automatic journey without its next destination does not suggest a secon
  const far=G.geometryOf(s).around(hero.tile,3).find(k=>k!==hero.tile&&map[k].site)||s.gateSites.find(k=>G.geometryOf(s).distance(hero.tile,k)>2);
  assert(far!==undefined);const manual=G.clone(s);manual.units.find(u=>u.type==='traveler').journey={gate:null,on:false};const h=atlasCompactJourney(E,manual,map,far);assert.match(h,/Auto travel/);
 });
+
+import {atlasStackShortcut} from './atlas-journey.js';
+import {pendingOrders,unitNeedsOrder} from './turn-review.js';
+test('a spent Atlas sharing the city or a scout stack has contextual selection even when absent from next orders',()=>{
+ const l=G.newLanding(824201,{id:'sandbox',region:'nile',pace:'marathon',rivals:1}),map=G.campaignMap(l),go=(s,a)=>{const r=G.transition(E,s,map,a);assert.equal(r.error,'');return r.state};
+ let s=go(l,{type:'settle',unit:l.units.find(u=>u.type==='settler').id}),h=s.units.find(u=>u.type==='traveler'),c=s.cities[0],scout=s.units.find(u=>u.type==='scout');
+ assert.equal(h.tile,c.tile);assert.equal(scout.tile,c.tile);
+ s=go(s,{type:'fortify',unit:h.id});s=go(s,{type:'wake',unit:h.id});h=s.units.find(u=>u.id===h.id);
+ assert.equal(h.mp,0);assert(!G.resting(h));assert(!unitNeedsOrder(s,h));assert(!pendingOrders(s).units.some(u=>u.id===h.id));
+ const before=JSON.stringify(s),city=atlasStackShortcut(s,c.tile),stack=atlasStackShortcut(s,c.tile,scout.id);
+ for(const html of [city,stack]){assert.match(html,/Select Atlas Jackson · No moves left/);assert.match(html,new RegExp('data-do="unit" data-id="'+h.id+'"'))}
+ const facts=citySelectionFacts(E,s,map,s.cities[0],G.economy(E,s,map,s.cities[0])),html=citySelectionHtml(facts,{yieldHtml:'<div/>',governorHtml:'<button>Governor</button>',atlasShortcut:city});
+ assert.equal((html.match(/class="atlas-stack-shortcut"/g)||[]).length,1);assert.equal(JSON.stringify(s),before);
+ assert.equal(atlasStackShortcut(s,c.tile,h.id),'');assert.equal(atlasStackShortcut(s,G.geometryOf(s).adjacent(c.tile)[0]),'');
+ assert.equal(atlasStackShortcut(l,h.tile),'');assert.equal(atlasStackShortcut({...s,victory:'Culture victory'},h.tile),'');
+ const held=go(go(s,{type:'turn'}),{type:'hold',unit:h.id});assert.match(atlasStackShortcut(held,h.tile),/Resting/);
+});
+test('contextual shortcut uses existing selection action and preserves ordinary cycle off the shared tile',()=>{
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8'),css=readFileSync(new URL('atlas-journey.css',import.meta.url),'utf8');
+ assert.match(js,/atlasShortcut=atlasStackShortcut\(state,k,u\?\.id\),cycleShortcut=atlasShortcut\|\|/);
+ assert.match(js,/case 'unit':chooseUnit\(id\);break/);
+ assert.match(js,/state.units.some\(v=>v.id!==u.id&&v.tile===u.tile\)\?cycleShortcut/);
+ assert.match(css,/\.atlas-stack-shortcut\{\s*width:44px;min-width:44px;height:44px;min-height:44px/);
+});

@@ -39,7 +39,7 @@ export function cityGrowthLayout(city,r,workScale=1){
  }
  return {core,housing};
 }
-const LANDMARK_PRIORITY=['observatory','railway','powergrid','gardens','pyramid','greatlibrary','aqueduct','canal']
+const LANDMARK_PRIORITY=['celestial','observatory','railway','powergrid','gardens','pyramid','greatlibrary','aqueduct','canal']
 export function cityLandmarks(city,limit=2){return LANDMARK_PRIORITY.filter(k=>(city.buildings||[]).includes(k)).slice(0,Math.max(0,limit))}
 
 // The dedicated illustration is tied to a completed trade improvement on gems.

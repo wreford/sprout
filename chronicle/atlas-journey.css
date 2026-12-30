@@ -569,3 +569,12 @@ dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margi
 
 .city-project-meta{display:flex;flex-wrap:wrap;gap:1px 3px}
 .city-project-meta .city-project-queue{white-space:nowrap}
+
+/* Context-only shortcut in the already visible selection row. It replaces
+   the generic cycle control on a shared unit tile, never adds a map overlay. */
+#app[data-screen=orders] .atlas-stack-shortcut{
+ width:44px;min-width:44px;height:44px;min-height:44px;flex:none;padding:2px;
+ display:grid;place-items:center;background:#241e13;border:1px solid #b59a61;
+ border-radius:5px;color:#f2d69a;font-size:11px;font-weight:750;
+}
+#app[data-screen=orders] .atlas-stack-shortcut:focus-visible{outline:2px solid #ffe0a3;outline-offset:1px}

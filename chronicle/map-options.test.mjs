@@ -27,6 +27,9 @@ test('city map architecture follows actual infrastructure and technology, not di
  assert.deepEqual(cityLandmarks({buildings:['railway','observatory','pyramid','workshop']}),['observatory','railway']);
  assert.deepEqual(cityLandmarks({buildings:['pyramid']},1),['pyramid']);
  assert.deepEqual(cityLandmarks({buildings:['monument','workshop']}),[]);
+ assert.deepEqual(cityLandmarks({project:'celestial',buildings:['observatory']},1),['observatory']);
+ assert.deepEqual(cityLandmarks({buildings:['celestial','observatory','pyramid']},1),['celestial']);
+ assert.deepEqual(cityLandmarks({buildings:['celestial','observatory','pyramid']},2),['celestial','observatory']);
 });
 
 import {cityHeritage,cityHeritageArt} from './map-options.js';

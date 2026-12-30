@@ -301,6 +301,20 @@ export function mountMap(canvas,callbacks,mini){
  function district(k,x,y,size){if(!districtsRequested){districtsRequested=true;districts.src='./art/map-districts-v58.webp'}if(!districts.complete||!districts.naturalWidth)return false;const n=districts.naturalWidth/2;ctx.drawImage(districts,(k%2)*n,Math.floor(k/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  let heritageArt=new Image(),heritageRequested=false;heritageArt.onload=()=>schedule();
  function heritage(k,x,y,size){if(k<0)return false;if(!heritageRequested){heritageRequested=true;heritageArt.src='./art/map-city-heritage-v59.webp'}if(!heritageArt.complete||!heritageArt.naturalWidth)return false;const n=heritageArt.naturalWidth/2;ctx.drawImage(heritageArt,(k%2)*n,Math.floor(k/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
+ // A completed final project gets its own original silhouette, without
+ // replacing the city's central architecture or adding a map badge.
+ let celestialArt=null;
+ function celestialLandmark(x,y,r){
+  // 256px original alpha: [44,28] to [211,220]. Place the midpoint
+  // of its plinth at the existing city ground plane and reserve only art.
+  const size=r*1.02,scale=size/256,left=x+r*.48-127.5*scale,top=y+r*.16-220*scale;
+  const bounds={x:left+44*scale,y:top+28*scale,w:167*scale,h:192*scale};
+  if(bounds.x<w&&bounds.x+bounds.w>0&&bounds.y<h&&bounds.y+bounds.h>0){
+   if(!celestialArt){celestialArt=new Image();celestialArt.onload=()=>schedule();celestialArt.src='./art/celestial-atlas-map-v171.webp'}
+   if(celestialArt.complete&&celestialArt.naturalWidth)ctx.drawImage(celestialArt,left,top,size,size);
+  }
+  return bounds;
+ }
  let maritimeArt=new Image(),maritimeRequested=false;maritimeArt.onload=()=>schedule();
  function maritime(i,x,y,size){if(!maritimeRequested){maritimeRequested=true;maritimeArt.src='./art/map-maritime-v61.webp'}if(!maritimeArt.complete||!maritimeArt.naturalWidth)return false;const n=maritimeArt.naturalWidth/2;ctx.drawImage(maritimeArt,(i%2)*n,Math.floor(i/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],yieldTargets=[],reachable=new Set(),settlementHint=null,waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
@@ -700,7 +714,8 @@ export function mountMap(canvas,callbacks,mini){
  for(const c of visibleCities){let [x,y]=pos(c.tile);if(x<-r||x>w+r||y<-r||y>h+r)continue;let clr=c.neutral?hasCityStatePact(world.state,c.id)?'#c7e3b1':'#e3d6b6':c.faction===0?'#a4efd2':rivalLook(c.faction-1).color;ctx.fillStyle='#0f272dc9';ctx.beginPath();ctx.ellipse(x,y+r*.06,r*.51,r*.26,0,0,Math.PI*2);ctx.fill();
  let techs=c.neutral?[]:c.faction===0?world.state.techs:world.state.rivals[c.faction-1].techs;let era=cityArtStage(c,techs);let cityScale=work?.tile===c.tile&&!world.state.improvements[c.tile]?(.75+.25*build):1;const culture=cityHeritageArt(c,c.neutral?null:c.faction?world.state.rivals[c.faction-1].leaderId:world.state.leaderId,world.state.arrival?.region),growth=cityGrowthLayout(c,r,cityScale);let drawn=!tactical&&(heritage(culture,x+growth.core.x,y+growth.core.y,growth.core.size)||sprite(era,x+growth.core.x,y+growth.core.y,growth.core.size));if(!drawn){ctx.fillStyle='#c2b9a0';ctx.strokeStyle='#333f3b';ctx.lineWidth=1.4;ctx.fillRect(x-r*.34,y-r*.27,r*.68,r*.48);ctx.strokeRect(x-r*.34,y-r*.27,r*.68,r*.48);for(let d of [-.28,0,.28]){ctx.fillStyle='#d2cbb4';ctx.fillRect(x+r*d-r*.11,y-r*.45,r*.23,r*.55);ctx.fillStyle=clr;ctx.beginPath();ctx.moveTo(x+r*d-r*.13,y-r*.45);ctx.lineTo(x+r*d,y-r*.64);ctx.lineTo(x+r*d+r*.13,y-r*.45);ctx.fill()}}
  if(!tactical&&r>=27&&c.buildings.includes('harbor')){const coast=adjacent(c.tile).find(k=>seen.has(k)&&world.map[k].terrain==='water');if(coast!==undefined){const [bx,by]=pos(coast);maritime(c.buildings.includes('lighthouse')?1:0,x+(bx-x)*.56,y+(by-y)*.56-r*.07,r*1.05)}}
- if(!tactical&&r>=27){const lm=cityLandmarks(c,r>=48?2:1);for(let j=0;j<lm.length;j++)landmark(lm[j],x+(j===0?.62:-.62)*r,y-r*.48,r*.84)}
+ const lm=!tactical&&r>=27?cityLandmarks(c,r>=48?2:1):[];
+ for(let j=0;j<lm.length;j++)if(lm[j]!=='celestial')landmark(lm[j],x+(j===0?.62:-.62)*r,y-r*.48,r*.84);
  if(!tactical&&growth.housing.length){
   // New housing belongs to the known city hex only. This keeps the expanding
   // silhouette out of adjacent unknown terrain and does not add any markers.
@@ -709,6 +724,7 @@ export function mountMap(canvas,callbacks,mini){
    if(j!==0||!role||!district(role.art,px,py-piece.size*.25,piece.size))prop(7,px,py,piece.size)
   });ctx.restore()
  }
+ if(lm.includes('celestial'))pinBoxes.push(celestialLandmark(x,y,r));
  const name=c.name.toUpperCase(),fs=Math.max(11,Math.min(15,r*.30));ctx.font='700 '+fs+'px system-ui';const bh=Math.max(23,fs*1.6),preferredY=y-r*.97;
  const obstacles=[...pinBoxes,...figureBoxes,...cityTargets],fullW=Math.max(68,ctx.measureText(name).width+fs*3.9);
  const maxShift=Math.max(28,r*(c.faction===0||c.tile===selection?1.55:1.25));

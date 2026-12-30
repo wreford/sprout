@@ -15,12 +15,12 @@ export function citySelectionFacts(engine,s,map,c,e){
  const p=PROJECTS[c.project],cost=projectCost(engine,s,c.project),estimate=projectEstimate(engine,c.production,e.prod,cost);
  return {...base,title:projectTitle(s,c.project),verb:p.type==='unit'?'Training':'Building',cost,stock:c.production,left:estimate.left,eta:s.victory?'Era ended':etaLabel(estimate),pct:cost>0?Math.max(0,Math.min(100,100*c.production/cost)):100};
 }
-export function citySelectionHtml(q,{yieldHtml,governorHtml}){
+export function citySelectionHtml(q,{yieldHtml,governorHtml,atlasShortcut=''}){
  const title=q.hasProject?q.verb+' '+q.title:q.title,
   note=q.hasProject?q.stock+' of '+q.cost+' production, '+q.left+' remaining. '+q.eta+'. Estimated at current production.':q.detail||'No active project.',
   label='Production: '+title+'. '+note+(q.queueDetail?' '+q.queueDetail+'.':''),
   metric=q.hasProject?q.stock+' / '+q.cost+' · '+q.eta:q.detail??'',
   growthDetail=q.pop+' population. '+q.growth+'. '+q.foodStock+' food stored, '+q.foodRate+' gross food per turn. Estimated at current food yield.';
- return '<div class="selection-line city-selection"><div class="identity"><strong>'+esc(q.name)+'</strong><small title="'+esc(growthDetail)+'" aria-label="'+esc(growthDetail)+'">'+q.pop+' population · '+esc(q.growth)+'</small></div></div>'+yieldHtml+
+ return '<div class="selection-line city-selection"><div class="identity"><strong>'+esc(q.name)+'</strong><small title="'+esc(growthDetail)+'" aria-label="'+esc(growthDetail)+'">'+q.pop+' population · '+esc(q.growth)+'</small></div>'+atlasShortcut+'</div>'+yieldHtml+
  '<div class="quick-actions city-quick-actions"><button class="quick-action recommended city-project-action" data-do="project-dialog" data-id="'+q.id+'" aria-label="'+esc(label)+'" title="'+esc(label)+'"'+(q.hasProject?' style="--city-build-pct:'+q.pct+'%"':'')+'><span class="city-project-copy"><strong>'+esc(q.title)+'</strong>'+((metric||q.queueText)?'<small class="city-project-meta">'+(metric?'<span>'+esc(metric)+'</span>':'')+(q.queueText?'<span class="city-project-queue">'+(metric?'· ':'')+esc(q.queueText)+'</span>':'')+'</small>':'')+'</span><span class="city-project-arrow" aria-hidden="true">›</span></button>'+governorHtml+'</div>';
 }

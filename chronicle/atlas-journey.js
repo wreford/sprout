@@ -208,3 +208,15 @@ export function atlasAdventureText(engine,s,map,u){
  if(u.journey.gate!=null){const g=atlasJourneyStatus(engine,s,map,u.journey.gate).gate;return g?'Adventure · '+g.status:'Adventure · finding another gate'}
  return 'Adventure · seeking ruins or new land';
 }
+
+
+// A city or another miniature can cover Atlas on the same hex. The normal
+// "next unit" reminder intentionally excludes spent/standing units, so expose
+// her only in that local selection. This never wakes, moves or spends for her.
+export function atlasStackShortcut(s,tile,selectedUnit=null){
+ if(!s||s.landing||s.victory||!Number.isInteger(tile)||!s.explored?.includes(tile))return '';
+ const hero=s.units.find(u=>u.type==='traveler'&&u.tile===tile&&u.id!==selectedUnit);
+ if(!hero)return '';
+ const status=G.resting(hero)?' · Resting':hero.mp===0?' · No moves left':' · '+hero.mp+' moves left';
+ return '<button type="button" class="atlas-stack-shortcut" data-do="unit" data-id="'+hero.id+'" aria-label="'+esc('Select Atlas Jackson'+status)+'" title="Select Atlas Jackson">Atlas</button>';
+}

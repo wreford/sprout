@@ -32,20 +32,21 @@ const affixOf=x=>legalAffix(x.type,x.affix)?x.affix:null;
 const socketOf=x=>legalAffix(x.type,x.socket)&&x.socket!==affixOf(x)?x.socket:null;
 // Each physical item has one optional native affix and one socket. Effects
 // are derived, not stored twice or independently changed by an imported save.
+export const travellingForge=x=>x?.type==='forge'&&['Rare','Legendary'].includes(x.rarity)&&x.trait==='travelling-forge'&&typeof x.id==='string'&&x.id.startsWith('loot:');
 export function gearStats(x){
  const g=GEAR[x.type],affix=affixOf(x),socket=socketOf(x),mods=[affix,socket],charged=mods.includes('charged'),compact=mods.includes('compact'),potent=mods.includes('potent');
  const max=g.max+Number(charged),size=Math.max(1,g.size-Number(compact)),power=(g.power||0)+(potent?({pulse:15,salve:15,lens:1,folio:10,forge:10,ward:15,seedvault:12,condenser:1,surgeon:10}[x.type]||0):0),ward=(g.ward||0)+(potent&&x.type==='ward'?8:0);
  const rarity=RARITIES.includes(x.rarity)&&RARITIES.indexOf(x.rarity)>=RARITIES.indexOf(g.rarity)?x.rarity:g.rarity;
- const detail=({pulse:'Deal '+power+' damage to a hostile unit within two hexes. No retaliation. One charge, all remaining moves.',
+ const portable=travellingForge(x),detail=({pulse:'Deal '+power+' damage to a hostile unit within two hexes. No retaliation. One charge, all remaining moves.',
  salve:'Restore up to '+power+' Atlas HP. One charge and one move.',
  lens:'Reveal land within '+power+' hexes. One charge and one move.',
  folio:'Recover '+power+' science after settling a city. One charge and one move.',
- forge:'Add '+power+' production to the capital. One charge and one move.',
+ forge:'Add '+power+' production to '+(portable?'any owned city you choose':'the capital')+'. One charge and one move.',
  seedvault:'Add '+power+' food to the capital. One charge and one move.',
  condenser:'Restore up to '+power+' relic charges. One charge and one move.',
  surgeon:'Heal up to '+power+' HP each for three wounded friendly military units within two hexes. Excludes Atlas. One charge and one move.',
  ward:'Protect Atlas through the next turn (+'+ward+' ward) and restore '+power+' HP. One charge and one move.'})[x.type]||g.detail;
- return {...g,rarity,max,size,power,ward,affix,socket,detail};
+ return {...g,rarity,max,size,power,ward,affix,socket,detail,...(portable?{name:'Travelling forge',trait:'travelling-forge'}:{})};
 }
 // Physical shapes are based on the original item's space cost, including
 // a Fold crystal. 1×1, rotatable domino, and four orientations of an L.
@@ -207,6 +208,8 @@ function rolledLoot(id,type,source,gate,firstGate){
  const x={id,type,source,rarity,...(affix?{affix}:{})};
  x.charges=gearStats(x).max;x.gemAward=!!(firstGate||roll(id,'gem')<(gate ? .36 : .15));return x;
 }
+// Independent seeded special trait, after final rarity; old worlds return the exact original object.
+const lootTrait=(s,x)=>s.rareGear===1&&x?.type==='forge'&&['Rare','Legendary'].includes(x.rarity)&&roll(x.id,'travelling-forge-v1')<.25?{...x,trait:'travelling-forge'}:x;
 const seed=s=>Number.isSafeInteger(s.seed)?s.seed:0;
 const make=(id,type,source)=>({id,type,charges:GEAR[type].max,source});
 export function firstPack(s){
@@ -215,7 +218,7 @@ export function firstPack(s){
 const claims=s=>Array.isArray(s.backpack?.claimed)?s.backpack.claimed:[];
 const validId=id=>typeof id==='string'&&id.length>0&&id.length<=160;
 const validItem=x=>x&&validId(x.id)&&typeof x.type==='string'&&Object.hasOwn(GEAR,x.type)&&Number.isInteger(x.charges)&&x.charges>0&&x.charges<=gearStats(x).max;
-const cleanItem=x=>{const g=gearStats(x);return {id:x.id,type:x.type,charges:x.charges,source:typeof x.source==='string'?x.source.slice(0,160):'Recovered gear',...(RARITIES.includes(x.rarity)?{rarity:g.rarity}:{}),...(g.affix?{affix:g.affix}:{}),...(g.socket?{socket:g.socket}:{})}};
+const cleanItem=x=>{const g=gearStats(x);return {id:x.id,type:x.type,charges:x.charges,source:typeof x.source==='string'?x.source.slice(0,160):'Recovered gear',...(RARITIES.includes(x.rarity)?{rarity:g.rarity}:{}),...(g.affix?{affix:g.affix}:{}),...(g.socket?{socket:g.socket}:{}),...(g.trait?{trait:g.trait}:{})}};
 export function packItems(s){
  if(!s||!s.units?.some(u=>u.type==='traveler')&&!s.backpack&&!s.arrival)return [];
  const supplied=Array.isArray(s.backpack?.items)?s.backpack.items:firstPack(s),items=[],seen=new Set();
@@ -237,10 +240,10 @@ export function ruinLoot(s,q,deep=false){
  if(!q||typeof q.key!=='string'||!q.key.startsWith('ruin:')||!Object.hasOwn(fieldGear,q.kind))return null;
  const id='loot:'+seed(s)+':field:'+q.key;if(!validId(id))return null;
  const basic=rolledLoot(id,fieldGear[q.kind],'Field discovery',false,false);
- if(!deep)return basic;
+ if(!deep)return lootTrait(s,basic);
  const options=modifiers.filter(m=>legalAffix(basic.type,m)),affix=basic.affix||options[Math.floor(roll(id,'deep-affix')*options.length)];
  const found={...basic,rarity:RARITIES[Math.max(2,RARITIES.indexOf(basic.rarity))],affix,gemAward:true};
- found.charges=gearStats(found).max;return found;
+ found.charges=gearStats(found).max;return lootTrait(s,found);
 }
 
 // The alternate encounter changes the guaranteed gear/effect, never its ID.
@@ -258,7 +261,7 @@ export function fieldLoot(s,q){
  if(!q||!q.key||!Object.hasOwn(fieldGear,q.kind))return null;
  const id='loot:'+seed(s)+':field:'+q.key;if(!validId(id))return null;
  const encounter=ruinEncounterReceipt(q);if(encounter&&(q.resolved??s.turn)>=encounter.ready)return encounterLoot(s,q);
- return ruinLoot(s,q,Number.isInteger(q.searchTurn)&&(q.resolved??s.turn)>q.searchTurn)||rolledLoot(id,fieldGear[q.kind],'Field discovery',false,false);
+ return ruinLoot(s,q,Number.isInteger(q.searchTurn)&&(q.resolved??s.turn)>q.searchTurn)||lootTrait(s,rolledLoot(id,fieldGear[q.kind],'Field discovery',false,false));
 }
 export function canPack(s,item){return !!item&&!!fitPack([...packItems(s),item],packLayout(s))}
 export const autoSellDuplicates=s=>s.backpack?.autoSellDuplicates===true;
@@ -289,7 +292,7 @@ export function gearComparisonFacts(incoming,owned){
  if(!incoming||!owned||incoming.type!==owned.type)return null;
  const a=gearStats(owned),b=gearStats(incoming),effect=effectLabel[incoming.type];
  return {charges:[owned.charges,incoming.charges],max:[a.max,b.max],spaces:[a.size,b.size],rarity:[a.rarity,b.rarity],effect:effect?{label:effect,values:[a.power,b.power]}:null,
-  ward:incoming.type==='ward'?[a.ward,b.ward]:null,affix:[a.affix,b.affix],socket:[a.socket,b.socket]};
+  ward:incoming.type==='ward'?[a.ward,b.ward]:null,...(a.trait||b.trait?{trait:[a.trait||null,b.trait||null]}:{}),affix:[a.affix,b.affix],socket:[a.socket,b.socket]};
 }
 export function ownedGearComparisons(s,incoming){
  if(!incoming)return [];
@@ -310,7 +313,7 @@ export function packReplace(s,id,oldId){
 }
 const gateLoot=(s,world,choice,artifact,firstGate)=>{
  const id='loot:'+seed(s)+':world:'+world;
- return validId(id)?rolledLoot(id,expeditionGear[relicFamily(world,choice)]||'lens',artifact||'Gate expedition',true,firstGate):null;
+ return validId(id)?lootTrait(s,rolledLoot(id,expeditionGear[relicFamily(world,choice)]||'lens',artifact||'Gate expedition',true,firstGate)):null;
 };
 // Gate loot is deterministic even before the crossing. The preview is not a
 // claim: ownership can only change after a successful expedition.
@@ -479,6 +482,7 @@ function baseGearOffer(G,s,gear){
  if(gear.type==='salve')return {ready:G.health(h)<100,reason:'Atlas is already at full HP.'};
  if(gear.type==='lens'){const seen=G.knownTiles(s);return {ready:G.geometryOf(s).around(h.tile,gearStats(gear).power).some(k=>!seen.has(k)),reason:'No unexplored land in range.'}}
  if(gear.type==='seedvault'){const c=s.cities[0],gain=gearStats(gear).power;return {ready:!!c,reason:'Found a city first.',preview:c?'Capital food '+c.food+' → '+(c.food+gain)+'.':''}}
+ if(travellingForge(gear)){const power=gearStats(gear).power,targets=s.cities.map(c=>({id:c.id,name:c.name,project:c.project||null,before:c.production||0,after:(c.production||0)+power,gain:power}));return {ready:!!targets.length,reason:'Found a city first.',targets,preview:targets.length===1?targets[0].name+' · production '+targets[0].before+' → '+targets[0].after:'Choose a city · +'+power+' production.'}}
  if(gear.type==='folio'||gear.type==='forge')return {ready:!!s.cities.length,reason:'Found a city first.'};
  if(gear.type==='condenser'){const t=G.travelerStatus(s),gain=Math.max(0,Math.min(t.max-t.charge,gearStats(gear).power));return {ready:gain>0,reason:'Relic charges are already full.',gain,preview:'Restore '+gain+' relic charge'+(gain===1?'':'s')+'.'}}
  if(gear.type==='surgeon'){

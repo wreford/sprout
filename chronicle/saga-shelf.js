@@ -59,6 +59,32 @@ function historyDepth(a){
  const books=[a,...Object.values(a.saga?.worlds||{})];
  return Math.max(...books.flatMap(b=>b.branches.map(branch=>branch.history.length)))
 }
+// Only a single current turn head may be checkpointed. Historical snapshots,
+ // other branches, chapter metadata and rules remain in the full archive.
+function headSlot(a){const b=a?.branches?.[a.active],head=b?.history?.at(-1);return head?{active:a.active,name:b.name,world:a.saga?.active??null,seed:head.seed,turn:head.turn,ruleKey:head.ruleKey??null,depth:b.history.length}:null}
+const sameSlot=(a,b)=>JSON.stringify(headSlot(a))===JSON.stringify(headSlot(b));
+const headHash=a=>fingerprint(packValue(a.branches[a.active].history.at(-1)));
+function sameHistory(a,b){
+ if(!a||!b||!sameSlot(a,b)||a.branches.length!==b.branches.length)return false;
+ if(Object.keys({...a,...b}).some(k=>k!=='branches'&&a[k]!==b[k]))return false;
+ return a.branches.every((v,i)=>i!==a.active?v===b.branches[i]:Object.keys({...v,...b.branches[i]}).every(k=>k==='history'||v[k]===b.branches[i][k])&&v.history.slice(0,-1).every((h,j)=>h===b.branches[i].history[j]))
+}
+function withHead(a,head){const b=a.branches[a.active];return {...a,branches:a.branches.map((v,i)=>i===a.active?{...b,history:[...b.history.slice(0,-1),head]}:v)}}
+// Fork receipts reference an already durable snapshot. They contain no copied
+// archive, and can only append the canonical unmodified prefix of one branch.
+function forkPrefix(a,from,index){
+ if(!Number.isInteger(from)||from!==a.active||!Number.isInteger(index)||index<0||a.branches.length>=8||!a.branches[from]?.history[index])return null;
+ return {name:'Fork '+a.branches.length,history:a.branches[from].history.slice(0,index+1)}
+}
+const snapshotHash=s=>fingerprint(packValue(s));
+const exactBase=(a,b)=>sameHistory(a,b)&&headHash(a)===headHash(b);
+function isPlainFork(before,after,from,index){
+ const prefix=forkPrefix(before,from,index),n=before.branches.length;
+ if(!prefix||after.active!==n||after.branches.length!==n+1)return false;
+ if(Object.keys({...before,...after}).some(k=>!['active','branches'].includes(k)&&before[k]!==after[k]))return false;
+ const b=after.branches[n];
+ return before.branches.every((v,i)=>v===after.branches[i])&&Object.keys(b).length===2&&b.name===prefix.name&&b.history.length===prefix.history.length&&b.history.every((v,i)=>v===prefix.history[i])
+}
 const envelope=(a,marker)=>packValue(a).slice(0,-1)+',"shelf":'+JSON.stringify(marker)+'}';
 
 // Standalone browser adapter. write() resolves ONLY on transaction completion,
@@ -130,6 +156,62 @@ export function indexedShelfBackend(indexedDB=globalThis.indexedDB,{openTimeout=
 export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalThis.indexedDB,backend=indexedShelfBackend(indexedDB),validate=shelfArchiveOK,room=ROOM,idFactory=defaultID}={}){
  if(typeof key!=='string'||!key)throw new TypeError('Shelf requires a save key');
  let tail=Promise.resolve(),loaded=false,revision=null,revisionKnown=false,seenHash=null,seenMarker=null,blocked=false,unsure=null,short=null,whole=null;
+ const pendingKey=key+':turn-head-v1';let lastSaved=null,lastSavedId=null,pendingWrite=null,seenPending=null,checkpointGeneration=0;
+ const pendingRead=()=>{try{return storage?.getItem(pendingKey)??null}catch{return null}};
+ function clearCheckpoint(raw){if(raw===null||pendingRead()!==raw)return;try{storage.removeItem(pendingKey);seenPending=null}catch{}}
+ function recoverHead(result,id,localHash){
+  lastSaved=result.archive;lastSavedId=id;seenPending=pendingRead();
+  if(!seenPending||!result.archive||result.blocked||result.trimmed)return result;
+  try{
+   const q=JSON.parse(seenPending),a=result.archive;
+   if(q.version===2){
+    const n=q.count;
+    if(!Number.isInteger(n)||n<1||n>=8||!Number.isInteger(q.from)||q.from<0||q.from>=n||!Number.isInteger(q.index)||q.index<0||!Array.isArray(q.anchors)||q.anchors.length<1||q.anchors.length>2)throw Error('invalid fork receipt');
+    const source=a.branches[q.from],snap=source?.history[q.index];
+    if(!snap||snapshotHash(snap)!==q.snapshot)throw Error('missing fork snapshot');
+    const found=q.anchors.some(v=>v.id===id&&v.hash===snapshotHash(source.history.at(-1))&&(id!==null||v.localHash===localHash));
+    if(a.branches.length===n+1&&a.active===n&&a.branches[n].name==='Fork '+n&&a.branches[n].history.length===q.index+1&&a.branches[n].history.every((v,i)=>snapshotHash(v)===snapshotHash(source.history[i]))){clearCheckpoint(seenPending);return result}
+    if(!found||a.branches.length!==n||a.active!==q.from||JSON.stringify(q.slot)!==JSON.stringify(headSlot(a)))throw Error('different fork revision');
+    const prefix=forkPrefix(a,q.from,q.index),next={...a,active:n,branches:[...a.branches,prefix]};
+    if(!prefix||!validate(next))throw Error('invalid fork');
+    return {...result,archive:next,checkpointRecovered:true,warning:'Latest history branch recovered after an interrupted save.'}
+   }
+   const head=unpackValue(q.head);
+
+   if(q.version!==1||JSON.stringify(q.slot)!==JSON.stringify(headSlot(a)))throw Error('different turn or branch');
+   const hash=headHash(a),found=q.anchors.some(v=>v.id===id&&v.hash===hash&&(id!==null||v.localHash===localHash));
+   if(hash===fingerprint(packValue(head))){clearCheckpoint(seenPending);return result}
+   if(!found)throw Error('different save revision');
+   const next=withHead(a,head);if(!validate(next)||!sameSlot(a,next))throw Error('invalid turn head');
+   return {...result,archive:next,checkpointRecovered:true,warning:'Latest action recovered after an interrupted save.'}
+  }catch{return {...result,checkpointConflict:true,warning:'A pending action belongs to another saved revision. Full history was kept.'}}
+ }
+ // This synchronous sidecar is small even with hundreds of saved turns. It
+ // records the exact immutable result, never re-executes a gear charge, and
+ // requires a known saved ancestor and unchanged historical structure.
+ function checkpointHead(archive){
+  if(!loaded||blocked||unsure||short||whole||!revisionKnown||!lastSaved||!sameHistory(lastSaved,archive))return false;
+  const before=readLocalHead(storage,key);if(before.unavailable||before.hash!==seenHash||pendingRead()!==seenPending)return false;
+  const anchors=[{id:lastSavedId,hash:headHash(lastSaved),localHash:before.hash}];
+  if(pendingWrite&&sameHistory(pendingWrite.archive,archive))anchors.push({id:pendingWrite.id,hash:headHash(pendingWrite.archive),localHash:before.hash});
+  try{
+   const text=JSON.stringify({version:1,slot:headSlot(archive),anchors,head:JSON.parse(packValue(archive.branches[archive.active].history.at(-1)))});
+   if(text.length>Math.min(room,500000))return false;
+   storage.setItem(pendingKey,text);seenPending=text;checkpointGeneration++;return true
+  }catch{return false}
+ }
+ function checkpointFork(before,after,from,index){
+  if(!loaded||blocked||unsure||short||whole||!revisionKnown||!lastSaved||seenPending||!exactBase(lastSaved,before)||!isPlainFork(before,after,from,index))return false;
+  if(pendingWrite&&!exactBase(pendingWrite.archive,before))return false;
+  const observed=readLocalHead(storage,key);if(observed.unavailable||observed.hash!==seenHash||pendingRead()!==seenPending)return false;
+  const anchors=[{id:lastSavedId,hash:headHash(lastSaved),localHash:observed.hash}];
+  if(pendingWrite)anchors.push({id:pendingWrite.id,hash:headHash(pendingWrite.archive),localHash:observed.hash});
+  try{
+   const text=JSON.stringify({version:2,count:before.branches.length,from,index,slot:headSlot(before),snapshot:snapshotHash(before.branches[from].history[index]),anchors});
+   if(text.length>4096||text.length>room)return false;
+   storage.setItem(pendingKey,text);seenPending=text;checkpointGeneration++;return true
+  }catch{return false}
+ }
  const serial=fn=>{const result=tail.then(fn);tail=result.catch(()=>{});return result};
  const localWrite=(text,hash)=>{
   // Another tab or the previous app version may have changed this key while
@@ -142,7 +224,7 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
  const metadata=(id,parent,primary,trimmed)=>({version:1,id,parent,primary,trimmed});
  const validRecord=r=>!!r&&r.version===1&&typeof r.id==='string'&&validate(r.archive);
  async function loadNow(){
-  const local=localRead(storage,key,validate);seenHash=local.hash;seenMarker=local.marker;
+  const local=localRead(storage,key,validate);seenHash=local.hash;seenMarker=local.marker;seenPending=pendingRead();
   let full=null,shelfError='';
   try{full=await backend.read(key);revision=full?.id??null;revisionKnown=true}catch(e){revision=null;revisionKnown=false;shelfError=errorText(e)}
   loaded=true;blocked=false;unsure=short=whole=null;
@@ -152,7 +234,7 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
   // backup; honor it rather than resurrecting an old campaign, unless it is
   // explicitly a trimmed emergency copy.
   const localNewer=good&&local.archive&&!localMatches&&!local.marker?.trimmed&&(!local.marker||local.marker.primary==='local'||local.marker.parent===full.id);
-  if(good&&!localNewer)return {archive:full.archive,source:'indexeddb',trimmed:false,warning:'',blocked:false};
+  if(good&&!localNewer)return recoverHead({archive:full.archive,source:'indexeddb',trimmed:false,warning:'',blocked:false},full.id,local.hash);
   if(local.archive){
    const trimmed=!!local.marker?.trimmed;
    // Only explicit, informed recovery can replace full history. When the database
@@ -160,9 +242,9 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
    blocked=trimmed&&!(revisionKnown&&!full);if(blocked)short=local.marker.id;
    const warning=trimmed&&!blocked?'The browser lost the full history. Recent turns were recovered.':trimmed?'Full history is unavailable. This emergency copy contains recent turns only; reload to recover the shelf before saving.':
     localNewer?'A newer local save was recovered.':shelfError?'IndexedDB unavailable; loaded the local save.':full?'The full save is unreadable; the local save was recovered.':'';
-   return {archive:local.archive,source:trimmed?'fallback':'local',trimmed,warning,blocked}
+   return recoverHead({archive:local.archive,source:trimmed?'fallback':'local',trimmed,warning,blocked},local.marker?.id??null,local.hash)
   }
-  blocked=!!full||!!local.raw||local.unavailable;
+  blocked=!!full||!!local.raw||local.unavailable||!!seenPending;
   return {archive:null,source:'none',trimmed:false,blocked,warning:blocked?'The existing campaign could not be read. Reload before starting a new one.':shelfError?'IndexedDB is unavailable.':'',error:blocked?(shelfError||local.error||'Invalid archive'):undefined}
  }
  const fail=(warning,code='storage')=>({ok:false,source:'none',warning,trimmed:false,code});
@@ -182,7 +264,8 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
   }
   return {ok:false,trimmed:true}
  }
- async function saveNow(archive,{replace=false}={}){
+ async function saveNow(archive,{replace=false}={},generation=checkpointGeneration){
+  if(generation!==checkpointGeneration&&!replace)return {ok:true,source:'checkpoint',trimmed:false,warning:''};
   if(!validate(archive))return fail('Cannot save an incomplete campaign.','invalid');
   if(!loaded)await loadNow();
   if(unsure){
@@ -199,7 +282,7 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
   if(blocked&&!replace)return fail('The full campaign is unavailable. Reload before saving or explicitly restore the emergency copy.','recovery-required');
   if(whole)archive=rejoin(whole,archive);
   const before=readLocalHead(storage,key);
-  if(!before.unavailable&&before.hash!==seenHash)return fail('A different tab saved this world. Reload before saving.','conflict');
+  if(!before.unavailable&&(before.hash!==seenHash||pendingRead()!==seenPending))return fail('A different tab saved this world. Reload before saving.','conflict');
   const baseHash=before.unavailable?seenHash:before.hash;
   let parent=revisionKnown?revision:(seenMarker?.primary==='indexeddb'?seenMarker.id:seenMarker?.parent??null),id=idFactory(),reason='';
   try{
@@ -210,9 +293,11 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
     if(foundId&&foundId!==parent&&!replace)return fail('A full save has become available. Reload before saving.','conflict');
     revision=parent=foundId;revisionKnown=true
    }
-   await backend.write(key,{version:1,id,baseHash,archive},parent);
-   revision=id;revisionKnown=true;blocked=false;unsure=null;
+   pendingWrite={id,archive};
+   try{await backend.write(key,{version:1,id,baseHash,archive},parent)}finally{pendingWrite=null}
+   revision=id;revisionKnown=true;blocked=false;unsure=null;lastSaved=archive;lastSavedId=id;
    let fallback={ok:false};try{fallback=await compactFallback(archive,id,parent,baseHash)}catch{}
+   if(generation===checkpointGeneration)clearCheckpoint(seenPending);
    return {ok:true,source:'indexeddb',trimmed:false,fallback: fallback.ok?(fallback.trimmed?'compact':'full'):'unavailable',warning:fallback.ok?'':'Full history saved; the local emergency copy could not be refreshed.'}
   }catch(e){
    if(e?.code==='conflict'||e?.code==='uncertain'){blocked=e.code==='uncertain';if(blocked)unsure={id,parent};return fail(errorText(e),e.code)}
@@ -224,9 +309,9 @@ export function createSagaShelf({key,storage=defaultStorage(),indexedDB=globalTh
   let text,marker=metadata(id,parent,'local',false);
   try{text=envelope(archive,marker)}catch(e){return fail('Full save failed: '+errorText(e))}
   if(text.length<=room&&localWrite(text,baseHash)){
-   seenMarker=marker;blocked=false;return {ok:true,source:'local',trimmed:false,warning:'IndexedDB unavailable; full history saved locally.'}
+   seenMarker=marker;blocked=false;lastSaved=archive;lastSavedId=id;if(generation===checkpointGeneration)clearCheckpoint(seenPending);return {ok:true,source:'local',trimmed:false,warning:'IndexedDB unavailable; full history saved locally.'}
   }
   return fail('Full history could not be saved. Your previous saved campaign remains intact. '+reason)
  }
- return {load:()=>serial(loadNow),save:(archive,opts)=>serial(()=>saveNow(archive,opts)),flush:()=>tail}
+ return {load:()=>serial(loadNow),save:(archive,opts)=>{const generation=checkpointGeneration;return serial(()=>saveNow(archive,opts,generation))},checkpointHead,checkpointFork,flush:()=>tail}
 }

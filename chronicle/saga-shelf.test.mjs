@@ -10,7 +10,7 @@ import {readFileSync} from 'node:fs'
 const KEY='chronicle-v1-save',PRACTICE='chrono-practice:'+KEY
 function local(room=Infinity){
  const values=new Map()
- return {values,blocked:false,writes:0,getItem(k){if(this.blocked)throw Error('Storage refused');return values.get(k)??null},setItem(k,v){if(this.blocked||v.length>room)throw Error('QuotaExceededError');this.writes++;values.set(k,v)}}
+ return {values,blocked:false,writes:0,getItem(k){if(this.blocked)throw Error('Storage refused');return values.get(k)??null},setItem(k,v){if(this.blocked||v.length>room)throw Error('QuotaExceededError');this.writes++;values.set(k,v)},removeItem(k){values.delete(k)}}
 }
 function server(){
  const entries=new Map()
@@ -207,4 +207,74 @@ test('when the browser has thrown the full history away, the recent turns can be
  const db=server(),storage=local();assert((await shelf(storage,db,{room:900000}).save(large(60))).ok);db.entries.clear()
  const s=shelf(storage,db,{room:900000}),loaded=await s.load();assert(loaded.archive&&loaded.trimmed&&!loaded.blocked);assert.match(loaded.warning,/lost the full history/)
  assert((await s.save(loaded.archive)).ok);const again=await shelf(storage,db).load();assert(!again.trimmed);assert.deepEqual(again.archive,loaded.archive)
+})
+
+const PENDING=KEY+':turn-head-v1'
+const nextHead=(a,patch)=>{const b=a.branches[a.active],head=b.history.at(-1);return {...a,branches:a.branches.map((v,i)=>i===a.active?{...b,history:[...b.history.slice(0,-1),{...head,...patch}]}:v)}}
+test('interrupted same-turn gear checkpoint recovers exact head without replay or rewriting old history',async()=>{
+ const storage=local(),db=server(),s=shelf(storage,db),a={version:1,...book('old',4)},b=nextHead(a,{gear:{charges:1,hp:90,ward:8}})
+ assert((await s.save(a)).ok);assert(s.checkpointHead(b));assert.deepEqual(readSave(storage.getItem(KEY)),a);assert(storage.getItem(PENDING).length<packValue(a).length)
+ const reload=shelf(storage,db),got=await reload.load();assert(got.checkpointRecovered);assert.deepEqual(got.archive,b)
+ assert((await reload.save(got.archive)).ok);assert.equal(storage.getItem(PENDING),null);assert.deepEqual((await shelf(storage,db).load()).archive,b)
+})
+test('checkpoint survives older in-flight save and serializes the exact latest same-turn head',async()=>{
+ const storage=local(),db=server(),s=shelf(storage,db),a={version:1,...book('old',4)},b=nextHead(a,{gear:{charges:2}}),c=nextHead(b,{gear:{charges:1,hp:90}})
+ assert((await s.save(a)).ok);db.latency=40;const older=s.save(b);await new Promise(resolve=>setTimeout(resolve,5));assert(s.checkpointHead(c));assert((await older).ok)
+ assert.deepEqual(db.entries.get(KEY).archive,b);const got=await shelf(storage,db).load();assert(got.checkpointRecovered);assert.deepEqual(got.archive,c)
+})
+test('no checkpoint replaces another branch, newer tab, oversized head or refused quota',async()=>{
+ const storage=local(),db=server(),s=shelf(storage,db),a={version:1,...book('old',4)},b=nextHead(a,{gear:{charges:1}});assert((await s.save(a)).ok)
+ assert(!s.checkpointHead({...b,active:1}));assert(!s.checkpointHead(nextHead(a,{turn:5})));assert(!s.checkpointHead(nextHead(a,{huge:'x'.repeat(600000)})))
+ assert(s.checkpointHead(b));const other=shelf(storage,db);const got=await other.load();assert(got.checkpointRecovered);const c=nextHead(got.archive,{gear:{charges:0}});assert((await other.save(c)).ok);assert(!s.checkpointHead(b));assert.deepEqual((await shelf(storage,db).load()).archive,c)
+ storage.blocked=true;assert(!other.checkpointHead(nextHead(c,{hp:99})))
+})
+test('unrelated IndexedDB revision without refreshed fallback cannot be overwritten by stale checkpoint',async()=>{
+ const storage=local(),db=server(),s=shelf(storage,db),a={version:1,...book('old',4)},b=nextHead(a,{gear:{charges:1}});assert((await s.save(a)).ok);assert(s.checkpointHead(b))
+ const unrelated=nextHead(a,{gear:{charges:0}}),currentRecord=db.entries.get(KEY);
+ db.entries.set(KEY,{...currentRecord,id:'unrelated-tab',archive:unrelated});const got=await shelf(storage,db).load();assert(got.checkpointConflict);assert.deepEqual(got.archive,unrelated)
+})
+test('malformed or mismatched branch head is not replayed; full history remains valid',async()=>{
+ const storage=local(),db=server(),s=shelf(storage,db),a={version:1,...book('old',4)},b=nextHead(a,{gear:{charges:1}});assert((await s.save(a)).ok);
+ storage.setItem(PENDING,'{not JSON');
+ let result=await shelf(storage,db).load();assert(result.checkpointConflict);assert.match(result.warning,/Full history was kept/);assert.deepEqual(result.archive,a)
+ storage.removeItem(PENDING);const writer=shelf(storage,db);await writer.load();
+ // Use the instance's actual loaded immutable base for a legal sidecar.
+ const loaded=(await writer.load()).archive;assert(writer.checkpointHead(nextHead(loaded,{gear:{charges:1}})));
+ const raw=JSON.parse(storage.getItem(PENDING));raw.slot.active=1;storage.setItem(PENDING,JSON.stringify(raw));
+ result=await shelf(storage,db).load();assert(result.checkpointConflict);assert.deepEqual(result.archive,a)
+})
+test('quota refusal leaves durable head intact; full write failure reports the error instead of claiming saved',async()=>{
+ const storage=local(20000),db=server(),s=shelf(storage,db),a={version:1,...book('old',4)};assert((await s.save(a)).ok)
+ const huge=nextHead(a,{gear:{charges:1},extra:'x'.repeat(25000)});assert(!s.checkpointHead(huge));assert.equal(storage.getItem(PENDING),null)
+ db.refuseWrite=true;const failure=await s.save(huge);assert(!failure.ok);assert.match(failure.warning,/previous saved campaign remains intact/)
+ assert.deepEqual((await shelf(storage,db).load()).archive,a)
+})
+test('a sidecar cannot reconstruct a missing full archive by inventing a new world',async()=>{
+ const storage=local(),db=server(),s=shelf(storage,db),a={version:1,...book('old',4)};assert((await s.save(a)).ok);assert(s.checkpointHead(nextHead(a,{gear:{charges:1}})));
+ storage.removeItem(KEY);db.entries.delete(KEY);const got=await shelf(storage,db).load();assert(got.blocked);assert.equal(got.archive,null)
+})
+
+test('bounded fork receipt reconstructs exact selected history without copying an archive',async()=>{
+ const storage=local(),db=server(),a={version:1,...book('old',4)},s=shelf(storage,db),b=G.fork(a,0,1)
+ assert((await s.save(a)).ok);assert(s.checkpointFork(a,b,0,1));assert(storage.getItem(PENDING).length<1024);assert.deepEqual(readSave(storage.getItem(KEY)),a)
+ const reopened=shelf(storage,db),got=await reopened.load();assert(got.checkpointRecovered);assert.deepEqual(got.archive,b)
+ assert((await reopened.save(got.archive)).ok);assert.equal(storage.getItem(PENDING),null);assert.deepEqual((await shelf(storage,db).load()).archive,b)
+})
+test('fork receipt refuses changed unsaved source, modified branch or prior pending head',async()=>{
+ const storage=local(),db=server(),a={version:1,...book('old',4)},s=shelf(storage,db),b=G.fork(a,0,1)
+ assert((await s.save(a)).ok);const edited=nextHead(a,{gear:{charges:1}})
+ assert(!s.checkpointFork(edited,G.fork(edited,0,1),0,1));assert(!s.checkpointFork(a,nextHead(b,{hp:1}),0,1))
+ assert(s.checkpointHead(edited));assert(!s.checkpointFork(a,b,0,1));assert.deepEqual((await shelf(storage,db).load()).archive,edited)
+})
+test('fork receipt rejects a changed source revision or altered snapshot, and already committed fork is not duplicated',async()=>{
+ const storage=local(),db=server(),a={version:1,...book('old',4)},s=shelf(storage,db),b=G.fork(a,0,1)
+ assert((await s.save(a)).ok);assert(s.checkpointFork(a,b,0,1));const receipt=storage.getItem(PENDING),record=db.entries.get(KEY)
+ const malformed=JSON.parse(receipt);malformed.index=2;storage.setItem(PENDING,JSON.stringify(malformed));let got=await shelf(storage,db).load();assert(got.checkpointConflict);assert.deepEqual(got.archive,a)
+ storage.setItem(PENDING,receipt);db.entries.set(KEY,{...record,id:'unrelated',archive:nextHead(a,{hp:8})});got=await shelf(storage,db).load();assert(got.checkpointConflict);assert.deepEqual(got.archive,nextHead(a,{hp:8}))
+ db.entries.set(KEY,{...record,id:'fork-committed',archive:b});got=await shelf(storage,db).load();assert.deepEqual(got.archive,b);assert.equal(storage.getItem(PENDING),null)
+})
+test('fork receipt remains valid if an unchanged archive was already writing',async()=>{
+ const storage=local(),db=server(),a={version:1,...book('old',4)},s=shelf(storage,db),b=G.fork(a,0,1)
+ assert((await s.save(a)).ok);db.latency=40;const inflight=s.save(a);await new Promise(r=>setTimeout(r,5));assert(s.checkpointFork(a,b,0,1));assert((await inflight).ok)
+ const got=await shelf(storage,db).load();assert(got.checkpointRecovered);assert.deepEqual(got.archive,b)
 })

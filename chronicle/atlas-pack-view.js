@@ -1,7 +1,7 @@
 import {sanctuaryScene} from './sanctuary.js';
 import {DIMENSIONS} from './dimensions.js?v=96-journeys';
 import {OPENING_FINDS} from './opening.js?v=92-culture';
-import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,socketPreviewOptions,packItems,packLoot,stashItems,packTravelOptions,packTravelPlan,expeditionGearReceipts,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES,CRAFT_RECIPES,craftOffer,restorationOffers,packComboHints,ownedGearComparisons,gearComparisonFacts} from './atlas-pack.js?v=106-pack';
+import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,travellingForge,chronoGems,socketOptions,socketPreviewOptions,packItems,packLoot,stashItems,packTravelOptions,packTravelPlan,expeditionGearReceipts,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES,CRAFT_RECIPES,craftOffer,restorationOffers,packComboHints,ownedGearComparisons,gearComparisonFacts} from './atlas-pack.js?v=106-pack';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const size=n=>n+' '+(n===1?'space':'spaces');
 const charges=n=>n+' '+(n===1?'charge':'charges');
@@ -46,6 +46,7 @@ function comparisonLine(facts){
  if(facts.effect)lines.push(pairText(facts.effect.label,facts.effect.values));
  if(facts.ward)lines.push(pairText('Ward',facts.ward));
  if(facts.rarity[0]!==facts.rarity[1])lines.push(facts.rarity.join(' → '));
+ if(facts.trait&&facts.trait[0]!==facts.trait[1])lines.push('Target '+facts.trait.map(v=>v?'Any owned city':'Capital').join(' → '));
  const trait=(k,values)=>values[0]===values[1]?'':pairText(k,values.map(v=>v?CHRONO_SOCKETS[v].name:'none'));
  const native=trait('Affix',facts.affix),socket=trait('Socket',facts.socket);if(native)lines.push(native);if(socket)lines.push(socket);
  return lines.join(' · ');
@@ -149,6 +150,11 @@ export function courierTargetHtml(G,s,key){
  const o=gearOffer(G,s,x);if(!o.ready)return '';
  const {xy}=G.geometryOf(s);
  return '<h2>Courier’s hourglass</h2><p>One charge and one Atlas move. Choose an exhausted adjacent civilian:</p>'+o.targets.map(t=>{const tile=xy(t.tile);return '<button class="choice" data-do="courier-target" data-key="'+e(key)+'" data-id="'+t.id+'"><span>'+e(t.name)+'<small>'+t.before+' → '+(t.before+t.gain)+' / '+t.max+' moves · Hex '+(tile[0]+1)+', '+(tile[1]+1)+'</small></span><span>Use ›</span></button>'}).join('')+'<button class="choice" data-do="atlas-pack">Back to backpack</button>';
+}
+export function travellingForgeHtml(G,s,key){
+ const x=packItems(s).find(x=>x.id===key);if(!travellingForge(x))return '';
+ const o=gearOffer(G,s,x);if(!o.ready)return '';
+ return '<h2>Travelling forge</h2><p>One charge and one Atlas move. Choose an owned city for its work.</p>'+o.targets.map(t=>'<button class="choice forge-target" data-do="forge-target" data-key="'+e(key)+'" data-id="'+t.id+'"><span><strong>'+e(t.name)+'</strong><small>'+e(t.project?(G.projectTitle(s,t.project)||t.project):'No active project · production is stored')+'</small><small>Production '+t.before+' → '+t.after+'</small></span><span>+'+t.gain+' ›</span></button>').join('')+'<button class="choice" data-do="atlas-pack">Back to backpack</button>';
 }
 export function socketMenuHtml(s,id){
  const x=packItems(s).find(x=>x.id===id),options=socketPreviewOptions(s,id);if(!x||!options.length)return '';

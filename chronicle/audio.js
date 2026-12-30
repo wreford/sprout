@@ -1,27 +1,43 @@
-import {AUDIO_DEFAULTS,normalizeAudio,nextScore,SCORE_TRACKS,SCORE_MODES,musicEnabled,effectsEnabled} from './sound-policy.js?v=92-culture';
+import {AUDIO_DEFAULTS,normalizeAudio,nextScore,SCORE_TRACKS,SCORE_MODES,musicEnabled,effectsEnabled,scoreResume} from './sound-policy.js?v=92-culture';
 import {gameStorageKey} from './game-storage.js?v=96-journeys';
 // Original, dependency-free game audio. Nothing is fetched except the local score.
 // Music starts only on a user gesture, and pauses while the page is hidden.
-const STORE=gameStorageKey('chronicle-audio-v1');
+const STORE=gameStorageKey('chronicle-audio-v1'),CURSOR=gameStorageKey('chronicle-score-cursor-v1');
 let settings=normalizeAudio();
 try{settings=normalizeAudio(JSON.parse(localStorage.getItem(STORE)))}catch{}
 const track=document.getElementById('score');
-let currentTrack=null,playPending=false,playGeneration=0,context=null,master=null,opened=false,ready=false;
+let currentTrack=null,playPending=false,playGeneration=0,context=null,master=null,opened=false,ready=false,pendingSeek=null,lastCursorWrite=0;
+let resume=null;try{resume=scoreResume(JSON.parse(sessionStorage.getItem(CURSOR)),settings.musicTrack)}catch{}
 const lastCue=new Map();
-if(track){track.loop=false;track.preload='none';track.volume=settings.musicVolume;track.addEventListener('ended',()=>{
+function rememberScore(force=false){
+ if(!track||!currentTrack)return;
+ const at=pendingSeek?.key===currentTrack?pendingSeek.at:track.currentTime;if(!Number.isFinite(at)||at<0)return;
+ const now=Date.now();if(!force&&now-lastCursorWrite<1500)return;lastCursorWrite=now;
+ try{sessionStorage.setItem(CURSOR,JSON.stringify({key:currentTrack,mode:settings.musicTrack,at,when:now}))}catch{}
+}
+function applySeek(){
+ if(!track||!pendingSeek||pendingSeek.key!==currentTrack)return;
+ const at=Math.min(pendingSeek.at,Number.isFinite(track.duration)?Math.max(0,track.duration-.15):pendingSeek.at);
+ try{track.currentTime=at}catch{pendingSeek=null;rememberScore(true)}
+}
+if(track){track.loop=false;track.preload='none';track.volume=settings.musicVolume;track.addEventListener('loadedmetadata',applySeek);track.addEventListener('seeked',()=>{if(pendingSeek?.key===currentTrack&&track.readyState>=1){pendingSeek=null;rememberScore(true)}});track.addEventListener('timeupdate',()=>rememberScore());track.addEventListener('ended',()=>{
  const next=nextScore(settings.musicTrack,currentTrack,true);setTrack(next,true);startMusic()
 })}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(settings))}catch{}}
 function updateButton(){let el=document.getElementById('sound');if(!el)return;let on=musicEnabled(settings)||effectsEnabled(settings);el.setAttribute('aria-label',on?'Sound settings':settings.muted?'Muted · sound settings':'Sound off · settings');el.classList.toggle('silent',!on);el.title=on?'Sound settings':settings.muted?'Muted':'Sound off'}
 function setTrack(key,restart=false){
  if(!track)return;
- if(currentTrack!==key){currentTrack=key;playGeneration++;playPending=false;track.src=SCORE_TRACKS[key]}
+ if(currentTrack!==key){
+  const seek=!currentTrack&&resume?.key===key&&resume.at>.1?resume:null;
+  currentTrack=key;resume=null;pendingSeek=seek;playGeneration++;playPending=false;track.src=SCORE_TRACKS[key];
+  if(seek)applySeek();else {try{sessionStorage.setItem(CURSOR,JSON.stringify({key,mode:settings.musicTrack,at:0,when:Date.now()}))}catch{}}
+ }
  else if(restart)track.currentTime=0;
 }
 function startMusic(){
  if(!track)return;
  if(!opened||!musicEnabled(settings)||document.hidden){playGeneration++;playPending=false;track.pause();return}
- setTrack(nextScore(settings.musicTrack,currentTrack));track.volume=settings.musicVolume;
+ setTrack(nextScore(settings.musicTrack,currentTrack||resume?.key));track.volume=settings.musicVolume;
  if(!track.paused||playPending)return;
  playPending=true;const generation=++playGeneration;
  Promise.resolve(track.play()).catch(()=>{}).finally(()=>{if(generation===playGeneration)playPending=false})
@@ -37,7 +53,7 @@ function unlock(){
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{
  if(!opened||musicEnabled(settings)&&track?.paused||effectsEnabled(settings)&&(!context||context.state==='suspended'))unlock()
 },{capture:true});
-function suspend(){playGeneration++;playPending=false;track?.pause();if(context?.state==='running')context.suspend().catch(()=>{})}
+function suspend(){rememberScore(true);playGeneration++;playPending=false;track?.pause();if(context?.state==='running')context.suspend().catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else if(opened)unlock()});
 window.addEventListener('pagehide',suspend);
 window.addEventListener('pageshow',()=>{if(opened&&!document.hidden)unlock()});

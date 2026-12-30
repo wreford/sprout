@@ -11,6 +11,13 @@ export function normalizeAudio(raw={}){
 }
 export const musicEnabled=a=>a.music&&!a.muted;
 export const effectsEnabled=a=>a.sfx&&!a.muted;
+// An audio cursor is only a short-lived, same-tab presentation preference.
+// It never enters a saved game and cannot change the chosen soundtrack.
+export function scoreResume(raw,mode,now=Date.now()){
+ if(!raw||raw.mode!==mode||!Object.hasOwn(SCORE_TRACKS,raw.key)||mode!=='cycle'&&mode!==raw.key)return null;
+ if(!Number.isFinite(raw.at)||raw.at<0||raw.at>3600||!Number.isFinite(raw.when)||now-raw.when<0||now-raw.when>15*60*1000)return null;
+ return {key:raw.key,at:raw.at}
+}
 export function nextScore(mode,current,ended=false){
  if(Object.hasOwn(SCORE_TRACKS,mode))return mode;
  const rotation=Object.keys(SCORE_TRACKS),index=rotation.indexOf(current);
