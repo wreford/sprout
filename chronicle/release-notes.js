@@ -1,8 +1,13 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.74',
+ version:'1.75',
  cards:Object.freeze([
-  {kind:'Quest journal',title:'Quests, not errands',detail:'Gateway quests have one name in the journey, production and completion notices.',art:'art/world-ravenna-v173.webp',layout:'landscape'},
+  {kind:'New original artwork',title:'The City Between Crowns',detail:'Atlas visits Ravenna in a new animated home painting, also used in her field journal.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
+  {kind:'New original artwork',title:'The Workshop Behind the Crown',detail:'Atlas rests in a medieval workshop. Find the portrait on the home screen and in her journal.',art:'art/home-twain-v175.webp',layout:'portrait'},
+  {kind:'Journal quests',title:'Know what to do next',detail:'The Journal shows the active gateway quest, real progress and reward without extra prompts.',art:'art/world-vineta-v122.webp',layout:'landscape'},
+  {kind:'Clearer orders',title:'Atlas is the one acting',detail:'Global gate and exploration orders name Atlas even when another unit is selected.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
+  {kind:'Interface efficiency',title:'Lighter home folio',detail:'Only the visible addition is mounted; visited illustrations are reused on return.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
+  {kind:'Quest journal',title:'Gateway quests',detail:'Gateway quests have one name in the journey, production and completion notices.',art:'art/world-ravenna-v173.webp',layout:'landscape'},
   {kind:'Performance',title:'Less repeated policy planning',detail:'Later Huge worlds reuse city condition counts; exact decisions remain the same.',art:'art/governor-council-v115.webp',layout:'landscape'},
   {kind:'Discoveries',title:'A find worth investigating',detail:'See the newest optional discovery by name; the others stay one tap away.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
   {kind:'Quality and saves',title:'Know what your report contains',detail:'Local diagnostic reports show which branch snapshots were included or omitted.',art:'art/atlas-archive-v41.webp',layout:'landscape'},
@@ -195,13 +200,15 @@ export function renderReleaseFolio(host,folio=RELEASE_FOLIO){
  const heading=make('div','folio-heading'),title=make('strong','','What’s new'),version=make('small','','v'+folio.version);
  heading.append(title,version);
  const stage=make('div','folio-stage');stage.setAttribute('aria-label','Latest game additions — swipe to browse');stage.tabIndex=0;
- const cards=folio.cards.map(card=>{
+ // Build a card only when visited. Retain the visited nodes off-stage so
+ // back/forward navigation reuses their already loaded image elements.
+ const cards=new Array(folio.cards.length),makeCard=card=>{
   const item=make('article','folio-card');
   const image=make('div','folio-art '+card.layout);image.setAttribute('aria-hidden','true');
   const img=make('img');img.alt='';img.decoding='async';img.draggable=false;image.append(img);
   const info=make('div','folio-copy');info.append(make('small','',card.kind),make('strong','',card.title),make('p','',card.detail));
-  item.append(image,info);stage.append(item);return item;
- });
+  item.append(image,info);return item;
+ };
  const prev=make('button','folio-arrow','‹'),next=make('button','folio-arrow','›'),counter=make('span','folio-count');
  prev.type=next.type='button';prev.setAttribute('aria-label','Previous addition');next.setAttribute('aria-label','Next addition');
  counter.setAttribute('aria-live','polite');
@@ -211,7 +218,9 @@ export function renderReleaseFolio(host,folio=RELEASE_FOLIO){
  // the independent background artwork changes. Only the active card is laid out.
  const show=index=>{
   current=folioIndex(index,cards.length);
-  cards.forEach((card,i)=>{card.hidden=i!==current;if(i===current){const img=card.children[0].children[0];if(!img.src)img.src=folio.cards[i].art}});
+  const item=cards[current]??=makeCard(folio.cards[current]);
+  if(stage.children[0]!==item)stage.replaceChildren(item);
+  const img=item.children[0].children[0];if(!img.src)img.src=folio.cards[current].art;
   counter.textContent=(current+1)+' / '+cards.length;
  };
  prev.onclick=()=>show(current-1);next.onclick=()=>show(current+1);

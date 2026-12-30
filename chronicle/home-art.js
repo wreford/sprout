@@ -14,7 +14,9 @@ export const HOME_SCENES=Object.freeze([
  {id:'angkor',name:'Angkor at dawn',file:'home-angkor-v151.webp',portal:[86,58],story:['Atlas Jackson follows the causeway toward the temples.','The water holds a doorway older than the city.']},
  {id:'peten',name:'Stars above Petén',file:'home-peten-v151.webp',portal:[87,57],story:['Atlas Jackson finds the astronomers’ courtyard.','The stars look familiar. The doorway does not.']},
  {id:'porcelain',world:'porcelain',name:'The Palace of Green Porcelain',file:'home-porcelain-v165.webp',portal:[86,61],story:['Atlas Jackson walks among the relics of an unknowable age.','Even the museum has become history.']},
- {id:'farther',world:'farther',name:'The Further Vision',file:'home-farther-v165.webp',portal:[85,59],story:['Atlas Jackson stands on the last shore beneath a red sun.','Even here, the ancient doorway waits.']}
+ {id:'farther',world:'farther',name:'The Further Vision',file:'home-farther-v165.webp',portal:[85,59],story:['Atlas Jackson stands on the last shore beneath a red sun.','Even here, the ancient doorway waits.']},
+ {id:'ravenna',world:'ravenna',name:'The City Between Crowns',file:'home-ravenna-v175.webp',portal:[86,52],faceX:21,story:['Atlas Jackson watches an empire become history.','A city’s memory is worth saving.']},
+ {id:'twain-court',world:'twain-court',name:'The Workshop Behind the Crown',file:'home-twain-v175.webp',portal:[20,39],faceX:72,story:['One idea can change an age.','Knowledge is a tool, not a throne.']}
 ]);
 export const homeSceneForWorld=id=>HOME_SCENES.find(scene=>scene.world===id)||null;
 export const HOME_TAGLINES=['THE AGE YOU WERE NEVER MEANT TO SEE','HISTORY IS NOT YET WRITTEN','EVERY AGE HAS A DOORWAY'];

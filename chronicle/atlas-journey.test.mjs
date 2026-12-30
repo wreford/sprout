@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {createEngine} from './engine.js';import * as G from './game-model.js';
 import {citySelectionFacts,citySelectionHtml} from './city-selection.js';
-import {atlasJourneyStatus,atlasJourneyAction,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,gatesLabel,atlasNextAction} from './atlas-journey.js';
+import {atlasJourneyStatus,atlasJourneyAction,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,gatesLabel,atlasNextAction,atlasPriorityLabel} from './atlas-journey.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
 function setup(){
  const s=G.clone(G.newLanding(824201,{id:'gateway',region:'aegean',victory:'sandbox',pace:'marathon'})),map=G.campaignMap(s),hero=s.units.find(u=>u.type==='traveler'),site=s.gateSites[0];s.explored=map.map(t=>t.i);return {s,map,hero,site}
@@ -137,4 +137,15 @@ test('contextual shortcut uses existing selection action and preserves ordinary 
  assert.match(js,/case 'unit':chooseUnit\(id\);break/);
  assert.match(js,/state.units.some\(v=>v.id!==u.id&&v.tile===u.tile\)\?cycleShortcut/);
  assert.match(css,/\.atlas-stack-shortcut\{\s*width:44px;min-width:44px;height:44px;min-height:44px/);
+});
+
+test('global Atlas priority action names the actor without changing the actual action',()=>{
+ for(const [kind,label] of [['awaken','Awaken gate'],['enter','Enter gate'],['explore','Auto explore'],['manual','Order Atlas']]){
+  const action=Object.freeze({kind,label,tile:42});
+  assert.equal(atlasPriorityLabel(action),kind==='manual'?label:'Atlas: '+label)
+  assert.equal(action.label,label);assert.equal(action.tile,42)
+ }
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8');
+ assert.match(js,/atlasPriorityLabel\(atlasNextAction\(engine,state,map,state.units.find\(u=>u.id===qa.id\)\)\)/);
+ assert.match(js,/chooseUnit\(action.id\);const u=getUnit\(\);if\(u\?\.type==='traveler'\)/);
 });

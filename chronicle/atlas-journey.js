@@ -159,6 +159,9 @@ export function atlasNextAction(engine,s,map,u){
  if(atlasExploring(u)||G.journeying(u)||(u.journey&&!u.journey.on&&!u.journey.why)||q.action?.type==='restore-gate')return {kind:'manual',label:'Order Atlas'};
  return {kind:'explore',label:'Auto explore'};
 }
+// The next-order button is global, even with another unit selected. Name the
+// actor on direct commands rather than making a Scout appear to awaken a gate.
+export const atlasPriorityLabel=action=>action.kind==='manual'?action.label:'Atlas: '+action.label;
 export function atlasExpeditionOrder(engine,s,map,u){
  if(!atlasExploring(u)||s.landing||s.victory||G.resting(u)||G.enemyNear(s,u))return null;
  const known=G.knownTiles(s),geo=G.geometryOf(s),gates=atlasJourneyStatus(engine,s,map,u.journey.gate).gates,charge=G.travelerStatus(s).charge;

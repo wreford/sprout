@@ -1,7 +1,7 @@
 // One storyteller's journal for ordinary play, one opt-in workshop for time
 // branches. Rendering is separate from game state: opening either changes no
 // orders, source revision, snapshots or saved worlds.
-import {questLogText} from './expedition-errands.js';
+import {questLogText,errandText,ERRANDS} from './expedition-errands.js';
 const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 export const JOURNAL_PANES=['journal','kit','saga']
 export const visibleJournalPane=pane=>JOURNAL_PANES.includes(pane)?pane:'journal'
@@ -12,10 +12,20 @@ export function journalTabs(pane,charge){
 function entryHtml(note,illustrated=false){
  return '<article class="atlas-journal-entry">'+(illustrated?'<img src="art/'+e(note.art)+'" alt="" loading="lazy" decoding="async">':'')+'<div><small>'+(note.turn?'Turn '+e(note.turn):'Memory')+'</small><h3>'+e(note.title)+'</h3><blockquote>“'+e(note.text)+'”</blockquote></div></article>'
 }
-export function adventureJournal({entries=[],turn,voice=true,arrival='',opening='',gallery='',field='',log=[],voices=[],traveller=''}){
+// A field notebook, not a second quest system: read the actual expedition
+// receipts, lead with the newest active one, and keep older active notes folded.
+export function questJournalHtml(records,turn,worldName){
+ const quests=(records||[]).filter(r=>{const q=r.boon?.errand;return q&&Object.hasOwn(ERRANDS,q.kind)&&Number.isFinite(q.need)&&q.need>=0&&Number.isFinite(q.done)&&q.done>=0&&Number.isFinite(q.amount)&&q.amount>=0&&['food','production','gold','science','charge','cohesion'].includes(q.pays)});
+ const active=quests.filter(r=>r.boon.errand.turn===undefined).reverse();
+ const recent=quests.filter(r=>Number.isInteger(r.boon.errand.turn)&&r.boon.errand.turn<=turn&&turn-r.boon.errand.turn<=3).sort((a,b)=>b.boon.errand.turn-a.boon.errand.turn)[0];
+ if(!active.length&&!recent)return '';
+ const row=r=>'<div class="journal-quest-note"><small>'+e(worldName(r.world)||'Other world')+'</small><strong>'+e(errandText(r.boon.errand,true))+'</strong></div>';
+ return '<section class="journal-quests" aria-label="Expedition quests">'+(active.length?row(active[0])+(active.length>1?'<details class="journal-fold"><summary>'+ (active.length-1)+' more active '+(active.length===2?'quest':'quests')+'</summary>'+active.slice(1).map(row).join('')+'</details>':''):row(recent))+'</section>';
+}
+export function adventureJournal({entries=[],turn,voice=true,arrival='',opening='',gallery='',field='',log=[],voices=[],traveller='',quests=''}){
  const recent=entries.slice(0,3),older=entries.slice(3),events=log.slice(0,10)
  return '<section class="adventure-journal"><header class="journal-heading"><div><small>Atlas Jackson · Turn '+e(turn)+'</small><h2>Atlas’s journal</h2></div><button class="quiet-action journal-voice" data-do="atlas-voice-toggle" aria-pressed="'+voice+'">Thoughts '+(voice?'on':'off')+'</button></header>'+
- traveller+
+ quests+traveller+
  (recent.length?recent.map((note,i)=>entryHtml(note,i===0)).join(''):'<p class="journal-empty">The road starts here. Atlas will record discoveries as you explore.</p>')+
  (older.length?'<details class="journal-fold"><summary>Earlier memories · '+older.length+'</summary>'+older.map(note=>entryHtml(note)).join('')+'</details>':'')+
  (voices.length?'<details class="journal-fold journal-voices"><summary>Voices of the journey · '+voices.length+'</summary>'+voices.map(q=>'<article class="atlas-journal-entry"><div><small>Turn '+e(q.turn)+(q.title?' · '+e(q.title):'')+'</small><h3>'+e(q.speaker)+'</h3><blockquote>“'+e(q.text)+'”</blockquote></div></article>').join('')+'</details>':'')+
