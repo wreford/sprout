@@ -99,7 +99,8 @@ function earthNode(b){
 }
 function portalRef(w,r){
  const record=r.record||r.memory,which=r.current?'Current Earth':r.earthName;
- return '<section class="atlas-portal-ref"><small>'+e(which)+(r.record?' · Explored':r.banked?' · Banked memory':' · Awakened')+'</small>'+(record?'<strong>'+e(record.artifact)+'</strong><span>'+e((w.choices[record.choice]?.name||'')+(record.turn?' · Turn '+record.turn:''))+'</span>':'')+
+ return '<section class="atlas-portal-ref"><small>'+e(which)+(r.record?' · Explored':r.banked?' · Banked memory':' · Awakened')+'</small>'+(record?'<strong>'+e(record.artifact)+'</strong><span>'+e((record.legendary?'Legendary · '+record.legendary.name:w.choices[record.choice]?.name||'')+(record.turn?' · Turn '+record.turn:''))+'</span>':'')+
+  (record?.legendary?.key==='lunar-workshop'?'<figure class="atlas-city-echo"><img src="art/atlas-lunar-legend-v143.webp" alt="Atlas discovers the Selenites’ monumental crystal workshop" loading="lazy" decoding="async"><figcaption>The lunar workshop</figcaption></figure>':'')+
   (r.banked&&!r.record?'<span>Recorded in your legacy; not on this saved branch.</span>':'')+
   (r.current?r.gates.map(g=>'<div class="atlas-gate-link"><small>Gate '+e(g.coordinate)+'</small>'+(g.ready?'<button data-do="expedition-open" data-id="'+e(g.tile)+'" class="choice primary">Enter gate ›</button>':locate(g.tile))+'</div>').join(''):revisit(r.chapter))+'</section>';
 }

@@ -74,7 +74,7 @@ test('a real resonance refund is reflected in charge preview and the receipt use
 test('live modal wiring retains existing action, optional pack, and portrait-first scroll/layout contract',()=>{
  const js=readFileSync(new URL('game.js',import.meta.url),'utf8'),css=readFileSync(new URL('style.css',import.meta.url),'utf8');
  assert.match(js,/expeditionLootPreview\(state,world,choice,artifact\)/);
- assert.match(js,/dialog\(expeditionScreenHtml/);assert.match(js,/case 'expedition-choose':expeditionReturn\(id,Number\(d.choice\)\)/);
+ assert.match(js,/dialog\(expeditionScreenHtml/);assert.match(js,/case 'expedition-choose':expeditionReturn\(id,Number\(d.choice\),d.legendary==='1'\)/);
  assert.match(js,/packNow\?\{loot:'pack'\}:\{\}/);assert.match(js,/dlg.close\(\);const record=state.expeditions.at\(-1\)/);
  assert.match(js,/toast\(expeditionReceiptText/);
  assert.match(js,/a.cols===1&&a.rows===1\?' single'/);assert.match(css,/\.dimension-art\.single\{background-size:cover\}/);assert.match(css,/\.expedition-page \.dimension-art\{aspect-ratio:2;max-height:150px;margin:0 auto 8px/);

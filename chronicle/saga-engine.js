@@ -133,7 +133,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  // Use the chapter's own specific region, era, world size and rivals. Preserve
  // the player's bonus choices, difficulty, and editable Sprout rule version.
  const settings=chapterSettings(next,{culture:true,...(s.expandedArms===1||choice.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1||choice.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingAdventure===1||choice.openingAdventure===1?{openingAdventure:1}:{}),...(s.openingPace===1||choice.openingPace===1?{openingPace:1}:{}),difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next,archive.saga.jumpProfileVersion)}:{}),...(jump?.settings??{})})
- const newBook=G.newArchive(seed,true,{...settings,...(choice.worldLaws===1||s.worldLaw?{worldLaws:1}:{}),...(s.tacticalRules===2||choice.tacticalRules===2?{tacticalRules:2}:{})}),n=G.clone(G.current(newBook))
+ const newBook=G.newArchive(seed,true,{...settings,...(choice.worldLaws===1||s.worldLaw?{worldLaws:1}:{}),...(choice.legendaryRoutes===1||s.legendaryRoutesVersion===1?{legendaryRoutes:1}:{}),...(s.tacticalRules===2||choice.tacticalRules===2?{tacticalRules:2}:{})}),n=G.clone(G.current(newBook))
  installTravelPack(n,travels.items,travels.stash,travels.gems,travels.layout,travels.autoSellDuplicates,travels.sanctuary,travels.craftSerials);
  // The new-world rule is opt-in at a crossing, leaving existing saved worlds untouched.
  if(archive.saga.parallel&&(choice.cityEcho===1||s.cityEcho)){const echo=cityEchoFrom(s,key);if(echo)n.cityEcho=echo;}

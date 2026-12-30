@@ -1,6 +1,7 @@
+import {legendaryOffer} from './legendary-routes.js';
 import {worldLawYield} from './world-laws.js';
 import {claimCityEcho} from './city-echo.js';
-import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packSocket,packMove,packRotate,packAuto,gearOffer,fieldLoot,expeditionLootPreview,sellNewDuplicate,setAutoSellDuplicates,packReplace,buildSanctuary,craftGear,restoreGear} from './atlas-pack.js?v=106-pack';
+import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,packTake,packDiscard,packSpend,packEarnGem,packSocket,packMove,packRotate,packAuto,gearOffer,fieldLoot,expeditionLootPreview,sellNewDuplicate,setAutoSellDuplicates,packReplace,buildSanctuary,craftGear,restoreGear} from './atlas-pack.js?v=106-pack';
 import {COURT_EXCHANGES,courtPartner,courtVisited,courtReward,courtReceipts} from './court-exchanges.js?v=109-courts';
 export {COURT_EXCHANGES,courtVisited,courtReceipts} from './court-exchanges.js?v=109-courts';
 import {romanYield,romanActive,chooseRomanPolicy,applyRomanPolicy,ROMAN_CHOICES} from './roman-crisis.js?v=104-rome';
@@ -282,16 +283,16 @@ export function relicGadgetEffects(engine,s){
 }
 // The few facts an errand may ask about, for the world this state lives in.
 const errandFacts=s=>{const {distance,adjacent,n}=geometryOf(s);return {distance,adjacent,hexes:n,treaty:activeTreaty}};
-export function expeditionChoice(engine,s,world,index,tile=null){
- const pick=world?.choices[index],family=relicFamily(world?.id,index);if(!pick||!family)return null;
+export function expeditionChoice(engine,s,world,index,tile=null,legendary=false){
+ const pick=world?.choices[index],family=relicFamily(world?.id,index),special=legendary?legendaryOffer(s,world,index):null;if(!pick||!family||(legendary&&!special))return null;
  const families=relicCollections(s),fi=families.findIndex(f=>f.id===family),counts=families.map(f=>f.count),flags=relicResonance(engine,s);
  const [science,gold,hp,production]=engine.runPolicy('relic-expedition-yield',[pick.science,pick.gold,pick.hp,...flags.slice(1)]);
  const next=counts.slice();next[fi]++;const unlocks=!flags[fi]&&!!engine.runPolicy('relic-resonance',next)[fi];
- const hero=s.units?.find(u=>u.type==='traveler'),capital=s.cities[0],charge=pick.charge||1;
+ const hero=s.units?.find(u=>u.type==='traveler'),capital=s.cities[0],charge=(pick.charge||1)+(special?.charge||0);
  const [food,craft,heal,radius]=pick.boon?engine.runPolicy('expedition-boon',[pick.boon,pick.amount,hero?health(hero):100,hp,!!capital]):[0,0,0,0];
  const revealed=radius&&tile!==null?geometryOf(s).around(tile,radius).filter(k=>!s.explored.includes(k)).length:0,recruit=capital&&pick.recruit?pick.recruit:null,companion=recruit&&COMPANIONS[world.id]?world.id:null;
  const price=pick.price||0,short=price>(s.gold||0),detail=price?pick.detail+' Costs '+price+' gold'+(short?', and you have '+Math.max(0,Math.floor(s.gold||0)):'')+'.':pick.detail,errand=errandOffer(engine,errandFacts(s),s,pick,gamePace(s).chapterScale);
- return {...pick,detail,price,errand,companion,perk:companion?companionPerk({companion},engine):null,science,gold,hp,production:capital?production+craft:0,food,heal,radius,revealed,recruit,charge,affordable:(s.traveler?.charge??0)>=charge&&!short,requiresCity:!!(pick.recruit||['food','production'].includes(pick.boon))&&!capital,family:families[fi],unlocks}
+ return {...pick,...(special?{name:'Legendary · '+special.name,legendary:special}:{}),detail:special?special.detail:detail,price,errand,companion,perk:companion?companionPerk({companion},engine):null,science:science+(special?.science||0),gold,hp,production:capital?production+craft+(special?.production||0):0,food:food+(special?.food||0),heal,radius,revealed,recruit,charge,affordable:(s.traveler?.charge??0)>=charge&&!short,requiresCity:!!(pick.recruit||['food','production'].includes(pick.boon)||special?.food||special?.production)&&!capital,family:families[fi],unlocks}
 }
 
 export function expeditionBoonText(p,past=false,engine=null){
@@ -618,7 +619,7 @@ export function newLanding(seed=824199,options=null){
  if(!s.gateSites)s.gateSites=openingSiteLayout(s,campaignMap(s));
  if(config?.cityStateDensity&&config.cityStateDensity!=='off'){s.cityStates=planCityStates(s,campaignMap(s),geometryOf(s),rnd);s.cityStatePacts=[];}
  if(config&&config.id!=='gateway')s.campaign.gate=1;
- if(options?.culture===true)s.culture=initialCulture(true);const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);return sealDiplomacy(s)
+ if(options?.culture===true)s.culture=initialCulture(true);if(options?.legendaryRoutes===1)s.legendaryRoutesVersion=1;const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);return sealDiplomacy(s)
 }
 export function ensureHero(old){
  if(old.units.some(u=>u.type==='traveler')||old.heroIntroduced||old.landing)return old;
@@ -1611,16 +1612,17 @@ case 'restore-gate':{
  s.science-=cost;hero.mp=0;s.lastGateTurn=s.turn;s.restoredGates=[...restoredGates(s),action.tile];log(s,dimensionFor(s,action.tile).name+' gate restored · '+restoredGates(s).length+' of the circle.');break;
 }
 case 'expedition':{
- const hero=s.units.find(q=>q.type==='traveler'),g=expeditionOptions(s,map).find(g=>g.tile===action.tile),pick=expeditionChoice(engine,s,g?.world,action.choice,g?.tile??null);
+ const hero=s.units.find(q=>q.type==='traveler'),g=expeditionOptions(s,map).find(g=>g.tile===action.tile),pick=expeditionChoice(engine,s,g?.world,action.choice,g?.tile??null,action.legendary===true);
  if(!hero||!g||!pick||!Number.isInteger(action.choice))return bad('Atlas needs a charged awakened gateway, movement and an unvisited world');
  if(health(hero)<=pick.hp)return bad('Atlas is too injured for this expedition');
  if(!pick.affordable)return bad((s.traveler?.charge??0)<pick.charge?'This expedition requires '+pick.charge+' relic charges':'This costs '+pick.price+' gold');if(pick.requiresCity)return bad('Settle a city before bringing this reward home');
  const gear=action.loot==='pack'?expeditionLootPreview(s,g.world.id,action.choice,pick.artifact):null;
+ if(pick.legendary?.item&&!packSpend(s,pick.legendary.item))return bad('The legendary route needs its charged packed gear');
  const t=travelerStatus(s);hero.mp=0;hero.hp=Math.min(100,health(hero)-pick.hp+pick.heal);s.traveler={anchor:hero.id,charge:t.charge-pick.charge,max:t.max,used:t.used+pick.charge};s.science+=pick.science;s.gold+=pick.gold-pick.price;if(pick.production&&s.cities[0])s.cities[0].production+=pick.production;
  if(pick.food&&s.cities[0])s.cities[0].food+=pick.food;if(pick.radius)reveal(s,g.tile,pick.radius);
  if(pick.recruit){const companion=unit(s,pick.recruit,s.cities[0].tile);companion.mp=0;if(pick.companion)companion.companion=pick.companion;s.units.push(companion)}
- s.expeditions=[...(s.expeditions||[]),{world:g.world.id,tile:g.tile,choice:action.choice,artifact:pick.artifact,turn:s.turn,...(pick.charge>1||pick.errand||g.world.companion?{boon:{food:pick.food,production:pick.production,heal:pick.heal,revealed:pick.revealed,recruit:pick.recruit,...(pick.companion?{companion:pick.companion,perk:pick.perk}:{}),...(pick.errand?{errand:pick.errand}:{}),charge:pick.charge}}:{})}];
- log(s,'Beyond the gate: '+g.world.name+' · '+pick.artifact+' recovered.');if(pick.companion)log(s,COMPANIONS[pick.companion].name+' joins the journey. '+companionPerk({companion:pick.companion},engine)+'.');
+ s.expeditions=[...(s.expeditions||[]),{world:g.world.id,tile:g.tile,choice:action.choice,artifact:pick.artifact,turn:s.turn,...(pick.legendary?{legendary:{...pick.legendary}}:{}),...(pick.charge>1||pick.errand||g.world.companion?{boon:{food:pick.food,production:pick.production,heal:pick.heal,revealed:pick.revealed,recruit:pick.recruit,...(pick.companion?{companion:pick.companion,perk:pick.perk}:{}),...(pick.errand?{errand:pick.errand}:{}),charge:pick.charge}}:{})}];
+ log(s,'Beyond the gate: '+g.world.name+' · '+pick.artifact+' recovered.');if(pick.legendary){if(pick.legendary.gem)packEarnGem(s);log(s,'Legendary expedition: '+pick.legendary.name+(pick.legendary.item?' · one '+pick.legendary.gear+' charge spent.':' · Elian assisted.')+(pick.legendary.gem?' +1 Chrono gem.':''));}if(pick.companion)log(s,COMPANIONS[pick.companion].name+' joins the journey. '+companionPerk({companion:pick.companion},engine)+'.');
  if(pick.unlocks&&!(s.relicMoments||[]).some(m=>m.family===pick.family.id)){
   s.traveler.charge=Math.min(t.max,s.traveler.charge+1);
   s.relicMoments=[...(s.relicMoments||[]),{family:pick.family.id,world:g.world.id,turn:s.turn}];

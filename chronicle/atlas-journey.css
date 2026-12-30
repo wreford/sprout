@@ -401,3 +401,5 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 
 .sanctuary-stage{position:absolute;top:7px;right:7px;background:#101713d9;color:#eacf99;border:1px solid #a7884c;padding:4px 8px;border-radius:4px;font-size:11px;line-height:1.2;max-width:85%}
 @media(prefers-reduced-motion:no-preference){.sanctuary-art img{animation:sanctuary-reveal .35s ease-out}@keyframes sanctuary-reveal{from{opacity:.65}to{opacity:1}}}
+
+.expedition-path.legendary-path{border-color:#c5a453;background:linear-gradient(120deg,#362916,#152224);box-shadow:inset 0 0 0 1px #bfa46b55}

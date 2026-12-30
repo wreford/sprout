@@ -376,6 +376,8 @@ export function packDiscard(s,id){
  const items=packItems(s);if(!items.some(x=>x.id===id))return 'That item is not in the pack.';
  const item=items.find(x=>x.id===id);store(s,items.filter(x=>x.id!==id),claims(s),[...stashItems(s),item]);return '';
 }
+// The reducer awards a single earned gem only after a real legendary route.
+export function packEarnGem(s){store(s,packItems(s),claims(s),stashItems(s),chronoGems(s)+1)}
 export function packSpend(s,id){
  const items=packItems(s),item=items.find(x=>x.id===id);if(!item)return false;
  item.charges--;store(s,items.filter(x=>x.charges>0));return true;

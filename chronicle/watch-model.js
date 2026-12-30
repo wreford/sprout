@@ -22,10 +22,10 @@ export function watchHeroOrder(engine,s,map,focus,stable=true){
  const routes=G.expeditionOptions(s,map);
  if(routes.length){
   let best=null,score=-Infinity;
-  for(const g of routes)for(let i=0;i<g.world.choices.length;i++){
-   const p=G.expeditionChoice(engine,s,g.world,i,g.tile);if(!p.affordable||p.requiresCity||G.health(hero)<=p.hp+20)continue;
+  for(const g of routes)for(let i=0;i<g.world.choices.length;i++)for(const legendary of s.legendaryRoutesVersion===1?[false,true]:[false]){
+   const p=G.expeditionChoice(engine,s,g.world,i,g.tile,legendary);if(!p||!p.affordable||p.requiresCity||G.health(hero)<=p.hp+20)continue;
    const value=engine.runPolicy('expedition-value',[p.science,p.gold,p.hp,p.legacy||'',focus])+engine.runPolicy('relic-family-value',[p.family.count,p.family.id,focus])+engine.runPolicy('expedition-boon-value',[p.food,p.production,p.heal,p.revealed,p.recruit?G.projectCost(engine,s,p.recruit):0,p.recruit?s.units.filter(u=>u.type===p.recruit).length:0,p.recruit||'',p.charge,focus])+(p.companion?engine.runPolicy('companion-value',[...G.companionStats({companion:p.companion},engine),focus]):0)+(p.errand?engine.runPolicy('errand-worth',[p.errand.pays,p.errand.amount,focus]):0);
-   if(value>score){score=value;best={type:'expedition',tile:g.tile,choice:i,unit:hero.id}}
+   const net=value+(p.legendary?.gem?6:0)-(p.legendary?.item?5:0);if(net>score){score=net;best={type:'expedition',tile:g.tile,choice:i,unit:hero.id,...(legendary?{legendary:true}:{})}}
   }
   if(best)return best
  }
