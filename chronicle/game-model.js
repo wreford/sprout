@@ -1163,6 +1163,21 @@ export function endingText(q){
  if(q.limit)return 'Time ran out on turn '+q.turn+(q.rival?'. '+q.rival+' had the highest prestige, '+q.prestige:'')+'.';
  return q.rival?q.path?q.rival+' reached the '+q.path+' goal on turn '+q.turn+'.':q.rival+' reached a victory goal on turn '+q.turn+'. This save does not record which one.':'The era ended on turn '+q.turn+'. This save does not record which rival, or how.'
 }
+// The displayed total remains the authoritative stored score; with custom
+// Sprout rules or an older saved snapshot, show the difference explicitly.
+export function scoreBreakdown(s){
+ const rows=[
+  {label:'Cities',count:s.cities.length,rate:12},
+  {label:'Population',count:s.cities.reduce((a,c)=>a+c.pop,0),rate:2},
+  {label:'Technologies',count:s.techs.length,rate:6},
+  {label:'Wonders',count:s.cities.flatMap(c=>c.buildings).filter(p=>PROJECTS[p]?.type==='megaproject').length,rate:20},
+  {label:'Treaties',count:s.rivals.filter(r=>r.treaty).length,rate:5}
+ ].map(({label,count,rate})=>({label,detail:count+' × '+rate,points:count*rate}));
+ rows.push({label:'Fulfilled vows',points:vowRenown(s)});
+ const difference=(s.score||0)-rows.reduce((n,r)=>n+r.points,0);
+ if(difference)rows.push({label:'Saved or custom rule adjustment',points:difference});
+ return rows;
+}
 export function score(engine,s){return engine.run('civic-score',[s.cities.length,s.cities.reduce((a,c)=>a+c.pop,0),s.techs.length,s.cities.flatMap(c=>c.buildings).filter(p=>PROJECTS[p]?.type==='megaproject').length,s.rivals.filter(r=>r.treaty).length])+vowRenown(s)}
 // Crossing around one known hostile melee unit costs one extra move.
 // Entry into the guard ring and retreat out of it are still ordinary moves.

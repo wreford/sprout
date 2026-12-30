@@ -8,7 +8,7 @@ test('portrait play uses a single resource rail and accessible menu, while all n
  assert.match(portrait,/@media\(max-width:759px\)/);
  assert.match(portrait,/--header-height:0px;--hud-height:44px;--tab-height:44px;--chrome-bottom:calc\(env\(safe-area-inset-top\)/);
  assert.match(portrait,/#app \.mast #more\{width:44px;height:44px;min-height:44px/);
- for(const name of ['Turn','Gold','Science','Culture','Prestige'])assert.match(html,new RegExp('>'+name+'<\/small>'));
+ for(const name of ['Turn','Gold','Science','Culture','Score'])assert.match(html,new RegExp('>'+name+'<\/small>'));
  assert.match(html,/aria-label="Game menu"/);
  assert.match(js,/row\('sound','Audio'\)/);
  assert.match(js,/Practice save · main expedition untouched/);

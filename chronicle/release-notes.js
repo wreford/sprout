@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.56',
+ version:'1.57',
  cards:Object.freeze([
+  {kind:'Interface refinement',title:'A proper field notebook',detail:'Tabs connect to the active page. Tap Score to see what your civilization has accomplished.',art:'art/home-angkor-v151.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'More world, less noise',detail:'Translucent map panels and quiet routine turn reports leave the important decisions visible.',art:'art/home-angkor-v151.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'Stay with Atlas',detail:'Her selected figure stays in view on automatic journeys, without moving a browsed map.',art:'art/home-angkor-v151.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'Atlas knows the way',detail:'A readable gate countdown and clear automatic travel, with no extra controls.',art:'art/home-angkor-v151.webp',layout:'landscape'},
