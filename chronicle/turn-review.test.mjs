@@ -131,7 +131,8 @@ test('repeat infantry orders are explicit: guard commits only by tap; tactical a
  assert.deepEqual(dialogs,[['attack',12],['review',true]]);assert.equal(actions.length,1);
 });
 
-import {treasuryQuote} from './turn-review.js'
+import {treasuryQuote,treasuryAction,treasuryPurchaseMode} from './turn-review.js'
+import {makeUndoRecord,canUndoOrder} from './order-undo.js'
 test('treasury quotes exact affordable rushes, prioritizes turns saved per gold, and respects saved reserve without blocking manual purchases',()=>{
  const s=quietFixture();s.gold=100;s.techs=G.TECHS.map(t=>t.id);const c=s.cities[0];c.project='builder';c.production=0;
  const before=JSON.stringify(s),[q]=goldOptions(E,s,map,0);assert.equal(q.kind,'rush');assert.equal(q.cost,G.rushPrice(E,s,c));assert.equal(q.remaining,s.gold-q.cost);assert(q.turnsSaved>0||q.stalled);assert.equal(JSON.stringify(s),before);
@@ -164,3 +165,10 @@ test('comparable rushes are ordered by actual saved turns per gold, not cheapest
  assert(picks.every(q=>q.keepsReserve&&q.recommendable));
  assert(picks[0].turnsSaved/picks[0].cost>=picks[1].turnsSaved/picks[1].cost);
 });
+
+test('quoted routine Treasury purchases are one step, while reserve use, cautioned upgrades and changed quotes still get review',()=>{
+ const s=quietFixture();s.gold=500;s.cities[0].project='builder';s.cities[0].production=0;s.traveler={anchor:null,charge:5,max:6,used:1};const q=goldOptions(E,s,map,25).find(x=>x.kind==='rush'),quote=treasuryQuote(q);assert.equal(treasuryPurchaseMode(q,quote),'direct');assert.equal(treasuryPurchaseMode(q,undefined),'changed');assert.equal(treasuryPurchaseMode(q,'tampered'),'changed');assert.equal(treasuryPurchaseMode(null,quote),'unavailable');
+ const reserve=goldOptions(E,s,map,q.remaining+1).find(x=>x.kind==='rush');assert.equal(treasuryPurchaseMode(reserve,treasuryQuote(reserve)),'review');assert.equal(treasuryPurchaseMode(reserve,quote),'changed');const charge=goldOptions(E,s,map,25).find(x=>x.kind==='recharge');assert.equal(treasuryPurchaseMode(charge,treasuryQuote(charge)),'direct');assert.deepEqual(treasuryAction(charge),{type:'recharge',policy:1});
+ const u={id:998,type:'warrior',tile:s.cities[0].tile,mp:2,hp:83,xp:2,variant:'qin',fortified:true,standingFortify:true};s.units=[u];s.techs=[...new Set([...G.TECHS.map(t=>t.id),G.PROJECTS.spearman.req])];const caution=goldOptions(E,s,map,0).find(x=>x.kind==='upgrade');assert(caution);assert(!caution.recommendable);assert.equal(treasuryPurchaseMode(caution,treasuryQuote(caution)),'review');
+ const action=treasuryAction(q),before=G.freeze(s),actual=G.transition(E,before,map,action);assert.equal(actual.error,'');assert.equal(actual.state.gold,q.remaining);const book=G.commit(G.newArchive(s.seed),actual.state),entry=makeUndoRecord(before,actual.state,action,{book,source:'same',selection:{},waiting:[],autoDone:null});assert(canUndoOrder(entry,actual.state,book,'same'));assert.equal(entry.before,before);assert.equal(entry.before.gold,500);assert.equal(entry.before.cities[0].production,0);
+})

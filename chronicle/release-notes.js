@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.91',
+ version:'1.92',
  cards:Object.freeze([
+  {kind:'Interface refinement',title:'Dark lacquer and brass',detail:'Near-black surfaces, restrained brass and readable, translucent map controls.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
+  {kind:'A clearer beginning',title:'Choose your starting bonus',detail:'Build, defend or research. See the exact reward and make one choice to found your city.',art:'art/atlas-library-v49.webp',layout:'landscape'},
+  {kind:'Fewer interruptions',title:'Buy in one tap',detail:'Routine quoted treasury purchases now skip redundant confirmation, with same-turn undo.',art:'art/city-market-map-v189.webp',layout:'square'},
   {kind:'Landscape art',title:'A richer landscape',detail:'Up to 12 seeded appearances per ordinary terrain family, with seamless shared edges.',art:'art/terrain-variant-a-v191.webp',layout:'square'},
   {kind:'Natural scenery',title:'A less repetitive world',detail:'New painted trees and rocky outcrops bring variety without changing terrain rules.',art:'art/scenery-variant-a-v191.webp',layout:'square'},
   {kind:'Native detail',title:'Sharper explorers',detail:'High-density screens draw settled figures more sharply within a small Sprout-controlled budget.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},

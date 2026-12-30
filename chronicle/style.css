@@ -282,7 +282,7 @@ dialog .auto-presets .primary{background:#26231c;color:#f4d893;box-shadow:inset 
 .sheet .choice,dialog .choice,.illustrated,.compare div{background:#111820;border-color:#514b40;color:#e6e0d2}
 .sheet .choice.selected,dialog .choice.selected{background:#24241d;border-color:#b59962}
 .subtabs{border-color:#514b40;background:#0b1018}.subtabs button{background:#111820}.subtabs button+button{border-left-color:#39382f}.subtabs button[aria-pressed=true]{background:#27261e;color:#f2d9a0;box-shadow:inset 0 -2px #cfb47b}
-#next:not([data-kind=threat]):not([data-kind=auto]){background:linear-gradient(135deg,#dec896,#c4a36a);border-color:#f2dca2;color:#181719}
+#next:not([data-kind=threat]):not([data-kind=auto]){background:linear-gradient(145deg,#ddc58d,#c5a368);border-color:#eddaa7;color:#10110e}
 #app[data-screen=orders] .inspector{border-color:#a79b80;background:#0e1721f5}
 #app[data-screen=orders] .quick-action{border-color:#746c5b;background:#16212b;color:#e8dfcb}
 #app[data-screen=orders] .quick-action.recommended{border-color:#d5b775;background:#353026;color:#fae3ac}
@@ -709,17 +709,17 @@ dialog .production-tabs,.menu-tabs{
 
 /* A small diplomatic scene, not a full-height illustration above the choices. */
 
-/* The traveller's atlas — blue-black ink, weathered silver ruling and brass accents.
-   Texture lives behind empty page space only; never on map terrain or units. */
+/* The traveller's atlas: near-black lacquer, muted silver rules, warm brass.
+   Flat surfaces let the actual map and portraits carry the illustration. */
 :root{
- --chrome:#101820;--chrome2:#17222b;
- --line:#4c5d65;--gold:#dbbf82;--ivory:#edf0e9;--muted:#b8c7ca;
- --atlas-ink:#101820;--atlas-panel:#18232b;--atlas-raised:#202f38;
- --atlas-edge:#566971;--atlas-brass:#c6a56b;--atlas-paper:#edf0e9;
- --atlas-quiet:#b8c7ca;
- --divider-edge:#536871;--divider-rule:#a68c60;--divider-page:#101820;
- --divider-muted:#bac8ca;
- background:#101820;
+ --chrome:#090c10;--chrome2:#12161a;
+ --line:#535958;--gold:#d9bd82;--ivory:#f1efe7;--muted:#b9c2c3;
+ --atlas-ink:#090c10;--atlas-panel:#12171c;--atlas-raised:#1a2025;
+ --atlas-edge:#586062;--atlas-brass:#c6a56b;--atlas-paper:#f1efe7;
+ --atlas-quiet:#bcc5c4;
+ --divider-edge:#505654;--divider-rule:#aa8d60;--divider-page:#090c10;
+ --divider-muted:#c3c9c6;
+ background:#090c10;
 }
 #app,#app #workspace{background-color:var(--atlas-ink)}
 #app .mast,#app .hud,#app .nav{
@@ -727,51 +727,47 @@ dialog .production-tabs,.menu-tabs{
  border-color:var(--atlas-edge);
 }
 #app .mast{
- background-image:linear-gradient(180deg,#1b2832,#101820);
- box-shadow:inset 0 -1px #7996a51c;
+ background-image:linear-gradient(180deg,#101419,#090c10);
+ box-shadow:none;
 }
 #app .brand h1{color:#e7d0a0;letter-spacing:.055em}
 #app .brand #era,#app .hud small{color:var(--atlas-quiet)}
 #app .header-tools .quiet{color:var(--atlas-paper)}
-#app .hud{background-image:linear-gradient(#15212a,#101820)}
-#app .hud div+div{border-left-color:#455761}
+#app .hud{background-image:none}
+#app .hud div+div{border-left-color:#414746}
 #app .nav{
- background-image:linear-gradient(180deg,#101820,#1d2932);
+ background-image:none;
  border-bottom-color:var(--divider-rule);
 }
 #app .nav button,.subtabs button,.subtabs button+button{
- background:linear-gradient(180deg,#24323c,#18232b);
+ background:#14191d;box-shadow:none;
  color:var(--divider-muted);
 }
-#app .nav button svg{stroke:#b0c5cb}
+#app .nav button svg{stroke:#bfc7c5}
 #app .nav button.on,#app .nav button[aria-selected=true],
 .subtabs button[aria-pressed=true]{
  color:#ffe3ab;
- background:linear-gradient(180deg,#48351c,#2b2115 58%,var(--divider-page));
+ background:linear-gradient(180deg,#30261a,#1a1814 60%,var(--divider-page));
  border-color:var(--divider-rule);
 }
 #app .nav button.on svg,#app .nav button[aria-selected=true] svg{stroke:#ffe2a0}
 
-/* A faint engraved compass and contour rings on the empty journal surface.
-   Low-opacity geometry is CSS, with no network assets, layout or hit areas. */
+/* Dark journal paper remains flat: no busy compass/conic pattern behind reading. */
 #app:not([data-screen=orders]) .inspector,
 #app:not([data-screen=orders]) .inspector.expanded{
  background-color:var(--atlas-ink);
- background-image:
-  radial-gradient(circle at 86% 83%,transparent 0 71px,#91b1b50c 72px 73px,transparent 74px 89px,#91b1b509 90px 91px,transparent 92px),
-  repeating-conic-gradient(from 0deg at 86% 83%,#9fbfc212 0deg 1deg,transparent 1deg 45deg),
-  repeating-radial-gradient(ellipse at 4% 9%,transparent 0 47px,#b8d1d305 48px 49px,transparent 50px 58px);
+ background-image:none;
 }
 #app[data-screen=orders] .inspector,
 #app[data-screen=orders] .inspector.expanded{
- background-color:#131f28f7;
- background-image:repeating-linear-gradient(135deg,transparent 0 7px,#a6c8d004 8px 9px);
+ background-color:#101419f7;
+ background-image:none;
  border-color:var(--atlas-brass);
 }
 #app #sheet-toggle{
- background:#263741;
+ background:#22282b;
 }
-#app #sheet-toggle span{background:#92a9ae}
+#app #sheet-toggle span{background:#a3aaa6}
 #app .sheet,dialog#dialog:not(.programming-workspace){color:var(--atlas-paper)}
 #app .sheet h2,#app .sheet h3,dialog#dialog:not(.programming-workspace) h2,dialog#dialog:not(.programming-workspace) h3{
  color:#f0e9d6;
@@ -780,34 +776,34 @@ dialog .production-tabs,.menu-tabs{
 dialog#dialog:not(.programming-workspace) p{
  color:var(--atlas-quiet);
 }
-#app .sheet .row,#app .atlas-journal-entry{border-color:#455561}
+#app .sheet .row,#app .atlas-journal-entry{border-color:#414948}
 #app .selection-line .identity strong{color:var(--atlas-paper)}
 #app .map-tools{
- border-color:var(--atlas-edge);background:#101820f7;
+ border-color:var(--atlas-edge);background:#090c10f7;
 }
 #app .map-tools button{
- color:var(--atlas-paper);background:#22313a;border-top-color:#4e6068;
+ color:var(--atlas-paper);background:#1a2025;border-top-color:#454e4c;
 }
-#app .map-tools button svg{stroke:#c7d5d6}
-#app #overview,#app #map-toast{background:#101820f2;border-color:var(--atlas-edge)}
+#app .map-tools button svg{stroke:#d0d5cf}
+#app #overview,#app #map-toast{background:#090c10f2;border-color:var(--atlas-edge)}
 #app #attention:not(.danger),#app #map-label:not(:empty){
- color:#e9edeb;background:#15232de8;border-color:var(--atlas-edge);
+ color:#ece9dd;background:#101419e8;border-color:var(--atlas-edge);
 }
-#app:not([data-screen=orders]) #turn-control{background:#15212a;border-top-color:var(--atlas-edge)}
+#app:not([data-screen=orders]) #turn-control{background:#101419;border-top-color:var(--atlas-edge)}
 #app .quick-action:not(.recommended):not(.active),
 #app .selection-line .next-unit{
  background:var(--atlas-raised);border-color:var(--atlas-edge);color:var(--atlas-paper);
 }
 #app .quick-action.recommended,#app .quick-action.active,
 #app .map-tools #mini-toggle[aria-pressed=true]{
- background:#3a2b17;border-color:var(--atlas-brass);color:#ffe0a4;
+ background:#2c2318;border-color:var(--atlas-brass);color:#ffe0a4;
 }
 dialog#dialog:not(.programming-workspace){
- background-color:#14212a;
- background-image:repeating-linear-gradient(135deg,transparent 0 9px,#a6c8d004 10px 11px);
- border-color:#6b808b;
+ background-color:#0a0e12;
+ background-image:none;
+ border-color:#60635d;
 }
-dialog#dialog:not(.programming-workspace)::backdrop{background:#07121bdc}
+dialog#dialog:not(.programming-workspace)::backdrop{background:#030507df}
 #app .sheet .choice:not(.selected):not([aria-pressed=true]):not(.primary),
 dialog#dialog:not(.programming-workspace) .choice:not(.selected):not([aria-pressed=true]):not(.primary),
 dialog#dialog:not(.programming-workspace) .close,
@@ -818,7 +814,7 @@ dialog#dialog:not(.programming-workspace) .actions button:not(.primary){
 #app .sheet .choice.selected,#app .sheet .choice[aria-pressed=true],
 dialog#dialog:not(.programming-workspace) .choice.selected,
 dialog#dialog:not(.programming-workspace) .choice[aria-pressed=true]{
- background:#322716;color:#ffe1a3;border-color:var(--atlas-brass);
+ background:#292217;color:#ffe1a3;border-color:var(--atlas-brass);
 }
 #app .sheet .choice small,dialog#dialog:not(.programming-workspace) .choice small{
  color:var(--atlas-quiet);
@@ -833,7 +829,7 @@ dialog#dialog:not(.programming-workspace) :is(.atlas-gate-card,.mastery-path,.ma
  background-color:var(--atlas-panel);border-color:var(--atlas-edge);
 }
 #app :is(.civic-progress,.civic-meter,.saga-meter),dialog#dialog:not(.programming-workspace) :is(.civic-progress,.civic-meter,.saga-meter){
- background-color:#23333c;border-color:#4b606b;
+ background-color:#1d2428;border-color:#515b5b;
 }
 #app .city-card.selected{border-color:var(--atlas-brass)}
 #app .sheet .subtabs,.subtabs{border-bottom-color:var(--divider-rule)}
@@ -844,37 +840,15 @@ dialog#dialog:not(.programming-workspace) .menu-tabs,dialog#dialog .production-t
  outline-color:#ffe0a0;
 }
 #home-screen .home-links button,#home-screen .folio-arrow,#home-screen .folio-card{
- background-color:#14212af0;border-color:var(--atlas-edge);color:var(--atlas-paper);
+ background-color:#101419f0;border-color:var(--atlas-edge);color:var(--atlas-paper);
 }
 
-/* A hint of the Traveller's machine: brass fittings and chased edges,
-   not a Victorian makeover. The tiny studs sit inside the tab corners. */
-#app .nav button::before,#app .nav button::after{
- content:"";position:absolute;top:5px;width:3px;height:3px;
- border-radius:50%;pointer-events:none;
- background:radial-gradient(circle at 35% 30%,#c4a16c,#725535 70%);
- box-shadow:0 1px #0e0b08;
- opacity:.72;
-}
-#app .nav button::before{left:5px}
-#app .nav button::after{right:5px}
-#app .nav button[aria-selected=true]::before,
-#app .nav button[aria-selected=true]::after{background:#d5b177;opacity:1}
-#app .mast{box-shadow:inset 0 -1px #d5b77b40,inset 0 -3px #5a43241c}
-#app .map-tools{
- box-shadow:inset 0 0 0 2px #664b2b25,0 2px 5px #08060380;
-}
-#app .map-tools button{
- box-shadow:inset 0 1px #d5b77b15,inset 0 -1px #0a0805;
-}
-#app[data-screen=orders] .inspector{
- box-shadow:inset 0 0 0 2px #a1834a1c,0 4px 14px #080603a0;
-}
-@media(max-width:359px){
- #app .nav button::before,#app .nav button::after{width:2px;height:2px;top:4px}
- #app .nav button::before{left:4px}
- #app .nav button::after{right:4px}
-}
+/* Restrained single rulings and one shadow on floating chrome. */
+#app .nav button::before,#app .nav button::after{content:none}
+#app .mast{box-shadow:none}
+#app .map-tools{box-shadow:0 3px 12px #0009}
+#app .map-tools button{box-shadow:none}
+#app[data-screen=orders] .inspector{box-shadow:0 5px 18px #000b}
 
 /* The field journal is a story page, not the save editor. */
 .journal-tabs{margin:0 0 12px}
@@ -1058,30 +1032,30 @@ dialog#dialog .choice.expedition-path.legendary-path{border-color:#bfa46b;backgr
 /* Atlas stays on the map. Only floating map chrome is translucent;
    content, small type, focus, danger and primary actions retain full opacity. */
 #app[data-screen=orders] .inspector:not(.expanded){
- background-color:rgba(16,27,35,.80);
- background-image:linear-gradient(135deg,rgba(11,24,34,.12),transparent 70%);
+ background-color:rgba(7,10,13,.86);
+ background-image:none;
 }
-#app[data-screen=orders] .inspector:not(.expanded) #sheet-toggle{background:rgba(38,55,65,.45)}
+#app[data-screen=orders] .inspector:not(.expanded) #sheet-toggle{background:rgba(38,43,45,.45)}
 #app[data-screen=orders] .inspector:not(.expanded) .quick-action:not(.recommended):not(.active),
 #app[data-screen=orders] .inspector:not(.expanded) .selection-line .next-unit{
- background:rgba(32,47,56,.72);
+ background:rgba(25,30,32,.85);
 }
-#app[data-screen=orders] .inspector:not(.expanded) .atlas-status{background:rgba(18,37,44,.74)}
-#app[data-screen=orders] .map-tools{background:rgba(16,24,32,.78)}
-#app[data-screen=orders] .map-tools button:not([aria-pressed=true]){background:rgba(34,49,58,.18)}
+#app[data-screen=orders] .inspector:not(.expanded) .atlas-status{background:rgba(19,28,27,.88)}
+#app[data-screen=orders] .map-tools{background:rgba(7,10,13,.88)}
+#app[data-screen=orders] .map-tools button:not([aria-pressed=true]){background:rgba(22,27,29,.24)}
 #app[data-screen=orders] #overview,
-#app[data-screen=orders] #map-toast{background:rgba(16,24,32,.83)}
+#app[data-screen=orders] #map-toast{background:rgba(7,10,13,.93)}
 #app[data-screen=orders] #attention:not(.danger),
-#app[data-screen=orders] #map-label:not(:empty){background:rgba(21,35,45,.84)}
+#app[data-screen=orders] #map-label:not(:empty){background:rgba(13,17,20,.93)}
 @media(prefers-reduced-transparency:reduce){
- #app[data-screen=orders] .inspector:not(.expanded){background:#131f28}
- #app[data-screen=orders] .inspector:not(.expanded) #sheet-toggle{background:#263741}
+ #app[data-screen=orders] .inspector:not(.expanded){background:#101419}
+ #app[data-screen=orders] .inspector:not(.expanded) #sheet-toggle{background:#22282b}
  #app[data-screen=orders] .inspector:not(.expanded) .quick-action:not(.recommended):not(.active),
- #app[data-screen=orders] .inspector:not(.expanded) .selection-line .next-unit{background:#202f38}
- #app[data-screen=orders] .inspector:not(.expanded) .atlas-status{background:#12252c}
- #app[data-screen=orders] .map-tools,#app[data-screen=orders] #overview,#app[data-screen=orders] #map-toast{background:#101820}
- #app[data-screen=orders] .map-tools button:not([aria-pressed=true]){background:#22313a}
- #app[data-screen=orders] #attention:not(.danger),#app[data-screen=orders] #map-label:not(:empty){background:#15232d}
+ #app[data-screen=orders] .inspector:not(.expanded) .selection-line .next-unit{background:#1a2025}
+ #app[data-screen=orders] .inspector:not(.expanded) .atlas-status{background:#15201e}
+ #app[data-screen=orders] .map-tools,#app[data-screen=orders] #overview,#app[data-screen=orders] #map-toast{background:#090c10}
+ #app[data-screen=orders] .map-tools button:not([aria-pressed=true]){background:#1a2025}
+ #app[data-screen=orders] #attention:not(.danger),#app[data-screen=orders] #map-label:not(:empty){background:#101419}
 }
 
 /* One saved master mute with compact optional effect previews. */
@@ -1154,8 +1128,8 @@ dialog .battle-setup-card{grid-template-columns:minmax(0,1fr) auto;gap:6px;paddi
 .inline-battle-move strong{font-size:11px;color:#dce6c6}
 .inline-battle-move small{font-size:10px;color:#a9d5bd;line-height:1.25}
 .inline-move-cta{font-size:12px;color:#d7eab8;white-space:nowrap}
-#next[data-kind=battle-attack]{background:radial-gradient(circle at 35% 25%,#ffd8a9,#ba783f 76%);border-color:#ffe2b2}
-#next[data-kind=battle-move]{background:radial-gradient(circle at 35% 25%,#c9f0d4,#83a692 76%);border-color:#d3ffe1}
+#next[data-kind=battle-attack]{background:linear-gradient(145deg,#edc597,#ce9560);border-color:#f2d2a5}
+#next[data-kind=battle-move]{background:linear-gradient(145deg,#c9e2cb,#9db9a6);border-color:#d9ebd9}
 /* The clipped frame remains still. Overscan exceeds the idle camera's ±2px
    movement, without scaling art or changing the local hit-test transform. */
 .map-scene{position:absolute;inset:0;pointer-events:none}
@@ -1168,3 +1142,18 @@ dialog .battle-setup-card{grid-template-columns:minmax(0,1fr) auto;gap:6px;paddi
 .urban-capacity{display:block;margin-top:4px;color:#d9c38d!important;font-weight:650}
 .urban-inspection-head{display:flex;align-items:center;gap:10px;margin-bottom:9px}.urban-inspection-head>div{min-width:0}.urban-inspection-head small{font-size:12px;color:#c7b68d}.urban-inspection-head h2{margin:2px 0 0!important;overflow-wrap:anywhere}.urban-inspection-head>.art-thumb,.urban-inspection-head>.picture-card,.urban-inspection-head>.project-emblem{width:52px;height:52px;flex:none}
 .urban-demolition{border-top:1px solid var(--divider-rule);margin-top:12px;padding-top:8px}.urban-demolition h3{margin:0 0 6px;font-size:14px;color:#f0d99d}.urban-losses{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0}.urban-losses span{font-size:12px;padding:6px 8px;border:1px solid #655645;border-radius:4px;background:#1d1a17}.urban-losses .loss{color:#eeb39f}.urban-losses .gain{color:#a5d8c4}.urban-demolition>small{font-size:11px;color:#b5ac96}.urban-demolish{border-color:#9d6856!important;background:#32211c!important;color:#f3c1aa!important}.urban-demolish small{color:#cfb5a6!important}.urban-completed .choice{min-height:44px}.urban-completed .choice span:first-child{min-width:0;overflow-wrap:anywhere}
+
+/* Starting bonus is a decision, not a council tutorial. The default remains a
+   single Found city tap; large alternate choices fit a portrait phone. */
+.founding-bonus-note{display:flex;align-items:center;justify-content:space-between;gap:7px;text-align:left}
+.founding-bonus-note span{min-width:0;display:grid;gap:2px}
+.founding-bonus-note small{color:var(--muted,#c1b49c);font-size:11px}
+.founding-bonus-note strong{color:#edcf8d;font-size:12px;line-height:1.25}
+.founding-bonus-note button{flex:0 0 auto;min-height:44px;padding:5px 7px;white-space:nowrap;color:#ecd093}
+.council-start h2{margin:0 0 3px}.council-start>.small-note{margin:0 0 12px}
+.council-start .council-bonus{min-height:64px;padding:10px;gap:8px;text-align:left;margin:7px 0}
+.council-start .council-bonus>span:first-child{min-width:0;display:grid;gap:3px}
+.council-bonus-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-weight:750}
+.council-bonus-title>small{display:inline-block;padding:1px 5px;border:1px solid #a78955;border-radius:4px;color:#ecd093;font-weight:600;font-size:11px}
+.council-start .council-gain{color:#edcf8d;font-size:13px;font-weight:700}
+.council-start .default-bonus{border-color:#ab8d5c;background:linear-gradient(110deg,#2c2318,#161712)}

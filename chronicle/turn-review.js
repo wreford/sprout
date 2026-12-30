@@ -99,6 +99,14 @@ export function goldOptions(engine,state,map,reserve=0){
  return options.sort((a,b)=>Number(b.keepsReserve)-Number(a.keepsReserve)||Number(b.recommendable)-Number(a.recommendable)||a.priority-b.priority||a.kind.localeCompare(b.kind)||b.value-a.value||a.cost-b.cost||a.id-b.id)
 }
 export const treasuryQuote=q=>q?JSON.stringify([q.kind,q.id,q.target,q.cost,q.remaining,q.reserve,q.detail]):null
+// A row is itself the exact quote for ordinary, reversible purchases. Never
+// turn a stale/tampered row or a cautionary upgrade into an immediate spend.
+export const treasuryAction=q=>q?.kind==='rush'?{type:'buy',city:q.id}:q?.kind==='upgrade'?{type:'upgrade-unit',unit:q.id}:q?.kind==='recharge'?{type:'recharge',policy:1}:null;
+export function treasuryPurchaseMode(q,visibleQuote){
+ if(!q||!treasuryAction(q))return 'unavailable';
+ if(typeof visibleQuote!=='string'||visibleQuote!==treasuryQuote(q))return 'changed';
+ return q.keepsReserve&&q.recommendable?'direct':'review';
+}
 export function goldMilestone(engine,gold){return engine.runPolicy('gold-reminder-level',Math.max(0,Math.floor(gold)))}
 export function goldReminder(engine,s,map,seen=0,enabled=true,reserve=0){
  if(!enabled||!s||s.landing||s.victory)return null;
