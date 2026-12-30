@@ -896,11 +896,11 @@ dialog#dialog:not(.programming-workspace) .menu-tabs,dialog#dialog .production-t
 #yield-legend{position:absolute;top:calc(var(--chrome-bottom, 120px) + 5px);left:7px;z-index:1;display:flex;align-items:center;gap:9px;padding:4px 6px;border:1px solid #675b43;border-radius:4px;background:#171712e8;color:#f5eed9;font-size:11px;font-weight:650;line-height:1;pointer-events:none;white-space:nowrap}
 #yield-legend span{display:flex;align-items:center;gap:4px}
 #yield-legend i{display:inline-block;width:8px;height:8px}
-#yield-legend .yield-food{background:#c5ed91;border-radius:100% 0 100% 0}
-#yield-legend .yield-production{background:#ebb18a;clip-path:polygon(0 0,100% 0,100% 35%,58% 35%,27% 100%,8% 82%,37% 35%,0 35%)}
-#yield-legend .yield-gold{border:1.5px solid #f6d67b;border-radius:50%;box-sizing:border-box}
+#yield-legend .yield-food{background:#c6e6a1;border-radius:100% 0 100% 0}
+#yield-legend .yield-production{background:#efd0b6;clip-path:polygon(0 10%,100% 10%,100% 43%,62% 43%,62% 95%,38% 95%,38% 43%,0 43%)}
+#yield-legend .yield-gold{border:1.5px solid #f4d581;border-radius:50%;box-sizing:border-box}
 #app:not([data-screen=orders]) #yield-legend{display:none}
-@media(max-width:759px){#app[data-screen=orders] #map-info{top:calc(var(--chrome-bottom) + 27px)}}
+@media(max-width:759px){#app[data-screen=orders]:has(#yield-legend:not([hidden])) #map-info{top:calc(var(--chrome-bottom) + 27px)}}
 
 /* A real unlocked option glows once, without an extra badge or a modal. */
 @media(prefers-reduced-motion:no-preference){

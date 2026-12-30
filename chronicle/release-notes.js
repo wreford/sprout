@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.92',
+ version:'1.93',
  cards:Object.freeze([
+  {kind:'Map refinement',title:'The landscape comes first',detail:'Yield survey is temporary; tap land for details. Leave the map or end the turn to clear it.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'Dark lacquer and brass',detail:'Near-black surfaces, restrained brass and readable, translucent map controls.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
   {kind:'A clearer beginning',title:'Choose your starting bonus',detail:'Build, defend or research. See the exact reward and make one choice to found your city.',art:'art/atlas-library-v49.webp',layout:'landscape'},
   {kind:'Fewer interruptions',title:'Buy in one tap',detail:'Routine quoted treasury purchases now skip redundant confirmation, with same-turn undo.',art:'art/city-market-map-v189.webp',layout:'square'},

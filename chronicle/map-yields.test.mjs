@@ -141,5 +141,5 @@ test('native-density vector labels use the same exact slot positions, shapes and
  assert(slot);const markup=yieldVectorRow(slot),numbers=[...markup.matchAll(/<text x="([^"]+)" y="([^"]+)"[^>]*>([^<]+)<\/text>/g)];
  assert.deepEqual(numbers.map(x=>x[3]),slot.row.entries.map(e=>e.text));
  assert.deepEqual(numbers.map(x=>Number(x[1])),slot.row.entries.map(e=>slot.cx-slot.row.width/2+e.textX));
- assert(numbers.every(x=>Number(x[2])===slot.cy));assert(!markup.includes('<circle'));assert(markup.includes(YIELD_COLORS[0])&&markup.includes(YIELD_COLORS[1]));
+ assert(numbers.every(x=>Number(x[2])===slot.cy));assert(!markup.includes('<circle'));assert.match(markup,/<rect[^>]+fill-opacity=".70"/);assert(!markup.includes('paint-order'));assert(markup.includes(YIELD_COLORS[0])&&markup.includes(YIELD_COLORS[1]));
 });

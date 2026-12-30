@@ -264,29 +264,30 @@ export function createTileYieldCache(read){
   }
  };
 }
-export const YIELD_COLORS=Object.freeze(['#c5ed91','#ebb18a','#f6d67b']);
+export const YIELD_COLORS=Object.freeze(['#c6e6a1','#efd0b6','#f4d581']);
 export const YIELD_SHAPES=Object.freeze(['leaf','hammer','coin']);
 // Tiny silhouettes, not piles of outlined beads. Each has one exact number.
 export function drawYieldMark(ctx,kind,x,y,size){
  const a=size/2;ctx.fillStyle=YIELD_COLORS[kind];ctx.beginPath();
  if(kind===0){ctx.moveTo(x-a,y+a*.85);ctx.quadraticCurveTo(x-a*1.08,y-a*.85,x+a,y-a*.85);ctx.quadraticCurveTo(x+a*.85,y+a*.70,x-a,y+a*.85);ctx.closePath();ctx.fill();}
- else if(kind===1){ctx.moveTo(x-a,y-a);ctx.lineTo(x+a,y-a);ctx.lineTo(x+a,y-a*.35);ctx.lineTo(x+a*.15,y-a*.35);ctx.lineTo(x-a*.36,y+a);ctx.lineTo(x-a*.78,y+a*.72);ctx.lineTo(x-a*.18,y-a*.35);ctx.lineTo(x-a,y-a*.35);ctx.closePath();ctx.fill();}
+ else if(kind===1){ctx.moveTo(x-a,y-a*.78);ctx.lineTo(x+a,y-a*.78);ctx.lineTo(x+a,y-a*.12);ctx.lineTo(x+a*.24,y-a*.12);ctx.lineTo(x+a*.24,y+a*.88);ctx.lineTo(x-a*.24,y+a*.88);ctx.lineTo(x-a*.24,y-a*.12);ctx.lineTo(x-a,y-a*.12);ctx.closePath();ctx.fill();}
  else{ctx.arc(x,y,a*.80,0,Math.PI*2);ctx.lineWidth=Math.max(1,size*.15);ctx.strokeStyle=YIELD_COLORS[kind];ctx.stroke();}
 }
 // Retain vector quantities at native display density without
 // increasing the terrain canvas. Geometry comes from the exact same slot.
 export function yieldVectorRow({row,cx,cy}){
  const left=cx-row.width/2;
- return row.entries.map(q=>{
+ const background='<rect x="'+(cx-row.width/2-1)+'" y="'+(cy-row.height/2)+'" width="'+(row.width+2)+'" height="'+row.height+'" rx="3" fill="#090f12" fill-opacity=".70"/>';
+ return background+row.entries.map(q=>{
   const a=row.size/2,color=YIELD_COLORS[q.kind],x=left+q.markX,y=cy;
-  const mark=q.kind===0?'<path d="M '+(-a)+' '+(a*.85)+' Q '+(-a*1.08)+' '+(-a*.85)+' '+a+' '+(-a*.85)+' Q '+(a*.85)+' '+(a*.70)+' '+(-a)+' '+(a*.85)+' Z" fill="'+color+'"/>':q.kind===1?'<path d="M '+(-a)+' '+(-a)+' H '+a+' V '+(-a*.35)+' H '+(a*.15)+' L '+(-a*.36)+' '+a+' L '+(-a*.78)+' '+(a*.72)+' L '+(-a*.18)+' '+(-a*.35)+' H '+(-a)+' Z" fill="'+color+'"/>':'<circle r="'+(a*.80)+'" fill="none" stroke="'+color+'" stroke-width="'+Math.max(1,row.size*.15)+'"/>';
-  return '<g transform="translate('+x+' '+y+')">'+mark+'</g><text x="'+(left+q.textX)+'" y="'+cy+'" dominant-baseline="central" font-family="monospace" font-weight="750" font-size="'+row.font+'" fill="'+color+'" stroke="#081820" stroke-width="2.2" stroke-linejoin="round" paint-order="stroke fill">'+q.text+'</text>';
+  const mark=q.kind===0?'<path d="M '+(-a)+' '+(a*.85)+' Q '+(-a*1.08)+' '+(-a*.85)+' '+a+' '+(-a*.85)+' Q '+(a*.85)+' '+(a*.70)+' '+(-a)+' '+(a*.85)+' Z" fill="'+color+'"/>':q.kind===1?'<path d="M '+(-a)+' '+(-a*.78)+' H '+a+' V '+(-a*.12)+' H '+(a*.24)+' V '+(a*.88)+' H '+(-a*.24)+' V '+(-a*.12)+' H '+(-a)+' Z" fill="'+color+'"/>':'<circle r="'+(a*.80)+'" fill="none" stroke="'+color+'" stroke-width="'+Math.max(1,row.size*.15)+'"/>';
+  return '<g transform="translate('+x+' '+y+')">'+mark+'</g><text x="'+(left+q.textX)+'" y="'+cy+'" dominant-baseline="central" font-family="system-ui, sans-serif" font-weight="700" font-size="'+row.font+'" fill="'+color+'">'+q.text+'</text>';
  }).join('');
 }
 export const yieldReadableScale=(r,tactical=false,selected=false)=>r>=(selected?26:tactical?30:32);
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 export function yieldNumberRow(values,r,compact=false){
- const font=clamp(r*(compact?.21:.24),10,13),size=clamp(font*.72,7,9),gap=compact?2.5:3.5;
+ const font=clamp(r*(compact?.21:.24),10,13),size=clamp(font*.85,8,10),gap=compact?3:4.5;
  let width=0;const entries=[];
  for(let kind=0;kind<3;kind++){
   const value=values?.[kind];if(!Number.isFinite(value)||value===0)continue;
@@ -1066,9 +1067,9 @@ export function mountMap(canvas,callbacks,mini){
    const [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;
    const values=yieldCache.get(k);if(!values)continue;
    const nearby=[...badgeBoxes,...figureBoxes,...yieldArtBoxes].filter(o=>o.x<x+r&&o.x+o.w>x-r&&o.y<y+r&&o.y+o.h>y-r),slot=yieldNumberSlot(x,y,r,values,nearby);if(!slot)continue;
-   if(vectorMode)vectorRows.push(slot);else{const {row,cx,cy}=slot,left=cx-row.width/2;ctx.save();ctx.shadowColor='#09131be8';ctx.shadowBlur=2;
-   ctx.font='750 '+row.font+'px monospace';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';
-   for(const q of row.entries){drawYieldMark(ctx,q.kind,left+q.markX,cy,row.size);ctx.lineWidth=2.2;ctx.strokeStyle='#081820d4';ctx.fillStyle=YIELD_COLORS[q.kind];ctx.strokeText(q.text,left+q.textX,cy);ctx.fillText(q.text,left+q.textX,cy)}
+   if(vectorMode)vectorRows.push(slot);else{const {row,cx,cy}=slot,left=cx-row.width/2;ctx.save();ctx.fillStyle='#090f12b3';ctx.beginPath();ctx.roundRect(left-1,cy-row.height/2,row.width+2,row.height,3);ctx.fill();
+   ctx.font='700 '+row.font+'px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';
+   for(const q of row.entries){drawYieldMark(ctx,q.kind,left+q.markX,cy,row.size);ctx.fillStyle=YIELD_COLORS[q.kind];ctx.fillText(q.text,left+q.textX,cy)}
    ctx.restore();}badgeBoxes.push(slot);yieldTargets.push({...slot,tile:k});
   }
  }
