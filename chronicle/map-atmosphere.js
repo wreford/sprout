@@ -96,3 +96,70 @@ export function createWaterLayer(canvas){
  }
  return {show,hide}
 }
+
+// Unknown land remains the opaque ink map. This separate, low-resolution
+// translucent cloud layer knows only projected hexes and visibility, not
+// terrain, resources, or any other hidden game facts.
+export const MIST_DRIFT=6;
+const MIST_PAD=MIST_DRIFT+5,HEX_TILT=.80;
+export function fogMistSample({visible,seen,pos,r,w,h,obstacles=[]}){
+ if(r<22||w<=1||h<=1)return null;
+ const unknown=[],known=[];
+ for(const tile of visible){
+  const [x,y]=pos(tile),pr=r+MIST_PAD;
+  if(x+pr*SQ/2<0||x-pr*SQ/2>w||y+pr*HEX_TILT<0||y-pr*HEX_TILT>h)continue;
+  (seen.has(tile)?known:unknown).push([x,y]);
+ }
+ if(!unknown.length)return null;
+ const clear=obstacles.filter(b=>b.x+b.w+MIST_PAD>0&&b.x-MIST_PAD<w&&b.y+b.h+MIST_PAD>0&&b.y-MIST_PAD<h).map(b=>[b.x,b.y,b.w,b.h]);
+ return {r,unknown,known,clear};
+}
+function mistHex(ctx,x,y,r){
+ for(let i=0;i<6;i++){const a=(i*60-90)*Math.PI/180,px=x+r*Math.cos(a),py=y+r*HEX_TILT*Math.sin(a);if(!i)ctx.moveTo(px,py);else ctx.lineTo(px,py)}ctx.closePath();
+}
+export function paintFogMist(ctx,s,w,h){
+ // One soft neutral wash, six elongated cloud banks with overlapping fades;
+ // no blur, tiled noise, per-pixel loop or image download.
+ ctx.save();ctx.beginPath();for(const [x,y] of s.unknown)mistHex(ctx,x,y,s.r+.5);ctx.clip();
+ for(const [x,y,rx,ry,a] of [[.16,.22,.64,.19,.16],[.76,.04,.52,.25,.12],[.62,.47,.66,.21,.17],[.04,.73,.48,.20,.14],[.83,.91,.68,.20,.16],[.46,.74,.52,.12,.10]]){
+  ctx.save();ctx.translate(w*x,h*y);ctx.scale(w*rx,h*ry);const g=ctx.createRadialGradient(0,0,0,0,0,1);
+  g.addColorStop(0,'rgba(164,162,151,'+a+')');g.addColorStop(.40,'rgba(164,162,151,'+(a*.67)+')');g.addColorStop(1,'rgba(164,162,151,0)');
+  ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();
+ }
+ ctx.restore();
+ // Erase charted cells and annotation rectangles with a safety margin larger
+ // than the greatest compositor translation. No visible figure can be veiled.
+ ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle='#000';ctx.beginPath();
+ for(const [x,y] of s.known)mistHex(ctx,x,y,s.r+MIST_PAD);ctx.fill();
+ // Feather the *outside* of the safety mask once, with a few static
+ // translucent erasures. Avoid a harsh dark outline around revealed land.
+ ctx.strokeStyle='#000';ctx.lineJoin='round';
+ for(const [width,alpha] of [[26,.14],[18,.23],[12,.35],[6,.65]]){ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.stroke()}
+ ctx.globalAlpha=1;
+ for(const [x,y,bw,bh] of s.clear)ctx.fillRect(x-MIST_PAD,y-MIST_PAD,bw+2*MIST_PAD,bh+2*MIST_PAD);
+ ctx.restore();
+}
+export function createFogMistLayer(canvas){
+ let layer=null,ctx=null,animation=null,shown=false,lastKey='',lastW=0,lastH=0;
+ function hide(){if(!shown)return;shown=false;layer.style.visibility='hidden';animation?.pause()}
+ function show(sample,w,h,dpr){
+  if(!sample||!canvas.insertAdjacentElement||document.hidden){hide();return}
+  if(!layer){
+   layer=document.createElement('canvas');ctx=layer.getContext('2d');if(!ctx){layer=null;return}
+   layer.className='map-fog-mist';layer.setAttribute('aria-hidden','true');layer.tabIndex=-1;
+   Object.assign(layer.style,{position:'absolute',inset:'0',width:'100%',height:'100%',pointerEvents:'none',visibility:'hidden',opacity:'.68'});
+   canvas.insertAdjacentElement('afterend',layer);
+   if(typeof layer.animate==='function')animation=layer.animate([
+    {opacity:.46,transform:'translate3d(-4px, 2px, 0)'},{opacity:.88,transform:'translate3d(4px, -3px, 0)'},{opacity:.46,transform:'translate3d(-4px, 2px, 0)'}
+   ],{duration:15000,iterations:Infinity,easing:'ease-in-out'})
+  }
+  const scale=Math.min(.75,dpr,1024/Math.max(w,h)),pw=Math.max(1,Math.round(w*scale)),ph=Math.max(1,Math.round(h*scale)),resized=layer.width!==pw||layer.height!==ph;
+  if(resized){layer.width=pw;layer.height=ph}
+  const key=JSON.stringify(sample);
+  if(resized||lastW!==w||lastH!==h||key!==lastKey){
+   ctx.setTransform(pw/w,0,0,ph/h,0,0);ctx.clearRect(0,0,w,h);paintFogMist(ctx,sample,w,h);lastKey=key;lastW=w;lastH=h;
+  }
+  if(!shown){shown=true;layer.style.visibility='inherit';animation?.play()}
+ }
+ return {show,hide}
+}

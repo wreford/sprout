@@ -623,6 +623,12 @@ gateway-plan : [size | size match [
 ]]
 gateway-restore-cost : [restored | restored * 60 + 120]
 
+-- Versioned Unity benefits. The legacy city/cohesion path remains untouched.
+unity-city-yield : [food prod gold sci unity |
+  [if (unity >= 85) [food + 1, if (unity <= 35) [(food - 1) max 0, food]], prod + (if (unity >= 85) [1, 0]), gold, sci]
+]
+unity-culture-bonus : [unity cities | if (unity >= 85) [cities, 0]]
+
 -- A separate culture economy rewards population and cultural buildings.
 culture-yield : [pop monument library academy |
   1 + (if (pop >= 3) [1, 0]) + (if (pop >= 6) [1, 0]) + (monument * 2) + library + academy

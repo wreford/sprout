@@ -1,6 +1,6 @@
 // The Vows page. Markup only: every number comes from the shared rules.
 const plural=(n,word)=>n+' '+word+(n===1?'':'s');
-const terms=t=>'Keep it: +'+t.prestige+' prestige, +'+t.kept+' cohesion, and the gift for '+plural(t.gift,'turn')+'. Break it: up to −'+t.broken+' cohesion, less for what you finished. It heals within '+plural(t.term,'turn')+'.';
+const terms=t=>'Keep it: +'+t.prestige+' prestige, +'+t.kept+' Unity, and the gift for '+plural(t.gift,'turn')+'. Break it: up to −'+t.broken+' Unity, less for what you finished. It heals within '+plural(t.term,'turn')+'.';
 // Advice is worked out once per snapshot, however often the page redraws.
 const known=new WeakMap(),advice=(G,engine,s,map)=>{let a=known.get(s);if(!a)known.set(s,a=G.vowAdvice(engine,s,map));return a};
 export function vowLabel(G,engine,s,map){
@@ -32,7 +32,7 @@ export function vowPane({G,engine,state,map,safe,progress}){
  if(near.length)html+='<h3>Within reach</h3>'+near.map(card).join('');
  if(rest.length)html+='<details class="vow-more"'+(near.length?'':' open')+'><summary>'+(near.length?'Other promises':'Promises')+' · '+rest.length+'</summary>'+rest.map(card).join('')+'</details>';
  if(!offers.length)html+='<p>No vow is open to you now.</p>';
- if(all.mend)html+='<p class="small-note">Your broken vow is healing: '+(all.mend.total-all.mend.given)+' cohesion still to come back by turn '+all.mend.by+'.</p>';
+ if(all.mend)html+='<p class="small-note">Your broken vow is healing: '+(all.mend.total-all.mend.given)+' Unity still to come back by turn '+all.mend.by+'.</p>';
  if(all.kept||all.broken)html+='<p class="small-note">'+(all.kept||0)+' kept, '+(all.broken||0)+' broken. '+(word>0?'Rivals trust your word: peace costs '+word*4+' gold less.':word<0?'Until it heals, peace costs '+-word*4+' gold more.':'')+'</p>';
  return html
 }

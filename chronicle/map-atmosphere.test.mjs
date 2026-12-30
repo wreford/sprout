@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {shorelineWavelets,waterGlints,paintWaterGlints,createWaterLayer,MAX_GLINT_TILES} from './map-atmosphere.js'
+import {shorelineWavelets,waterGlints,paintWaterGlints,createWaterLayer,MAX_GLINT_TILES,fogMistSample,createFogMistLayer,MIST_DRIFT} from './map-atmosphere.js'
 import {mountMap} from './map-view.js'
 import * as G from './game-model.js'
 
@@ -62,9 +62,9 @@ test('compositor layer reuses its single canvas and animation, with a capped bac
 })
 
 test('actual renderer adds bounded pointer-transparent layer on visible water without additional map frames, hides it in tactical, fog and reduced motion',()=>{
- let reduced=false,rafCalls=0,layer=null,picked=null;
+ let reduced=false,rafCalls=0,layer=null,picked=null;const layers={};
  const ctx=recordingContext(),overlayCtx=recordingContext(),on={},box={width:390,height:844,left:0,top:0,right:390,bottom:844};
- let listener=null;const canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener:(k,f)=>{on[k]=f},setPointerCapture(){},insertAdjacentElement(where,n){assert.equal(where,'afterend');layer=n}}
+ let listener=null;const canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener:(k,f)=>{on[k]=f},setPointerCapture(){},insertAdjacentElement(where,n){assert.equal(where,'afterend');layers[n.className]=n;if(n.className==='map-water-light')layer=n}}
  const globals={Image:class{},Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({get matches(){return reduced},addEventListener(k,f){listener=f}}),devicePixelRatio:2,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>({style:{},getContext:()=>overlayCtx,setAttribute(){},animate:()=>({play(){},pause(){}})})},requestAnimationFrame:()=>++rafCalls};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{
@@ -82,6 +82,37 @@ test('actual renderer adds bounded pointer-transparent layer on visible water wi
   view.setMode('landscape');assert.equal(layer.style.visibility,'inherit')
   reduced=true;listener();assert.equal(layer.style.visibility,'hidden');view.draw();assert.equal(layer.style.visibility,'hidden')
   reduced=false;view.draw();assert.equal(layer.style.visibility,'inherit')
-  s.explored=[];view.update(s,map,-1,null);assert.equal(layer.style.visibility,'hidden')
+  s.explored=[];view.update(s,map,-1,null);assert.equal(layer.style.visibility,'hidden');assert.equal(layers['map-fog-mist'].style.visibility,'inherit');view.setMode('tactical');assert.equal(layers['map-fog-mist'].style.visibility,'hidden')
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 })
+
+test('mist sample contains only projected fog and explored mask geometry, with no hidden map data or extra work when none is visible',()=>{
+ const visible=[0,1,2,3],seen=new Set([0,2]),pos=k=>[[60,90],[120,90],[180,90],[900,900]][k],obstacles=[{x:110,y:75,w:50,h:22},{x:900,y:900,w:10,h:10}];
+ const a=fogMistSample({visible,seen,pos,r:35,w:320,h:568,obstacles});
+ assert.deepEqual(a,{r:35,unknown:[[120,90]],known:[[60,90],[180,90]],clear:[[110,75,50,22]]});
+ assert.equal(fogMistSample({visible,seen:new Set(visible),pos,r:35,w:320,h:568,obstacles}),null);
+ assert.equal(fogMistSample({visible,seen,pos,r:15,w:320,h:568,obstacles}),null);
+ assert.deepEqual(fogMistSample({visible,seen,pos,r:35,w:320,h:568,obstacles,map:new Proxy({},{get(){throw Error('hidden terrain must not be queried')}})}),a);
+});
+test('one low-resolution mist raster is cached; only transform/opacity animate; expanded known and annotation mask is larger than drift',()=>{
+ let paints=0,clears=[],events=[];
+ const ctx=new Proxy({clearRect(){paints++},fillRect(...a){if(this.globalCompositeOperation==='destination-out')clears.push(a)},createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const layer={style:{},getContext:()=>ctx,setAttribute(k,v){events.push([k,v])},animate(keys,options){events.push(['animation',keys,options]);return {play(){events.push(['play'])},pause(){events.push(['pause'])}}}};
+ const canvas={insertAdjacentElement:(where,node)=>{assert.equal(where,'afterend');assert.equal(node,layer);events.push(['insert'])}};
+ const declaration=Object.getOwnPropertyDescriptor(globalThis,'document');
+ try{
+  const doc={hidden:false,createElement:()=>layer};Object.defineProperty(globalThis,'document',{value:doc,configurable:true,writable:true});
+  const mist=createFogMistLayer(canvas),a={r:35,unknown:[[120,90]],known:[[60,90]],clear:[[110,75,50,22]]};
+  mist.show(a,390,844,3);assert.equal(paints,1);assert.equal(layer.width,293);assert.equal(layer.height,633);
+  assert.equal(layer.style.pointerEvents,'none');assert.equal(layer.tabIndex,-1);assert(events.some(e=>e[0]==='aria-hidden'&&e[1]==='true'));
+  assert(clears.some(([x,y,w,h])=>110-x>MIST_DRIFT&&75-y>MIST_DRIFT&&x+w-160>MIST_DRIFT&&y+h-97>MIST_DRIFT));
+  const anim=events.find(e=>e[0]==='animation');assert(anim[1].every(k=>Object.keys(k).sort().join(',')==='opacity,transform'));assert.equal(anim[2].iterations,Infinity);
+  mist.show(a,390,844,3);assert.equal(paints,1);
+  mist.show({...a,known:[[61,90]]},390,844,3);assert.equal(paints,2);
+  mist.hide();assert.equal(layer.style.visibility,'hidden');assert.equal(events.at(-1)[0],'pause');
+  mist.show({...a,known:[[61,90]]},390,844,3);assert.equal(paints,2);assert.equal(events.at(-1)[0],'play');
+  doc.hidden=true;mist.show(a,390,844,3);assert.equal(layer.style.visibility,'hidden');assert.equal(paints,2);
+  doc.hidden=false;mist.show(a,390,844,3);assert.equal(paints,3);mist.show(null,390,844,3);assert.equal(layer.style.visibility,'hidden');
+  assert.equal(events.filter(e=>e[0]==='insert').length,1);assert.equal(events.filter(e=>e[0]==='animation').length,1);
+ }finally{if(declaration)Object.defineProperty(globalThis,'document',declaration);else delete globalThis.document}
+});

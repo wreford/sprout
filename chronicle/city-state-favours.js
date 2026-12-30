@@ -40,7 +40,7 @@ export function cityStateFavourRules(G){
   },
   stage(engine,s,map,c,size){
    const now=G.society(s).cohesion,next=Math.min(100,now+size);
-   return [{label:'Ask for a festival',...(next>now?{ready:true,detail:'Cohesion rises from '+now+' to '+next+(now<85&&next>=85?' · +1 production in every city from 85':''),run:d=>{d.society={...G.society(d),cohesion:next};return 'holds a festival in your cities: cohesion '+next}}:no('Your people could not be closer'))}]
+   return [{label:'Ask for a festival',...(next>now?{ready:true,detail:'Unity rises from '+now+' to '+next+(now<85&&next>=85?(s.unityRules===1?' · +1 food, +1 production'+(s.culture?', +1 culture':'')+' per city':' · +1 production in every city from 85'):now<=35&&next>35?' · food penalty removed':''),run:d=>{d.society={...G.society(d),cohesion:next};return 'holds a festival in your cities: cohesion '+next}}:no('Your people could not be closer'))}]
   },
   field(engine,s,map,c,size){
    const v=[...s.cities].sort((a,b)=>a.pop-b.pop||a.id-b.id)[0];return [{label:'Invite their families to settle',ready:true,detail:'+'+size+' population in '+v.name,run:d=>{d.cities.find(x=>x.id===v.id).pop+=size;return 'sends families to '+v.name+': +'+size+' population'}}]

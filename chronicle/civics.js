@@ -65,7 +65,7 @@ const factSet=s=>{const f=new Set(),cs=s.cities??[],buildings=new Set(cs.flatMap
 function run(engine,word,args,reference){if(!engine)return reference(...args);try{return engine.runPolicy(word,args)}catch(e){if(String(e.message).includes('effectful or unknown word '+word))return reference(...args);throw e}}
 export function culturePerTurn(engine,s){
  if(!s.cities?.length)return 0
- return s.cities.reduce((n,c)=>n+run(engine,'culture-yield',[c.pop,Number(c.buildings.includes('monument')),Number(c.buildings.includes('library')),Number(c.buildings.includes('academy'))],(pop,mon,lib,acad)=>1+Number(pop>=3)+Number(pop>=6)+2*mon+lib+acad),0)+Number((s.rivals??[]).some(r=>r.treaty&&!r.war&&!r.defeated))
+ return s.cities.reduce((n,c)=>n+run(engine,'culture-yield',[c.pop,Number(c.buildings.includes('monument')),Number(c.buildings.includes('library')),Number(c.buildings.includes('academy'))],(pop,mon,lib,acad)=>1+Number(pop>=3)+Number(pop>=6)+2*mon+lib+acad),0)+Number((s.rivals??[]).some(r=>r.treaty&&!r.war&&!r.defeated))+(s.unityRules===1?run(engine,'unity-culture-bonus',[s.society?.cohesion??60,s.cities.length],(unity,cities)=>unity>=85?cities:0):0)
 }
 export function civicQuote(engine,s,q){
  const scale=s.pace==='marathon'||s.scenario?.pace==='marathon'?3:1,inspired=!!q.inspiration&&(!!s.culture?.inspired.includes(q.id)||factSet(s).has(q.inspiration)),base=q.cost*scale

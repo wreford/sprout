@@ -1,3 +1,4 @@
+import {unityText} from './cohesion-view.js';
 // Errands: what a journey leaves to do at home. One for each ordinary choice in
 // expedition-worlds.js. It is shown before the choice, counts by itself through ordinary
 // play, never runs out and pays once. Nothing is asked twice and nothing is lost by waiting.
@@ -20,9 +21,9 @@ const NAMES={food:'capital food',production:'capital production',gold:'gold',sci
 export const errandReward=q=>'+'+q.amount+' '+NAMES[q.pays]+(q.pays==='charge'?adj(q.amount):'');
 // One line for every screen: the choice, the journal, Watch and the history.
 // Save files retain their historical receipt text and the errand field.
-export const questLogText=text=>String(text??'').replace(/^Errand done(?= ·|$)/,'Quest completed');
+export const questLogText=text=>unityText(String(text??'').replace(/^Errand done(?= ·|$)/,'Quest completed'));
 export function errandText(q,past=false){
- if(!q||!ERRANDS[q.kind])return '';const what=ERRANDS[q.kind].text(q.need),pay=errandReward(q);
+ if(!q||!ERRANDS[q.kind])return '';const what=ERRANDS[q.kind].text(q.need),pay=unityText(errandReward(q));
  return q.turn!==undefined?'Quest completed on turn '+q.turn+': '+pay:'Quest'+(past?' '+q.done+'/'+q.need:'')+': '+what+' for '+pay
 }
 // The errand a choice would leave, cut down to what the world still holds. When nothing of it

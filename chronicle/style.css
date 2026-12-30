@@ -246,6 +246,22 @@ dialog .auto-presets .primary{background:#26231c;color:#f4d893;box-shadow:inset 
 #home-screen{padding:calc(env(safe-area-inset-top) + clamp(10px,2dvh,18px)) clamp(19px,5vw,30px) calc(env(safe-area-inset-bottom) + 16px)}
 .home-title{max-width:380px}
 .home-title img{width:46px;height:46px;margin:0 auto 1px}
+/* The gate's brass catches a little light. One tiny masked layer, with
+   an intermittent transform/opacity glint; never sweep over the heading. */
+.home-emblem{position:relative;display:inline-block;line-height:0;vertical-align:baseline}
+.home-emblem>img{display:block}
+.home-emblem-shimmer{position:absolute;inset:0 0 1px;overflow:hidden;border-radius:50%;pointer-events:none;
+ -webkit-mask:url('art/atlas-emblem-v106.svg') center/100% 100% no-repeat;mask:url('art/atlas-emblem-v106.svg') center/100% 100% no-repeat}
+.home-emblem-shimmer::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(114deg,transparent 39%,#e7b96520 43%,#fff4cbb5 50%,#edcb7524 56%,transparent 61%);transform:translateX(-120%);opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ #home-screen:not([hidden]) .home-emblem-shimmer::after{animation:atlas-emblem-glint 8s linear .65s infinite}
+ @keyframes atlas-emblem-glint{
+  0%{transform:translateX(-120%);opacity:0}
+  4%,12%{opacity:.72}
+  16%,100%{transform:translateX(120%);opacity:0}
+ }
+}
+
 .home-title>p:first-of-type{margin:3px 0 6px;font-size:clamp(7px,2vw,9px);letter-spacing:.17em}
 .home-title h1{font-size:clamp(31px,8.9vw,62px);line-height:.95;letter-spacing:.07em}
 .home-title h1 em{font-size:.82em;letter-spacing:.045em}
@@ -1073,3 +1089,32 @@ dialog#dialog .choice.expedition-path.legendary-path{border-color:#bfa46b;backgr
 .audio-volume-label{display:flex;justify-content:space-between;align-items:center;gap:8px}.audio-volume-label output{color:var(--gold);font-variant-numeric:tabular-nums}.audio-more{border-top:1px solid var(--line);padding:5px 0}.audio-more>summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--gold);cursor:pointer}.audio-more>summary::before{content:"▸"}.audio-more[open]>summary::before{content:"▾"}
 
 .dimension-record .field-portrait{aspect-ratio:1.65;background-size:cover}
+
+/* Character vignettes are still images, not literal gates. Keep the home title
+   and painted light; never scatter portal sparks over Atlas's face or cup. */
+#home-screen[data-home-effects=false] :is(.home-light,.home-sparks){display:none}
+
+.adventure-journal .emotion-portrait{object-position:50% 28%}
+/* The closer character studies have their faces high in the original portrait.
+   Lower just those gallery backdrops into the clear band below the title. */
+@media(max-width:759px){#home-screen[data-home-effects=false] .home-landscape{top:12%}}
+@media(min-height:621px) and (max-width:759px){#home-screen[data-home-effects=false] .home-landscape{mask-image:linear-gradient(to bottom,transparent,#000 12%);-webkit-mask-image:linear-gradient(to bottom,transparent,#000 12%)}}
+@media(max-height:620px) and (max-width:759px){
+ #home-screen[data-home-scene="atlas-relief"] .home-landscape{top:0}
+ #home-screen:is([data-home-scene="atlas-weariness"],[data-home-scene="atlas-wonder"]) .home-landscape{top:-8%}
+}
+@media(min-height:621px) and (max-width:759px){
+ #home-screen:is([data-home-scene="atlas-weariness"],[data-home-scene="atlas-wonder"]) .home-landscape{top:3%}
+}
+
+/* Further emotional studies use the same gallery-only framing rules. */
+@media(min-height:621px) and (max-width:759px){
+ #home-screen[data-home-scene="atlas-fierce-tears"] .home-landscape{top:-9%}
+ #home-screen[data-home-scene="atlas-playful-stoic"] .home-landscape{top:7%}
+ #home-screen[data-home-scene="atlas-scared-resilient"] .home-landscape{top:3%}
+}
+@media(max-height:620px) and (max-width:759px){
+ #home-screen[data-home-scene="atlas-fierce-tears"] .home-landscape{top:-16%}
+ #home-screen[data-home-scene="atlas-playful-stoic"] .home-landscape{top:-5%}
+ #home-screen[data-home-scene="atlas-scared-resilient"] .home-landscape{top:-8%}
+}

@@ -1,6 +1,7 @@
 // One storyteller's journal for ordinary play, one opt-in workshop for time
 // branches. Rendering is separate from game state: opening either changes no
 // orders, source revision, snapshots or saved worlds.
+import {emotionPortrait} from './atlas-emotions.js';
 import {questLogText,errandText,ERRANDS} from './expedition-errands.js';
 const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 export const JOURNAL_PANES=['journal','kit','saga']
@@ -10,7 +11,8 @@ export function journalTabs(pane,charge){
  return '<div class="subtabs journal-tabs" aria-label="Atlas’s journal sections">'+links.map(([key,label])=>'<button data-do="history-pane" data-mode="'+key+'" aria-pressed="'+(key===visibleJournalPane(pane))+'">'+e(label)+'</button>').join('')+'</div>'
 }
 function entryHtml(note,illustrated=false){
- return '<article class="atlas-journal-entry">'+(illustrated?'<img src="art/'+e(note.art)+'" alt="" loading="lazy" decoding="async">':'')+'<div><small>'+(note.turn?'Turn '+e(note.turn):'Memory')+'</small><h3>'+e(note.title)+'</h3><blockquote>“'+e(note.text)+'”</blockquote></div></article>'
+ const portrait=emotionPortrait(note.art);
+ return '<article class="atlas-journal-entry">'+(illustrated?'<img'+(portrait?' class="emotion-portrait"':'')+' src="art/'+e(note.art)+'" alt="'+e(portrait?.alt||'')+'" loading="lazy" decoding="async">':'')+'<div><small>'+(note.turn?'Turn '+e(note.turn):'Memory')+'</small><h3>'+e(note.title)+'</h3><blockquote>“'+e(note.text)+'”</blockquote></div></article>'
 }
 // A field notebook, not a second quest system: read the actual expedition
 // receipts, lead with the newest active one, and keep older active notes folded.
@@ -23,11 +25,11 @@ export function questJournalHtml(records,turn,worldName){
  return '<section class="journal-quests" aria-label="Expedition quests">'+(active.length?row(active[0])+(active.length>1?'<details class="journal-fold"><summary>'+ (active.length-1)+' more active '+(active.length===2?'quest':'quests')+'</summary>'+active.slice(1).map(row).join('')+'</details>':''):row(recent))+'</section>';
 }
 export function adventureJournal({entries=[],turn,voice=true,arrival='',opening='',gallery='',field='',log=[],voices=[],traveller='',quests=''}){
- const recent=entries.slice(0,3),older=entries.slice(3),events=log.slice(0,10)
+ const recent=entries.slice(0,3),older=entries.slice(3),events=log.slice(0,10),emotionIndex=recent.findIndex(note=>emotionPortrait(note.art)),illustratedIndex=emotionIndex<0?0:emotionIndex
  return '<section class="adventure-journal"><header class="journal-heading"><div><small>Atlas Jackson · Turn '+e(turn)+'</small><h2>Atlas’s journal</h2></div><button class="quiet-action journal-voice" data-do="atlas-voice-toggle" aria-pressed="'+voice+'">Thoughts '+(voice?'on':'off')+'</button></header>'+
  quests+traveller+
- (recent.length?recent.map((note,i)=>entryHtml(note,i===0)).join(''):'<p class="journal-empty">The road starts here. Atlas will record discoveries as you explore.</p>')+
- (older.length?'<details class="journal-fold"><summary>Earlier memories · '+older.length+'</summary>'+older.map(note=>entryHtml(note)).join('')+'</details>':'')+
+ (recent.length?recent.map((note,i)=>entryHtml(note,i===illustratedIndex)).join(''):'<p class="journal-empty">The road starts here. Atlas will record discoveries as you explore.</p>')+
+ (older.length?'<details class="journal-fold"><summary>Earlier memories · '+older.length+'</summary>'+older.map(note=>entryHtml(note,!!emotionPortrait(note.art))).join('')+'</details>':'')+
  (voices.length?'<details class="journal-fold journal-voices"><summary>Voices of the journey · '+voices.length+'</summary>'+voices.map(q=>'<article class="atlas-journal-entry"><div><small>Turn '+e(q.turn)+(q.title?' · '+e(q.title):'')+'</small><h3>'+e(q.speaker)+'</h3><blockquote>“'+e(q.text)+'”</blockquote></div></article>').join('')+'</details>':'')+
  ((arrival||opening)?'<details class="journal-fold"><summary>Arrival and first discoveries</summary>'+arrival+opening+'</details>':'')+
  gallery+field+

@@ -2,6 +2,8 @@
 // by real event or world; 8–16 words is ideal. No borrowed adaptation dialogue,
 // no unearned achievements, no names in unexplored territory, no repeated
 // turn filler. Variants select deterministically by seed and event, not time.
+import {emotionArt} from './atlas-emotions.js';
+import {DIMENSIONS} from './dimensions.js?v=96-journeys';
 import {CLASSIC_ERRANDS} from './classic-errands.js';
 import {MUSEUM_LINE} from './porcelain-museum.js';
 // These lines stay in Atlas's optional journal. They only follow a real, paid
@@ -41,6 +43,11 @@ const lines=Object.freeze({
  electricity:['The first spark made the stone hum. I felt it in my bones.','For a moment I heard something I thought I had left behind.'],
  command:['I cannot lead them home, but I can stand beside them.','Courage is contagious. So is fear. I must be careful which I carry.'],
  opening:['Every small choice feels larger when I know how much history it might change.','I have only guesses about tomorrow. These people have to live in it.'],
+ observatory:['The astronomers left a question in the stone. I wish I could ask them what they saw.','Someone asked the sky a question long before me. I want to know what they learned.'],
+ archiveWry:['The script is a thousand years old. Its author still seems to have been in a hurry.','A thousand years from now, someone will complain about my handwriting too.'],
+ resting:['For tonight, the road can wait. My bones have earned a quiet hour.','It is difficult to admit how tired I am. The gate will still be there tomorrow.'],
+ peril:['I wanted to turn back. I took one more step anyway.','It is strange how small a doorway seems when one is halfway through it.'],
+ recovery:['I have my breath back. It feels good to sit still and be alive.','For once, I am grateful simply to be here.'],
  survival:['A narrow escape. I should not mistake luck for immortality.','I have survived worse than this. That does not make me invincible.'],
  loss:['A city is not a mark on a map. It is a thousand ordinary lives.','I know what history calls a defeat. I know what it costs now.'],
  war:['I thought knowing history would let me avoid its mistakes. Not this time.','The hardest part of time travel is not repeating the worst of it.'],
@@ -86,13 +93,13 @@ export function snapshotThoughts(s,G){
  const q=[],add=(key,kind,title,art,turn=null)=>{const text=voiceLine(s.seed,key,kind);if(text)q.push({key,kind,title,art,text,turn})}
  if(s.harvestCrisis){add('harvest','harvest','The summer that failed','summer-failed-v99.webp',1);if(s.harvestCrisis.choice)add('harvest-choice',s.harvestCrisis.choice==='reserve'?'harvestReserve':'harvestTrade','A choice for the harvest','summer-failed-v99.webp',s.harvestCrisis.chosenTurn);if(s.turn>s.harvestCrisis.ends)add('harvest-end','harvestEnd','The returning summer','summer-failed-v99.webp',s.harvestCrisis.ends+1)}
  if(s.arrival)add('arrival','arrival','An unfamiliar sky','atlas-gate-v29.webp',1)
- if(s.cities?.length)add('foundation','foundation','A place to begin','atlas-foundation-v29.webp')
+ if(s.cities?.length)add('foundation','foundation','A place to begin',emotionArt('relief'))
  if(s.cities?.length>=2)add('expansion','expansion','A larger home','atlas-domestic-commerce-v60.webp')
  if(s.attunedGates?.length)add('gate','gate','The stone remembers','atlas-gate-v29.webp')
  const cutoff=G.ERAS.findIndex(e=>e.id===s.scenario?.era),inherited=new Set((s.techs||[]).slice(0,s.openingTechBase??0))
  for(const tech of ['writing','astronomy','electricity']){
   const t=G.techById(tech)
-  if(!s.landing&&!inherited.has(tech)&&s.techs?.includes(tech)&&cutoff<=G.ERAS.findIndex(e=>e.id===t?.era))add('tech:'+tech,tech,t.name,'atlas-research-v29.webp')
+  if(!s.landing&&!inherited.has(tech)&&s.techs?.includes(tech)&&cutoff<=G.ERAS.findIndex(e=>e.id===t?.era))add('tech:'+tech,tech,t.name,tech==='astronomy'?emotionArt('wonder'):'atlas-research-v29.webp')
  }
  for(const e of s.expeditions||[]){const w=G.DIMENSIONS.find(x=>x.id===e.world);if(!w)continue;const art=G.dimensionImage(w),picture=art?.cols===1?art.file:'atlas-gate-v29.webp';add('world:'+e.world,lines[e.world]?e.world:'dimension',w.name,picture,e.turn);
   if(e.world==='porcelain'&&Number.isInteger(e.museum?.turn))q.push({key:'museum:porcelain',kind:'dimension',title:'A museum for everyone',art:picture,text:MUSEUM_LINE,turn:e.museum.turn});
@@ -100,8 +107,15 @@ export function snapshotThoughts(s,G){
   const copy=classic||(Object.hasOwn(EXPEDITION_REFLECTIONS,e.world)?EXPEDITION_REFLECTIONS[e.world]?.[e.choice]:null);
   if(copy&&Number.isInteger(receipt?.turn)&&receipt.turn<=s.turn&&receipt.done>=receipt.need)q.push({key:'errand:'+e.world,kind:'errand',title:'A lesson brought home · '+w.name,art:picture,text:copy,turn:receipt.turn});
  }
+ // A mystery does not become a memory merely because the ruin was seen.
+ const found=(s.fieldFinds||[]).filter(f=>f.kind==='observatory'&&Number.isInteger(f.resolved)&&f.resolved<=s.turn&&Number.isInteger(f.choice)&&f.choice>=0&&f.choice<=2).sort((a,b)=>a.resolved-b.resolved)[0];
+ if(found)add('first-observatory','observatory','The silent observatory',emotionArt('wonder'),found.resolved);
+ // Only the actual tablet-translation route earns this wry archive reflection.
+ // The pictured cat is incidental art, not a claimed companion or a game event.
+ const translated=(s.fieldFinds||[]).filter(f=>f.kind==='archive'&&f.choice===0&&Number.isInteger(f.resolved)&&f.resolved<=s.turn).sort((a,b)=>a.resolved-b.resolved)[0];
+ if(translated)add('first-translated-archive','archiveWry','The handwriting of centuries',emotionArt('playful-stoic'),translated.resolved);
  for(const e of s.companionMoments||[])add('companion:'+e.companion,'companion',e.title||'A companion finds mastery','atlas-companion-mastery-v66.webp',e.turn)
- for(const e of s.chapters||[]){add('project:'+e.key,'wonder',e.city?e.city+' · '+e.key:'A great undertaking','atlas-wonder-v29.webp',e.turn)}
+ for(const e of s.chapters||[]){add('project:'+e.key,'wonder',e.city?e.city+' · '+e.key:'A great undertaking',e.key==='observatory'?emotionArt('wonder'):'atlas-wonder-v29.webp',e.turn)}
  const courtVisits=s.courtVisits||s.envoyVisits||[];if(courtVisits.length)add('court','court','A letter from another court','envoy-exchange-v105.webp',courtVisits[0].turn);
  if(s.domesticTrade||s.maritimeTrade)add('trade','trade','The roads between us','atlas-trade-v29.webp',s.domesticTrade?.turn??s.maritimeTrade?.turn)
  if(s.vows?.last)add('vow:'+s.vows.last.kind,'vow','A promise','atlas-vow-v72.webp',s.vows.last.turn)
@@ -113,11 +127,21 @@ export function snapshotThoughts(s,G){
 export function changeThoughts(before,after){
  if(!before||!alive(after))return []
  const q=[],add=(key,kind,title,art)=>q.push({key,kind,title,art,turn:after.turn,text:voiceLine(after.seed,key,kind)})
- if(before.cities?.some(c=>!after.cities?.some(n=>n.id===c.id)))add('first-loss','loss','The price of a city','atlas-rally-v65.webp')
+ if(before.cities?.some(c=>!after.cities?.some(n=>n.id===c.id)))add('first-loss','loss','The price of a city',emotionArt('fierce-tears'))
  if(after.rivals?.some((r,i)=>r.war&&!before.rivals?.[i]?.war))add('first-war','war','The past repeats','atlas-rally-v65.webp')
- if(after.rivals?.some((r,i)=>!r.war&&!r.defeated&&before.rivals?.[i]?.war))add('first-peace','peace','A quiet morning','atlas-armistice-v50.webp')
+ if(after.rivals?.some((r,i)=>!r.war&&!r.defeated&&before.rivals?.[i]?.war))add('first-peace','peace','A quiet morning',emotionArt('relief'))
  const hero=after.units.find(u=>u.type==='traveler'),old=before.units?.find(u=>u.id===hero.id)
- if(hero.hp<=35&&old?.hp>35)add('first-danger','survival','A narrow escape','atlas-rally-v65.webp')
+ // A risky returned expedition needs a genuine new receipt and an observable
+ // wound. A safe expedition, mere route suggestion, or inherited record cannot
+ // claim fear. Share the same first-danger key with a severe actual wound.
+ const hardReturn=old&&old.hp-hero.hp>=8&&(after.expeditions||[]).some(r=>
+  Number.isInteger(r.turn)&&r.turn>=before.turn&&r.turn<=after.turn&&Number.isInteger(r.choice)&&
+  DIMENSIONS.find(w=>w.id===r.world)?.choices[r.choice]?.hp>0&&
+  !(before.expeditions||[]).some(e=>e.world===r.world&&e.tile===r.tile&&e.turn===r.turn));
+ if(hero.hp<=35&&old?.hp>35)add('first-danger','survival','A narrow escape',emotionArt('scared-resilient'));
+ else if(hardReturn)add('first-danger','peril','A costly crossing',emotionArt('scared-resilient'));
+ else if(after.turn>before.turn&&old?.hp<70&&hero.hp<70&&(old.held||old.standingFortify)&&(hero.held||hero.standingFortify))add('first-injured-rest','resting','A moment to rest',emotionArt('weariness'));
+ if(old?.hp<=35&&hero.hp>=70)add('first-recovery','recovery','Time to breathe',emotionArt('relief'))
  return q
 }
 // The active branch alone; shared history may be truncated, so undated

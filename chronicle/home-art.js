@@ -1,3 +1,4 @@
+import {emotionArt} from './atlas-emotions.js';
 // Render-only variants. Never stored inside the immutable world or save data.
 export const HOME_SCENES=Object.freeze([
  {id:'valley',name:'The first gate',file:'chrono-home.webp?v=18',portal:[82,69],story:['Atlas Jackson crossed a gate no living person remembers.','Something ancient brought her here.']},
@@ -16,7 +17,13 @@ export const HOME_SCENES=Object.freeze([
  {id:'porcelain',world:'porcelain',name:'The Palace of Green Porcelain',file:'home-porcelain-v165.webp',portal:[86,61],story:['Atlas Jackson walks among the relics of an unknowable age.','Even the museum has become history.']},
  {id:'farther',world:'farther',name:'The Further Vision',file:'home-farther-v165.webp',portal:[85,59],story:['Atlas Jackson stands on the last shore beneath a red sun.','Even here, the ancient doorway waits.']},
  {id:'ravenna',world:'ravenna',name:'The City Between Crowns',file:'home-ravenna-v175.webp',portal:[86,52],faceX:21,story:['Atlas Jackson watches an empire become history.','A city’s memory is worth saving.']},
- {id:'twain-court',world:'twain-court',name:'The Workshop Behind the Crown',file:'home-twain-v175.webp',portal:[20,39],faceX:72,story:['One idea can change an age.','Knowledge is a tool, not a throne.']}
+ {id:'twain-court',world:'twain-court',name:'The Workshop Behind the Crown',file:'home-twain-v175.webp',portal:[20,39],faceX:72,story:['One idea can change an age.','Knowledge is a tool, not a throne.']},
+ {id:'atlas-relief',name:'A moment of relief',file:emotionArt('relief'),portal:[0,0],effects:false,faceX:42,story:['Even the longest road has a quiet hour.','Atlas Jackson is allowed to laugh.']},
+ {id:'atlas-weariness',name:'Far from home',file:emotionArt('weariness'),portal:[0,0],effects:false,faceX:43,story:['Not every road leads home.','Some evenings the distance feels very real.']},
+ {id:'atlas-wonder',name:'The world is stranger',file:emotionArt('wonder'),portal:[0,0],effects:false,faceX:32,story:['The more Atlas Jackson learns, the stranger history becomes.','A question is enough to keep going.']},
+ {id:'atlas-fierce-tears',name:'Grief and resolve',file:emotionArt('fierce-tears'),portal:[0,0],effects:false,faceX:40,story:['History has a price.','Atlas Jackson refuses to forget it.']},
+ {id:'atlas-scared-resilient',name:'One more step',file:emotionArt('scared-resilient'),portal:[0,0],effects:false,faceX:40,story:['Courage does not mean an easy road.','One step is sometimes enough.']},
+ {id:'atlas-playful-stoic',name:'An unexpected critic',file:emotionArt('playful-stoic'),portal:[0,0],effects:false,faceX:50,story:['A little patience, a little humour.','History rarely takes itself as seriously as we do.']}
 ]);
 export const homeSceneForWorld=id=>HOME_SCENES.find(scene=>scene.world===id)||null;
 export const HOME_TAGLINES=['THE AGE YOU WERE NEVER MEANT TO SEE','HISTORY IS NOT YET WRITTEN','EVERY AGE HAS A DOORWAY'];

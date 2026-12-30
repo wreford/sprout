@@ -1,3 +1,4 @@
+import {unityText} from './cohesion-view.js';
 // Presentation only: the same model used by the CPU owns every amount and action.
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const labels=['food','production','gold','science']
@@ -39,7 +40,7 @@ function favourSection(q,s){
  const next=cityDiplomacyNext(q,s),ready=next.kind==='favour'?next.ready:[],other=f.options.filter(o=>!ready.includes(o));
  return '<section class="dip-section dip-favours"><div class="dip-title"><h3>'+(ready.length?'Favour ready':'Favours')+'</h3><small>'+f.owed+' owed · '+f.used+' / 2 used</small></div>'+
  (f.used>=2?'<p class="small-note">All favours received.</p>':!f.owed?'<p class="small-note">Complete a request to earn a free favour.</p>':ready.length?ready.map(o=>favourButton(q,o,ready.length===1)).join('')+(other.length?'<details class="dip-history"><summary>Other favour options</summary>'+other.map(o=>favourButton(q,{...o,ready:false})).join('')+'</details>':''):s.victory?'<p class="small-note">This era has ended.</p>':f.options.map(o=>favourButton(q,{...o,ready:false})).join(''))+
- (f.given.length?'<details class="dip-history"><summary>Previous favours ('+f.given.length+')</summary>'+f.given.map(x=>'<p>Turn '+x.turn+' · '+e(x.said||'Favour received')+'</p>').join('')+'</details>':'')+'</section>'
+ (f.given.length?'<details class="dip-history"><summary>Previous favours ('+f.given.length+')</summary>'+f.given.map(x=>'<p>Turn '+x.turn+' · '+e(unityText(x.said||'Favour received'))+'</p>').join('')+'</details>':'')+'</section>'
 }
 function friendshipSection(q){
  const f=q.friendship

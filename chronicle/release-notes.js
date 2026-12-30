@@ -1,7 +1,14 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.82',
+ version:'1.84',
  cards:Object.freeze([
+  {kind:'A stronger society',title:'Unity',detail:'New worlds: 85 Unity gives each city +1 food, production and culture. Old saves keep their rules.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},
+  {kind:'Opening quality of life',title:'A productive first council',detail:'Found with artisans automatically, or select a different start before settling.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},
+  {kind:'Quiet decisions',title:'A useful moment to act',detail:'One-time cues open ready gear, pantheon, throne, sanctuary or vow decisions without blocking turns.',art:'art/trophy-worldsmith-v183.webp',layout:'square'},
+  {kind:'Atlas’s journal',title:'Grief, courage and humour',detail:'Three new paintings accompany actual losses, perilous crossing and a translated archive.',art:'art/atlas-emotion-playful-stoic-v184.webp',layout:'portrait'},
+  {kind:'Atlas’s journal',title:'More than a hero',detail:'New paintings of relief, weariness and wonder mark genuine moments in Atlas’s journey.',art:'art/atlas-emotion-relief-v183.webp',layout:'portrait'},
+  {kind:'Atmosphere',title:'The mist beyond the map',detail:'Soft translucent clouds drift over uncharted land. A brief brass glint warms the home emblem.',art:'art/atlas-emotion-weariness-v183.webp',layout:'portrait'},
+  {kind:'Sanctuary trophy',title:'Worldsmith',detail:'Complete two chapters. Replace a gear socket for one gem, without refilling charges.',art:'art/trophy-worldsmith-v183.webp',layout:'square'},
   {kind:'New civilization',title:'Al-Ma’mun and the Abbasids',detail:'Scholar exchanges strengthen Libraries. Baghdad’s manuscript courier has five movement.',art:'art/mamun-v182.webp',layout:'square'},
   {kind:'Original map artwork',title:'Recognize the ancient gates',detail:'Discovered gateways now have their own engraved celestial monument, with existing gate states.',art:'art/ancient-gate-map-v182.webp',layout:'square'},
   {kind:'Opening quality of life',title:'A settler you already earned',detail:'When a Settler is recommended, see any earned milestone offering one now, before spending.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},

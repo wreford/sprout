@@ -12,6 +12,7 @@ export const TROPHIES=Object.freeze({
  cache:Object.freeze({name:'Hidden chamber',detail:'Recovered a deeper cache or completed a ruin encounter.',icon:'cache'}),
  craft:Object.freeze({name:'Gemsmith',detail:'Enhanced a real item with a Chrono gem.',icon:'gem'}),
  star:Object.freeze({name:'Star Cartographer',detail:'Completed a Celestial Atlas.',art:'trophy-star-cartographer-v172.webp'}),
+ worldsmith:Object.freeze({name:'Worldsmith',detail:'Completed two distinct worlds. Replace a gear socket for one gem; no charge refill.',art:'trophy-worldsmith-v183.webp'}),
 });
 const keys=(list,table)=>Array.isArray(list)?[...new Set(list.filter(k=>typeof k==='string'&&Object.hasOwn(table,k)))]:[];
 export function normalizeSanctuary(home){

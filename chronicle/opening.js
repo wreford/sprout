@@ -152,9 +152,9 @@ export function openingMilestones(s,projectTypes){
 // default builder project gets a different project; later claims never
 // overwrite work that the player has started.
 export function foundingChoice(s,q,p){
- if(s.openingAdventure!==1&&s.openingArtisans!==2||q?.kind!=='council'||!p)return {};
- const c=s.cities[0],guard=p.recruit==='warrior',modern=s.openingArtisans===2;
- const untouched=p.recruit==='builder'&&s.turn===1&&c?.project==='builder'&&!c.production&&(!modern||!s.openingManualBuild&&!c.queue?.length&&!c.repeatProject);
+ if(s.openingAdventure!==1&&s.openingArtisans!==2&&s.foundingCouncil!==1||q?.kind!=='council'||!p)return {};
+ const c=s.cities[0],guard=p.recruit==='warrior',modern=s.openingArtisans===2||s.foundingCouncil===1;
+ const untouched=p.recruit==='builder'&&(s.turn===1||s.foundingCouncil===1&&q.turn===s.turn)&&c?.project==='builder'&&!c.production&&(!modern||!s.openingManualBuild&&!c.queue?.length&&!c.repeatProject);
  return {guard,...(untouched?{project:modern?'granary':'warrior'}:{})};
 }
 export function foundingChoiceText(s,q,p){
