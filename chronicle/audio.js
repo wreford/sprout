@@ -105,6 +105,9 @@ export function playSound(event){
  case 'battle-melee':noise(.075,.15,0,1380);tone(173,.13,.115,.07,'triangle',89);noise(.16,.115,.075,610);break;
  case 'battle-clash':noise(.075,.13,0,1820);tone(284,.17,.105,.055,'triangle',181);noise(.11,.13,.16,940);tone(137,.19,.105,.19,'sine',79);break;
  case 'battle-ranged':noise(.17,.095,0,2540);tone(731,.19,.045,0,'sine',285);noise(.095,.14,.19,1290);tone(193,.13,.10,.20,'triangle',109);break;
+ // Stylized rustle, growl and contact for visible animal encounters, not a recording.
+ case 'battle-wolves':noise(.16,.075,0,660);tone(124,.16,.085,.025,'triangle',87);noise(.08,.095,.12,1630);tone(171,.10,.075,.16,'triangle',104);break;
+ case 'battle-boar':noise(.17,.10,0,360);tone(80,.19,.10,.02,'triangle',52);noise(.11,.13,.18,710);tone(105,.11,.075,.20,'sine',60);break;
  case 'battle-decisive':noise(.085,.14,0,1580);tone(118,.26,.135,.07,'triangle',61);noise(.23,.10,.14,490);tone(411,.29,.04,.09,'sine',301);break;
  case 'fortify':noise(.11,.09,0,500);tone(160,.16,.08,.05,'triangle',100);break;
  case 'improve':noise(.11,.16,0,1150);tone(180,.17,.10,.04,'triangle',110);chime(67,.20,.17);break;

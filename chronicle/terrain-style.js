@@ -7,7 +7,7 @@ export const regionalTerrainAtlas=region=>dry.has(region)?'terrain-ancient-river
 // In dry river worlds retain real exposed sand, clay and parched scrub,
 // without turning the living floodplain, woodland, sea and snow into ochre.
 // Both sheets are existing original material art; choose per material once.
-export const regionalMaterial=material=>[1,2,7,8,9,15].includes(material)
+export const regionalMaterial=material=>material>=0&&[1,2,7,8,9,15].includes(material%16)
 const tropical=new Set(['mekong','indus'])
 const cool=new Set(['great-lakes','baltic','andes','thames'])
 const mediterranean=new Set(['aegean','anatolia'])
@@ -17,12 +17,29 @@ const unit=(seed,x,y)=>{
  return ((n^(n>>>16))>>>0)/4294967296
 }
 const pick=(items,n)=>items[Math.min(items.length-1,Math.floor(n*items.length))]
-export function landscapeNoise(seed,x,y){
+function smoothPatch(seed,x,y){
  const gx=Math.floor(x/4),gy=Math.floor(y/4),u=(x/4-gx),v=(y/4-gy),a=u*u*(3-2*u),b=v*v*(3-2*v)
  const p=unit(seed,gx,gy)*(1-a)+unit(seed,gx+1,gy)*a,q=unit(seed,gx,gy+1)*(1-a)+unit(seed,gx+1,gy+1)*a
- return {patch:p*(1-b)+q*b,detail:unit(seed^0x51f15e,x,y),offset:unit(seed^0x2918e1,x,y)}
+ return p*(1-b)+q*b;
 }
-export const isSeaTexture=i=>i>=12&&i<=14
+export function landscapeNoise(seed,x,y){return {patch:smoothPatch(seed,x,y),detail:unit(seed^0x51f15e,x,y),offset:unit(seed^0x2918e1,x,y)}}
+// One material-family ID, three independently painted sheets and four
+// fixed world-coordinate phases. Phases never create a new bitmap.
+export const MATERIAL_PHASES=Object.freeze([[0,0],[53,87],[137,31],[199,173]].map(Object.freeze));
+export const materialBase=id=>id%16;
+export const materialBitmap=id=>id%48;
+export const materialSheet=id=>Math.floor(materialBitmap(id)/16);
+export const materialPhase=id=>MATERIAL_PHASES[Math.floor(id/48)]??MATERIAL_PHASES[0];
+export function materialSampleOrigin(id,wx,wy){const [dx,dy]=materialPhase(id);return [wx+dx,wy+dy]}
+export const materialAppearance=(base,sheet,phase)=>base+16*sheet+48*phase;
+export function terrainAppearance(base,seed,x,y,regional=false){
+ // Smooth broad patches, independent of the biome selector. Avoid a tile
+ // checkerboard while providing all 12 choices over larger explored maps.
+ const sheet=Math.min(2,Math.floor(smoothPatch(seed^0x5a136d,x,y)*3));
+ const phase=Math.min(3,Math.floor(smoothPatch(seed^0x1a2e67,x,y)*4));
+ return materialAppearance(base,regional&&regionalMaterial(base)?0:sheet,phase);
+}
+export const isSeaTexture=i=>i>=0&&materialBase(i)>=12&&materialBase(i)<=14
 export function terrainTexture({terrain,region,improvement,coastal=false,patch=.5,detail=.5}){
  if(improvement==='farm')return 15
  switch(terrain){
@@ -64,3 +81,14 @@ export function harvestFrost(state,tile){
  const n=unit(state.seed^0x1816,tile.i??0,7);
  return (tile.terrain==='tundra'||tile.terrain==='mountain')?.10+n*.07:.15+n*.18
 }
+
+// Measured alpha>=16 bounds relative to each 256px cell; new silhouettes
+// use the old ground plane. A 10% taller allowance avoids giant hills.
+const PROP_OLD_TOP=[.271,.245,.359,.312,.391,.380,.396,.396,.224,.255,.245,.214,.271,.323,.250,.385];
+const PROP_NEW_BOUNDS=[[38,239],[50,238],[65,237],[45,237],[47,230],[43,230],[67,229],[45,230],[18,233],[24,233],[21,232],[19,233],[37,239],[45,236],[27,237],[63,234]];
+export function terrainPropVariant(index,size){
+ const bounds=PROP_NEW_BOUNDS[index],top=bounds[0]/256,base=bounds[1]/256,oldBase=index===8?.922:.927;
+ const adjusted=size*Math.min(1,(oldBase-PROP_OLD_TOP[index])/(base-top)*1.10);
+ return {size:adjusted,top:size*(oldBase-.78)-adjusted*base};
+}
+export const terrainPropSheet=(seed,x,y)=>unit(seed^0x62a9cd,x,y)<.5?0:1;

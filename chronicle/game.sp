@@ -31,6 +31,10 @@ research-cost : [tier | tier * 8 + 8]
 river-farm-yield : [food prod gold | [food + 1, prod, gold]]
 river-ford-cost : [cost | cost max 2]
 
+-- Presentation policy: evaluated only when display density/rules change.
+-- Maximum native sprite raster pixels; terrain remains independently capped.
+figure-detail-budget : [density | if (density > 2) [500000, 0]]
+
 
 -- Deliberate economy v1: coordination costs grow by 25% per city beyond two,
 -- capped after twelve cities. Complex disciplines add up to 75% to the base

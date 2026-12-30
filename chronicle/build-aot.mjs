@@ -5,6 +5,7 @@ const read=readFileSync(new URL('game.sp',import.meta.url),'utf8')
 const trace=C.traceAot()
 const e=await createEngine(read,{cache:false,aot:false})
 const fixtures=[
+ ...[1,2,3].map(n=>['figure-detail-budget',n]),
  ['river-farm-yield',[3,2,1]],...[1,2,3,99].map(n=>['river-ford-cost',n]),
  ...[0,2,3,12,20].flatMap(n=>[1,2,3,5,38].map(t=>['deliberate-research-cost',[56,n,t]])),
  ...[0,48,66,84,156,360].map(n=>['deliberate-building-cost',n]),

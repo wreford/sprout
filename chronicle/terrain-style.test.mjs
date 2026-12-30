@@ -44,3 +44,27 @@ test('arid districts keep dry raw materials while living land and water draw fro
  assert.equal(terrainTexture({terrain:'desert',region:'nile',patch:.2}),8);
  assert.equal(terrainTexture({terrain:'water',region:'nile',patch:.2}),12);
 });
+
+test('three material sheets and four phases are deterministic and coherent, with at most 48 reusable bitmaps',async()=>{
+ const {terrainAppearance,materialBase,materialBitmap,materialSheet,materialPhase,materialAppearance,materialSampleOrigin,MATERIAL_PHASES}=await import('./terrain-style.js');
+ const images=new Set(),choices=new Set();for(let b=0;b<16;b++)for(let s=0;s<3;s++)for(let p=0;p<4;p++){
+  const a=materialAppearance(b,s,p);assert.equal(materialBase(a),b);assert.equal(materialSheet(a),s);assert.deepEqual(materialPhase(a),MATERIAL_PHASES[p]);assert.equal(isSeaTexture(a),b>=12&&b<=14);assert.equal(regionalMaterial(a),regionalMaterial(b));images.add(materialBitmap(a));choices.add(a);
+  // World-anchored phase: the same material has the same source coordinate
+  // on either side of a shared edge, regardless of which tile paints it.
+  const [dx,dy]=materialPhase(a),step=Math.sqrt(3)*72,worldX=500,worldY=350,originX=worldX-72,neighborX=originX+step,edgeX=originX+72+step/2,edgeY=worldY;
+  const [ax,ay]=materialSampleOrigin(a,originX,worldY-72),[bx,by]=materialSampleOrigin(a,neighborX,worldY-72);
+  assert(Math.abs((edgeX-originX)+ax-((edgeX-neighborX)+bx))<1e-9);assert.equal((edgeY-worldY+72)+ay,(edgeY-worldY+72)+by);assert.equal(ax,originX+dx);assert.equal(ay,worldY-72+dy);
+ }
+ assert.equal(images.size,48);assert.equal(choices.size,192);
+ let same=0,n=0;const sampled=new Set();for(let y=0;y<72;y++)for(let x=0;x<96;x++){
+  const a=terrainAppearance(0,824201,x,y);sampled.add(a);assert.equal(a,terrainAppearance(0,824201,x,y));if(a===terrainAppearance(0,824201,x+1,y))same++;n++;
+  for(const base of [1,2,7,8,9,15])assert.equal(materialSheet(terrainAppearance(base,824201,x,y,true)),0);
+ }
+ assert.equal(sampled.size,12);assert(same/n>.5,'large material patches, not tile-white-noise');
+});
+test('fresh natural props preserve measured ground contact and avoid giant silhouettes',async()=>{
+ const {terrainPropVariant,terrainPropSheet}=await import('./terrain-style.js');const bases=[239,238,237,237,230,230,229,230,233,233,232,233,239,236,237,234];
+ for(let i=0;i<16;i++){const r=terrainPropVariant(i,100);assert(r.size>60&&r.size<=100);assert(Math.abs(r.top+r.size*bases[i]/256-100*((i===8?.922:.927)-.78))<1e-9);}
+ const variants=new Set();for(let x=0;x<30;x++)variants.add(terrainPropSheet(824201,x,12));assert.equal(variants.size,2);
+ for(const filename of ['terrain-variant-a-v191.webp','terrain-variant-b-v191.webp','scenery-variant-a-v191.webp']){const bytes=readFileSync(new URL('art/'+filename,import.meta.url));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');assert(bytes.length<550000);}
+});

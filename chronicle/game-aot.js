@@ -1344,6 +1344,20 @@ let v, X;
 v = "Chronicle: deterministic 4X economy and strategy rules. Each word receives one value or a cell of inputs."; X = null;
 return v?.t ? R.force(v) : v
 }],
+[["R","K","d","env","m","callee","t","depth","const s = R.vscope(d, env, callee, depth), tail = !s.hold; let i = -1, last, $0;\ns.fn = (n, f) => { switch (n) {\n    case \"density\": if (f) $0 = f.v; else return { v: $0 }; return; } };\n$0 = m === undefined ? R.missing(d, \"density\", m, t) : m?.t ? R.force(m) : m;\ni = 0;\n{ let v, X; v = R.head(s, K[1]); X = { p: [\"if\"] };\nif (v?.fn?.same && !R.hooks.step) { R.deeper(s.depth, K[2], v.fn); v = (() => { let v1, X1; v1 = $0; X1 = { p: [\"density\"] };\nif (R.plain(v1, \">\", s)) { v1 = R.op(\">\", v1, 2, K[3], s); if (X1) X1.p = null } else { v1 = R.next(v1, K[4], s, X1, false); v1 = R.next(v1, K[5], s, X1, false) }; return v1?.t ? R.force(v1) : v1 })(); X = null;\n  if (v === true) { const s1 = s; { const s = { names: R.NONE, up: s1, depth: s1.depth, through: true, kup: s1 }; let v1, X1; v1 = 500000; X1 = null; v = v1?.t ? R.force(v1) : v1 } } else if (v === false) { const s1 = s; { const s = { names: R.NONE, up: s1, depth: s1.depth, through: true, kup: s1 }; let v1, X1; v1 = 0; X1 = null; v = v1?.t ? R.force(v1) : v1 } } else v = R.next(v, K[6], s, X, tail) }\nelse { v = R.next(v, K[7], s, X); v = R.next(v, K[8], s, X, tail) };\nif (v?.t) v = R.force(v); if (v instanceof R.Tail) { i = 1e9; R.ended(s); return v } last = v }\ni = 1e9; return R.close(s, last, t)"],function(R,K,d,env,m,callee,t,depth){
+const s = R.vscope(d, env, callee, depth), tail = !s.hold; let i = -1, last, $0;
+s.fn = (n, f) => { switch (n) {
+    case "density": if (f) $0 = f.v; else return { v: $0 }; return; } };
+$0 = m === undefined ? R.missing(d, "density", m, t) : m?.t ? R.force(m) : m;
+i = 0;
+{ let v, X; v = R.head(s, K[1]); X = { p: ["if"] };
+if (v?.fn?.same && !R.hooks.step) { R.deeper(s.depth, K[2], v.fn); v = (() => { let v1, X1; v1 = $0; X1 = { p: ["density"] };
+if (R.plain(v1, ">", s)) { v1 = R.op(">", v1, 2, K[3], s); if (X1) X1.p = null } else { v1 = R.next(v1, K[4], s, X1, false); v1 = R.next(v1, K[5], s, X1, false) }; return v1?.t ? R.force(v1) : v1 })(); X = null;
+  if (v === true) { const s1 = s; { const s = { names: R.NONE, up: s1, depth: s1.depth, through: true, kup: s1 }; let v1, X1; v1 = 500000; X1 = null; v = v1?.t ? R.force(v1) : v1 } } else if (v === false) { const s1 = s; { const s = { names: R.NONE, up: s1, depth: s1.depth, through: true, kup: s1 }; let v1, X1; v1 = 0; X1 = null; v = v1?.t ? R.force(v1) : v1 } } else v = R.next(v, K[6], s, X, tail) }
+else { v = R.next(v, K[7], s, X); v = R.next(v, K[8], s, X, tail) };
+if (v?.t) v = R.force(v); if (v instanceof R.Tail) { i = 1e9; R.ended(s); return v } last = v }
+i = 1e9; return R.close(s, last, t)
+}],
 [["R","K","d","env","m","callee","t","depth","const s = R.vscope(d, env, callee, depth), tail = !s.hold; let i = -1, last, $0, $1, $2;\ns.fn = (n, f) => { switch (n) {\n    case \"food\": if (f) $0 = f.v; else return { v: $0 }; return;\n    case \"prod\": if (f) $1 = f.v; else return { v: $1 }; return;\n    case \"gold\": if (f) $2 = f.v; else return { v: $2 }; return; } };\nconst g = R.gather(d, m, depth, t); $0 = g[0] ? R.force(g[0]) : R.missing(d, \"food\", m, t); $1 = g[1] ? R.force(g[1]) : R.missing(d, \"prod\", m, t); $2 = g[2] ? R.force(g[2]) : R.missing(d, \"gold\", m, t);\ni = 0;\n{ let v, X; v = R.make(K[1].c, s); X = null;\nif (v?.t) v = R.force(v); if (v instanceof R.Tail) { i = 1e9; R.ended(s); return v } last = v }\ni = 1e9; return R.close(s, last, t)"],function(R,K,d,env,m,callee,t,depth){
 const s = R.vscope(d, env, callee, depth), tail = !s.hold; let i = -1, last, $0, $1, $2;
 s.fn = (n, f) => { switch (n) {

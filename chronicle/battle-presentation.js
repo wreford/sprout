@@ -13,6 +13,8 @@ export function battleCueFor(b){
  if(!b.presentation)return 'attack';
  if(battlePriority(b)===3)return 'battle-decisive';
  if(b.presentation.style==='ranged'||b.presentation.style==='relic')return 'battle-ranged';
+ if(b.presentation.defenderKind==='hostile'&&b.presentation.frontierType==='frontier-wolves')return 'battle-wolves';
+ if(b.presentation.defenderKind==='hostile'&&b.presentation.frontierType==='frontier-boar')return 'battle-boar';
  return b.counter>0?'battle-clash':'battle-melee'
 }
 export function strongestBattle(events){

@@ -1,7 +1,11 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.90',
+ version:'1.91',
  cards:Object.freeze([
+  {kind:'Landscape art',title:'A richer landscape',detail:'Up to 12 seeded appearances per ordinary terrain family, with seamless shared edges.',art:'art/terrain-variant-a-v191.webp',layout:'square'},
+  {kind:'Natural scenery',title:'A less repetitive world',detail:'New painted trees and rocky outcrops bring variety without changing terrain rules.',art:'art/scenery-variant-a-v191.webp',layout:'square'},
+  {kind:'Native detail',title:'Sharper explorers',detail:'High-density screens draw settled figures more sharply within a small Sprout-controlled budget.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Combat sound',title:'Hear the wild frontier',detail:'Wolf and boar encounters have distinct short attack sounds, with no repeating alerts.',art:'art/frontier-wolves-v190.webp',layout:'square'},
   {kind:'Regional strategy',title:'See the land beyond',detail:'Zoom much farther out. The same detailed landscape, cities and units remain visible.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'New terrain',title:'Rivers with real banks',detail:'Rivers have real banks. Fords slow movement, bridges improve travel and farms gain food.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
   {kind:'New encounters',title:'The wild frontier',detail:'Wolves, boars and small raider bands guard local ground. Earn a one-time reward by clearing them.',art:'art/frontier-wolves-v190.webp',layout:'square'},

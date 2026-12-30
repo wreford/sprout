@@ -6,6 +6,7 @@ import * as G from './game-model.js';
 import {watchHeroOrder} from './watch-model.js';
 import {unitOrder,DEFAULT_AUTO} from './automation.js';
 import {attackSetups} from './attack-setup.js';
+import {actionCue,battleCue} from './sound-policy.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
 const settings={id:'random',size:'compact',pace:'marathon',victory:'sandbox',rivals:2,tacticalRules:2,frontierEncounters:1};
 function founded(seed=824201,opts=settings){const l=G.newLanding(seed,opts),map=G.campaignMap(l);const out=G.transition(E,l,map,{type:'settle',unit:l.units.find(u=>u.type==='settler').id});assert.equal(out.error,'');return {s:out.state,map}}
@@ -29,7 +30,8 @@ test('actual known target, combat quote, one-time reward, save and route release
  while(G.frontierLiving(state).some(v=>v.id===q.id)){
   const u=state.units.find(v=>v.id===hero.id),target=G.combatTargets(state,u).find(v=>v.id===q.id);
   assert.equal(target.rival,-1);const quote=G.attackPreview(state,map,u,target,E);
-  const result=G.transition(E,state,map,{type:'attack',unit:u.id,rival:-1,target:q.id,kind:'hostile'});assert.equal(result.error,'');assert.equal(result.battle.damage,quote.damage);assert.equal(result.battle.counter,quote.counter);
+  const result=G.transition(E,state,map,{type:'attack',unit:u.id,rival:-1,target:q.id,kind:'hostile'});assert.equal(result.error,'');assert.equal(result.battle.damage,quote.damage);assert.equal(result.battle.counter,quote.counter);assert.equal(result.battle.presentation.frontierType,q.type);
+  const cue=quote.targetHP===0?'battle-decisive':q.type==='frontier-wolves'?'battle-wolves':q.type==='frontier-boar'?'battle-boar':quote.counter>0?'battle-clash':'battle-melee';assert.equal(battleCue(result.state,result),cue);assert.equal(actionCue('attack',map[tile].terrain,true,state,result.state,result),null);assert.equal(battleCue({...result.state,explored:result.state.explored.filter(k=>k!==q.tile)},result),null);
   assert.equal(result.state.frontierSites.find(v=>v.id===q.id).hp,quote.targetHP);
   assert.equal(result.state.units.find(v=>v.id===hero.id).hp,quote.remainingHP);
   state=edit(result.state,v=>{v.units.find(u=>u.id===hero.id).mp=3});assert(++rounds<5);
@@ -67,4 +69,18 @@ test('combined frontier, rivers and districts use the same real geography',()=>{
  assert(s.frontierSites.length>=2);assert(s.frontierSites.every(q=>!G.riverChannel(map[q.tile])&&!map[q.tile].site&&!map[q.tile].resource));
  for(const q of [s,...s.rivals])for(const c of q.cities)for(const site of c.buildingSites||[])assert(!G.riverChannel(map[site.tile])&&!s.frontierSites.some(f=>f.tile===site.tile));
  const p=G.rivalPerspective(s,0);assert.equal(p.frontierEncounters,1);assert.equal(p.riverNetworks,1);assert.equal(p.urbanSites,1);assert.equal(p.pincerRules,1);assert.equal(p.spacedGates,1);assert.deepEqual(p.frontierSites,s.frontierSites);assert.deepEqual(G.campaignMap(p),map);
+});
+
+
+test('boar and wolves have distinct actual visible melee cues; ranged and decisive retain priority',()=>{
+ const {s,map}=founded(),hero=s.units.find(u=>u.type==='traveler');
+ for(const kind of ['frontier-wolves','frontier-boar']){
+  const q=s.frontierSites.find(u=>u.type===kind);if(!q)continue;
+  const tile=adjacent(s,map,q.tile),ready=edit(s,v=>{const u=v.units.find(x=>x.id===hero.id);u.tile=tile;u.mp=3;G.reveal(v,tile,2)});
+  const result=G.transition(E,ready,map,{type:'attack',unit:hero.id,target:q.id,rival:-1,kind:'hostile'});assert.equal(result.error,'');assert.equal(result.battle.presentation.frontierType,kind);
+  assert.equal(battleCue(result.state,result),kind==='frontier-wolves'?'battle-wolves':'battle-boar');
+  assert(!JSON.stringify(result.state).includes('"presentation"'));
+  assert.equal(battleCue(result.state,{battle:{...result.battle,presentation:{...result.battle.presentation,style:'ranged'}}}),'battle-ranged');
+  assert.equal(battleCue(result.state,{battle:{...result.battle,presentation:{...result.battle.presentation,defenderLost:true}}}),'battle-decisive');
+ }
 });
