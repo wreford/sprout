@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.49',
+ version:'1.50',
  cards:Object.freeze([
+  {kind:'Interface refinement',title:'Meet the council',detail:'Browse twenty rulers. Tap a portrait for its trait, signature unit and invitation.',art:'art/historical-leaders-v148.webp',layout:'figures'},
   {kind:'Performance',title:'Less work for every move',detail:'Large-map movement searches use only needed hexes. Routes and costs stay exact.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'New civilizations',title:'Four more rulers from history',detail:'Khmer, Maya, Songhai and Poland bring real new traits, signature units and original paintings.',art:'art/historical-leaders-v148.webp',layout:'figures'},
   {kind:'Interface refinement',title:'Clearer choices beyond the gate',detail:'Compare real rewards, gear and risk at a glance. Stories and collection notes stay optional.',art:'art/atlas-lunar-legend-v143.webp',layout:'landscape'},

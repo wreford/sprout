@@ -42,6 +42,7 @@ import {bigArchive} from './world-saves.js?v=92-culture';
 import {practiceMode,gameStorageKey,practiceInitial,practiceLink} from './game-storage.js?v=96-journeys';
 import {ARM_KEYS,EXPANDED_ARM_KEYS,ALL_ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {EXTRA_LEADERS,NEW_LEADERS,ADDED_LEADERS} from './leaders.js?v=96-journeys';
+import {councilGridHtml} from './council-view.js';
 import {mapStyle,rosterUnits,landUseArt} from './map-options.js?v=96-journeys';
 import {openProgramming} from './programming.js?v=99-harvest';
 import {forkMod} from './mods.js?v=96-journeys';
@@ -80,7 +81,7 @@ const pictured=key=>cardArt(key)||(newProjectSymbol[key]?'<span class="tech-icon
 const companionThumb=(key,css='picture-card')=>{const p=G.COMPANIONS[key];return p?'<span class="'+css+' companion-art" style="'+companionPortraitStyle(key,p.art)+'" aria-hidden="true"></span>':''};
 const unitThumb=u=>companionThumb(u.companion)||(u.variant?cardArt('signature-'+u.variant):thumb(u.type));
 const projectThumb=k=>G.leader(state)?.unit.base===k?cardArt('signature-'+state.leaderId):thumb(k);
-let societyPane='beliefs',councilFilter='all',civicPane='study';
+let societyPane='beliefs',councilFilter='all',councilSelection=null,civicPane='study';
 const unitName={...Object.fromEntries(ALL_ARM_KEYS.map(k=>[k,ARM_MARKERS[k][1]])),traveler:'Atlas Jackson',warrior:'Infantry',archer:'Archer',cavalry:'Cavalry',scout:'Scout',settler:'Settler',builder:'Builder'},unitGlyph={...Object.fromEntries(ALL_ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:'✧',warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒'};
 const current=()=>{const old=G.current(archive),next=G.directDiplomacyState(old);if(next!==old)archive=G.commit(archive,next);return next};
 setReportSnapshot(()=>archive);
@@ -829,12 +830,10 @@ function renderSociety(){
  const choice=(label,detail,action,key,active=false)=>'<button aria-pressed="'+active+'" class="choice society-choice '+(active?'selected':'')+'" data-do="society-act" data-mode="'+action+'" data-key="'+key+'"><span>'+safe(label)+(detail?'<small>'+safe(detail)+'</small>':'')+'</span><span>'+(active?'✓':'＋')+'</span></button>';
  if(societyPane==='leaders'){
  const patron=G.leader(state);
- let html='<h2>Council of ages</h2>'+tabs+'<p>The gateway brings rulers from different centuries. Invite one patron into Atlas’s council. Their unique ability and signature unit change how your civilization plays.</p>';
+ let html='<h2>Council of ages</h2>'+tabs;
  if(patron)html+='<div class="leader-active">'+cardArt(state.leaderId,true)+'<div><h3>'+safe(patron.name)+'</h3><p>'+safe(patron.trait)+' · '+safe(patron.ability)+'</p><strong>'+safe(patron.unit.name)+'</strong><small>'+safe(patron.unit.desc)+'</small></div></div>';
- const roster=Object.entries(G.LEADERS).filter(([k])=>!ADDED_LEADERS.includes(k)||state.scenario?.rosterVersion===2||state.leaderId===k||state.rivals.some(r=>r.leaderId===k)),eligible=([key])=>!patron&&G.patronAvailable(state,key),rivalOnly=([key])=>state.rivals.some(r=>r.leaderId===key);
- const shown=councilFilter==='available'?roster.filter(eligible):councilFilter==='rivals'?roster.filter(rivalOnly):roster;
- html+='<div class="subtabs council-filter" aria-label="Council roster filters">'+[['all','All',roster.length],['available','Available',roster.filter(eligible).length],['rivals','Rivals',roster.filter(rivalOnly).length]].map(([key,label,n])=>'<button data-do="council-filter" data-mode="'+key+'" aria-pressed="'+(councilFilter===key)+'">'+label+' '+n+'</button>').join('')+'</div>';
- return html+'<div class="historical-roster">'+shown.map(([key,l])=>{const rival=state.rivals.some(r=>r.leaderId===key),selected=state.leaderId===key;return '<article class="leader-profile '+(selected?'selected':'')+'">'+cardArt(key,true)+'<div class="leader-profile-copy"><h3>'+safe(l.name)+'</h3><small>'+safe(l.civilization)+' · '+safe(l.years)+'</small><strong>'+safe(l.trait)+'</strong><p>'+safe(l.ability)+'</p><div class="signature-detail">'+cardArt('signature-'+key)+'<div><strong>'+safe(l.unit.name)+'</strong><p>'+safe(l.unit.desc)+'</p></div></div><details><summary>Historical inspiration</summary><p>'+safe(l.bio)+' <a href="'+safe(l.source)+'" target="_blank" rel="noopener noreferrer">Source ↗</a></p><small>Abilities and artwork are fictional interpretations.</small></details><button class="choice" data-do="society-act" data-mode="choose-patron" data-key="'+key+'" '+(patron||!G.patronAvailable(state,key)?'disabled':'')+'>'+(selected?'On council':rival&&!G.patronAvailable(state,key)?'Rival ruler':patron?'Council filled':'Invite to council')+'</button></div></article>'}).join('')+'</div>'
+ const roster=Object.entries(G.LEADERS).filter(([k])=>!ADDED_LEADERS.includes(k)||state.scenario?.rosterVersion===2||state.leaderId===k||state.rivals.some(r=>r.leaderId===k));
+ return html+councilGridHtml({G,state,roster,filter:councilFilter,selection:councilSelection,safe,cardArt})
  }
  if(societyPane==='vows')return '<h2>Vows</h2>'+tabs+vowPane({G,engine,state,map,safe,progress});
  if(societyPane==='relics')return '<h2>Relics</h2>'+tabs+'<p>Explore ruins to collect permanent bonuses.</p>'+relicCollectionCard()+'<div class="card-grid">'+Object.entries(G.RELICS).map(([k,q])=>'<div class="illustrated '+((state.relics||[]).includes(k)?'':'locked-art')+'">'+cardArt(k,true)+'<strong>'+q[0]+'</strong><small>'+((state.relics||[]).includes(k)?q[1]:'Undiscovered')+'</small></div>').join('')+'</div>';
@@ -952,7 +951,7 @@ case 'city-state-locate':{const q=G.cityStateOffer(state,id,engine);if(q){dlg.cl
 
 case 'declare-war':if(d.mode!=='sure'){const r=state.rivals[id];if(r)dialog('<h2>Declare war on '+safe(r.name)+'?</h2><p>'+(G.activeTreaty(r)?safe(G.TREATY_TYPES[G.treatyKind(r)].name)+' ends at once. ':'')+'Units of both sides may attack from this turn.</p><button class="choice danger-treaty" data-do="declare-war" data-mode="sure" data-id="'+id+'"><span>Declare war</span><span>›</span></button><button class="choice" data-do="diplomacy" data-id="'+id+'"><span>Back</span><span>›</span></button>');break}if(act({type:'war',rival:id})){dlg.close();chooseTab('intel')}break;
 case 'make-peace':if(act({type:'peace',rival:id})){dlg.close();chooseTab('intel')}break;
-case 'society-pane':societyPane=d.mode;render();sheet.scrollTop=0;break;case 'council-filter':councilFilter=['all','available','rivals'].includes(d.mode)?d.mode:'all';render();break;case 'city-workers':cityWorkers(id);break;case 'pin-work-tile':if(act({type:'pin-work-tile',city:id,tile:Number(d.tile)}))cityWorkers(id);break;case 'clear-work-pins':if(act({type:'clear-work-pins',city:id}))cityWorkers(id);break;case 'work-policy':cityId=id;act({type:'work-policy',city:id,key:d.key});break;case 'pantheon-menu':pantheonMenu();break;
+case 'society-pane':societyPane=d.mode;render();sheet.scrollTop=0;break;case 'council-filter':councilFilter=['all','available','rivals'].includes(d.mode)?d.mode:'all';councilSelection=null;render();break;case 'council-profile':councilSelection=d.key;render();sheet.querySelector('#council-profile')?.scrollIntoView({block:'nearest'});break;case 'city-workers':cityWorkers(id);break;case 'pin-work-tile':if(act({type:'pin-work-tile',city:id,tile:Number(d.tile)}))cityWorkers(id);break;case 'clear-work-pins':if(act({type:'clear-work-pins',city:id}))cityWorkers(id);break;case 'work-policy':cityId=id;act({type:'work-policy',city:id,key:d.key});break;case 'pantheon-menu':pantheonMenu();break;
 case 'atlas-pack':packMoving=false;backpackMenu();break;
 case 'pack-select':packSelected=d.key;packMoving=false;backpackMenu();break;
 case 'pack-move-mode':packSelected=d.key;packMoving=!packMoving;backpackMenu();break;
