@@ -11,7 +11,7 @@ const names=Object.freeze({
  buy:'rush production','upgrade-unit':'unit upgrade',journey:'Atlas’s journey',
  'ruin-search':'ruin search','ruin-encounter':'ruin expedition','attune-gate':'gate awakening',expedition:'expedition',gadget:'relic use','gear-take':'pack gear','gear-replace':'swap gear','gear-auto-sell':'duplicate sale setting','sanctuary-build':'sanctuary facility','sanctuary-craft':'craft gear','sanctuary-restore':'restore gear','gear-discard':'leave gear','gear-use':'use gear','gear-socket':'enhance gear','gear-move':'move gear','gear-rotate':'rotate gear','gear-autopack':'pack gear',
  recharge:'recharge relics',trade:'trade agreement','court-exchange':'diplomatic exchange',war:'declare war',peace:'armistice',
- 'work-policy':'city work policy','assign-home':'unit assignment'
+ 'work-policy':'city work policy','assign-home':'unit assignment','rename-city':'rename city'
 })
 export const undoLabel=action=>names[action?.type]||null;
 export function makeUndoRecord(before,after,action,{book,source,selection,waiting,autoDone}){

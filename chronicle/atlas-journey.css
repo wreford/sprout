@@ -461,3 +461,20 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 .score-breakdown>div{display:flex;min-height:32px;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #554731;padding:5px 0}
 .score-breakdown small{color:#c5b99f;font-size:11px}
 .score-breakdown b{font-variant-numeric:tabular-nums;color:#f1d59c}
+
+/* Make the existing city heading editable without adding another action row. */
+#app .city-head .city-name-editor{
+ display:block;text-align:left;background:transparent;border:0;box-shadow:none;
+ padding:2px 0;min-width:0;min-height:44px;width:100%;
+}
+#app .city-head .city-name-editor .city-name-text{
+ display:block;font:650 18px/1.1 Georgia,serif;color:#eedab0;overflow-wrap:anywhere;
+}
+#app .city-head .city-name-editor .city-name-pencil{font:500 12px/1 system-ui;color:#c5b99f;white-space:nowrap}
+#app .city-head .city-name-editor:disabled{opacity:1;cursor:default}
+#app .city-head .city-name-editor small{font-weight:400;text-align:left;white-space:normal}
+.city-rename-form{display:grid;gap:8px}
+.city-rename-form label{font-size:13px;color:#c5b99f}
+.city-rename-form input{min-width:0;width:100%;min-height:44px;border:1px solid #88754e;border-radius:5px;background:#201c15;color:#f7e7c6;padding:9px;font:inherit}
+.city-rename-form .city-name-error{font-size:13px;color:#f3aa94;margin:0}
+.city-rename-form .city-name-error[hidden]{display:none}

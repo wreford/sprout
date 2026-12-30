@@ -23,6 +23,8 @@ import {COMPACT,geometryOf,sizeOf,WORLD_SIZES,worldSize} from './world-geometry.
 import {planWorld,buildWorld} from './world-maps.js?v=99-harvest';
 import {factionVisual} from './faction-visuals.js?v=92-culture';
 import {cityHeritage} from './map-options.js?v=96-journeys';
+import {regionalCityName,renameCityName,playerFactionName} from './city-names.js';
+export {regionalCityName,renameCityName,playerFactionName};
 import {ARMS,ARM_PROJECTS,ARM_TECHS,EXPANDED_ARM_TECHS,EXPANDED_ARM_KEYS,tacticalReference,UPGRADES} from './military.js?v=92-culture';
 export {ARMS};
 import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './scenarios.js?v=99-harvest';
@@ -569,7 +571,7 @@ export function attackPreview(s,map,u,target,engine=null){
  const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)-ward))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,counterDefense]):Math.max(5,Math.round(modern?d.attack*(hp-damage)/100-counterDefense:d.attack*(hp-damage)/100-a.defense*.35-allyFormation.strength-ward)))):0;
  return {damage,counter,hp,rally,ward,enemyWard,...(modern?{matchup:special,leaderBonus,counterTerrain,counterMatchup,counterSupport,counterRally}:{}),attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
-function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn,...(s.leaderId||s.arrival?.region?{heritage:cityHeritage(s.leaderId,s.arrival?.region)}:{})}}
+function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):s.regionalNames===1?regionalCityName(s,tile):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn,...(s.leaderId||s.arrival?.region?{heritage:cityHeritage(s.leaderId,s.arrival?.region)}:{})}}
 function reveal(s,tile,r,geo=geometryOf(s)){
  // The list stays in tile order, so new land is merged in rather than sorted again.
  const list=s.explored,ring=geo.around(tile,r),out=[];let i=0,j=0,last=-1,fresh=false;
@@ -593,7 +595,7 @@ export function newLanding(seed=824199,options=null){
  const config=options?scenarioSettings(options,REGIONS.map(r=>r.key)):null,arrival=arrivalForSeed(seed);
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -975,7 +977,7 @@ export const renegotiateReady=(s,r)=>activeTreaty(r)&&s.turn>=(r.tradeSince??0)+
 function rememberResourceAccord(s,r,kind){
  if(kind!=='resources')return;
  s.resourceAccord??={turn:s.turn,partner:r.name};
- r.resourceAccord??={turn:s.turn,partner:s.factionName||'Northstar'};
+ r.resourceAccord??={turn:s.turn,partner:playerFactionName(s)};
 }
 // Armistice terms are a single visible quote. A losing side can buy time;
  // either side is bound by the same treaty window. No hidden random rolls.
@@ -1451,7 +1453,7 @@ function migrateRival(s,j){
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
  return {...r,...(s.worldLaw?{worldLaw:s.worldLaw}:{}),directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
- factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:'Northstar',leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
+ factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:playerFactionName(s),leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
 }
 // Rivals at war with each other: what one turn's fighting did to the others.
 function settleRivalBattles(s,j,p,battles){
@@ -1583,7 +1585,7 @@ case 'claim':{if(!s.cities.length||!Object.hasOwn(CLAIMS,action.key))return bad(
 case 'examine':{const b=society(s);if(!b.claim||b.claim.tested||s.science<3)return bad('Examination costs 3 science');s.science-=3;s.society={...b,claim:{...b.claim,tested:true}};log(s,'Evidence: '+CLAIMS[b.claim.key][2]);break;}
 case 'discard-claim':{s.society={...society(s),claim:null};break;}
 case 'upgrade-throne':{const b=society(s);if(!s.cities.length||b.throne>=throneLevel(s))return bad('Reach the next milestone first');s.society={...b,throne:b.throne+1,cohesion:Math.min(100,b.cohesion+3)};log(s,'The throne room becomes '+THRONES[b.throne+1][0]+'.');break;}
-case 'vow':{const sworn=Number.isInteger(action.size)?swearVow(engine,s,vowRoom(s,map),action.kind,action.size):null;if(!sworn)return bad('Choose one vow you can still keep. One at a time, and not one of your last two so soon');log(s,(s.factionName||'Northstar')+' vows: '+vowText(sworn.kind,sworn.need)+' by turn '+sworn.by+'.');break;}
+case 'vow':{const sworn=Number.isInteger(action.size)?swearVow(engine,s,vowRoom(s,map),action.kind,action.size):null;if(!sworn)return bad('Choose one vow you can still keep. One at a time, and not one of your last two so soon');log(s,playerFactionName(s)+' vows: '+vowText(sworn.kind,sworn.need)+' by turn '+sworn.by+'.');break;}
 case 'vow-give':{const now=activeVow(s),r=s.rivals[action.rival];if(now?.kind!=='hand'||!vowPartners(s).includes(action.rival)||!Number.isInteger(action.gold)||action.gold<1||action.gold>now.need-now.done||action.gold>s.gold)return bad('Give up to what you promised, to a civilization you have met and are not fighting');s.gold-=action.gold;r.gold=(r.gold||0)+action.gold;log(s,action.gold+' gold given to '+r.name+'.');break;}
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
 case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,old,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,old,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length,travel=travelCostReader(engine,old,map);for(const k of p){let cost=travel(u.tile,k);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;if(discoverFind(s,k,rnd(s.seed+k*71)))log(s,'A discovery awaits your decision.');const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
@@ -1699,7 +1701,7 @@ case 'gear-use':{
   if(!t)return bad('Choose a hostile unit in range.');
   const r=s.rivals[t.rival],target=r.units.find(q=>q.id===t.id),damage=Math.min(stats.power,health(target));
   target.hp=health(target)-damage;if(!target.hp)r.units=r.units.filter(q=>q.id!==target.id);
-  hero.mp=0;battle={from:hero.tile,to:target.tile,damage,counter:0,attacker:unitTitle(hero),defender:unitTitle(target),attackerFaction:'Northstar',defenderFaction:r.name};
+  hero.mp=0;battle={from:hero.tile,to:target.tile,damage,counter:0,attacker:unitTitle(hero),defender:unitTitle(target),attackerFaction:playerFactionName(s),defenderFaction:r.name};
   detail=damage+' damage to '+unitTitle(target)+(target.hp?'':' · defeated');
  }else if(item.type==='compass'){hero.mp=movement(hero);detail='movement restored'}
  else{
@@ -1784,7 +1786,7 @@ case 'attack':{
  const t=combatTargets(s,u).find(t=>t.id===action.target&&t.rival===action.rival&&t.kind===action.kind);
  if(!t)return bad('Target out of range, not visible or not at war');
  const r=s.rivals[t.rival],target=(t.kind==='city'?r.cities:r.units).find(v=>v.id===t.id),v=attackPreview(s,map,u,t,engine);
- battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter,attacker:unitTitle(u),defender:t.kind==='city'?t.name:unitTitle(target),attackerFaction:s.factionName||'Northstar',defenderFaction:r.name,...(v.rally||v.ward||v.enemyWard?{command:{rally:v.rally,ward:v.ward,enemyWard:v.enemyWard}}:{})};u.hp=v.remainingHP;u.mp=0;u.fortified=false;delete u.standingFortify;target.hp=v.targetHP;
+ battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter,attacker:unitTitle(u),defender:t.kind==='city'?t.name:unitTitle(target),attackerFaction:playerFactionName(s),defenderFaction:r.name,...(v.rally||v.ward||v.enemyWard?{command:{rally:v.rally,ward:v.ward,enemyWard:v.enemyWard}}:{})};u.hp=v.remainingHP;u.mp=0;u.fortified=false;delete u.standingFortify;target.hp=v.targetHP;
  if(u.hp){companionAdvance(engine,s,u,'attack',1);strengthenBond(s,s.units,u);const before=veteranRank(u,engine);u.xp=veteranAward(u,true,!target.hp,engine);if(veteranRank(u,engine)>before)log(s,unitTitle(u)+' earned '+veteranName(u)+' rank.')}
  if(t.kind==='unit'&&isMilitary(target)&&target.hp){strengthenBond(s,r.units,target);const before=veteranRank(target,engine);target.xp=veteranAward(target,false,!u.hp,engine);if(veteranRank(target,engine)>before)log(s,unitTitle(target)+' earned '+veteranName(target)+' rank.')}
  if(!s.factionName||t.rival===0)log(s,battle.attackerFaction+' '+battle.attacker+' attacks '+(t.kind==='city'?t.name:battle.defenderFaction+' '+battle.defender)+' · '+v.damage+' damage, '+v.counter+' counter.');
@@ -1795,8 +1797,8 @@ case 'attack':{
    r.units=r.units.filter(x=>x.tile!==t.tile);
    if(r.cities.length===1&&s.factionName&&t.rival===0){r.defeated=true;target.hp=1}
    else {r.cities=r.cities.filter(x=>x.id!==t.id);target.hp=50;target.project=null;delete target.queue;delete target.pinnedTiles;target.production=0;target.heritage??=cityHeritage(r.leaderId,r.arrival?.region);s.cities.push(target);const from=u.tile;u.tile=target.tile;if(from!==u.tile)motion={unit:u.id,tiles:[from,u.tile]};reveal(s,target.tile,3);if(!r.cities.length){r.defeated=true;r.war=false;r.units=[];r.treaty=false}}
-   battle.capture={id:target.id,city:target.name,from:r.name,to:s.factionName||'Northstar',tile:t.tile};
-   if(!s.factionName||t.rival===0)log(s,(s.factionName||'Northstar')+' captures '+t.name+'.');
+   battle.capture={id:target.id,city:target.name,from:r.name,to:playerFactionName(s),tile:t.tile};
+   if(!s.factionName||t.rival===0)log(s,playerFactionName(s)+' captures '+t.name+'.');
  }else target.hp=1;
  }
  break;}
@@ -1804,6 +1806,14 @@ case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['wat
 case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');
  const [,food,craft]=companionStats(u,engine),home=s.cities.find(c=>c.id===u.home)||s.cities[0];
  if(home&&(food||craft)){home.food+=food;home.production+=craft;log(s,unitTitle(u)+' shares knowledge with '+home.name+' · '+companionPerk(u,engine)+'.')}companionAdvance(engine,s,u,'improve',1);break;}
+case 'rename-city':{
+ const result=renameCityName(s,action.city,action.name);if(result.error)return bad(result.error);
+ if(c.name===result.name)return {state:input,error:''};
+ const before=c.name;c.name=result.name;c.renamed=true;log(s,before+' renamed to '+c.name+'.');
+ // Renaming is cosmetic. No economic progress, objective rewards or other turn
+ // consequences, and old journals and branches retain their original names.
+ return {state:sealDiplomacy(s),error:''};
+}
 case 'project':{if(!c||!selectProject(s,c,action.project,map))return bad('Project not available');break;}
 case 'repeat-project':{
  if(!c)return bad('Choose a city');

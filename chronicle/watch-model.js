@@ -202,7 +202,7 @@ export function watchStep(engine,initial,map,focus='balanced',{encounters=false,
 // A city's identity survives conquest. Use every faction's previous roster,
 // not just the new owner's, and prefer actual battle events for recaptures.
 function cityRegistry(s){
- return new Map([{name:'Northstar',cities:s.cities},...s.rivals].flatMap((r,owner)=>r.cities.map(c=>[c.id,{c,owner,name:r.name,leader:r.leaderId}])))
+ return new Map([{name:G.playerFactionName(s),cities:s.cities},...s.rivals].flatMap((r,owner)=>r.cities.map(c=>[c.id,{c,owner,name:r.name,leader:r.leaderId}])))
 }
 export function collectWatchEvents(before,after,map,battles=[]){
  const events=[],add=(kind,title,detail,tile,priority,extra={})=>events.push({kind,title,detail,tile,priority,turn:after.turn,...extra});
