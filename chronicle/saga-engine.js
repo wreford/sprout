@@ -135,7 +135,7 @@ export function advanceSaga(G,engine,archive,choice={}){
  // Use the chapter's own specific region, era, world size and rivals. Preserve
  // the player's bonus choices, difficulty, and editable Sprout rule version.
  const settings=chapterSettings(next,{culture:true,...(choice.rosterVersion===2||s.scenario?.rosterVersion===2?{rosterVersion:2}:{}),...(s.expandedArms===1||choice.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1||choice.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingAdventure===1||choice.openingAdventure===1?{openingAdventure:1}:{}),...(s.openingPace===1||choice.openingPace===1?{openingPace:1}:{}),difficulty:s.scenario?.difficulty||'normal',pantheonStrength:s.scenario?.pantheonStrength??1,cityStateDensity:s.scenario?.cityStateDensity??'normal',cityStateStrength:s.scenario?.cityStateStrength??1,...(archive.saga.parallel?{parallel:parallelForChapter(archive.saga.rootSeed,next,archive.saga.jumpProfileVersion)}:{}),...(jump?.settings??{})})
- const newBook=G.newArchive(seed,true,{...settings,...(choice.fieldCare===1||s.fieldCare===1?{fieldCare:1}:{}),...(choice.rosterVersion===3||s.scenario?.rosterVersion===3?{rosterVersion:3}:{}),...(choice.worldLaws===1||s.worldLaw?{worldLaws:1}:{}),...(choice.legendaryRoutes===1||s.legendaryRoutesVersion===1?{legendaryRoutes:1}:{}),...(choice.otherTraveller===1||s.otherTraveller?.version===1?{otherTraveller:1}:{}),...(s.tacticalRules===2||choice.tacticalRules===2?{tacticalRules:2}:{}),...(s.regionalNames===1||choice.regionalNames===1?{regionalNames:1}:{}),...(s.openingArtisans===2||choice.openingArtisans===2?{openingArtisans:2}:{}),...(s.classicErrands===1||choice.classicErrands===1?{classicErrands:1}:{})}),n=G.clone(G.current(newBook))
+ const newBook=G.newArchive(seed,true,{...settings,...(choice.companionTravel===1||s.companionTravel===1?{companionTravel:1}:{}),...(choice.fieldCare===1||s.fieldCare===1?{fieldCare:1}:{}),...(choice.rosterVersion===3||s.scenario?.rosterVersion===3?{rosterVersion:3}:{}),...(choice.worldLaws===1||s.worldLaw?{worldLaws:1}:{}),...(choice.legendaryRoutes===1||s.legendaryRoutesVersion===1?{legendaryRoutes:1}:{}),...(choice.otherTraveller===1||s.otherTraveller?.version===1?{otherTraveller:1}:{}),...(s.tacticalRules===2||choice.tacticalRules===2?{tacticalRules:2}:{}),...(s.regionalNames===1||choice.regionalNames===1?{regionalNames:1}:{}),...(s.openingArtisans===2||choice.openingArtisans===2?{openingArtisans:2}:{}),...(s.classicErrands===1||choice.classicErrands===1?{classicErrands:1}:{})}),n=G.clone(G.current(newBook))
  carryOtherTraveller(s,n);
  installTravelPack(n,travels.items,travels.stash,travels.gems,travels.layout,travels.autoSellDuplicates,travels.sanctuary,travels.craftSerials);
  // The new-world rule is opt-in at a crossing, leaving existing saved worlds untouched.
@@ -147,9 +147,10 @@ export function advanceSaga(G,engine,archive,choice={}){
  if(legacyMark){n.gold+=legacyMark.gold;n.science+=legacyMark.science;n.historicalArrival={world:s.rebuilding?'london-rebuilding':'roman-crossroads',...legacyMark}}
  const at=G.originTile(n),comp=carried.companions[0],meta=G.COMPANIONS[comp?.id]
  if(meta){
-  const u={id:n.nextId++,type:meta.unit,tile:at,companion:comp.id,xp:Math.min(12,Math.max(0,comp.xp||0)),mp:G.movement({type:meta.unit})}
+  const u={id:n.nextId++,type:meta.unit,tile:at,companion:comp.id,...(comp.id==='plateau'&&meta.unit==='scout'&&comp.trailblazer===1?{trailblazer:1}:{}),xp:Math.min(12,Math.max(0,comp.xp||0)),mp:G.movement({type:meta.unit})}
   if(G.isMilitary(u))u.hp=100
   if(comp.mastered){u.mastered=true;u.journeyProgress=G.companionJourney(u,engine).goal}else u.journeyProgress=Math.max(0,Math.min(G.companionJourney(u,engine).goal-1,comp.progress||0))
+  if(u.trailblazer===1)u.mp=G.movement(u);
   n.units.push(u)
  }
  const tech=G.techById(carried.knowledge[0])

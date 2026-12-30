@@ -524,3 +524,19 @@ dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margi
 .study-quick .choice{min-height:44px}
 .civic-progress>div:first-child{flex-wrap:wrap}
 .civic-progress span{white-space:normal}
+
+/* Collection is an inventory catalogue, not another equipment manager. */
+.sanctuary-collection h3{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:15px;margin:9px 0 5px}
+.sanctuary-collection h3 small{font:500 11px system-ui;color:#c6bca7}
+.sanctuary-collection .sanctuary-item{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:6px;margin:4px 0}
+.sanctuary-collection .sanctuary-item .pack-icon{width:36px;height:36px}
+.sanctuary-collection .sanctuary-item>div{min-width:0;overflow-wrap:anywhere}
+.sanctuary-collection .sanctuary-origin{color:#d2c393;font-size:11px;line-height:1.25}
+
+.sanctuary-stats span>small{display:block;font-size:11px;color:#c1b49a;margin-top:3px}
+.treasury-option>span:first-child{min-width:0;overflow-wrap:anywhere}
+.treasury-option>span:last-child{flex-shrink:0;white-space:nowrap}
+.treasury-reserve{margin:8px 0 10px}
+.treasury-reserve summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--gold)}
+.treasury-reserve summary::after{content:'›';margin-left:auto}
+.treasury-reserve[open] summary::after{content:'⌄'}

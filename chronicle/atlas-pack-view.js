@@ -1,5 +1,7 @@
 import {sanctuaryScene} from './sanctuary.js';
-import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelOptions,packTravelPlan,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES,CRAFT_RECIPES,craftOffer,restorationOffers,packComboHints,ownedGearComparisons,gearComparisonFacts} from './atlas-pack.js?v=106-pack';
+import {DIMENSIONS} from './dimensions.js?v=96-journeys';
+import {OPENING_FINDS} from './opening.js?v=92-culture';
+import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelOptions,packTravelPlan,expeditionGearReceipts,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES,CRAFT_RECIPES,craftOffer,restorationOffers,packComboHints,ownedGearComparisons,gearComparisonFacts} from './atlas-pack.js?v=106-pack';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const size=n=>n+' '+(n===1?'space':'spaces');
 const charges=n=>n+' '+(n===1?'charge':'charges');
@@ -181,13 +183,40 @@ export function workshopHtml(s){
  (restores.length?'<h3>Restore a charge</h3><p class="small-note">Spend one earned gem on one charge. Crossing never refills gear; consumed items cannot return.</p>'+restores.map(o=>{const g=gearStats(o.item);return '<article class="pack-item workshop-recipe">'+icon(o.item)+'<div><strong>'+e(g.name)+'</strong><small>'+e(o.stored?'Stored':'Packed')+' · '+o.before+' → '+o.after+' / '+o.max+' charges</small>'+(!o.ready?'<small>'+e(o.reason)+'</small>':'')+'</div><div class="pack-actions"><button data-do="sanctuary-restore" data-key="'+e(o.item.id)+'" '+(!o.ready?'disabled':'')+'>Restore · ◆ '+o.cost+'</button></div></article>'}).join(''):'')+
  '<h3>Craft gear</h3>'+offers.map(o=>{const g=gearStats(o.item);return '<article class="pack-item workshop-recipe">'+icon(o.item)+'<div><strong>'+e(g.name)+'</strong><small>'+size(g.size)+' · '+charges(o.item.charges)+'</small><small>'+e(g.detail)+'</small><small class="small-note">'+e(o.ready?(o.stored?'Craft to storage':'Craft to backpack'):o.reason)+'</small></div><div class="pack-actions"><button data-do="sanctuary-craft" data-key="'+e(o.key)+'" '+(!o.ready?'disabled':'')+'>Craft · ◆ '+o.recipe.cost+'</button></div></article>'}).join('')+'</details>';
 }
-export function sanctuaryHtml(s,{craftAllowed=true}={}){
- const stash=stashItems(s),groups=[...stash].sort((a,b)=>a.type.localeCompare(b.type)||a.id.localeCompare(b.id)),home=sanctuaryOf(s),gems=chronoGems(s),alive=s.units.some(u=>u.type==='traveler'),scene=sanctuaryScene(home);
+// Read only verified sources. IDs distinguish physical items (including
+// duplicates); an old imported label remains a label, never a guessed world.
+export function sanctuaryCollection(s,history=[]){
+ const packed=packItems(s),stash=stashItems(s),owned=[...packed,...stash],origins=new Map(),byId=new Map(owned.map(x=>[x.id,x]));
+ const turn=n=>Number.isInteger(n)&&n>0?' · Turn '+n:'';
+ const record=(item,label)=>{const actual=byId.get(item.id);if(actual&&actual.type===item.type&&actual.source===item.source&&!origins.has(item.id))origins.set(item.id,label)};
+ for(const world of [s,...history]){
+  if(!world)continue;
+  for(const [q,r] of expeditionGearReceipts(world)){
+   const title=DIMENSIONS.find(w=>w.id===q.world)?.name;if(title&&q.artifact&&r.item.source===q.artifact)record(r.item,title+' · '+q.artifact+turn(q.turn))
+  }
+  for(const q of world.fieldFinds||[]){
+   if(q.resolved===undefined||!OPENING_FINDS[q.kind])continue;const item=fieldLoot(world,q);
+   if(item)record(item,OPENING_FINDS[q.kind].title+(item.source!=='Field discovery'?' · '+item.source:'')+turn(q.resolved))
+  }
+ }
+ const row=item=>({item,origin:origins.get(item.id)||(item.source&&item.source!=='Recovered gear'?item.source:'Origin not recorded')});
+ const sorted=items=>[...items].sort((a,b)=>a.type.localeCompare(b.type)||a.id.localeCompare(b.id)).map(row);
+ return {packed:sorted(packed),stored:sorted(stash),pending:packLoot(s).length,spaces:slotsUsed(packed)};
+}
+export function sanctuaryCollectionHtml(collection,{current=true}={}){
+ const {packed,stored,pending,spaces}=collection;
+ const row=({item:x,origin})=>{const g=gearStats(x);return '<article class="pack-item sanctuary-item"><span>'+icon(x)+'</span><div><strong>'+e(g.rarity+' '+g.name)+'</strong><small>'+e(x.charges===g.max?charges(x.charges):x.charges+'/'+g.max+' charges')+' · '+e(size(g.size))+(g.affix?' · '+e(CHRONO_SOCKETS[g.affix].name):'')+(g.socket?' · ◆ '+e(CHRONO_SOCKETS[g.socket].name):'')+'</small><small class="sanctuary-origin">'+e(origin)+'</small></div></article>'};
+ return '<details class="sanctuary-stash sanctuary-collection" '+(packed.length+stored.length<=6?'open':'')+'><summary>Gear collection · '+(packed.length+stored.length)+'</summary>'+
+ '<p class="small-note">'+(current?'Choose what travels at your next gate.':'This world’s saved collection. Your latest jump holds live gear.')+(pending?' · '+pending+' '+(pending===1?'find':'finds')+(current?' still unclaimed.':' unclaimed in this saved timeline.'):'')+'</p>'+
+ '<h3>In backpack <small>'+packed.length+' · '+spaces+'/6 spaces</small></h3>'+(packed.length?packed.map(row).join(''):'<p class="small-note">Nothing packed.</p>')+
+ '<h3>Stored at sanctuary <small>'+stored.length+'</small></h3>'+(stored.length?stored.map(row).join(''):'<p class="small-note">Nothing stored yet.</p>')+'</details>';
+}
+export function sanctuaryHtml(s,{craftAllowed=true,history=[]}={}){
+ const collection=sanctuaryCollection(s,history),home=sanctuaryOf(s),gems=chronoGems(s),scene=sanctuaryScene(home);
  const trophies=home.trophies.map(k=>'<div class="row"><i class="pack-icon rare" aria-hidden="true">'+art({gate:'compass',cache:'folio',craft:'gem'}[k])+'</i><span class="copy"><strong>'+e(TROPHIES[k].name)+'</strong><small>'+e(TROPHIES[k].detail)+'</small></span><span class="badge gold">Earned</span></div>').join('');
- return '<div class="sanctuary-art" data-sanctuary-level="'+scene.level+'"><img src="art/'+e(scene.art)+'" alt="'+e(scene.title)+' · '+scene.level+' of 3 facilities built" loading="lazy" decoding="async"><h2>The Sanctuary</h2><span class="sanctuary-stage">'+e(scene.title)+'</span></div><div class="sanctuary-stats"><span><b>'+stash.length+'</b> stored</span><span><b>'+gems+'</b> Chrono gems</span></div><p>Your sanctuary grows with every built facility. No upkeep or repeated levels.</p>'+
+ return '<div class="sanctuary-art" data-sanctuary-level="'+scene.level+'"><img src="art/'+e(scene.art)+'" alt="'+e(scene.title)+' · '+scene.level+' of 3 facilities built" loading="lazy" decoding="async"><h2>The Sanctuary</h2><span class="sanctuary-stage">'+e(scene.title)+'</span></div><div class="sanctuary-stats"><span><b>'+collection.stored.length+'</b> stored<small>'+collection.packed.length+' packed · '+collection.spaces+'/6</small></span><span><b>'+gems+'</b> Chrono gems</span></div>'+
+ sanctuaryCollectionHtml(collection,{current:craftAllowed})+
  sanctuaryFacilityHtml(s)+(craftAllowed?workshopHtml(s):'<p class="small-note">The workshop is in your latest jump; gems from this world have already crossed.</p>')+
  '<details class="sanctuary-trophies"><summary>Trophies · '+home.trophies.length+'/'+Object.keys(TROPHIES).length+'</summary>'+(trophies||'<p class="small-note">Complete a gate expedition, search a deeper ruin or enhance a piece of gear to earn a trophy.</p>')+'</details>'+
- '<details class="sanctuary-stash"><summary>Stored gear · '+groups.length+'</summary><p class="small-note">Choose what to carry at your next gate.</p>'+
- (groups.length?groups.map(x=>{const g=gearStats(x);return '<article class="pack-item sanctuary-item">'+icon(x)+'<div><small class="pack-rarity '+e(g.rarity.toLowerCase())+'">'+e(g.rarity)+' · '+size(g.size)+' · '+charges(x.charges)+'</small><strong>'+e(g.name)+'</strong><small>'+e(g.detail)+'</small>'+(g.affix?'<small class="pack-affix">'+e(CHRONO_SOCKETS[g.affix].name)+'</small>':'')+(g.socket?'<small class="pack-affix socketed">◆ '+e(CHRONO_SOCKETS[g.socket].name)+' socketed</small>':'')+'</div></article>'}).join(''):'<p class="small-note">Your collection is empty. Discover ruins, explore worlds and bring something home.</p>')+'</details>'+
  '<button class="choice" data-do="atlas-pack"><span>Back to backpack</span><span>›</span></button>';
 }

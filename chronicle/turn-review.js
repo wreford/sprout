@@ -1,4 +1,4 @@
-import {availableProject,availableTech,techCatalog,geometryOf,isMilitary,standingFortified,enemyNear,quietJourney,quietSettlementRoute,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice,growthEstimate,owners,combatTargets,health,movement,companionOf,unitVariant,veteranXP} from './game-model.js?v=99-harvest'
+import {availableProject,availableTech,techCatalog,geometryOf,isMilitary,standingFortified,enemyNear,quietJourney,quietSettlementRoute,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice,growthEstimate,owners,combatTargets,health,movement,companionOf,unitVariant,veteranXP,projectTitle,unitTitle,combatStats} from './game-model.js?v=99-harvest'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const {distance}=geometryOf(state),seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
@@ -66,23 +66,42 @@ export function canDirectMove(active,unit,tile,reachable){
 
 // Power-of-two treasury milestones are Sprout policy. No forced purchase,
 // no repeating a dismissed threshold, and no alert without a useful option.
-export function goldOptions(engine,state,map){
+// Each quote uses the actual reducer's price and qualification. The reserve
+// is the already saved bulk reserve: advisory for manual buys, strict for
+// reminder recommendations. Different kinds keep their own value measures.
+export function goldOptions(engine,state,map,reserve=0){
  if(!state||state.landing||state.victory)return [];
- const options=[];
+ reserve=Number.isSafeInteger(reserve)&&reserve>=0?reserve:0;
+ const options=[],threats=new Set(state.rivals.some(r=>r.war)?cityThreats(state).map(c=>c.id):[]);
+ const add=q=>options.push({...q,remaining:state.gold-q.cost,keepsReserve:state.gold-q.cost>=reserve,reserve});
  for(const c of state.cities){
   const p=PROJECTS[c.project];if(!p||!availableProject(state,c,c.project,map))continue;
-  const target=projectCost(engine,state,c.project),cost=rushPrice(engine,state,c);if(!cost||cost>state.gold)continue;
+  const target=projectCost(engine,state,c.project),cost=rushPrice(engine,state,c);if(!Number.isFinite(cost)||cost<=0||cost>state.gold)continue;
   const rate=economy(engine,state,map,c).prod,eta=projectEstimate(engine,c.production,rate,target);
   if(eta.turns===1)continue;
-  options.push({kind:'rush',id:c.id,cost,title:'Rush '+p.name+' in '+c.name,detail:eta.turns?'Save '+Math.max(1,eta.turns-1)+' turns':'Finish next turn'});
+  const saved=eta.turns?eta.turns-1:eta.beyond??null,urgent=threats.has(c.id)&&isMilitary({type:c.project});
+  const detail=eta.stalled?'Stalled at current production · finish next turn':eta.beyond?'Save at least '+eta.beyond+' turns at current production':'Save '+saved+' '+(saved===1?'turn':'turns')+' at current production';
+  add({kind:'rush',id:c.id,target:c.project,cost,title:'Rush '+projectTitle(state,c.project)+' in '+c.name,detail,recommendable:true,priority:urgent?0:eta.stalled?1:2,value:(saved??0)/cost,turnsSaved:saved,stalled:eta.stalled});
  }
- for(const u of state.units){const offer=upgradeOffer(engine,state,u);if(offer?.ready&&offer.cost<=state.gold)options.push({kind:'upgrade',id:u.id,cost:offer.cost,title:'Upgrade to '+offer.name,detail:'Keep health and veteran experience'});}
- const traveler=travelerStatus(state);if(state.techs.includes('electricity')&&state.gold>=20&&traveler.charge<traveler.max)options.push({kind:'recharge',id:0,cost:20,title:'Recharge relics',detail:'Restore up to 2 charges'});
- return options.sort((a,b)=>a.cost-b.cost||a.kind.localeCompare(b.kind)||a.id-b.id)
+ for(const u of state.units){
+  const offer=upgradeOffer(engine,state,u);if(!offer?.ready||!Number.isFinite(offer.cost)||offer.cost<=0||offer.cost>state.gold)continue;
+  const before=combatStats(u,engine),nextUnit={...u,type:offer.type,variant:undefined},after=combatStats(nextUnit,engine);
+  const changes=[['Attack',before.attack,after.attack],['Defence',before.defense,after.defense],['Range',before.range,after.range],['Moves next turn',movement(u),movement(nextUnit)]];
+  const changed=changes.filter(([,a,b])=>a!==b),loss=changed.some(([,a,b])=>b<a),gain=changed.reduce((n,[,a,b])=>n+Math.max(0,b-a),0);
+  const attackReady=combatTargets(state,u).length>0,caution=standingFortified(u)||u.held||!!unitVariant(u)||loss||!gain||attackReady,city=state.cities.find(c=>c.tile===u.tile);
+  const detail=(changed.map(([label,a,b])=>label+' '+a+' → '+b).join(' · ')||'No stat increase')+(unitVariant(u)?' · Signature unit replaced':'')+(standingFortified(u)?' · Ends standing guard':'')+(u.held?' · Waiting order remains':'')+(attackReady?' · Gives up available attack':'')+' · Uses remaining moves';
+  add({kind:'upgrade',id:u.id,target:offer.type,cost:offer.cost,title:unitTitle(u)+' → '+offer.name,detail,recommendable:!caution,priority:threats.has(city?.id)?0:3,value:gain/offer.cost,changes});
+ }
+ const t=travelerStatus(state),gain=Math.min(2,t.max-t.charge);
+ if(state.techs.includes('electricity')&&state.gold>=20&&gain>0)add({kind:'recharge',id:0,target:'relics',cost:20,title:'Recharge relics',detail:'Restore '+gain+' '+(gain===1?'charge':'charges')+' · '+t.charge+' → '+(t.charge+gain)+' / '+t.max,recommendable:true,priority:t.charge===0?0:4,value:gain/20,gain});
+ // Protect the reserve first; visible defence or empty relics are urgent.
+ // Otherwise rescue stalled production, then compare similar purchase kinds.
+ return options.sort((a,b)=>Number(b.keepsReserve)-Number(a.keepsReserve)||Number(b.recommendable)-Number(a.recommendable)||a.priority-b.priority||a.kind.localeCompare(b.kind)||b.value-a.value||a.cost-b.cost||a.id-b.id)
 }
+export const treasuryQuote=q=>q?JSON.stringify([q.kind,q.id,q.target,q.cost,q.remaining,q.reserve,q.detail]):null
 export function goldMilestone(engine,gold){return engine.runPolicy('gold-reminder-level',Math.max(0,Math.floor(gold)))}
-export function goldReminder(engine,s,map,seen=0,enabled=true){
+export function goldReminder(engine,s,map,seen=0,enabled=true,reserve=0){
  if(!enabled||!s||s.landing||s.victory)return null;
  const level=goldMilestone(engine,s.gold);if(!level||level<=seen)return null;
- const options=goldOptions(engine,s,map);return options.length?{level,options}:null
+ const options=goldOptions(engine,s,map,reserve).filter(q=>q.keepsReserve&&q.recommendable);return options.length?{level,options}:null
 }

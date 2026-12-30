@@ -71,10 +71,10 @@ export function journeyMemories(s){
  // A second encounter can recruit the same named companion. Prefer the
  // mastered individual, then the more experienced one, then journey progress.
  // Sort a fresh list; never alter the immutable chapter's unit ordering.
- const candidates=(s.units??[]).filter(u=>u.companion).slice().sort((a,b)=>Number(!!b.mastered)-Number(!!a.mastered)||(b.xp??0)-(a.xp??0)||(b.journeyProgress??0)-(a.journeyProgress??0)||(a.id??0)-(b.id??0))
+ const candidates=(s.units??[]).filter(u=>u.companion).slice().sort((a,b)=>Number(!!b.mastered)-Number(!!a.mastered)||(Number(b.companion==='plateau'&&b.type==='scout'&&b.trailblazer===1)-Number(a.companion==='plateau'&&a.type==='scout'&&a.trailblazer===1))||(b.xp??0)-(a.xp??0)||(b.journeyProgress??0)-(a.journeyProgress??0)||(a.id??0)-(b.id??0))
  const companions=[],seen=new Set()
  for(const u of candidates)if(!seen.has(u.companion)){
-  seen.add(u.companion);companions.push({id:u.companion,type:u.type,xp:u.xp??0,mastery:u.mastery??null,mastered:!!u.mastered,progress:u.journeyProgress??0})
+  seen.add(u.companion);companions.push({id:u.companion,type:u.type,xp:u.xp??0,mastery:u.mastery??null,mastered:!!u.mastered,progress:u.journeyProgress??0,...(u.companion==='plateau'&&u.type==='scout'&&u.trailblazer===1?{trailblazer:1}:{})})
  }
  return {seed:s.seed,turn:s.turn,arrival:s.arrival??null,outcome:s.victory||s.campaign?.achieved||null,artifacts,companions,knowledge:[...new Set(s.techs??[])],cityNames:(s.cities??[]).map(c=>c.name)}
 }

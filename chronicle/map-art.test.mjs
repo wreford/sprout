@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js'
-import {figureLayout,figureHitRect,unitMapArtIndex} from './map-view.js'
+import {figureLayout,figureHitRect,unitMapArtIndex,figureScreenBoxes,UNIT_GROUND_CONTACT} from './map-view.js'
 test('every base, signature and advanced unit has a unique nonempty map art cell',()=>{
  const keys=[4,5,6,7,12,13,14,15,...Array.from({length:24},(_,i)=>i+16)]
  assert.equal(Object.keys(MAP_ART).length,keys.length)
@@ -33,3 +33,26 @@ test('full figure hit target includes head and feet at every scale, including mo
   }
  }
 })
+
+
+test('measured boot contact fixes asymmetric original sprites while mirrored art and hit targets agree',()=>{
+ for(const [n,ground] of Object.entries(UNIT_GROUND_CONTACT)){
+  const b={...(MAP_ART[n]||{x:65,y:11,w:61,h:170}),...ground};
+  for(const size of [26,51,78,100]){
+   const l=figureLayout(b,size),x=177,y=226;
+   assert(Math.abs(l.left+ground.groundX*l.scale)<1e-10);
+   assert(Math.abs(l.top+(b.y+b.h)*l.scale)<1e-10);
+   assert(ground.groundWidth*l.scale<size*.6,'narrow boot contact should not fill the former wide shadow');
+   for(const flip of [false,true]){
+    const r=figureHitRect(b,x,y,size,false,3,flip),left=(l.left+b.x*l.scale),right=left+b.w*l.scale;
+    const expectedLeft=x+(flip?-right:left)-3;
+    assert(Math.abs(r.x-expectedLeft)<1e-10);
+    assert(Math.abs(r.w-(right-left+6))<1e-10);
+    assert(r.x<x&&r.x+r.w>x&&r.y<y&&r.y+r.h>y);
+    const boxes=figureScreenBoxes({u:{type:'scout'},x,y,size,rr:15,n:Number(n),active:false,embarked:false,flip},40);
+    assert.deepEqual(boxes[0],r);
+   }
+  }
+ }
+ assert.equal(unitMapArtIndex({type:'field-physician'}),57);
+});

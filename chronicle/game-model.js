@@ -370,7 +370,11 @@ export function recoverEcho(engine,archive,tech,branch){
  const s=clone(old);s.traveler={anchor:t.anchor?.id??null,charge:t.charge-2,max:t.max,used:(t.used||0)+1};s.techs.push(tech);if(s.research===tech)s.research=null;if(queuedResearch(s).length)startQueuedResearch(s);log(s,'Temporal echo: '+option.name+' recovered from '+option.branchName+' (turn '+option.turn+').');awardGoldenAge(engine,s,goldenFacts(old));s.score=score(engine,s);
  return {state:freeze(s),error:''};
 }
-export const movement=u=>(MILITARY[u.type]?.mp||(u.type==='scout'?3:2))+(unitVariant(u)?.mp||0)
+// An explicitly versioned expedition guide earns one extra move at mastery.
+// Legacy companions never gain it retroactively and the same movement reader
+// drives map range, automation, turn refill and carried companions.
+export const trailblazer=u=>u?.companion==='plateau'&&u.type==='scout'&&u.trailblazer===1&&!!u.mastered;
+export const movement=u=>(MILITARY[u.type]?.mp||(u.type==='scout'?3:2))+(unitVariant(u)?.mp||0)+Number(trailblazer(u))
 export const companionOf=u=>COMPANIONS[u?.companion]||null;
 const NO_COMPANION=Object.freeze([0,0,0,0]);
 // Rule books written before a companion existed don't know their name. Those read the
@@ -394,7 +398,7 @@ export function companionJourney(u,engine=null){
   reward:companionPerk({...u,mastered:true},engine)}
 }
 export function companionJourneyText(u,engine=null){
- const j=companionJourney(u,engine);return !j?'':j.complete?'Mastered · '+j.title:j.objective+' '+j.progress+'/'+j.goal+' · Mastery: '+j.reward
+ const j=companionJourney(u,engine);return !j?'':j.complete?'Mastered · '+j.title+(trailblazer(u)?' · Trailblazer +1 move':''):j.objective+' '+j.progress+'/'+j.goal+' · Mastery: '+j.reward
 }
 // Some companions send something home for every so much of their own work.
 const GIFT_NAMES={gold:'gold',science:'science',cohesion:'cohesion'};
@@ -418,13 +422,13 @@ function companionAdvance(engine,s,u,action,amount){
  if(p.gift)sendGift(engine,s,u,p,amount);if(u.mastered)return;
  const goal=companionGoal(u,engine);u.journeyProgress=Math.min(goal,(u.journeyProgress||0)+amount);
  if(u.journeyProgress<goal)return;
- u.mastered=true;const title=p.mastery,detail=p.name+' earned mastery · '+companionPerk(u,engine);
+ u.mastered=true;const title=p.mastery,detail=p.name+' earned mastery · '+companionPerk(u,engine)+(trailblazer(u)?' from next turn':'');
  s.companionMoments=[...(s.companionMoments||[]),{unit:u.id,companion:u.companion,turn:s.turn,tile:u.tile,title,detail}];
  log(s,title+': '+detail+'.')
 }
 export function companionPerk(u,engine=null){
  const [sight,food,craft,defense]=companionStats(u,engine);
- return [sight?'+'+sight+' sight radius':'',food?'+'+food+' home food per improvement':'',craft?'+'+craft+' home production per improvement':'',defense?'+'+defense+' defence':'',giftText(u,engine)].filter(Boolean).join(' · ')
+ return [trailblazer(u)?'+1 movement (Trailblazer)':'',sight?'+'+sight+' sight radius':'',food?'+'+food+' home food per improvement':'',craft?'+'+craft+' home production per improvement':'',defense?'+'+defense+' defence':'',giftText(u,engine)].filter(Boolean).join(' · ')
 }
 export const sightRadius=(u,engine=null)=>(u.type==='scout'?2:1)+Math.max(0,Math.min(3,companionStats(u,engine)[0]));
 export const unitTitle=u=>companionOf(u)?.name||unitVariant(u)?.name||PROJECTS[u?.type]?.name||'Unit'
@@ -615,7 +619,7 @@ export function newLanding(seed=824199,options=null){
  if(options?.rosterVersion===3)Object.assign(config,{rosterVersion:3,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -1699,7 +1703,7 @@ case 'expedition':{
  if(pick.legendary?.item&&!packSpend(s,pick.legendary.item))return bad('The legendary route needs its charged packed gear');
  const t=travelerStatus(s);hero.mp=0;hero.hp=Math.min(100,health(hero)-pick.hp+pick.heal);s.traveler={anchor:hero.id,charge:t.charge-pick.charge,max:t.max,used:t.used+pick.charge};s.science+=pick.science;s.gold+=pick.gold-pick.price;if(pick.production&&s.cities[0])s.cities[0].production+=pick.production;
  if(pick.food&&s.cities[0])s.cities[0].food+=pick.food;if(pick.radius)reveal(s,g.tile,pick.radius);
- if(pick.recruit){const companion=unit(s,pick.recruit,s.cities[0].tile);companion.mp=0;if(pick.companion)companion.companion=pick.companion;s.units.push(companion)}
+ if(pick.recruit){const companion=unit(s,pick.recruit,s.cities[0].tile);companion.mp=0;if(pick.companion){companion.companion=pick.companion;if(s.companionTravel===1&&pick.companion==='plateau')companion.trailblazer=1} s.units.push(companion)}
  s.expeditions=[...(s.expeditions||[]),{world:g.world.id,tile:g.tile,choice:action.choice,artifact:pick.artifact,turn:s.turn,...(pick.legendary?{legendary:{...pick.legendary}}:{}),...(pick.charge>1||pick.errand||g.world.companion?{boon:{food:pick.food,production:pick.production,heal:pick.heal,revealed:pick.revealed,recruit:pick.recruit,...(pick.companion?{companion:pick.companion,perk:pick.perk}:{}),...(pick.errand?{errand:pick.errand}:{}),charge:pick.charge}}:{})}];
  log(s,'Beyond the gate: '+g.world.name+' · '+pick.artifact+' recovered.');if(s.otherTraveller?.version===1&&s.expeditions.length===1)log(s,'A letter from Elias Vale waits in Atlas’s journal.');if(pick.legendary){if(pick.legendary.gem)packEarnGem(s);log(s,'Legendary expedition: '+pick.legendary.name+(pick.legendary.item?' · one '+pick.legendary.gear+' charge spent.':' · Elian assisted.')+(pick.legendary.gem?' +1 Chrono gem.':''));}if(pick.companion)log(s,COMPANIONS[pick.companion].name+' joins the journey. '+companionPerk({companion:pick.companion},engine)+'.');
  if(pick.unlocks&&!(s.relicMoments||[]).some(m=>m.family===pick.family.id)){

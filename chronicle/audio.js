@@ -75,6 +75,9 @@ export function playSound(event){
  case 'fortify':noise(.11,.09,0,500);tone(160,.16,.08,.05,'triangle',100);break;
  case 'improve':noise(.11,.16,0,1150);tone(180,.17,.10,.04,'triangle',110);chime(67,.20,.17);break;
  case 'settle':chime(55,0,.18);chime(62,.11,.15);chime(67,.23,.19,.7);chime(71,.32,.11,.7);break;
+ // A quiet seal closing and warm bronze resonance: distinct from the
+ // bright scientific discovery chime and from routine turn feedback.
+ case 'civic-complete':noise(.065,.055,0,870);tone(236,.34,.12,.045,'triangle',228);tone(489,.24,.038,.055,'sine',467);tone(341,.38,.085,.17,'sine',338);break;
  case 'research':chime(69,0,.14);chime(74,.1,.13);chime(77,.2,.14,.6);break;
  case 'complete':chime(60,0,.13);chime(67,.095,.14);chime(72,.20,.17,.74);break;
  case 'treaty':chime(57,0,.12);chime(64,.14,.12);chime(69,.28,.16);break;

@@ -21,6 +21,7 @@ export function catalogEntries(G,engine,s){
  const add=(type,variant=null,companion=null)=>{
   const p=G.PROJECTS[type],v=variant?G.LEADERS[variant]:null,c=companion?G.COMPANIONS[companion]:null,prototype={type,...(variant?{variant}:{}),...(companion?{companion}:{})}
   const units=s.units.filter(u=>u.type===type&&(u.variant??null)===variant&&(u.companion??null)===companion)
+  if(companion==='plateau'){const guide=units.filter(u=>u.trailblazer===1).sort((a,b)=>Number(!!b.mastered)-Number(!!a.mastered)||(b.journeyProgress||0)-(a.journeyProgress||0)||a.id-b.id)[0];if(guide)Object.assign(prototype,{trailblazer:1,mastered:!!guide.mastered,journeyProgress:guide.journeyProgress||0});else if(!units.length&&s.companionTravel===1)prototype.trailblazer=1}
   const replacement=!v&&!companion&&G.leader(s)?.unit.base===type?G.leader(s).unit.name:null
   const researched=!p.req||s.techs.includes(p.req),buildable=p.type==='unit'&&!companion&&(!v||s.leaderId===variant)&&!replacement&&researched
   const status=companion?(units.length?'Recruited':'Discover beyond a gate'):type==='traveler'?(units.length?'In your world':'Not present'):v&&s.leaderId!==variant?'Unique to '+v.civilization:researched?(replacement?'Replaced by '+replacement:'Unlocked'):'Requires '+(G.techById(p.req)?.name??p.req)

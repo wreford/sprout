@@ -4,7 +4,12 @@ import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,r
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
 import {MAP_CIVILIZATION_ART} from './map-civilization-art.js';
 import {MAP_EXPANSION_ART} from './map-expansion-art.js';
+// Measured opaque lower-footprint bounds (bottom 13% of figure; alpha >=180).
+// Long props/clothing displace the full-art centre; anchor the feet instead.
+// Keep the original art and its full silhouette available to the hit solver.
+export const UNIT_GROUND_CONTACT=Object.freeze({4:{groundX:111.5,groundWidth:81},33:{groundX:79,groundWidth:86},35:{groundX:79,groundWidth:76},57:{groundX:98,groundWidth:54}});
 const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART,56:{i:0,x:64,y:13,w:64,h:170},57:{i:0,x:65,y:11,w:61,h:170}};
+for(const [n,ground] of Object.entries(UNIT_GROUND_CONTACT))ALL_MAP_ART[n]={...ALL_MAP_ART[n],...ground};
 import {ARM_KEYS,EXPANDED_ARM_KEYS,ALL_ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {LEGACY_LEADERS,NEW_LEADERS,ADDED_LEADERS} from './leaders.js?v=96-journeys';
 import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,cityGrowthLayout,gemTradingPostArt,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
@@ -42,13 +47,13 @@ export function figureBounds(bytes,width,height,threshold=100){
 }
 export function figureLayout(bounds,size,mounted=false){
  const height=size*(mounted?1.05:.84),scale=height/Math.max(1,bounds.h);
- return {scale,height,left:-(bounds.x+bounds.w/2)*scale,top:-(bounds.y+bounds.h)*scale}
+ return {scale,height,left:-(bounds.groundX??(bounds.x+bounds.w/2))*scale,top:-(bounds.y+bounds.h)*scale}
 }
 // In the illustrated view the actual silhouette is the touch target, from
 // head to feet, rather than a tiny letter coin next to it.
-export function figureHitRect(bounds,x,y,size,mounted=false,padding=5){
- const layout=figureLayout(bounds,size,mounted),width=bounds.w*layout.scale,foot=y
- return {x:x-width/2-padding,y:foot-layout.height-padding,w:width+padding*2,h:layout.height+padding*2}
+export function figureHitRect(bounds,x,y,size,mounted=false,padding=5,flip=false){
+ const layout=figureLayout(bounds,size,mounted),width=bounds.w*layout.scale,foot=y,left=layout.left+bounds.x*layout.scale;
+ return {x:x+(flip?-left-width:left)-padding,y:foot-layout.height-padding,w:width+padding*2,h:layout.height+padding*2}
 }
 // The label solver reserves these actual projected figure silhouettes before
 // placing city banners or resource markers. Keep draw and hit geometry aligned.
@@ -56,7 +61,7 @@ const mountedFigure=n=>[14,23,31,37,43,49,50].includes(n);
 export function figureScreenBoxes(f,r,tactical=false){
  const {u,x,y,size,rr,n,active,embarked}=f;
  const br=Math.max(10,rr*.92);
- const body=tactical?{x:x-br-2,y:y-br-2,w:2*br+4,h:2*br+4}:embarked||!ALL_MAP_ART[n]?{x:x-size*.48,y:y-size*.48,w:size*.96,h:size*.96}:figureHitRect(ALL_MAP_ART[n],x,y,size,mountedFigure(n),3);
+ const body=tactical?{x:x-br-2,y:y-br-2,w:2*br+4,h:2*br+4}:embarked||!ALL_MAP_ART[n]?{x:x-size*.48,y:y-size*.48,w:size*.96,h:size*.96}:figureHitRect(ALL_MAP_ART[n],x,y,size,mountedFigure(n),3,!!f.flip);
  const boxes=[body];
  if(isMilitary(u)&&(tactical||active||health(u)<100)){
   const bw=Math.max(19,r*.56),py=tactical?y-rr-8:y-size*(mountedFigure(n)?1.05:.84)-7,rank=veteranRank(u),chevrons=rank&&r>=28&&(active||tactical)?7:0;
@@ -455,7 +460,11 @@ export function mountMap(canvas,callbacks,mini){
    ctx.fillStyle=grad;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
  function unitShadow(x,y,size,n,flip){
-   const foot=y;
+   const foot=y,cell=ALL_MAP_ART[n];
+   // Fit the existing contact and cast shadow to the measured boots, not a
+   // weapon- or cloak-wide bounding box. Other artwork keeps its old shadow.
+   const width=cell?.groundWidth?cell.groundWidth*figureLayout(cell,size,mountedFigure(n)).scale:null;
+   if(width){ellipseShade(x+width*.04,foot,width*.62,size*.10,.78);ellipseShade(x+width*.35,foot-size*.04,width*.50,size*.085,.24);return}
    ellipseShade(x+size*.045,foot,size*.40,size*.13,.78);
    ellipseShade(x+size*.21,foot-size*.04,size*.33,size*.11,.24);
  }
@@ -718,7 +727,7 @@ export function mountMap(canvas,callbacks,mini){
   if(u.faction&&!active){ctx.save();ctx.strokeStyle=rivalLook(u.faction-1).color;ctx.lineWidth=Math.max(2,r*.045);ctx.lineCap='round';ctx.globalAlpha=.86;ctx.beginPath();ctx.moveTo(x-rr*.58,foot+2);ctx.lineTo(x+rr*.58,foot+2);ctx.stroke();ctx.restore()}
   const drawn=embarked?maritime((u.faction?world.state.rivals[u.faction-1].techs:world.state.techs)?.includes('navigation')?3:2,x,y,size*.9):drawUnitArt(n,x,y,size,flip,ready||active,gait);
   if(!drawn)label(u.type==='traveler'?'AT':unitGlyph[u.type],x,y,Math.max(18,rr*1.5),active?'#ffefb6':'#e5f2df');
-  else if(!embarked&&ALL_MAP_ART[n]){body=figureHitRect(ALL_MAP_ART[n],x,y,size,mountedFigure(n));badgeBoxes.push(body)}
+  else if(!embarked&&ALL_MAP_ART[n]){body=figureHitRect(ALL_MAP_ART[n],x,y,size,mountedFigure(n),5,!!flip);badgeBoxes.push(body)}
  }
  if(isMilitary(u)&&(tactical||active||health(u)<100)){const bw=Math.max(19,r*.56),hh=4,px=x-bw/2,py=tactical?y-rr-8:foot-size*(mountedFigure(n)?1.05:.84)-7;ctx.fillStyle='#101510';ctx.fillRect(px-1,py-1,bw+2,hh+2);ctx.strokeStyle=active?'#e3ca85':'#9a8a6c';ctx.lineWidth=.7;ctx.strokeRect(px-1,py-1,bw+2,hh+2);ctx.fillStyle=u.faction?'#d17a64':'#8cceac';ctx.fillRect(px,py,bw*health(u)/100,hh);const rank=veteranRank(u);if(rank&&r>=28&&(active||tactical)){ctx.fillStyle='#ffdf88';for(let k=0;k<rank;k++){const cx=x+(k-(rank-1)/2)*5;ctx.beginPath();ctx.moveTo(cx-2.5,py-3);ctx.lineTo(cx,py-6.5);ctx.lineTo(cx+2.5,py-3);ctx.closePath();ctx.fill()}}badgeBoxes.push({x:px,y:py-(rank&&r>=28&&(active||tactical)?7:0),w:bw,h:hh+(rank&&r>=28&&(active||tactical)?7:0)})}
  unitTargets.push({id:u.id,faction:u.faction||0,tile:u.tile,x,y:tactical?y:y-size*.42,r:tactical?Math.max(14,rr):Math.max(15,size*.44),body});

@@ -63,7 +63,7 @@ test('earned gate, cache and gemcraft trophies follow actual receipts, never pre
  s=go(s,{type:'gear-socket',key:item.id,socket:'charged'},map);assert(sanctuaryOf(s).trophies.includes('craft'));
  const plan=packTravelPlan(s,[]),fresh=G.clone(G.newLanding(99));installTravelPack(fresh,plan.items,plan.stash,plan.gems,plan.layout,plan.autoSellDuplicates,plan.sanctuary);
  assert.deepEqual(sanctuaryOf(fresh).trophies,['gate','cache','craft']);assert.equal(packItems(fresh).length,0);assert.match(sanctuaryHtml(fresh),/Trophies · 3\/3/);assert.match(sanctuaryHtml(fresh),/sanctuary-facilities-v114.webp/);
- assert.match(sanctuaryHtml(fresh),/<details class="sanctuary-stash"><summary>Stored gear/);
+ assert.match(sanctuaryHtml(fresh),/<details class="sanctuary-stash sanctuary-collection" open><summary>Gear collection/);
 });
 
 test('sanctuary purchases remain available at a completed world’s gate, without reopening the civilization',()=>{

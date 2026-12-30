@@ -2,7 +2,7 @@ import {portraitPosition} from './companion-portraits.js';
 import {parallelSummary} from './parallel-histories.js?v=99-harvest';
 import {eventThought,voiceLine} from './atlas-dialogue.js?v=99-harvest';
 import {playSound,changeAudio,audioSettings} from './audio.js?v=96-journeys';
-import {sceneCue,watchGateCue} from './sound-policy.js?v=92-culture';
+import {sceneCue,watchFrameCue} from './sound-policy.js?v=92-culture';
 import {portraitAtlas} from './leaders.js?v=96-journeys';
 import {HOME_SCENES} from './home-art.js?v=99-harvest';
 import * as G from './game-model.js?v=99-harvest';
@@ -59,7 +59,7 @@ function displayFrame(frame){
  $('watch-turn').textContent=String(state.turn).padStart(2,'0');$('watch-gold').textContent=state.gold;$('watch-science').textContent=state.science;$('watch-score').textContent=state.score;
  $('watch-location').textContent=G.formatYear(G.campaignYear(state))+' · '+state.arrival.name;
  $('watch-status').textContent=state.victory||state.cities.length+' cities · '+state.techs.length+' discoveries · '+(state.culture?state.culture.completed.length+' civics · ':'')+(state.expeditions||[]).length+' other worlds';
- $('watch-loading').hidden=true;queue=frame.events||[];frameCue=frame.initial?null:watchGateCue(before,state,frame);
+ $('watch-loading').hidden=true;queue=frame.events||[];frameCue=frame.initial?null:watchFrameCue(before,state,frame);
  if(frame.initial){busy=false;updateControls();intro();return}
  // Give each completed turn its actual movement before the illustration or next
  // frame. Pause stops future orders, not the current animation.
@@ -69,7 +69,7 @@ function displayFrame(frame){
   if(!document.hidden&&view.isPresenting()){animationTimer=setTimeout(present,45);return}
   animationTimer=null;if(document.hidden)view.clearMotion();
   busy=false;updateControls();
-  // The gate frame already owns its one priority cue, even with scenes off.
+  // The completed frame already owns its one priority cue, even with scenes off.
   if(frameCue)playSound(frameCue);
   if($('watch-scenes').checked&&queue.length){showScene(queue.shift());return}
   schedule(state.victory?7000:turnDelay())
@@ -81,7 +81,7 @@ function start(nextSeed){
  const token=++sequence;worker=new Worker(new URL('./watch-worker.js?v=99-harvest',import.meta.url),{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
- scenario={...scenario,culture:true,tacticalRules:2,regionalNames:1,openingArtisans:2,classicErrands:1,legendaryRoutes:1,otherTraveller:1,worldLaws:1,rosterVersion:3,fieldCare:1};worker.postMessage({type:'start',seed,story:false,scenario})
+ scenario={...scenario,culture:true,tacticalRules:2,regionalNames:1,openingArtisans:2,classicErrands:1,legendaryRoutes:1,otherTraveller:1,worldLaws:1,rosterVersion:3,fieldCare:1,companionTravel:1};worker.postMessage({type:'start',seed,story:false,scenario})
 }
 function step(){if(busy||!state||state.victory)return;clearTimers();$('watch-scene').hidden=true;queue=[];busy=true;updateControls();worker.postMessage({type:'step',focus:$('watch-focus').value,encounters:params.get('encounters')!=='0'})}
 $('watch-play').onclick=()=>{playing=!playing;updateControls();if(playing){if(!$('watch-scene').hidden)sceneClock();else schedule(turnDelay())}else{clearTimers()}};

@@ -1,7 +1,13 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.67',
+ version:'1.68',
  cards:Object.freeze([
+  {kind:'Companion mastery',title:'Mara the trailblazer',detail:'Chart 30 new hexes to earn a permanent fourth move for Mara on later journeys.',art:'art/world-plateau-v119.webp',layout:'landscape'},
+  {kind:'A more useful treasury',title:'Spend for a reason',detail:'Rank real purchases by benefit, cost and remaining gold. Your reserve stays protected.',art:'art/atlas-domestic-commerce-v60.webp',layout:'landscape'},
+  {kind:'A quieter interface',title:'Game and Settings',detail:'The menu has two clear sections. Unusual tools are one optional disclosure away.',art:'art/home-farther-v165.webp',layout:'portrait'},
+  {kind:'Inventory refinement',title:'Every treasure has a history',detail:'See what Atlas carries, what is stored and where each recorded find came from.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
+  {kind:'Map artwork quality',title:'Feet on solid ground',detail:'Scout, musketeer, rifle infantry and physician now align their actual boots with the map.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Original sound effect',title:'When a civilization learns',detail:'Civic completion has its own quiet cue. Watch discoveries sound even with scenes off.',art:'art/atlas-research-v29.webp',layout:'landscape'},
   {kind:'New support unit',title:'Field physician',detail:'Medicine unlocks a civilian who quietly treats one nearby wounded soldier on safe land.',art:'art/field-physician-card-v167.webp',layout:'portrait'},
   {kind:'Better diplomacy',title:'Make the right compact',detail:'See what an independent city offers and which free or paid action is available.',art:'art/city-merchant-v93.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'Know your progress',detail:'Tap Science or Culture to see the real remaining cost, income and estimated turns.',art:'art/home-porcelain-v165.webp',layout:'portrait'},

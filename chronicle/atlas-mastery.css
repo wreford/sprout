@@ -120,3 +120,11 @@ dialog#dialog.codex-workspace:has(.impossible-atlas) #dialog-content{height:100%
 .atlas-city-echo{margin:7px 0 5px;color:#dbc89b;font-size:12px;line-height:1.4}
 .atlas-city-echo img{display:block;width:100%;max-height:144px;object-fit:cover;border-radius:5px;margin-bottom:5px;border:1px solid #795f36}
 .atlas-city-echo figcaption{overflow-wrap:anywhere}
+
+/* The game menu is two quiet pages; advanced tools are a native disclosure. */
+.game-menu .menu-tabs button{min-height:44px}
+.game-menu .menu-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+.game-menu .menu-row>span:last-child{white-space:nowrap}
+.game-menu .advanced-menu{margin-top:10px;border-top:1px solid var(--atlas-edge)}
+.game-menu .advanced-menu>summary{min-height:44px;padding:10px 4px;cursor:pointer;color:var(--atlas-paper);font-size:14px;font-weight:650}
+.game-menu .advanced-menu[open]>summary{color:#f0d69b}
