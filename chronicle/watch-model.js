@@ -1,3 +1,4 @@
+import {otherTravellerOffer} from './other-traveller.js';
 import {companionPortrait} from './companion-portraits.js';
 import {chooseRomanPolicy,ROMAN_CHOICES,ROME_ART} from './roman-crisis.js?v=104-rome';
 import {chooseHarvest,HARVEST_ART,HARVEST_CHOICES} from './harvest-crisis.js?v=99-harvest';
@@ -16,7 +17,9 @@ export function watchStart(engine,seed,{story=false,scenario=null}={}){
  return {state:out.state,map,events:collectWatchEvents(landing,out.state,map,[])}
 }
 export function watchHeroOrder(engine,s,map,focus,stable=true){
- const hero=s.units.find(u=>u.type==='traveler');if(!hero?.mp)return null;
+ const hero=s.units.find(u=>u.type==='traveler');if(!hero)return null;
+ const trade=otherTravellerOffer(s,map);if(trade?.useful&&trade.affordable&&!trade.used&&s.science-trade.cost>=20&&(trade.target!==null||s.traveler.charge<=2))return {type:'other-traveller-trade'};
+ if(!hero.mp)return null;
  const command=G.heroCommandOrder(engine,s,map,focus);if(command)return command;
  const call=G.vowVisitPlan(engine,s,map,{commitRoute:stable});if(call&&(stable||call.order))return call.order;
  const routes=G.expeditionOptions(s,map);

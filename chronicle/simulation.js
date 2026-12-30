@@ -35,7 +35,7 @@ export function policyTurn(engine,s,map,rank,policy,{encounters=false}={}){
  if(!find){const next=G.findOrder(engine,s,policy,G.PROJECTS,{onlyRuins:true,encounters});if(next)s=action(engine,s,map,next)}
  return action(engine,s,map,{type:'turn'})
 }
-export function simulationWorldSettings({size,rivals,pace,scenario,openingPace,tacticalRules,expandedArms,expandedWorks,campaignTurnLimit,legendaryRoutes}={}){
+export function simulationWorldSettings({size,rivals,pace,scenario,openingPace,tacticalRules,expandedArms,expandedWorks,campaignTurnLimit,otherTraveller,legendaryRoutes}={}){
  const room=G.worldSize(size??'compact'),count=rivals===undefined?room.rivals:Number(rivals);
  if(!Number.isInteger(count)||count<1||count>room.maxRivals)throw Error('Choose 1–'+room.maxRivals+' rivals for '+room.name);
  if(size!==undefined&&!Object.hasOwn(G.WORLD_SIZES,size))throw Error('Unknown world size');
@@ -43,13 +43,13 @@ export function simulationWorldSettings({size,rivals,pace,scenario,openingPace,t
  if(scenario!==undefined&&!G.SCENARIOS.some(q=>q.id===scenario))throw Error('Unknown campaign');
  if(openingPace!==undefined&&![0,1].includes(openingPace))throw Error('Unknown opening pace version');
  if(tacticalRules!==undefined&&![1,2].includes(tacticalRules))throw Error('Unknown tactical rules version');
- if([expandedArms,expandedWorks,legendaryRoutes].some(v=>v!==undefined&&![0,1].includes(v)))throw Error('Unknown discovery catalogue version');
+ if([expandedArms,expandedWorks,otherTraveller,legendaryRoutes].some(v=>v!==undefined&&![0,1].includes(v)))throw Error('Unknown discovery catalogue version');
  if(campaignTurnLimit!==undefined&&![80,100,120,150,200].includes(campaignTurnLimit))throw Error('Unknown campaign turn limit');
- return {size:room.id,rivals:count,pace:pace??'standard',scenario:scenario??'random',openingPace,tacticalRules,...(expandedArms===undefined?{}:{expandedArms}),...(expandedWorks===undefined?{}:{expandedWorks}),campaignTurnLimit,...(legendaryRoutes===undefined?{}:{legendaryRoutes}),legacyArgs:size===undefined&&rivals===undefined&&pace===undefined&&scenario===undefined&&openingPace===undefined&&tacticalRules===undefined&&expandedArms===undefined&&expandedWorks===undefined&&campaignTurnLimit===undefined&&legendaryRoutes===undefined}
+ return {size:room.id,rivals:count,pace:pace??'standard',scenario:scenario??'random',openingPace,tacticalRules,...(expandedArms===undefined?{}:{expandedArms}),...(expandedWorks===undefined?{}:{expandedWorks}),campaignTurnLimit,...(otherTraveller===undefined?{}:{otherTraveller}),...(legendaryRoutes===undefined?{}:{legendaryRoutes}),legacyArgs:size===undefined&&rivals===undefined&&pace===undefined&&scenario===undefined&&openingPace===undefined&&tacticalRules===undefined&&expandedArms===undefined&&expandedWorks===undefined&&campaignTurnLimit===undefined&&otherTraveller===undefined&&legendaryRoutes===undefined}
 }
 function campaignOptions(settings,culture){
- const {size,rivals,pace,scenario,openingPace,tacticalRules,expandedArms,expandedWorks,campaignTurnLimit,legendaryRoutes}=settings;
- return {id:scenario,size,rivals,pace,culture,...(openingPace===undefined?{}:{openingPace}),...(tacticalRules===undefined?{}:{tacticalRules}),...(expandedArms===undefined?{}:{expandedArms}),...(expandedWorks===undefined?{}:{expandedWorks}),...(campaignTurnLimit===undefined?{}:{turnLimit:campaignTurnLimit}),...(legendaryRoutes===undefined?{}:{legendaryRoutes})}
+ const {size,rivals,pace,scenario,openingPace,tacticalRules,expandedArms,expandedWorks,campaignTurnLimit,otherTraveller,legendaryRoutes}=settings;
+ return {id:scenario,size,rivals,pace,culture,...(openingPace===undefined?{}:{openingPace}),...(tacticalRules===undefined?{}:{tacticalRules}),...(expandedArms===undefined?{}:{expandedArms}),...(expandedWorks===undefined?{}:{expandedWorks}),...(campaignTurnLimit===undefined?{}:{turnLimit:campaignTurnLimit}),...(otherTraveller===undefined?{}:{otherTraveller}),...(legendaryRoutes===undefined?{}:{legendaryRoutes})}
 }
 function initialWorld(seed,settings,campaign,culture){
  const {size,rivals,pace,scenario,openingPace,tacticalRules,expandedArms,expandedWorks,campaignTurnLimit,legacyArgs}=settings;
@@ -87,7 +87,7 @@ async function ranking(engine,rows,mode){
  if(!result&&mode==='js'){try{result=scoreJS(rows)}catch(e){fallback.push('JS ranking: '+e.message);mode='cached'}}
  return {...(result??sproutScores(engine,rows)),fallback}
 }
-export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',driver='economy',adaptive=false,scienceRoute=false,includeState=false,flat=true,campaign=false,culture=false,encounters=false,size,rivals,pace,scenario,openingPace,tacticalRules,expandedArms,expandedWorks,campaignTurnLimit,legendaryRoutes,seedOffset=0,longCampaign=false,onProgress=()=>{},onTurnProgress=()=>{},signal}={}){
+export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='simd',policy='mixed',driver='economy',adaptive=false,scienceRoute=false,includeState=false,flat=true,campaign=false,culture=false,encounters=false,size,rivals,pace,scenario,openingPace,tacticalRules,expandedArms,expandedWorks,campaignTurnLimit,otherTraveller,legendaryRoutes,seedOffset=0,longCampaign=false,onProgress=()=>{},onTurnProgress=()=>{},signal}={}){
  if(longCampaign&&!campaign)throw Error('Long turn limit requires a full campaign');
  const long=longCampaign===true&&campaign;
  games=Math.max(1,Math.min(128,Math.trunc(games)));turns=Math.max(1,Math.min(long?800:campaign?120:100,Math.trunc(turns)));
@@ -97,12 +97,12 @@ export async function simulateBatch(source,{games=8,turns=35,seed=824199,mode='s
  if(!Number.isFinite(seed)||!Number.isFinite(games)||!Number.isFinite(turns))throw Error('Seed, games and turns must be finite')
  if(!campaign&&campaignTurnLimit!==undefined)throw Error('Campaign turn limit requires a full campaign');
  if(!campaign&&tacticalRules!==undefined)throw Error('Explicit tactical rules require a full campaign')
- if(!campaign&&(expandedArms!==undefined||expandedWorks!==undefined||legendaryRoutes!==undefined))throw Error('Discovery catalogue versions require a full campaign')
+ if(!campaign&&(expandedArms!==undefined||expandedWorks!==undefined||otherTraveller!==undefined||legendaryRoutes!==undefined))throw Error('Discovery catalogue versions require a full campaign')
  if(!['economy','watch'].includes(driver))throw Error('Unknown simulation driver');
  if(driver==='watch'&&!campaign)throw Error('Watch driver requires the campaign landing');
  if(adaptive&&driver!=='watch')throw Error('Adaptive spending requires the Watch driver');
  if(scienceRoute&&(!adaptive||driver!=='watch'))throw Error('Science route requires adaptive Watch');
- const worldSettings=simulationWorldSettings({size,rivals,pace,scenario,openingPace,tacticalRules,expandedArms,expandedWorks,campaignTurnLimit,legendaryRoutes});
+ const worldSettings=simulationWorldSettings({size,rivals,pace,scenario,openingPace,tacticalRules,expandedArms,expandedWorks,campaignTurnLimit,otherTraveller,legendaryRoutes});
  const accelerated=driver==='economy'&&['simd','gpu','js'].includes(mode),start=now();
  if(accelerated&&!source.split('\n').some(line=>line.trim()===defaultRule))throw Error('Accelerator requires the original settlement ranking rule; select Sprout for edited rules.')
  const engine=await createEngine(source,{cache:mode!=='uncached',aot:mode!=='uncached',flat});

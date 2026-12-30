@@ -1,3 +1,4 @@
+import {otherTravellerOffer} from './other-traveller.js';
 import {legendaryOffer} from './legendary-routes.js';
 import {worldLawYield} from './world-laws.js';
 import {claimCityEcho} from './city-echo.js';
@@ -619,7 +620,7 @@ export function newLanding(seed=824199,options=null){
  if(!s.gateSites)s.gateSites=openingSiteLayout(s,campaignMap(s));
  if(config?.cityStateDensity&&config.cityStateDensity!=='off'){s.cityStates=planCityStates(s,campaignMap(s),geometryOf(s),rnd);s.cityStatePacts=[];}
  if(config&&config.id!=='gateway')s.campaign.gate=1;
- if(options?.culture===true)s.culture=initialCulture(true);if(options?.legendaryRoutes===1)s.legendaryRoutesVersion=1;const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);return sealDiplomacy(s)
+ if(options?.culture===true)s.culture=initialCulture(true);if(options?.legendaryRoutes===1)s.legendaryRoutesVersion=1;if(options?.otherTraveller===1)s.otherTraveller={version:1,trust:0};const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);return sealDiplomacy(s)
 }
 export function ensureHero(old){
  if(old.units.some(u=>u.type==='traveler')||old.heroIntroduced||old.landing)return old;
@@ -1611,6 +1612,11 @@ case 'restore-gate':{
  if(gateCooldown(s))return bad('The gates settle for '+gateCooldown(s)+' more turns');if(s.science<cost)return bad('Restoring this gate takes '+cost+' science');
  s.science-=cost;hero.mp=0;s.lastGateTurn=s.turn;s.restoredGates=[...restoredGates(s),action.tile];log(s,dimensionFor(s,action.tile).name+' gate restored · '+restoredGates(s).length+' of the circle.');break;
 }
+case 'other-traveller-trade':{
+ const q=otherTravellerOffer(s,map);if(!q||q.used||!q.useful||!q.affordable)return bad('No affordable new chart exchange is available.');
+ s.science-=q.cost;if(q.target!==null)reveal(s,q.target,1);if(q.charge)s.traveler={...s.traveler,charge:Math.min(s.traveler.max,s.traveler.charge+1)};
+ s.otherTraveller={version:1,trust:Math.min(3,q.trust+1),exchange:{turn:s.turn,gate:q.target,charge:q.charge,cost:q.cost,trustBefore:q.trust}};
+ log(s,'Elias Vale exchanged charts: '+(q.target!==null?'a hidden gate revealed. ':'')+(q.charge?'+1 relic charge. ':'')+'−'+q.cost+' science.');break;}
 case 'expedition':{
  const hero=s.units.find(q=>q.type==='traveler'),g=expeditionOptions(s,map).find(g=>g.tile===action.tile),pick=expeditionChoice(engine,s,g?.world,action.choice,g?.tile??null,action.legendary===true);
  if(!hero||!g||!pick||!Number.isInteger(action.choice))return bad('Atlas needs a charged awakened gateway, movement and an unvisited world');
@@ -1622,7 +1628,7 @@ case 'expedition':{
  if(pick.food&&s.cities[0])s.cities[0].food+=pick.food;if(pick.radius)reveal(s,g.tile,pick.radius);
  if(pick.recruit){const companion=unit(s,pick.recruit,s.cities[0].tile);companion.mp=0;if(pick.companion)companion.companion=pick.companion;s.units.push(companion)}
  s.expeditions=[...(s.expeditions||[]),{world:g.world.id,tile:g.tile,choice:action.choice,artifact:pick.artifact,turn:s.turn,...(pick.legendary?{legendary:{...pick.legendary}}:{}),...(pick.charge>1||pick.errand||g.world.companion?{boon:{food:pick.food,production:pick.production,heal:pick.heal,revealed:pick.revealed,recruit:pick.recruit,...(pick.companion?{companion:pick.companion,perk:pick.perk}:{}),...(pick.errand?{errand:pick.errand}:{}),charge:pick.charge}}:{})}];
- log(s,'Beyond the gate: '+g.world.name+' · '+pick.artifact+' recovered.');if(pick.legendary){if(pick.legendary.gem)packEarnGem(s);log(s,'Legendary expedition: '+pick.legendary.name+(pick.legendary.item?' · one '+pick.legendary.gear+' charge spent.':' · Elian assisted.')+(pick.legendary.gem?' +1 Chrono gem.':''));}if(pick.companion)log(s,COMPANIONS[pick.companion].name+' joins the journey. '+companionPerk({companion:pick.companion},engine)+'.');
+ log(s,'Beyond the gate: '+g.world.name+' · '+pick.artifact+' recovered.');if(s.otherTraveller?.version===1&&s.expeditions.length===1)log(s,'A letter from Elias Vale waits in Atlas’s journal.');if(pick.legendary){if(pick.legendary.gem)packEarnGem(s);log(s,'Legendary expedition: '+pick.legendary.name+(pick.legendary.item?' · one '+pick.legendary.gear+' charge spent.':' · Elian assisted.')+(pick.legendary.gem?' +1 Chrono gem.':''));}if(pick.companion)log(s,COMPANIONS[pick.companion].name+' joins the journey. '+companionPerk({companion:pick.companion},engine)+'.');
  if(pick.unlocks&&!(s.relicMoments||[]).some(m=>m.family===pick.family.id)){
   s.traveler.charge=Math.min(t.max,s.traveler.charge+1);
   s.relicMoments=[...(s.relicMoments||[]),{family:pick.family.id,world:g.world.id,turn:s.turn}];
