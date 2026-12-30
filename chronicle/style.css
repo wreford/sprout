@@ -998,7 +998,6 @@ dialog#dialog .expedition-lore .expedition-field-note h3{font-size:14px;line-hei
 .build-option .project-benefit .gain { color:#a5d8c4; }
 .build-extra { border-top:1px solid #5b4d35; margin:9px 0; padding:6px 0; }
 .build-extra summary { padding:8px 2px; color:#d0b886; font-size:13px; cursor:pointer; }
-.calling-note { margin:6px 0 10px; }
 /* Warn inline, before committing a different permanent calling. */
 .build-option .build-replacement { color:#f2c578!important; font-weight:700; }
 
@@ -1123,4 +1122,4 @@ dialog#dialog .choice.expedition-path.legendary-path{border-color:#bfa46b;backgr
 .program-resource{display:grid;place-items:center;flex:none;width:40px;height:48px;border:1px solid #806d49;border-radius:5px;background:#201d18;color:#ebd19b}
 .program-resource .resource-icon{width:24px;height:24px}
 @media(max-width:359px){.program-resource{width:32px;height:40px}.program-resource .resource-icon{width:21px;height:21px}}
-@media(max-width:359px){.production-categories:has(button[data-mode="program"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.production-categories:has(button[data-mode="program"]) button{min-width:0;min-height:44px;font-size:11px}.build-active:has(+button[data-do="stop-program"]){grid-template-columns:minmax(0,1fr);align-items:start}}
+@media(max-width:359px){.production-categories{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.production-categories button{min-width:0;min-height:44px;font-size:11px}.build-active:has(+button[data-do="stop-program"]){grid-template-columns:minmax(0,1fr);align-items:start}}

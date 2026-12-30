@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.86',
+ version:'1.87',
  cards:Object.freeze([
+  {kind:'Campaign balance',title:'Discovery takes time',detail:'New worlds slow late research and construction while preserving the opening and older saves.',art:'art/atlas-library-v49.webp',layout:'landscape'},
+  {kind:'City interface',title:'Four focused production tabs',detail:'City specialties appear among relevant buildings, with their permanent effects and local benefits.',art:'art/atlas-library-v49.webp',layout:'landscape'},
+  {kind:'Rogue journey',title:'What you carried home',detail:'See actual gear, gems, marks and mastery retained from the last expedition, even after retreat.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
   {kind:'Combat audio',title:'Hear the clash',detail:'Melee, ranged attacks and decisive outcomes have distinct sounds from actual battle receipts.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Combat animation',title:'See the impact',detail:'Brief attack motion, impacts and readable damage numbers follow real visible battles.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Atlas’s collection',title:'Gear where it belongs',detail:'All owned gear is visible in the throne room; packed and stored items stay distinct.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},

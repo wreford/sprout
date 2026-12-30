@@ -24,10 +24,10 @@ export function questJournalHtml(records,turn,worldName){
  const row=r=>'<div class="journal-quest-note"><small>'+e(worldName(r.world)||'Other world')+'</small><strong>'+e(errandText(r.boon.errand,true))+'</strong></div>';
  return '<section class="journal-quests" aria-label="Expedition quests">'+(active.length?row(active[0])+(active.length>1?'<details class="journal-fold"><summary>'+ (active.length-1)+' more active '+(active.length===2?'quest':'quests')+'</summary>'+active.slice(1).map(row).join('')+'</details>':''):row(recent))+'</section>';
 }
-export function adventureJournal({entries=[],turn,voice=true,arrival='',opening='',gallery='',field='',log=[],voices=[],traveller='',quests=''}){
+export function adventureJournal({entries=[],turn,voice=true,debrief='',arrival='',opening='',gallery='',field='',log=[],voices=[],traveller='',quests=''}){
  const recent=entries.slice(0,3),older=entries.slice(3),events=log.slice(0,10),emotionIndex=recent.findIndex(note=>emotionPortrait(note.art)),illustratedIndex=emotionIndex<0?0:emotionIndex
  return '<section class="adventure-journal"><header class="journal-heading"><div><small>Atlas Jackson · Turn '+e(turn)+'</small><h2>Atlas’s journal</h2></div><button class="quiet-action journal-voice" data-do="atlas-voice-toggle" aria-pressed="'+voice+'">Thoughts '+(voice?'on':'off')+'</button></header>'+
- quests+traveller+
+ debrief+quests+traveller+
  (recent.length?recent.map((note,i)=>entryHtml(note,i===illustratedIndex)).join(''):'<p class="journal-empty">The road starts here. Atlas will record discoveries as you explore.</p>')+
  (older.length?'<details class="journal-fold"><summary>Earlier memories · '+older.length+'</summary>'+older.map(note=>entryHtml(note,!!emotionPortrait(note.art))).join('')+'</details>':'')+
  (voices.length?'<details class="journal-fold journal-voices"><summary>Voices of the journey · '+voices.length+'</summary>'+voices.map(q=>'<article class="atlas-journal-entry"><div><small>Turn '+e(q.turn)+(q.title?' · '+e(q.title):'')+'</small><h3>'+e(q.speaker)+'</h3><blockquote>“'+e(q.text)+'”</blockquote></div></article>').join('')+'</details>':'')+

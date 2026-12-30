@@ -36,10 +36,10 @@ export const INSIGHT_EVIDENCE=Object.freeze({
 export const hasInsights=s=>s?.researchInsights!==undefined;
 export const earnedInsight=(s,id)=>s.researchInsights?.[id]||null;
 export function researchQuote(engine,s,t){
- const unpaced=engine.run('research-cost',t.tier),base=pacedCost(engine,s,unpaced,'research',researchScale(s,t.tier)),earned=earnedInsight(s,t.id);
+ const unpaced=engine.run('research-cost',t.tier),paced=pacedCost(engine,s,unpaced,'research',researchScale(s,t.tier)),base=s?.deliberateEconomy===1?engine.runPolicy('deliberate-research-cost',[paced,s.cities?.length||0,t.tier]):paced,earned=earnedInsight(s,t.id);
  // Receipts store the unpaced saving. Scale its actual value only in the
  // new Marathon profile, so a eureka is meaningful and old saves unchanged.
- const saving=earned?Math.max(0,Math.min(base-1,earlyPacing(s)?Math.round(earned.saving*base/Math.max(1,unpaced)):earned.saving)):0;
+ const saving=earned?Math.max(0,Math.min(base-1,(earlyPacing(s)||s?.deliberateEconomy===1)?Math.round(earned.saving*base/Math.max(1,unpaced)):earned.saving)):0;
  return {cost:base-saving,base,saving,earned,objective:hasInsights(s)?RESEARCH_INSIGHTS[t.id]||null:null};
 }
 export function markInsight(engine,s,tech,tile,t,log){

@@ -27,6 +27,19 @@ travel : [terrain road sailing | if (road) [1, terrain match ["water", if (saili
 
 research-cost : [tier | tier * 8 + 8]
 
+-- Deliberate economy v1: coordination costs grow by 25% per city beyond two,
+-- capped after twelve cities. Complex disciplines add up to 75% to the base
+-- price (not to coordination), so the ancient opening remains unchanged.
+deliberate-research-cost : [base cities tier |
+  coordination : ((cities - 2) max 0 min 10)
+  sophistication : ((tier - 2) max 0 min 3)
+  ((base * (4 + coordination + sophistication) + 3) / 4) floor
+]
+
+-- Early basic construction retains its old price. Additional complexity
+-- above the Workshop's Marathon price requires extra skilled effort.
+deliberate-building-cost : [base | base + (2 * ((base - 66) max 0))]
+
 civic-score : [cities population discoveries wonders treaties |
   cities * 12 + (population * 2) + (discoveries * 6) + (wonders * 20) + (treaties * 5)
 ]

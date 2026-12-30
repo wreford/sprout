@@ -8,18 +8,19 @@ import {productionChoices,rankOrders,FOCUS_LABELS} from './automation-policy.js?
 import {rebuildProject} from './rebuilding.js';
 import {openErrands,errandReward} from './expedition-errands.js?v=99-harvest';
 const calling=k=>G.PROJECTS[k]?.group==='specialty';
-export const projectCategory=k=>calling(k)?'calling':G.PROJECTS[k]?.type;
+export const projectCategory=k=>G.PROJECTS[k]?.type;
+const normalizeCategory=k=>k==='calling'?'building':k;
 export function productionGroups(s,c){
- const show=s.techs.includes('specialties')||[...c.buildings,c.project,...G.queuedProjects(c)].some(calling);
- return [['Units','unit'],['Buildings','building'],...(show?[['Callings','calling']]:[]),['Wonders','megaproject'],...(Object.keys(G.CITY_PROGRAMS).some(key=>G.programAvailable(s,c,key))||G.programOf(c.project)?[['Programs','program']]:[])];
+ return [['Units','unit'],['Buildings','building'],['Wonders','megaproject'],...(Object.keys(G.CITY_PROGRAMS).some(key=>G.programAvailable(s,c,key))||G.programOf(c.project)?[['Programs','program']]:[])];
 }
 // Opening a city chooser is a read-only decision, never an automation run.
 // Current or planned work wins, and the chosen tab is always authoritative.
 export const committedProduction=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingProject(c)].find(k=>k&&G.availableProject(s,c,k,map))||null;
 export function productionCategorySelection(s,c,map,category,advice=null){
- const groups=productionGroups(s,c),valid=k=>groups.some(([,id])=>id===k);
+ category=normalizeCategory(category);
+ const groups=productionGroups(s,c),valid=k=>groups.some(([,id])=>id===k),advised=normalizeCategory(advice?.category);
  const committed=projectCategory(committedProduction(s,c,map));
- return valid(category)?category:valid(committed)?committed:valid(advice?.category)?advice.category:valid(projectCategory(c.project))?projectCategory(c.project):'unit';
+ return valid(category)?category:valid(committed)?committed:valid(advised)?advised:valid(projectCategory(c.project))?projectCategory(c.project):'unit';
 }
 const knownDefense=(s,c)=>{
  const {distance}=G.geometryOf(s),known=new Set(s.explored||[]);
@@ -102,6 +103,7 @@ export function projectErrandLabel(s,key){
  const q=errands[0];return q?'Gate quest '+q.done+'/'+q.need+' · '+unityText(errandReward(q))+' when done':'';
 }
 export function productionOptions(engine,s,map,c,category,planning,view){
+ category=normalizeCategory(category);
  const entries=Object.keys(G.PROJECTS).filter(k=>projectCategory(k)===category&&(s.expandedArms===1||!EXPANDED_ARM_KEYS.includes(k))&&(s.expandedWorks===1||!G.PROJECTS[k].expandedWorks)&&(s.fieldCare===1||!G.PROJECTS[k].fieldCare)&&(s.mountainPass===1||!G.PROJECTS[k].mountainPass)),rate=view.get(c).prod;
  return entries.map(k=>{
   const p=G.PROJECTS[k],reason=productionBlock(s,c,k,map,planning),enabled=!reason;
@@ -116,12 +118,13 @@ export function productionOptions(engine,s,map,c,category,planning,view){
 // Older trainable roles remain useful when supplies are tight. Keep them
 // one tap away instead of making the growing roster fill the first screen.
 export function productionDefaults(s,options,category,recommended=null){
- const ready=options.filter(q=>q.enabled||category==='program'&&q.current),locked=options.filter(q=>!q.enabled&&!(category==='program'&&q.current)),shown=new Set(options.filter(q=>q.enabled||q.current).map(q=>q.k));
+ category=normalizeCategory(category);
+ const ready=options.filter(q=>q.enabled||category==='program'&&q.current),locked=options.filter(q=>!q.enabled&&!(category==='program'&&q.current)&&!calling(q.k)),shown=new Set(options.filter(q=>q.enabled||q.current).map(q=>q.k));
  const earlier=category==='unit'&&s.expandedArms===1?ready.filter(q=>!q.current&&q.k!==recommended&&shown.has(UPGRADES[q.k])):[];
  // New economy works can be valid future investments even if their
  // local conditions generate nothing today. Keep them one tap away.
- const situational=category==='building'?ready.filter(q=>!q.current&&q.k!==recommended&&(s.expandedWorks===1&&q.p?.expandedWorks||q.p?.mountainPass)&&q.benefit?.delta.every(n=>n===0)):[];
- const tucked=new Set([...earlier,...situational].map(q=>q.k));return {available:ready.filter(q=>!tucked.has(q.k)).sort((a,b)=>Number(b.k===recommended)-Number(a.k===recommended)),earlier,situational,locked};
+ const situational=category==='building'?ready.filter(q=>!q.current&&q.k!==recommended&&(calling(q.k)||s.expandedWorks===1&&q.p?.expandedWorks||q.p?.mountainPass)&&!q.replaces&&q.benefit?.delta.every(n=>n===0)):[];
+ const tucked=new Set([...earlier,...situational].map(q=>q.k));return {available:ready.filter(q=>!tucked.has(q.k)).sort((a,b)=>Number(b.k===recommended)-Number(a.k===recommended)||Number(calling(b.k))-Number(calling(a.k))||(calling(a.k)&&calling(b.k)?Number(!!b.benefit?.delta.some(n=>n>0))-Number(!!a.benefit?.delta.some(n=>n>0)):0)),earlier,situational,locked};
 }
 export function callingSummary(c){
  const completed=c.buildings.find(calling),building=calling(c.project)?c.project:null,queued=G.queuedProjects(c).find(calling);
@@ -134,7 +137,4 @@ export function projectYieldLabel(benefit){
  const delta=benefit.delta.map((v,i)=>v?(v>0?'+':'')+v+' '+names[i]:'').filter(Boolean);
  const yields=delta.length?delta.join(' · ')+' / turn'+(benefit.scope>1?' across empire':' today'):'No yield today';
  return benefit.pass?(benefit.pass.links?benefit.pass.links+' new '+(benefit.pass.links===1?'route':'routes')+' · ':benefit.pass.shorter?'Shorter road · ':'No new route today · ')+yields:yields;
-}
-export function hasUnchosenCalling(s,c,map){
- return !callingSummary(c)&&s.techs.includes('specialties')&&Object.keys(G.ERA_WORKS).some(k=>calling(k)&&G.availableProject(s,c,k,map));
 }
