@@ -1026,3 +1026,8 @@ dialog#dialog .choice.expedition-path.legendary-path{border-color:#bfa46b;backgr
 .council-prompter{margin:8px 0}
 @media(max-width:359px){.council-gallery{gap:5px}.council-gallery .council-tile{padding:3px}.council-tile small{font-size:9px}}
 @media(min-width:850px){.council-gallery{grid-template-columns:repeat(6,minmax(0,1fr))}.council-tile strong{font-size:14px}}
+
+/* The two new paintings have higher-set faces. Keep titles above the
+   traveller's eyes even in short portrait browser viewports. */
+#home-screen:is([data-home-scene="angkor"],[data-home-scene="peten"]) .home-landscape{top:6%}
+@media(max-height:750px){#home-screen:is([data-home-scene="angkor"],[data-home-scene="peten"]) .home-landscape{top:10%}}

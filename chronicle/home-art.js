@@ -10,7 +10,9 @@ export const HOME_SCENES=Object.freeze([
  {id:'aegean',name:'The city at moonrise',file:'home-aegean-v26.webp',portal:[90,39],story:['Atlas Jackson studies an unfamiliar map.','History is a road she can choose to change.']},
  {id:'failed-summer',name:'The summer that failed',file:'summer-failed-v99.webp',portal:[43,68],story:['A summer of ice. A harvest that never comes.','Atlas Jackson must help a world choose what to preserve.']},
  {id:'winter',name:'The gate in winter',file:'home-winter-v26.webp',portal:[86,55],story:['Atlas Jackson finds a gate sealed in ice.','Even the coldest age hides a spark.']},
- {id:'roman-crossroads',name:'After the empire',file:'roman-crossroads-v104.webp',portal:[17,44],story:['Atlas Jackson finds the west at a crossroads.','The empire is gone. Its roads and stories remain.']}
+ {id:'roman-crossroads',name:'After the empire',file:'roman-crossroads-v104.webp',portal:[17,44],story:['Atlas Jackson finds the west at a crossroads.','The empire is gone. Its roads and stories remain.']},
+ {id:'angkor',name:'Angkor at dawn',file:'home-angkor-v151.webp',portal:[86,58],story:['Atlas Jackson follows the causeway toward the temples.','The water holds a doorway older than the city.']},
+ {id:'peten',name:'Stars above Petén',file:'home-peten-v151.webp',portal:[87,57],story:['Atlas Jackson finds the astronomers’ courtyard.','The stars look familiar. The doorway does not.']}
 ]);
 export const HOME_TAGLINES=['THE AGE YOU WERE NEVER MEANT TO SEE','HISTORY IS NOT YET WRITTEN','EVERY AGE HAS A DOORWAY'];
 export function nextHomeScene(previous=-1,random=Math.random()){

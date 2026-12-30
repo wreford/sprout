@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.50',
+ version:'1.51',
  cards:Object.freeze([
+  {kind:'Original world art',title:'Angkor at dawn',detail:'Atlas crosses a Khmer causeway in a new illustrated home-screen scene.',art:'art/home-angkor-v151.webp',layout:'landscape'},
+  {kind:'Original world art',title:'Stars above Petén',detail:'A Maya courtyard beneath unfamiliar stars. Two new animated home scenes.',art:'art/home-peten-v151.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'Meet the council',detail:'Browse twenty rulers. Tap a portrait for its trait, signature unit and invitation.',art:'art/historical-leaders-v148.webp',layout:'figures'},
   {kind:'Performance',title:'Less work for every move',detail:'Large-map movement searches use only needed hexes. Routes and costs stay exact.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'New civilizations',title:'Four more rulers from history',detail:'Khmer, Maya, Songhai and Poland bring real new traits, signature units and original paintings.',art:'art/historical-leaders-v148.webp',layout:'figures'},
