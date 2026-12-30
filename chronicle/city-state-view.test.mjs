@@ -28,3 +28,16 @@ test('all nine specialty paintings exist; Watch reuses actual specialty image',(
  const events=collectWatchEvents(edit(known,d=>{d.explored=d.explored.filter(x=>x!==c.tile)}),known,map),ev=events.find(x=>x.kind==='city-state');
  assert(ev);assert.equal(sceneRecipe(ev,known).art.file,'city-'+G.cityStateSpecialty(known,map,c)+'-v93.webp');
 });
+test('compact action quotes the exact cheapest ready terms or missing requirement before secondary details',async()=>{
+ const {cityDiplomacyNext}=await import('./city-state-view.js');
+ let q=cityDiplomacyFacts(G,E,known,map,c.id),n=cityDiplomacyNext(q,known);assert.equal(n.kind,'compact');assert.equal(n.cost,25);assert(n.ready);assert.equal(n.short,'Delegation · 25 gold');
+ const free=edit(known,d=>d.cities[0].buildings.push('market'));q=cityDiplomacyFacts(G,E,free,map,c.id);n=cityDiplomacyNext(q,free);assert.equal(n.cost,0);assert(n.ready);assert.equal(n.short,'Free compact ready');
+ const h=cityDiplomacyHtml(G,E,free,map,c.id);assert.match(h,/Sign free compact<\/span><span>Free/);assert(h.indexOf('city-state-sign')<h.indexOf('Find on map'));
+ const result=G.transition(E,free,map,{type:'city-state-pact',id:c.id});assert.equal(result.error,'');assert.equal(result.state.gold,free.gold);assert.match(cityDiplomacyHtml(G,E,result.state,map,c.id),/Friendship compact/);
+ const poor=edit(known,d=>d.gold=9),locked=cityDiplomacyNext(cityDiplomacyFacts(G,E,poor,map,c.id),poor);assert(!locked.ready);assert.equal(locked.short,'Need 16 more gold');assert.match(cityDiplomacyHtml(G,E,poor,map,c.id),/data-do="city-state-sign"[^>]+disabled/);
+});
+test('earned free favour comes before request history and only the real eligible action is emphasized',async()=>{
+ const {cityDiplomacyNext}=await import('./city-state-view.js'),q=cityDiplomacyFacts(G,E,allied,map,c.id),next=cityDiplomacyNext(q,allied);assert.equal(next.kind,'favour');assert.equal(next.ready.length,1);assert.deepEqual(next.ready,q.favour.options.filter(x=>x.ready));
+ const h=cityDiplomacyHtml(G,E,allied,map,c.id);assert(h.indexOf('data-do="city-state-favour"')<h.indexOf('>Requests<'));assert.match(h,/class="choice dip-favour primary"/);assert(h.includes(next.ready[0].detail));
+ const ended=edit(allied,d=>d.victory='Defeat · old era');assert.equal(cityDiplomacyNext(cityDiplomacyFacts(G,E,ended,map,c.id),ended).kind,'none');assert.doesNotMatch(cityDiplomacyHtml(G,E,ended,map,c.id),/data-do="city-state-favour"/);
+});

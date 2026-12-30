@@ -41,7 +41,7 @@ export function cityProductionAdvice(engine,s,map,c,{focus='balanced',view=null}
   !productionBlock(s,c,k,map,false)&&
   (!G.ALL_ERA_WORKS[k]||G.workPays(s,map,c,k,{own:links.owner,network:links.network}))
  );
- const choices=productionChoices(engine,s,c,legal,{train:true,trainMilitary:militaryAdvice,militaryAdvice});
+ const choices=productionChoices(engine,s,c,legal,{train:true,trainMilitary:militaryAdvice,militaryAdvice,careNeed:G.fieldPhysicianDemand(s,map,c,links.owner)});
  const defense=choices.filter(q=>q.category==='military'),priorityDefense=(guard||reinforce)&&defense.length;
  const rebuild=assigned&&choices.filter(q=>q.key===assigned);
  const eligible=priorityDefense?defense:rebuild?.length?rebuild:choices;
@@ -60,7 +60,7 @@ export function cityProductionAdvice(engine,s,map,c,{focus='balanced',view=null}
  return {key:best.key,category:projectCategory(best.key),reason};
 }
 export function productionBlock(s,c,k,map,planning=false){
- const p=G.PROJECTS[k];if(!p)return 'Unavailable';
+ const p=G.PROJECTS[k];if(!p||p.fieldCare&&s.fieldCare!==1)return 'Unavailable';
  if(p.type!=='unit'&&c.buildings.includes(k))return 'Already built';
  if(p.req&&!s.techs.includes(p.req))return 'Requires '+(G.techById(p.req)?.name||p.req);
  const era=G.eraWorkBlock(s,c,k,planning);if(era)return era;
@@ -81,7 +81,7 @@ export function projectErrandLabel(s,key){
  const q=errands[0];return q?'Gate errand '+q.done+'/'+q.need+' · '+errandReward(q)+' when done':'';
 }
 export function productionOptions(engine,s,map,c,category,planning,view){
- const entries=Object.keys(G.PROJECTS).filter(k=>projectCategory(k)===category&&(s.expandedArms===1||!EXPANDED_ARM_KEYS.includes(k))&&(s.expandedWorks===1||!G.PROJECTS[k].expandedWorks)),rate=view.get(c).prod;
+ const entries=Object.keys(G.PROJECTS).filter(k=>projectCategory(k)===category&&(s.expandedArms===1||!EXPANDED_ARM_KEYS.includes(k))&&(s.expandedWorks===1||!G.PROJECTS[k].expandedWorks)&&(s.fieldCare===1||!G.PROJECTS[k].fieldCare)),rate=view.get(c).prod;
  return entries.map(k=>{
   const p=G.PROJECTS[k],reason=productionBlock(s,c,k,map,planning),enabled=!reason;
   const benefit=enabled&&p.type!=='unit'?G.projectBenefit(engine,s,map,c,k,view):null;

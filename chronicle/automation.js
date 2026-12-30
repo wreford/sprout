@@ -207,7 +207,7 @@ function valueDevelopment(engine,s,map,focus,weights,unitValues,cache){
  return engine.runPolicy('development-value',[pop,food,prod,science,gold,s.gold,s.science,stock,s.techs.length,wonders,units,weights[1],weights[2],weights[3],weights[5],weights[6]])
 }
 function researchProspect(engine,s,tech,weights){
- const unlocks=Object.values(G.PROJECTS).filter(p=>p.req===tech),counts=k=>unlocks.filter(p=>p.type===k).length;
+ const unlocks=Object.values(G.PROJECTS).filter(p=>p.req===tech&&(!p.fieldCare||s.fieldCare===1)),counts=k=>unlocks.filter(p=>p.type===k).length;
  return engine.runPolicy('research-prospect',[tech,counts('megaproject'),counts('building'),counts('unit'),G.techCatalog(s).filter(t=>t.req===tech).length,s.cities.length,s.units.filter(u=>u.type==='scout').length,weights[1],weights[2],weights[5],weights[6]])
 }
 // The forecast keeps territory static; a settler must nevertheless have
@@ -274,6 +274,7 @@ export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map())
     }
   }
   if(c.race!==undefined)delta+=c.race;
+  if(c.careValue!==undefined&&turns!==null)delta+=c.careValue;
   if(c.site&&turns!==null){const arrival=turns+Math.ceil(c.site.cost/G.movement({type:'settler'}))+1;delta+=c.site.value*(arrival<=horizon?1:0.55)}
   if(a.type==='project'&&a.project==='celestial'&&s.cities.length>=3&&turns!==null)delta+=1000;
   // Reward useful completed investments; preserve basic strategic preference
@@ -288,7 +289,7 @@ const committedProject=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingP
 function cityDevelopment(engine,s,map,c,settings,cache=new Map()){
  const assigned=rebuildProject(G,s,map,c);
  const list=Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,c,k,map)&&(!assigned||k===assigned));
- const plan=chooseDevelopment(engine,s,map,productionChoices(engine,s,c,list,settings),settings,cache);
+ const plan=chooseDevelopment(engine,s,map,productionChoices(engine,s,c,list,{...settings,careNeed:G.fieldPhysicianDemand(s,map,c)}),settings,cache);
  if(assigned&&plan.choice)plan.choice={...plan.choice,rebuilding:true};
  return plan
 }

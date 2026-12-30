@@ -1,7 +1,12 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.66',
+ version:'1.67',
  cards:Object.freeze([
+  {kind:'New support unit',title:'Field physician',detail:'Medicine unlocks a civilian who quietly treats one nearby wounded soldier on safe land.',art:'art/field-physician-card-v167.webp',layout:'portrait'},
+  {kind:'Better diplomacy',title:'Make the right compact',detail:'See what an independent city offers and which free or paid action is available.',art:'art/city-merchant-v93.webp',layout:'landscape'},
+  {kind:'Interface refinement',title:'Know your progress',detail:'Tap Science or Culture to see the real remaining cost, income and estimated turns.',art:'art/home-porcelain-v165.webp',layout:'portrait'},
+  {kind:'Clearer tactics',title:'Know the cost before attacking',detail:'Actual HP outcomes and warnings stay visible; detailed modifiers are optional.',art:'art/atlas-rally-v65.webp',layout:'landscape'},
+  {kind:'Smaller home payload',title:'Less to download on resume',detail:'An already-founded world skips unused arrival art; the Journal still loads it when opened.',art:'art/home-farther-v165.webp',layout:'portrait'},
   {kind:'New workshop gear',title:'Courier’s hourglass',detail:'Restore an adjacent exhausted civilian’s movement. Two spaces, two charges; craft at Supply house.',art:'art/courier-hourglass-v166.webp',layout:'square'},
   {kind:'Living map',title:'A gem merchant takes shape',detail:'Actual trading posts on gems use distinct original market artwork, without hiding the resource.',art:'art/gem-trading-post-v166.webp',layout:'square'},
   {kind:'Fewer interruptions',title:'Guard here',detail:'Assign quiet home infantry to guard with one tap, instead of cycling back to itself.',art:'art/atlas-rally-v65.webp',layout:'landscape'},

@@ -7,7 +7,7 @@ export function cityThreats(state){
 // Standing orders are deliberate. Danger is presented separately (city warnings
 // and the newAlarms headline), never as an instruction to wake a resting unit.
 export function unitNeedsOrder(state,u,waiting=new Set()){
- return (u.mp>0||u.settlementArrived===true)&&!u.held&&!standingFortified(u)&&!waiting.has(u.id)&&!quietJourney(state,u)&&!quietSettlementRoute(state,u)
+ return u.type!=='field-physician'&&(u.mp>0||u.settlementArrived===true)&&!u.held&&!standingFortified(u)&&!waiting.has(u.id)&&!quietJourney(state,u)&&!quietSettlementRoute(state,u)
 }
 export function pendingOrders(state,settings=DEFAULT_REMINDERS,waiting=new Set(),map=null){
   if(!state||state.victory)return {units:[],cities:[],research:false,threats:[],count:0}

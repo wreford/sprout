@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {createEngine} from './engine.js';
 import * as G from './game-model.js';
 import {DEFAULT_AUTO,knownReachable,exactVisibleRoute,planAutomation} from './automation.js';
@@ -156,4 +157,27 @@ test('a new jump can use modern tactics without modifying the actual archived ol
  assert.equal(G.tacticalRules(G.current(out.archive)),2);assert.equal(JSON.stringify(archive),before);
  const returned=openSagaChapter(G,readSave(saveText(out.archive)),'stranded');assert.equal(returned.error,'');
  assert.equal(G.tacticalRules(G.current(returned.archive)),1);assert.deepEqual(returned.archive.branches,archive.branches);
+});
+
+test('combat dialog quotes the real reducer, warns of lethal attacks, and keeps details independent of the one-tap action',()=>{
+ const {s,map,guard,from,to}=field(),u=unit(800,'cavalry',from,2,35);
+ s.units=[u];s.rivals[0].units=[unit(900,'spearman',guard,2),unit(901,'warrior',to,2,10)];
+ let html='';const source=readFileSync(new URL('game.js',import.meta.url),'utf8'),start=source.indexOf('function battleHP('),end=source.indexOf('function supplyNames(',start);
+ const scope={G,engine:E,state:s,map,safe:String,unitThumb:()=>'',veteranInfo:()=> 'Regular',dialog:v=>{html=v}};
+ const {combatMenu,battleResult}=runInNewContext(source.slice(start,end)+';({combatMenu,battleResult})',scope);
+ combatMenu(u);const entries=html.match(/<section class="battle-entry">.*?<\/section>/gs);assert.equal(entries.length,2);
+ for(const [i,t] of G.combatTargets(s,u).entries()){
+  const v=G.attackPreview(s,map,u,t,E),entry=entries[i],button=entry.slice(0,entry.indexOf('</button>'));
+  assert(button.includes('data-do="confirm-attack" data-id="'+t.id+'" data-rival="'+t.rival+'" data-kind="'+t.kind+'"'));
+  assert(button.includes(v.hp+' → '+v.targetHP+' HP'));assert(button.includes(v.attackerHP+' → '+v.remainingHP+' HP'));
+  assert(!button.includes('<details'));assert(!button.includes('combat-modifiers'));
+  assert(entry.includes('</button><details class="battle-details">'));assert(entry.includes('+'+v.xpGain+' XP'));
+  const out=G.transition(E,s,map,{type:'attack',unit:u.id,target:t.id,rival:t.rival,kind:t.kind});assert.equal(out.error,'');
+  assert.equal(out.state.units.find(q=>q.id===u.id)?.hp??0,v.remainingHP);assert.equal(out.state.rivals[t.rival].units.find(q=>q.id===t.id)?.hp??0,v.targetHP);
+  if(v.remainingHP===0)assert.match(button,/battle-result danger">Your unit will fall/);
+ }
+ assert.match(html,/Attacks spend remaining movement/);
+ assert.equal(battleResult({damage:10,counter:0,remainingHP:25,targetHP:1},{kind:'city'},{range:2}).risk,'caution');
+ assert.match(battleResult({damage:10,counter:0,remainingHP:25,targetHP:1},{kind:'city'},{range:2}).text,/City holds at 1 HP.*Low health/);
+ assert.equal(battleResult({damage:10,counter:0,remainingHP:100,targetHP:0},{kind:'city'},{range:1}).text,'City defence broken');
 });

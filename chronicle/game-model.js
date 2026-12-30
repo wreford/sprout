@@ -36,6 +36,7 @@ import {classicErrandPick} from './classic-errands.js';
 import {publishMuseum} from './porcelain-museum.js';
 export {errandText};
 export {DIMENSIONS,gatewayWorldCount,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
+import {FIELD_PHYSICIAN,fieldCareEnabled,physicianOffer,physicianDemand,applyFieldCare} from './field-physician.js';
 import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,ADDED_LEADERS,rulerInRoster,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
 export {LEADERS,leader,unitVariant};
 import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=92-culture';
@@ -109,6 +110,7 @@ export const PROJECTS={
  scout:{name:'Scout',cost:12,type:'unit',icon:'⛺',desc:'Explore and discover ancient sites'},
  settler:{name:'Settler',cost:23,type:'unit',icon:'⚑',desc:'Found a new city'},
  builder:{name:'Builder',cost:15,type:'unit',icon:'⚒',desc:'Improve land and resources'},
+ 'field-physician':FIELD_PHYSICIAN,
  granary:{name:'Granary',cost:16,type:'building',icon:'▣',desc:'+2 food; +1 per adjacent farm'},
  workshop:{name:'Workshop',cost:22,type:'building',icon:'⚙',req:'masonry',desc:'+3 production; +1 per adjacent mine or timber camp'},
  harbor:{name:'Harbor',cost:26,type:'building',icon:'⚓',req:'sailing',coastal:true,desc:'+1 food and gold; more food from neighboring fish. Two ports connect by sea.'},
@@ -613,7 +615,7 @@ export function newLanding(seed=824199,options=null){
  if(options?.rosterVersion===3)Object.assign(config,{rosterVersion:3,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -698,7 +700,7 @@ export function coastalCity(s,c,map=null){
 }
 export function availableProject(s,c,p,map=null){
  const project=PROJECTS[p];
- return !!project&&project.type!=='hero'&&(!project.expandedWorks||s.expandedWorks===1)&&(!project.req||s.techs.includes(project.req))&&
+ return !!project&&project.type!=='hero'&&(!project.fieldCare||fieldCareEnabled(s))&&(!project.expandedWorks||s.expandedWorks===1)&&(!project.req||s.techs.includes(project.req))&&
   (project.type==='unit'||!c.buildings.includes(p))&&(!project.buildingReq||c.buildings.includes(project.buildingReq))&&(!project.coastal||coastalCity(s,c,map))&&!eraWorkBlock(s,c,p)&&
   (!project.worldWonder||!worldWonderHolder(s,p))&&
   (project.type!=='megaproject'||!s.cities.some(q=>q.buildings.includes(p)||q.id!==c.id&&(q.project===p||queuedProjects(q).includes(p))))
@@ -1354,8 +1356,12 @@ function actionInsights(engine,old,s,map,action){
 // All factions use the same city economy, technology prerequisites, production and
 // unit transition. Only the perspective and strategy are different.
 function finishEraWork(s,item){const b=society(s);if(item.once.cohesion)s.society={...b,cohesion:Math.min(100,b.cohesion+item.once.cohesion)}}
+const physicianGame={geometryOf,isMilitary,health,movement,enemyNear,owners};
+export const fieldPhysicianOffer=(s,map,u,own,engine)=>physicianOffer(physicianGame,s,map,u,own,engine);
+export const fieldPhysicianDemand=(s,map,c,own)=>physicianDemand(physicianGame,s,map,c,own);
 function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  const beforeGolden=goldenFacts(s);reconcileWorldWonders(s,map);if(!s.society&&s.leaderId==='ashoka')s.society={...society(s)};advanceSociety(s);const {own,supply,network}=forecastCache?forecastLinks(engine,s,map,forecastCache):currentLinks(engine,s,map);let science=0,common=forecastCache?forecastFacts(s,forecastCache,supply,network):null;
+ if(!forecastCache&&fieldCareEnabled(s)){const care=applyFieldCare(physicianGame,engine,s,map,own);if(care.length)log(s,'Field care · +'+care.reduce((n,r)=>n+r.gain,0)+' HP across '+care.length+' '+(care.length===1?'soldier':'soldiers')+'.')}
  for(let q of s.cities){if((queuedProjects(q).length||repeatingProject(q))&&(!q.project||!availableProject(s,q,q.project,map)))startQueued(s,q,map);let e=forecastCache?forecastYield(engine,s,map,q,own,forecastCache,supply,network,common):economy(engine,s,map,q,own,s.turn,supply,network);s.gold+=e.gold;science+=e.science;let [pop,food]=nextGrowth(engine,q,e.food,s);if(pop>q.pop)log(s,q.name+' grew to '+pop+' population.');q.pop=pop;q.food=food;
  if(q.project&&availableProject(s,q,q.project,map)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,projectCost(engine,s,q.project)]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {q.buildings.push(q.project);if(item.once)finishEraWork(s,item);if(forecastCache)common=forecastFacts(s,forecastCache,supply,network);else recordChapter(s,q,q.project)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(queuedProjects(q).length||repeatingProject(q))startQueued(s,q,map);}}
  else q.production+=e.prod;
@@ -1470,7 +1476,7 @@ function migrateRival(s,j){
 }
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
- return {...r,...(s.worldLaw?{worldLaw:s.worldLaw}:{}),directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
+ return {...r,...(s.fieldCare===1?{fieldCare:1}:{}),...(s.worldLaw?{worldLaw:s.worldLaw}:{}),directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
  factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:playerFactionName(s),leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
 }
 // Rivals at war with each other: what one turn's fighting did to the others.

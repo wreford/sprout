@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as G from './game-model.js';
+import {createEngine} from './engine.js';
+import {CIVICS,CIVIC_BY_ID,civicQuote,culturePerTurn} from './civics.js';
+import {civicsHtml} from './civics-view.js';
+import {studyProgress,studyProgressHtml,studyEta} from './study-progress.js';
+const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
+const l=G.newLanding(824201,{id:'sandbox',rivals:1,pace:'marathon',culture:true,openingPace:1}),map=G.campaignMap(l);
+const go=(s,a)=>{const r=G.transition(E,s,map,a);assert.equal(r.error,'');return r.state};
+const settled=go(l,{type:'settle',unit:l.units.find(u=>u.type==='settler').id});
+const scienceRate=s=>s.cities.reduce((n,c)=>n+G.economy(E,s,map,c).science,G.gateScience(s,E));
+test('HUD uses actual selected research quote and current city/gate science, matching a real turn',()=>{
+ let s=go(settled,{type:'research',tech:G.techCatalog(settled).find(t=>G.availableTech(settled,t)).id});
+ const rate=scienceRate(s),q=studyProgress(E,s,'science',rate),t=G.techCatalog(s).find(t=>t.id===s.research),cost=G.researchQuote(E,s,t).cost,before=JSON.stringify(s);
+ assert.equal(q.name,t.name);assert.equal(q.cost,cost);assert.equal(q.left,Math.max(0,cost-s.science));assert.equal(q.eta,studyEta(G.researchEstimate(s.science,rate,cost)));
+ const h=studyProgressHtml(q);assert.match(h,/role="progressbar"/);assert(h.includes('Open Research'));assert(h.includes(q.left+' remaining'));assert.equal(JSON.stringify(s),before);
+ const after=go(s,{type:'turn'}),next=studyProgress(E,after,'science',scienceRate(after));assert(after.techs.includes(t.id)||next.left<q.left);
+});
+test('actual civic inspiration, fractional points, and existing study view match the same ETA',()=>{
+ let s=G.clone(settled);s.culture.completed=['oral','commons'];s.cities[0].pop=3;s.culture.points=1.25;
+ s=go(s,{type:'civic-study',key:'charters'});
+ const rate=culturePerTurn(E,s),q=studyProgress(E,s,'culture',rate),cost=civicQuote(E,s,CIVIC_BY_ID.charters);
+ assert.equal(q.cost,cost.cost);assert.equal(q.stock,1.25);assert.equal(q.saving,cost.base-cost.cost);assert.equal(q.left,cost.remaining);assert.equal(q.eta,studyEta(G.researchEstimate(s.culture.points,rate,cost.cost)));
+ assert(studyProgressHtml(q).includes('1.25'));assert(civicsHtml(E,s).includes(q.eta));
+ const after=go(s,{type:'turn'});assert(after.culture.completed.includes('charters')||studyProgress(E,after,'culture',culturePerTurn(E,after)).left<q.left);
+});
+test('no active study, landing, ending, historical preview, zero rate, and funded on next turn stay honest',()=>{
+ const pre=studyProgress(E,l,'science',0);assert(!pre.active&&!pre.canOpen);assert.match(studyProgressHtml(pre),/Found your first city/);
+ assert(!studyProgressHtml(pre).includes('study-progress-open'));
+ const idle=studyProgress(E,settled,'science',scienceRate(settled));assert(!idle.active);assert.match(studyProgressHtml(idle),/No research selected/);assert.match(studyProgressHtml(idle),/science is saved/);
+ const c=G.clone(settled);c.culture.auto=false;c.culture.study=null;assert.match(studyProgress(E,c,'culture',1).reason,/No civic selected/);
+ assert.match(studyProgressHtml(studyProgress(E,c,'culture',1),{historical:true}),/Current timeline/);
+ c.culture.completed=CIVICS.map(q=>q.id);assert.match(studyProgress(E,c,'culture',1).reason,/All civics completed/);
+ const t=G.clone(settled);t.research=G.techCatalog(t).find(q=>G.availableTech(t,q)).id;t.science=0;
+ assert.equal(studyProgress(E,t,'science',0).eta,'Stalled · no income');t.science=G.researchQuote(E,t,G.techCatalog(t).find(q=>q.id===t.research)).cost;
+ assert.equal(studyProgress(E,t,'science',0).eta,'Next turn');t.victory='Science victory';assert.equal(studyProgress(E,t,'science',0).eta,'Era ended');
+ const a=G.clone(settled);a.culture.study='oral';a.culture.points=0;assert.equal(studyProgress(E,a,'culture',0).eta,'Stalled · no income');
+ a.cities=[];assert.equal(studyProgress(E,a,'culture',0).eta,'Stalled · no city');assert.match(civicsHtml(E,a),/Stalled · no city/);
+});

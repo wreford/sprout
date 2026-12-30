@@ -447,15 +447,15 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 #app .nav button:disabled{opacity:1;color:#918674}
 #app .nav button:disabled::before{background:#15120e}
 #app .nav button:disabled svg{stroke:#918674}
-#app .hud #score-budget{
+#app .hud #score-budget,#app .hud #science-budget{
  display:flex;flex-direction:column;align-items:center;justify-content:center;
  width:100%;min-width:0;height:42px;min-height:42px;
  border:0;background:transparent;border-radius:3px;padding:0;gap:1px;
 }
-@media(min-width:760px){#app .hud #score-budget{height:44px;min-height:44px}}
+@media(min-width:760px){#app .hud #score-budget,#app .hud #science-budget{height:44px;min-height:44px}}
 @media(min-width:1150px){
  #app .nav{box-shadow:inset 0 -1px var(--divider-rule);background:none}
- #app .hud #score-budget{flex-direction:row;flex-wrap:wrap;align-content:center;gap:2px 4px}
+ #app .hud #score-budget,#app .hud #science-budget{flex-direction:row;flex-wrap:wrap;align-content:center;gap:2px 4px}
 }
 .score-breakdown{margin:10px 0;border-top:1px solid var(--atlas-edge)}
 .score-breakdown>div{display:flex;min-height:32px;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid #554731;padding:5px 0}
@@ -507,3 +507,20 @@ dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margi
 .pack-crossing .crossing-gear-origin b{color:#e2c68a}
 .pack-crossing .crossing-gear:has(input:checked) .crossing-gear-origin b{color:#a6d8b5}
 .pack-crossing .crossing-gear-effect{color:#c9d6d4}
+
+/* Science and Culture reuse the full resource-cell hit area; no extra HUD row. */
+#app .hud :is(#science-budget,#culture-budget):focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#app .hud :is(#science-budget,#culture-budget){height:44px;min-height:44px}
+#app .hud :is(#science-budget,#culture-budget)>small{text-decoration:underline;text-decoration-color:#8b7955;text-underline-offset:2px}
+.study-quick .study-bank{margin:10px 0;font-size:14px}
+.study-bank strong{color:var(--gold);font-size:19px}
+.study-current{padding:10px 12px;border:1px solid var(--atlas-edge);border-radius:6px;margin:10px 0;background:#16130e}
+.study-current h3{font-size:17px;margin:0 0 5px}
+.study-count{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 10px}
+.study-current .progress{height:6px}
+.study-current .progress.violet i{background:#bda1dc}
+.study-current p{margin:7px 0}
+.study-current small{color:var(--muted)}
+.study-quick .choice{min-height:44px}
+.civic-progress>div:first-child{flex-wrap:wrap}
+.civic-progress span{white-space:normal}

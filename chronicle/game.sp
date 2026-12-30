@@ -664,6 +664,10 @@ kush-leader-yield : [dunes market |
   [0, if market [1, 0], 1 + (dunes min 2), 0]
 ]
 
+-- Noncombat field care uses bounded abstract game values, shared by rivals.
+field-care-recovery : [hp | (100 - hp min 8) max 0]
+field-care-priority : [wounded missing | 35 + ((wounded min 3) * 8) + ((missing min 80) * 0.3)]
+
 -- The Year Without a Summer: real production adjustment, shared by all
 -- civilizations, with reserve infrastructure or an actual provision treaty.
 harvest-food : [food choice granary market provision |

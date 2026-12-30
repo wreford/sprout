@@ -4,10 +4,11 @@ import {companionPortrait,portraitPosition} from './companion-portraits.js';
 import {UPGRADES,ARMS,EXPANDED_ARM_KEYS,armyKeys} from './military.js?v=92-culture'
 import {signatureAtlas,rulerInRoster} from './leaders.js?v=96-journeys'
 const base=['warrior','archer','cavalry','scout','builder','settler','traveler']
-const role={warrior:'Melee',archer:'Ranged',cavalry:'Mounted',scout:'Civilian',builder:'Civilian',settler:'Civilian',traveler:'Hero'}
+const role={warrior:'Melee',archer:'Ranged',cavalry:'Mounted',scout:'Civilian',builder:'Civilian',settler:'Civilian',traveler:'Hero','field-physician':'Support'}
 const filters=[['all','All'],['army','Combat'],['civilian','Civilian'],['signature','Unique'],['companion','Companions'],['owned','Owned']]
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const unitArt=(row,large=false)=>{
+ if(row.type==='field-physician')return '<img class="codex-portrait" src="art/field-physician-card-v167.webp" alt="" loading="lazy" decoding="async">';
  if(row.variant){const a=signatureAtlas(row.variant);if(a)return a.standalone?'<img class="codex-portrait" src="art/'+a.file+'" alt="" loading="lazy" decoding="async">':atlas(a.file.replace(/\.webp$/,''),a.index,2,a.rows)}
  if(row.companion){const p=companionPortrait(row.companion,row.art);if(p){const {size,position}=portraitPosition(p);return '<span aria-hidden="true" class="codex-figure" style="background-image:url(art/'+p.file+');--size:'+size+';--position:'+position+'"></span>'}}
  if(base.includes(row.type))return '<img class="codex-portrait" src="art/codex-'+row.type+'-v86.webp" alt="" loading="lazy" decoding="async">'
@@ -27,7 +28,7 @@ export function catalogEntries(G,engine,s){
   const name=c?.name??v?.unit.name??p.name
   rows.push({id:companion?'companion-'+companion:variant?'signature-'+variant:type,type,variant,companion,art:c?.art,name,role:c?'Companion':v?'Unique':role[type]??(ARMS[type]?.role||'Combat'),description:c?c.role+' · '+G.companionPerk(prototype,engine):v?p.desc+' · '+v.unit.desc:p.desc,stats,movement,cost:p.type==='unit'&&!companion?G.projectCost(engine,s,type):null,req:p.req?G.techById(p.req)?.name??p.req:null,upgrade:UPGRADES[type]??null,upgradeName:UPGRADES[type]?G.PROJECTS[UPGRADES[type]].name:null,buildable,status,units,civilization:v?.civilization,mastery:c?G.companionJourney(prototype,engine):null})
  }
- for(const type of [...base,...armyKeys(s)])add(type)
+ for(const type of [...base,...armyKeys(s),...(s.fieldCare===1?['field-physician']:[])])add(type)
  for(const [id,v] of Object.entries(G.LEADERS))if(rulerInRoster(s,id))add(v.unit.base,id)
  for(const [id,c] of Object.entries(G.COMPANIONS))add(c.unit,null,id)
  return rows
