@@ -2,6 +2,7 @@
 // sprite indices. Older saves and all four earlier portraits remain intact.
 const newIds=['sampo','vineta','redoubt'];
 export function companionPortrait(id,legacyIndex){
+ const current=['ravenna','twain-court'].indexOf(id);if(current>=0)return {file:'companions-v173.webp',index:current,cols:2,rows:1};
  const recent=['ladyland','lucian'].indexOf(id);
  if(recent>=0)return {file:'companions-v126.webp',index:recent,cols:2,rows:1};
  const i=newIds.indexOf(id);

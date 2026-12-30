@@ -1,5 +1,5 @@
 import {shorelineWavelets,waterGlints,createWaterLayer} from './map-atmosphere.js?v=96-journeys';
-import {EVENT_DURATION,mapEventFrame,gateEventFrame,GATE_EVENT_KINDS} from './map-events.js?v=92-culture';
+import {EVENT_DURATION,mapEventFrame,gateEventFrame,GATE_EVENT_KINDS,promotionEventFrame} from './map-events.js?v=92-culture';
 import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,regionalTerrainAtlas} from './terrain-style.js?v=99-harvest';
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
 import {MAP_CIVILIZATION_ART} from './map-civilization-art.js';
@@ -27,7 +27,10 @@ const unitGlyph={...Object.fromEntries(ALL_ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]]
 const MINI_W=190,MINI_H=234;
 // Engraved dark-map palette: unknown terrain alone uses these cached ink
 // textures. Real terrain, borders, resources, routes and unit art stay intact.
-export const CARTOGRAPHY_PALETTE=Object.freeze({ink:'#100e0b',fogLight:'#30291f',fogMid:'#211d16',fogDark:'#15120e',fogStroke:'#4b3c2a86',tacticalFog:'#211d17',label:'#201910f8',badge:'#1a130d',mini:'#211a12',engraving:'#bda17046'});
+export const CARTOGRAPHY_PALETTE=Object.freeze({ink:'#100e0b',fogLight:'#272219',fogMid:'#211d16',fogDark:'#191610',fogStroke:'#4b3c2a65',tacticalFog:'#211d17',label:'#201910f8',badge:'#1a130d',mini:'#211a12',engraving:'#bda17046'});
+// Decoration is a pure function of map index, never hidden terrain.
+// One rare compass stamp, four quiet ink grains, all cached.
+export function fogDecoration(k){const h=Math.imul((k|0)+1,0x9e3779b1)>>>0;return h%17===0?0:1+((h>>>16)&3)}
 const mapX=(x,y,r)=>(x+(y&1)*.5)*SQ*r, mapY=(y,r)=>y*1.5*r*TILT;
 // One miniature placement for both animation endpoints and settled groups.
 export function unitStackOffset(index,count,isCity){
@@ -425,9 +428,15 @@ export function mountMap(canvas,callbacks,mini){
   if(!world||!events?.length)return;
   const now=performance.now(),still=reduced.matches,hero=world.state.units.find(u=>u.type==='traveler');
   const travel=afterTravel&&hero?(motion?.id===hero.id?motion:friendMotion.get(hero.id)):null;
-  const visible=events.filter(e=>world.seen.has(e.tile)&&EVENT_DURATION[e.kind]&&(!still||GATE_EVENT_KINDS.includes(e.kind))).map(e=>{
-   const gate=GATE_EVENT_KINDS.includes(e.kind),start=gate&&travel?Math.max(now,travel.start+travel.duration):now;
-   return {...e,start,duration:EVENT_DURATION[e.kind],still:still&&gate}
+  const visible=events.filter(e=>{
+   if(!world.seen.has(e.tile)||!EVENT_DURATION[e.kind]||still&&!GATE_EVENT_KINDS.includes(e.kind)&&e.kind!=='promotion')return false;
+   if(e.kind!=='promotion')return true;
+   const u=world.state.units.find(u=>u.id===e.unit&&u.tile===e.tile),[x,y]=pos(e.tile),r=view.r;
+   return !!u&&x>=-r&&x<=w+r&&y>=-r&&y<=h+r;
+  }).map(e=>{
+   const gate=GATE_EVENT_KINDS.includes(e.kind),promotion=e.kind==='promotion',actor=promotion&&afterTravel?(motion?.id===e.unit?motion:friendMotion.get(e.unit)):null,arrival=gate?travel:actor;
+   const start=arrival?Math.max(now,arrival.start+arrival.duration):now;
+   return {...e,start,duration:EVENT_DURATION[e.kind],still:still&&(gate||promotion)}
   });
   eventFX=[...eventFX,...visible].slice(-3);if(!eventFX.length)return;
   if(eventExpiryTimer!==null)clearTimeout(eventExpiryTimer);
@@ -450,7 +459,7 @@ export function mountMap(canvas,callbacks,mini){
   return {x:p[0]+(q[0]-p[0])*v+sx*view.r,y:p[1]+(q[1]-p[1])*v+sy*view.r-Math.abs(Math.sin(z*Math.PI*5))*view.r*.06,flip:q[0]<p[0],gait:Math.sin(z*Math.PI*8)*.025,tile:m.tiles[i+(v>=.5?1:0)]}
  }
  function frameMotion(){
-  const now=performance.now(),friends=new Map(),rivals=new Map();battleFX=battleFX.filter(e=>now-e.start<e.duration);if(battleFX.length)schedule();eventFX=eventFX.filter(e=>now-e.start<e.duration);if(!reduced.matches&&eventFX.some(e=>!e.still))schedule();
+  const now=performance.now(),friends=new Map(),rivals=new Map();battleFX=battleFX.filter(e=>now-e.start<e.duration);if(battleFX.length)schedule();eventFX=eventFX.filter(e=>now-e.start<e.duration&&(e.kind!=='promotion'||world.state.units.some(u=>u.id===e.unit&&u.tile===e.tile)));if(!reduced.matches&&eventFX.some(e=>!e.still))schedule();
   if(motion){const t=Math.min(1,(now-motion.start)/motion.duration),f=t*t*(3-2*t);
    if(motion.follow){view.x=motion.fromX+(motion.toX-motion.fromX)*f;view.y=motion.fromY+(motion.toY-motion.fromY)*f}
    if(t>=1)motion=null;else{friends.set(motion.id,friendlyPosition(motion,t));schedule()}
@@ -514,17 +523,15 @@ export function mountMap(canvas,callbacks,mini){
  }
  const fogTiles=[];
  function fogTile(k){
-   const variant=k%5;if(fogTiles[variant])return fogTiles[variant];
+   const variant=fogDecoration(k);if(fogTiles[variant])return fogTiles[variant];
    const c=makeCanvas(TEX),g=c.getContext('2d'),mid=TEX/2;
    const grad=g.createLinearGradient(0,0,TEX,TEX);grad.addColorStop(0,CARTOGRAPHY_PALETTE.fogLight);grad.addColorStop(.48,CARTOGRAPHY_PALETTE.fogMid);grad.addColorStop(1,CARTOGRAPHY_PALETTE.fogDark);g.fillStyle=grad;g.fillRect(0,0,TEX,TEX);
    // Subtle engraved shading: only five tiny cached canvases, no extra asset.
    for(let j=0;j<1200;j++){const x=rnd(j*31+variant*79)*TEX,y=rnd(j*91+variant*37+3)*TEX;g.fillStyle=j%2?'#e4c9960b':'#0b080514';g.fillRect(x,y,1+(j%3===0),1)}
    function hex(r){g.beginPath();for(let j=0;j<6;j++){let a=(j*60-90)*Math.PI/180,x=mid+Math.cos(a)*r,y=mid+Math.sin(a)*r;j===0?g.moveTo(x,y):g.lineTo(x,y)}g.closePath()}
-   hex(mid-4);g.strokeStyle='#08060599';g.lineWidth=4;g.stroke();
-   hex(mid-8);g.strokeStyle='#a58a5b37';g.lineWidth=1.3;g.stroke();
+   hex(mid-4);g.strokeStyle='#08060555';g.lineWidth=2;g.stroke();
    // Compass medallions read like cartographic decoration, not unexplored terrain.
    if(variant===0){g.save();g.translate(mid,mid);g.strokeStyle=CARTOGRAPHY_PALETTE.engraving;g.lineWidth=1.4;g.beginPath();g.arc(0,0,27,0,Math.PI*2);g.stroke();g.beginPath();g.arc(0,0,20,0,Math.PI*2);g.stroke();g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?8:i%4?22:31;const x=Math.cos(a)*r,y=Math.sin(a)*r;i===0?g.moveTo(x,y):g.lineTo(x,y)}g.closePath();g.stroke();g.beginPath();for(let i=0;i<12;i++){const a=i*Math.PI/6;g.moveTo(Math.cos(a)*28,Math.sin(a)*28);g.lineTo(Math.cos(a)*32,Math.sin(a)*32)}g.stroke();g.restore()}
-   else{hex(44);g.strokeStyle='#c2a77b0e';g.lineWidth=1.5;g.stroke()}
    fogTiles[variant]=c;return c
  }
  const edgeLayer=makeCanvas(TEX),edgeCtx=edgeLayer.getContext('2d');
@@ -602,7 +609,7 @@ export function mountMap(canvas,callbacks,mini){
  paintBudget=world.geo.compact?Infinity:tactical?0:60;visualFrame.clear();materialFrame.clear();
  for(const k of onScreen(1)){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let t=world.map[k],known=seen.has(k);hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known){if(tactical){ctx.fillStyle=TACTICAL_PALETTE[t.terrain]||'#6d838b';ctx.fillRect(x-r,y-r,2*r,2*r)}else tileArt(t,x,y,r)}else{if(tactical){ctx.fillStyle=CARTOGRAPHY_PALETTE.tacticalFog;ctx.fillRect(x-r,y-r,2*r,2*r)}else ctx.drawImage(fogTile(k),x-r,y-r*TILT,2*r,2*r*TILT);hexPath([x,y],r+.25);}
  if(known&&own[k]>=0){ctx.fillStyle=own[k]===0?'#53e5c61a':rivalLook(own[k]-1).color+'24';ctx.fillRect(x-r,y-r,2*r,2*r)}
- ctx.restore();ctx.strokeStyle=tactical?'#132833a6':known?'#202d2a30':CARTOGRAPHY_PALETTE.fogStroke;ctx.lineWidth=tactical?1.1:known?.6:1.2;ctx.stroke();
+ ctx.restore();ctx.strokeStyle=tactical?'#132833a6':known?'#202d2a30':CARTOGRAPHY_PALETTE.fogStroke;ctx.lineWidth=tactical?1.1:known?.6:1;ctx.stroke();
  if(!phase&&reachable.has(k)){hexPath([x,y],r-2);ctx.fillStyle='#6bf1ff24';ctx.fill();ctx.strokeStyle='#102b3dba';ctx.lineWidth=3.5;ctx.stroke();ctx.strokeStyle='#b3f0f7d9';ctx.lineWidth=1.8;ctx.stroke();}
  if(!phase&&known&&k===settlementHint){ctx.save();hexPath([x,y],r-4);ctx.strokeStyle='#f3d591';ctx.lineWidth=2.5;ctx.setLineDash([5,3]);ctx.stroke();ctx.restore()}
  if(!known)continue;
@@ -636,6 +643,21 @@ export function mountMap(canvas,callbacks,mini){
  if(eventFX.length){const now=performance.now();for(const event of eventFX){
   const q=mapEventFrame(event.kind,now-event.start);if(!q)continue
   const [x,y]=pos(event.tile);if(x<-r||x>w+r||y<-r||y>h+r)continue
+  if(event.kind==='promotion'){
+   const p=promotionEventFrame(now-event.start,event.still||reduced.matches),u=world.state.units.find(u=>u.id===event.unit&&u.tile===event.tile);if(!p||!u)continue;
+   const [ox,oy]=unitOffset(world.state,u.id,u.tile),cx=x+ox*r,cy=y+oy*r,a=p.fade,color='239,209,142';
+   // A pair of restrained upward chevrons and a crest at the actual boots,
+   // behind the unit art and separate from permanent health or selection.
+   ctx.save();ctx.lineWidth=Math.max(1.5,r*.043);ctx.lineCap='round';ctx.lineJoin='round';
+   ctx.beginPath();ctx.ellipse(cx,cy,r*p.ring,r*p.ring*.40,0,0,2*Math.PI);ctx.strokeStyle='rgba('+color+','+(a*.76)+')';ctx.stroke();
+   for(const side of [-1,1]){
+    const px=cx+side*r*.43,py=cy-r*p.lift,z=Math.max(3,r*.095);
+    ctx.beginPath();ctx.moveTo(px-z,py+z*.4);ctx.lineTo(px,py-z*.6);ctx.lineTo(px+z,py+z*.4);
+    ctx.strokeStyle='rgba(30,23,15,'+(a*.78)+')';ctx.lineWidth=Math.max(3,r*.09);ctx.stroke();
+    ctx.strokeStyle='rgba('+color+','+a+')';ctx.lineWidth=Math.max(1.5,r*.043);ctx.stroke()
+   }
+   ctx.restore();continue;
+  }
   const gate=gateEventFrame(event.kind,now-event.start,event.still||reduced.matches),loot=event.kind==='loot',research=event.kind==='research';
   if(gate){
    // An aperture is drawn at the actual ruin footprint, beneath figures and

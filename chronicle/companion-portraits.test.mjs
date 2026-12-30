@@ -6,7 +6,7 @@ import {COMPANIONS} from './dimensions.js';
 import {unitArt} from './unit-browser.js';
 import {sceneRecipe} from './watch-model.js';
 import * as G from './game-model.js';
-test('nine companions have distinct, existing portrait positions with old saves untouched',()=>{
+test('eleven companions have distinct, existing portrait positions with old saves untouched',()=>{
  const keys=new Set();
  for(const [id,p] of Object.entries(COMPANIONS)){
   const a=companionPortrait(id,p.art),pos=portraitPosition(a);
@@ -17,7 +17,7 @@ test('nine companions have distinct, existing portrait positions with old saves 
   const recipe=sceneRecipe({kind:'dimension',world:id,companion:id},G.newLanding(72));
   assert.deepEqual(recipe.companionPortrait,a);
  }
- assert.equal(keys.size,9);
+ assert.equal(keys.size,11);
  assert.equal(companionPortrait('sampo',1).index,0);
  assert.equal(portraitPosition(companionPortrait('vineta',2)).position,'50% 50%');
  assert.equal(portraitPosition(companionPortrait('redoubt',1)).position,'100% 50%');

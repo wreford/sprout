@@ -1,7 +1,14 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.72',
+ version:'1.73',
  cards:Object.freeze([
+  {kind:'Historical turning point',title:'The City Between Crowns',detail:'In alternate Ravenna, preserve civic records, secure supplies or meet a new companion.',art:'art/world-ravenna-v173.webp',layout:'landscape'},
+  {kind:'Literary adventure',title:'The Workshop Behind the Crown',detail:'Inspired by Mark Twain’s 1889 novel: choose education, practical industry or an ally.',art:'art/world-twain-court-v173.webp',layout:'landscape'},
+  {kind:'Spatial backpack',title:'Move gear directly',detail:'Slide sideways to drag items; green fits, red stays put. Vertical swipes still scroll.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
+  {kind:'Clearer campaign jumps',title:'Know the next world’s goal',detail:'See city, gateway, research and signature project requirements before you cross.',art:'art/home-farther-v165.webp',layout:'portrait'},
+  {kind:'Accessibility',title:'Menus that keep your place',detail:'Dialogs announce their name and retain keyboard focus as choices change.',art:'art/home-porcelain-v165.webp',layout:'portrait'},
+  {kind:'Living unit visuals',title:'A veteran earns a crest',detail:'A brief ground-level amber crest marks a real specialty assignment, never just selection.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Cartography',title:'Quieter uncharted land',detail:'Fewer repeated markings and softer borders keep discovered terrain the focus.',art:'art/world-ravenna-v173.webp',layout:'landscape'},
   {kind:'Research clarity',title:'See where discovery leads',detail:'Quick research shows real follow-on discoveries, inspiration and honest current-rate estimates.',art:'art/tech-paved-roads-v169.webp',layout:'square'},
   {kind:'Interface quality',title:'Keep your place on the map',detail:'Looking at production no longer moves your camera or changes your selected unit.',art:'art/home-farther-v165.webp',layout:'portrait'},
   {kind:'Coastal artwork',title:'On the water’s edge',detail:'A gentler offshore breaker adds depth; unchanged water lighting avoids unnecessary redraws.',art:'art/home-nile-v26.webp',layout:'landscape'},

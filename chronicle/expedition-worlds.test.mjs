@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {createEngine} from './engine.js'
 import * as G from './game-model.js'
-import {EXPEDITION_WORLDS as WORLDS} from './expedition-worlds.js'
+import {EXPEDITION_WORLDS as LEGACY_WORLDS,ALL_EXPEDITION_WORLDS as WORLDS} from './expedition-worlds.js'
 import {ERRANDS,errandText,errandReward} from './expedition-errands.js'
 import {nextGatewayWorld,gatewayWorldCount} from './dimensions.js'
 import {scenarioSettings} from './scenarios.js'
 import {watchStart,watchStep,collectWatchEvents,sceneRecipe} from './watch-model.js'
 import {packValue,readSave} from './world-saves.js'
 import {catalogEntries,unitArt} from './unit-browser.js'
+import {visitedNotes} from './field-notes.js'
 import {turnHeadline} from './headline.js'
 const src=readFileSync(new URL('game.sp',import.meta.url),'utf8'),E=await createEngine(src)
 const world=id=>G.DIMENSIONS.find(w=>w.id===id),COMPANION=w=>G.COMPANIONS[w.id]
@@ -59,7 +60,7 @@ test('the new worlds are complete, come after the first nineteen, and share no n
  unique(G.DIMENSIONS.map(w=>w.id));unique(G.DIMENSIONS.map(w=>w.name));unique(G.DIMENSIONS.map(w=>w.source));unique(G.DIMENSIONS.flatMap(w=>w.choices.map(q=>q.artifact)));unique(G.DIMENSIONS.flatMap(w=>w.choices.map(q=>q.name)));
  unique(Object.values(G.COMPANIONS).map(c=>c.name));unique(Object.values(G.COMPANIONS).map(c=>c.mastery));
  for(const w of WORLDS){
-  assert.match(w.url,/^https:\/\/(www\.gutenberg\.org\/ebooks\/\d+|digital\.library\.upenn\.edu\/)/);assert.match(w.source,/ · .*(\d{3,4}|century|BCE)/);
+  if(w.id==='ravenna')assert.equal(w.url,'https://www.cambridge.org/core/books/abs/cambridge-encyclopaedia-of-late-antique-art-and-archaeology/ravenna/F10A0A702AE00A944D823AFF3081D413');else assert.match(w.url,/^https:\/\/(www\.gutenberg\.org\/ebooks\/\d+|digital\.library\.upenn\.edu\/)/);assert.match(w.source,/ · .*(\d{3,4}|century|BCE)/);
   assert(w.text.length<=134&&w.note.note.length<=300,w.id);assert(existsSync(new URL('art/'+w.art.file,import.meta.url)));
   assert.equal(w.choices.length,3);for(const [i,q] of w.choices.entries()){assert(q.detail.length<=75,q.detail);assert(G.RELIC_FAMILIES.some(f=>f.id===q.family));assert.equal(q.charge,i===2?2:undefined);assert.equal(!!q.errand,i<2);assert.equal(!!q.recruit,i===2)}
   assert.notEqual(w.choices[0].errand[0],w.choices[1].errand[0]);assert.equal(w.choices[2].recruit,COMPANION(w).unit);
@@ -162,7 +163,7 @@ test('saves keep an errand half done, copies stay equal, and a campaign from bef
 const chain=(seed,scenario)=>{const s={seed,attunedGates:[],gatewayLinks:{},scenario},ids=[];for(let i=0;i<30;i++){const w=nextGatewayWorld(s);if(!w)break;s.attunedGates.push(i);s.gatewayLinks[i]=w.id;ids.push(w.id)}return ids};
 test('a new journey meets these worlds beside all of the others; a campaign under way keeps the worlds it began with',()=>{
  const ours=new Set(WORLDS.map(w=>w.id)),older=['flatland','blazing','borderland','purple'],wells=['porcelain','morlock','farther'],all=19+WORLDS.length;
- const fresh=scenarioSettings({id:'gateway',culture:true}),before={...fresh};delete before.moreWorlds;const first={...before};delete first.wellsWorlds;
+ const fresh=scenarioSettings({id:'gateway',culture:true,moreWorlds:WORLDS.length}),before={...fresh};delete before.moreWorlds;const first={...before};delete first.wellsWorlds;
  assert.equal(fresh.moreWorlds,WORLDS.length);assert.deepEqual([fresh,before,first,{}].map(scenario=>gatewayWorldCount({scenario})),[all,19,16,12]);
  const at=(ids,list)=>ids.slice(0,12).flatMap((id,i)=>list.includes(id)?[i]:[]),firsts=new Set();
  for(const seed of [0,5,824199,824201,102312]){
@@ -171,12 +172,12 @@ test('a new journey meets these worlds beside all of the others; a campaign unde
   // Without the note in its scenario nothing of ours appears, and the order is the one it had.
   for(const [scenario,n] of [[before,19],[first,16],[{},12]]){const old=chain(seed,scenario);assert.equal(old.length,n);assert(old.every(id=>!ours.has(id)))}
   // A campaign that knew fewer of them never meets a later one.
-  assert.deepEqual(new Set(chain(seed,{...before,moreWorlds:1}).filter(id=>ours.has(id))),new Set([WORLDS[0].id]));assert.equal(chain(seed,{...before,moreWorlds:999}).length,all)
+  assert.deepEqual(new Set(chain(seed,{...before,moreWorlds:1}).filter(id=>ours.has(id))),new Set([WORLDS[0].id]));assert.equal(chain(seed,{...before,moreWorlds:999}).length,19+LEGACY_WORLDS.length)
  }
  assert(firsts.size>=2);
  // Settings read again keep their answer, whichever kind of campaign they came from.
  for(const c of [fresh,before,first,{id:'gateway'}])assert.equal(scenarioSettings({...c}).moreWorlds,c.moreWorlds);for(const c of [before,first])assert.equal(scenarioSettings({...c,culture:true}).moreWorlds,undefined);assert.equal(scenarioSettings({...fresh,culture:true}).moreWorlds,WORLDS.length);
- assert.equal(G.newLanding(5,{id:'gateway',culture:true}).scenario.moreWorlds,WORLDS.length)
+ assert.equal(G.newLanding(5,{id:'gateway',culture:true}).scenario.moreWorlds,LEGACY_WORLDS.length);assert.equal(G.newLanding(5,{id:'gateway',culture:true,moreWorlds:WORLDS.length}).scenario.moreWorlds,WORLDS.length)
 })
 test('rivals take no part: an open errand changes nothing for them or for the player until it is done',()=>{
  for(const w of WORLDS){const f=fixture(w.id,{size:'large'}),bare=s=>edit(s,v=>{delete v.expeditions[0].boon.errand});let b=enter(f,0),a=bare(b);
@@ -197,7 +198,7 @@ test('Watch plays whole campaigns through the new worlds and finishes errands on
  assert(visited>=2,'visited '+visited);assert(done>=1,'done '+done);assert.deepEqual(play(824201),play(824201))
 })
 test('the encyclopedia shows every new companion with a portrait that exists',()=>{
- const rows=catalogEntries(G,E,G.newLanding(824201,{id:'sandbox'}));for(const w of WORLDS){const r=rows.find(r=>r.id==='companion-'+w.id);assert.equal(r.name,COMPANION(w).name);assert(r.description.includes(G.companionPerk({companion:w.id},E)));const fresh=['ladyland','lucian'].includes(w.id);assert(unitArt(r).includes(fresh?'companions-v126.webp':'companions-v123.webp'));assert(unitArt(r).includes(fresh?'--size:200% 100%':'--size:300% 100%'));assert.equal(r.mastery.goal,COMPANION(w).goal)}
+ const rows=catalogEntries(G,E,G.newLanding(824201,{id:'sandbox'}));for(const w of WORLDS){const r=rows.find(r=>r.id==='companion-'+w.id);assert.equal(r.name,COMPANION(w).name);assert(r.description.includes(G.companionPerk({companion:w.id},E)));const latest=['ravenna','twain-court'].includes(w.id),fresh=['ladyland','lucian'].includes(w.id);assert(unitArt(r).includes(latest?'companions-v173.webp':fresh?'companions-v126.webp':'companions-v123.webp'));assert(unitArt(r).includes(latest||fresh?'--size:200% 100%':'--size:300% 100%'));assert.equal(r.mastery.goal,COMPANION(w).goal)}
 })
 
 test('Ladyland and Lucian leave the original 22-world save pool and all its gate links unchanged',()=>{
@@ -233,3 +234,17 @@ test('Thales earns science only for hexes his own exploration reveals',()=>{
  }
  assert(u().mastered);assert.equal(G.companionGift(u(),E).science,6)
 })
+
+test('new gate batch requires explicit count seven; old unversioned default and previous prefixes remain frozen',()=>{
+ assert.deepEqual(LEGACY_WORLDS.map(w=>w.id),['sampo','vineta','redoubt','ladyland','lucian']);assert.equal(WORLDS.length,7);const old=G.newLanding(824192,{id:'gateway',culture:true}),modern=G.newLanding(824192,{id:'gateway',culture:true,moreWorlds:7});assert.equal(old.scenario.moreWorlds,5);assert.equal(modern.scenario.moreWorlds,7);
+ assert.equal(gatewayWorldCount(old),24);assert.equal(gatewayWorldCount(modern),26);assert(!chain(824192,old.scenario).includes('ravenna'));assert.equal(chain(824192,modern.scenario)[3],'ravenna');assert.equal(chain(824193,modern.scenario)[3],'twain-court');assert.equal(gatewayWorldCount({scenario:{wellsWorlds:true,moreWorlds:999}}),24);
+});
+test('Lucius and Beatrice earn genuine distinctive gifts by their own work, and Journal retains both original notes',()=>{
+ const a=fixture('ravenna'),b=fixture('twain-court');let s=enter(a,2),id=s.units.find(u=>u.companion==='ravenna').id;
+ for(const j of [0,1]){const q=edit(s,v=>{v.gold=99;v.rivals[j].treaty=false;meet(v,j)});s=go(q,a.map,{type:'trade',rival:j});assert.equal(s.science-q.science,8)}
+ assert(s.units.find(u=>u.id===id).mastered);assert.match(G.companionPerk(s.units.find(u=>u.id===id),E),/\+16 science per first treaty/);const copy=edit(s,v=>{v.gold=99;v.rivals[1].treaty=false;meet(v,1)});assert.equal(go(copy,a.map,{type:'trade',rival:1}).science,copy.science);
+ assert(visitedNotes(G.DIMENSIONS,s.expeditions).some(q=>q.entry.title==='The ledgers survive the crown'));
+ s=enter(b,2);id=s.units.find(u=>u.companion==='twain-court').id;const spots=G.adjacent(s.cities[0].tile).filter(k=>G.owners(s)[k]===0&&!wet(b.map[k]));assert(spots.length>=4);
+ for(let i=0;i<4;i++){const q=edit(s,v=>{v.society={...G.society(v),cohesion:30};Object.assign(v.units.find(u=>u.id===id),{tile:spots[i],mp:2})});s=go(q,b.map,{type:'improve',unit:id});assert.equal(G.society(s).cohesion,32)}
+ assert(s.units.find(u=>u.id===id).mastered);assert.match(G.companionPerk(s.units.find(u=>u.id===id),E),/\+4 cohesion per improvement/);assert(visitedNotes(G.DIMENSIONS,s.expeditions).some(q=>q.entry.title==='Whose progress?'));
+});

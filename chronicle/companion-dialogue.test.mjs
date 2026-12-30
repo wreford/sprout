@@ -31,7 +31,7 @@ function faults(lines){
   if(!EVENTS.has(l.trigger))out.push(l.id+': unknown trigger '+l.trigger)
   if(!l.facts.length)out.push(l.id+': no prerequisite')
   for(const f of l.facts){const [name,v]=cut(f);if(!Object.hasOwn(FACTS,name)||!(VALUES[name]?VALUES[name](v):v===undefined))out.push(l.id+': unknown prerequisite '+f)}
-  if(!/^https:\/\/(www\.gutenberg\.org\/ebooks\/\d+|digital\.library\.upenn\.edu\/women\/sultana\/dream\/dream\.html)$/.test(l.source?.url||''))out.push(l.id+': no public-domain source')
+  if(!/^https:\/\/(www\.gutenberg\.org\/ebooks\/\d+|digital\.library\.upenn\.edu\/women\/sultana\/dream\/dream\.html)$/.test(l.source?.url||'')&&!(who==='ravenna'&&l.source?.url===SOURCES.ravenna.url))out.push(l.id+': no public-domain or historical source')
  }
  return out
 }

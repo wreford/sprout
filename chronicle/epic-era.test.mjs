@@ -40,7 +40,7 @@ test('short and standard journeys remain short; new Epic jumps are 180, 240 or 3
  assert(options.every(q=>q.settings.turnLimit===200));
  assert(chronoJumpOptions(seed,'first-gate',undefined,'marathon',3).every(q=>!q.goals.turns));
  const routeView=chronoRouteChoicesHtml(old,sagaProgress(G,old),'epic');
- for(const n of [180,240,300])assert.match(routeView,new RegExp(n+' turns to complete'));
+ for(const n of [180,240,300])assert.match(routeView,new RegExp(n+' played turns'));
  let s=G.current(old),map=G.campaignMap(s);s=go(s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});
  // A compact, real preceding world can always be left after its ordinary
  // five played turns. On the far side, the newly chosen Epic terms persist.

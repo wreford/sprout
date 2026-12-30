@@ -86,20 +86,74 @@ export function packEntry(s){
 }
 // Render actual board coordinates, not a row of space-count icons. Occupied
 // cells are touch targets; a piece's art is a separate, inert visual layer.
-export function packGridHtml(items,layout,{selected='',moving=false,anchors=[],interactive=true}={}){
+export function packGridHtml(items,layout,{selected='',moving=false,anchors=[],interactive=true,draggable=false}={}){
  const cells=packGridCells(items,layout),byId=new Map(items.map(x=>[x.id,x])),legal=new Set(anchors.map(p=>p.y*PACK_WIDTH+p.x)),first=new Set();
  const squares=cells.map((id,i)=>{
-  const x=i%PACK_WIDTH,y=Math.floor(i/PACK_WIDTH),item=byId.get(id),g=item?gearStats(item):null,selectedCell=id===selected,anchor=moving&&legal.has(i),style=' style="grid-column:'+(x+1)+';grid-row:'+(y+1)+'"',label='column '+(x+1)+', row '+(y+1),classes='pack-grid-cell'+(item?' occupied '+g.rarity.toLowerCase():' empty')+(selectedCell?' selected':'')+(anchor?' legal-anchor':'');
+  const x=i%PACK_WIDTH,y=Math.floor(i/PACK_WIDTH),item=byId.get(id),g=item?gearStats(item):null,selectedCell=id===selected,anchor=moving&&legal.has(i),style=' style="grid-column:'+(x+1)+';grid-row:'+(y+1)+'" data-col="'+x+'" data-row="'+y+'"',label='column '+(x+1)+', row '+(y+1),classes='pack-grid-cell'+(item?' occupied '+g.rarity.toLowerCase():' empty')+(selectedCell?' selected':'')+(anchor?' legal-anchor':'');
   if(interactive&&anchor)return '<button class="'+classes+'"'+style+' data-do="pack-place" data-x="'+x+'" data-y="'+y+'" aria-label="Place selected item at '+label+'"></button>';
-  if(interactive&&item&&!moving){const secondary=first.has(id);first.add(id);return '<button class="'+classes+'"'+style+' data-do="pack-select" data-key="'+e(id)+'" aria-label="'+e('Select '+g.name+', '+charges(item.charges)+', '+size(g.size))+'" aria-pressed="'+selectedCell+'"'+(secondary?' tabindex="-1"':'')+'></button>'}
+  if(interactive&&item&&!moving){const secondary=first.has(id);first.add(id);return '<button class="'+classes+'"'+style+' data-do="pack-select" data-key="'+e(id)+'"'+(draggable?' data-drag-key="'+e(id)+'"':'')+' aria-label="'+e('Select '+g.name+', '+charges(item.charges)+', '+size(g.size))+'" aria-pressed="'+selectedCell+'"'+(secondary?' tabindex="-1"':'')+'></button>'}
   return '<span class="'+classes+'"'+style+' aria-hidden="true">'+(!item?'·':'')+'</span>';
  }).join('');
  const pieces=items.map(item=>{
   const pos=layout[item.id];if(!pos)return '';const g=gearStats(item),shape=gearFootprint(item,pos.rot),isL=g.size===3,elbow=isL?shape.cells.find(([x,y])=>shape.cells.filter(([a,b])=>Math.abs(x-a)+Math.abs(y-b)===1).length===2):null;
   const marker=elbow?' style="grid-column:'+(elbow[0]+1)+';grid-row:'+(elbow[1]+1)+'"':'';
-  return '<span class="pack-grid-piece '+e(g.rarity.toLowerCase())+(item.id===selected?' selected':'')+(isL?' l-shape':'')+(shape.height>shape.width?' vertical':'')+'" data-rot="'+pos.rot+'" style="grid-column:'+(pos.x+1)+' / span '+shape.width+';grid-row:'+(pos.y+1)+' / span '+shape.height+';--piece-cols:'+shape.width+';--piece-rows:'+shape.height+'" aria-hidden="true"><span class="pack-piece-art"'+marker+'>'+art(item.type,g.rarity)+'<b class="pack-piece-charges">'+item.charges+'</b>'+(g.socket?'<span class="pack-piece-gem">◆</span>':'')+'</span></span>';
+  return '<span class="pack-grid-piece '+e(g.rarity.toLowerCase())+(item.id===selected?' selected':'')+(isL?' l-shape':'')+(shape.height>shape.width?' vertical':'')+'" data-piece-key="'+e(item.id)+'" data-rot="'+pos.rot+'" style="grid-column:'+(pos.x+1)+' / span '+shape.width+';grid-row:'+(pos.y+1)+' / span '+shape.height+';--piece-cols:'+shape.width+';--piece-rows:'+shape.height+'" aria-hidden="true"><span class="pack-piece-art"'+marker+'>'+art(item.type,g.rarity)+'<b class="pack-piece-charges">'+item.charges+'</b>'+(g.socket?'<span class="pack-piece-gem">◆</span>':'')+'</span></span>';
  }).join('');
  return '<div class="pack-grid'+(moving?' placing':'')+(!interactive?' readonly':'')+'" role="group" aria-label="Backpack grid: '+slotsUsed(items)+' of '+PACK_CAPACITY+' spaces used, '+PACK_WIDTH+' columns and '+PACK_HEIGHT+' rows">'+squares+pieces+'</div>';
+}
+// Preserve the exact cell grabbed on dominoes and L-shaped items. Preview the
+// complete footprint, with the same legal anchors as the gear-move reducer.
+export function packDragPreview(s,id,grab,hover){
+ const item=packItems(s).find(x=>x.id===id),pos=packLayout(s)[id];
+ if(!item||!pos||!grab||!hover||![grab.x,grab.y,hover.x,hover.y].every(Number.isInteger))return null;
+ const shape=gearFootprint(item,pos.rot),dx=grab.x-pos.x,dy=grab.y-pos.y;
+ if(!shape.cells.some(([x,y])=>x===dx&&y===dy))return null;
+ const x=hover.x-dx,y=hover.y-dy,cells=shape.cells.map(([a,b])=>({x:x+a,y:y+b}));
+ return {x,y,rot:pos.rot,cells,legal:packMoveOptions(s,id).some(p=>p.x===x&&p.y===y),unchanged:x===pos.x&&y===pos.y};
+}
+// Mouse and touch use the same preview. Vertical touch intent remains native
+// scrolling; an intentional sideways slide starts a drag on the small board.
+export function bindPackDrag(board,s,onPlace){
+ if(!board||!board.querySelector('[data-drag-key]'))return;
+ const status=board.parentElement.querySelector('.pack-board-controls [role=status]'),original=status?.textContent||'',cells=[...board.querySelectorAll('.pack-grid-cell')];
+ let drag=null,suppressClick=false;
+ const point=el=>({x:Number(el.dataset.col),y:Number(el.dataset.row)});
+ const hit=(x,y)=>cells.find(el=>{const b=el.getBoundingClientRect();return x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom});
+ const clean=()=>{board.classList.remove('dragging');for(const el of [...cells,...board.querySelectorAll('.pack-grid-piece')])el.classList.remove('drag-fit','drag-blocked','drag-origin');if(status)status.textContent=original;};
+ const finish=()=>{const q=drag;drag=null;clean();if(q&&board.hasPointerCapture(q.pointer))board.releasePointerCapture(q.pointer);return q;};
+ const preview=ev=>{
+  const target=hit(ev.clientX,ev.clientY),p=target?packDragPreview(s,drag.id,drag.grab,point(target)):null;
+  for(const el of cells){el.classList.remove('drag-fit','drag-blocked');const q=point(el);if(p?.cells.some(c=>c.x===q.x&&c.y===q.y))el.classList.add(p.legal?'drag-fit':'drag-blocked');}
+  if(status)status.textContent=p?.legal?(p.unchanged?'Current position':'Release to place · fits'):(p?'Does not fit · keep dragging':'Move over the backpack');
+  return p;
+ };
+ board.addEventListener('pointerdown',ev=>{
+  const cell=ev.target.closest('[data-drag-key]');if(!cell||drag||!ev.isPrimary||ev.button!==0)return;
+  suppressClick=false;drag={pointer:ev.pointerId,id:cell.dataset.dragKey,grab:point(cell),startX:ev.clientX,startY:ev.clientY,active:false,touch:ev.pointerType==='touch'};
+ });
+ board.addEventListener('pointermove',ev=>{
+  if(!drag||drag.pointer!==ev.pointerId)return;
+  const dx=Math.abs(ev.clientX-drag.startX),dy=Math.abs(ev.clientY-drag.startY);
+  if(!drag.active){
+   if(drag.touch&&dy>10&&dy>dx){finish();return;}
+   if(drag.touch?dx<10||dx<=dy:Math.hypot(dx,dy)<7)return;
+   drag.active=true;board.setPointerCapture(ev.pointerId);board.classList.add('dragging');
+   for(const el of board.querySelectorAll('[data-piece-key]'))if(el.dataset.pieceKey===drag.id)el.classList.add('drag-origin');
+  }
+  if(ev.cancelable)ev.preventDefault();preview(ev);
+ });
+ board.addEventListener('pointerup',ev=>{
+  if(!drag||drag.pointer!==ev.pointerId)return;
+  if(!drag.active){finish();return;}
+  const p=preview(ev),id=drag.id;finish();suppressClick=true;setTimeout(()=>{suppressClick=false},350);
+  if(ev.cancelable)ev.preventDefault();
+  if(p?.legal&&!p.unchanged)onPlace(id,p.x,p.y);
+ });
+ const cancel=ev=>{if(drag?.pointer===ev.pointerId){if(drag.active){suppressClick=true;setTimeout(()=>{suppressClick=false},350)}finish()}};
+ board.addEventListener('pointercancel',cancel);board.addEventListener('lostpointercapture',ev=>{if(ev.target===board)cancel(ev)});
+ board.addEventListener('pointerleave',()=>{if(drag&&!drag.active)finish()});
+ board.addEventListener('click',ev=>{if(suppressClick&&ev.detail!==0){ev.preventDefault();ev.stopImmediatePropagation();suppressClick=false}},true);
+ board.addEventListener('dragstart',ev=>ev.preventDefault());
 }
 export function packTravelGridHtml(s,chosen=null){
  const options=packTravelOptions(s),ids=Array.isArray(chosen)?new Set(chosen):null,items=options.filter(x=>ids?ids.has(x.id):x.packed);
@@ -133,8 +187,8 @@ export function backpackHtml(G,s,{selected='',moving=false}={}){
  if(!alive)return '<h2>Atlas’s backpack</h2><p>Atlas is not here to carry it.</p>';
  const item=items.find(x=>x.id===selected)||items[0],id=item?.id||'',placing=!!(moving&&id===selected&&!s.victory),layout=packLayout(s);
  return '<div class="pack-head">'+art('pack')+'<div><h2>Atlas’s backpack</h2><small>Six physical spaces</small></div><span class="badge gold">'+used+'/'+PACK_CAPACITY+'</span></div>'+
- packGridHtml(items,layout,{selected:id,moving:placing,anchors:placing?packMoveOptions(s,id):[]})+
- '<div class="pack-board-controls"><small role="status">'+(placing?'Tap a highlighted square to place the item.':item?e(gearStats(item).name)+' selected · Tap another item to inspect.':'The pack is empty.')+'</small><div class="pack-position-actions">'+packPositionActions(s,item,placing,layout)+'<button data-do="pack-auto" '+(!items.length||s.victory?'disabled':'')+'>Auto-pack</button></div></div>'+
+ packGridHtml(items,layout,{selected:id,moving:placing,draggable:!placing&&!s.victory,anchors:placing?packMoveOptions(s,id):[]})+
+ '<div class="pack-board-controls"><small role="status">'+(placing?'Tap a highlighted square to place the item.':item?e(gearStats(item).name)+' selected · '+(s.victory?'Tap to inspect.':'Tap to inspect, slide sideways to move.'):'The pack is empty.')+'</small><div class="pack-position-actions">'+packPositionActions(s,item,placing,layout)+'<button data-do="pack-auto" '+(!items.length||s.victory?'disabled':'')+'>Auto-pack</button></div></div>'+
  (item?inspector(G,s,item,placing):'<p class="small-note">The pack is empty.</p>')+
  '<div class="chrono-gem-row">'+art('gem')+'<b>Chrono gems</b><strong>'+chronoGems(s)+'</strong><small>Spend one to enhance a packed item once.</small></div><p class="small-note">Charges never refill when you jump.</p><div class="pack-shortcuts"><button data-do="sanctuary">Sanctuary · '+stashItems(s).length+'</button><button data-do="traveler-kit">Relics</button></div>'+
  '<details class="pack-loot-settings"><summary>Loot settings</summary><button class="choice" data-do="gear-auto-sell" data-on="'+(!autoSellDuplicates(s))+'" '+(s.victory?'disabled':'')+'><span>Auto-sell ordinary duplicates<small>New finds only · never rare, gem or enhanced gear</small></span><span>'+(autoSellDuplicates(s)?'ON':'OFF')+'</span></button></details>'+

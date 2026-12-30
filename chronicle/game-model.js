@@ -31,12 +31,12 @@ import {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings} from './sc
 export {SCENARIOS,START_ERAS,DIFFICULTIES,VICTORIES,scenarioSettings};
 import {recordChapter} from './atlas-scenes.js?v=92-culture';
 import {recordStarTrophy} from './sanctuary.js?v=114-sanctuary';
-import {DIMENSIONS,gatewayWorldCount,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=96-journeys';
+import {DIMENSIONS,MORE_WORLDS,gatewayWorldCount,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=96-journeys';
 import {errandText,errandOffer,advanceErrands} from './expedition-errands.js?v=99-harvest';
 import {classicErrandPick} from './classic-errands.js';
 import {publishMuseum} from './porcelain-museum.js';
 export {errandText};
-export {DIMENSIONS,gatewayWorldCount,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
+export {DIMENSIONS,MORE_WORLDS,gatewayWorldCount,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
 import {FIELD_PHYSICIAN,fieldCareEnabled,physicianOffer,physicianDemand,applyFieldCare} from './field-physician.js';
 import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,ADDED_LEADERS,rulerInRoster,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
 export {LEADERS,leader,unitVariant};

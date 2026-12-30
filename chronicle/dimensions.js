@@ -1,4 +1,4 @@
-import {EXPEDITION_WORLDS} from './expedition-worlds.js?v=99-harvest';
+import {EXPEDITION_WORLDS as LEGACY_EXPEDITION_WORLDS,ALL_EXPEDITION_WORLDS as EXPEDITION_WORLDS} from './expedition-worlds.js?v=99-harvest';
 // Original encounters inspired by public-domain literary works, not film adaptations.
 const BASE_DIMENSIONS=[
  {id:'eloi',name:'The Gardens of 802,701',source:'The Time Machine · H. G. Wells, 1895',url:'https://www.gutenberg.org/ebooks/35',text:'A white sphinx watches over gardens where the Eloi live. Beneath the marble, a machinery shaft hums. The last light is fading.',choices:[
@@ -96,8 +96,10 @@ const EXPANDED_WORLDS=Object.freeze(DIMENSIONS.slice(0,EXPANDED_COUNT));
 // How many of the worlds in expedition-worlds.js a new campaign knows. The number is written
 // into its scenario, so a world added later never moves the gates of a campaign under way.
 export const MORE_WORLDS=EXPEDITION_WORLDS.length;
+const LEGACY_MORE_WORLDS=LEGACY_EXPEDITION_WORLDS.length,EXPLICIT_WORLD_COUNTS=Object.freeze([7]);
+const savedWorldCount=s=>{const n=Math.max(0,Math.floor(Number(s.scenario.moreWorlds)||0));return EXPLICIT_WORLD_COUNTS.includes(n)?n:Math.min(LEGACY_MORE_WORLDS,n)};
 const WELLS_WORLDS=Array.from({length:MORE_WORLDS+1},(_,n)=>Object.freeze(DIMENSIONS.slice(0,WELLS_COUNT+n)));
-export const gatewayWorldPool=s=>s?.scenario?.wellsWorlds?WELLS_WORLDS[Math.max(0,Math.min(MORE_WORLDS,Math.floor(Number(s.scenario.moreWorlds)||0)))]:s?.scenario?.expandedWorlds?EXPANDED_WORLDS:CLASSIC_WORLDS;
+export const gatewayWorldPool=s=>s?.scenario?.wellsWorlds?WELLS_WORLDS[savedWorldCount(s)]:s?.scenario?.expandedWorlds?EXPANDED_WORLDS:CLASSIC_WORLDS;
 export const gatewayWorldCount=s=>gatewayWorldPool(s).length;
 const mod=(n,d)=>((n%d)+d)%d;
 export const LEGACY_LABELS={food:'+1 food',production:'+1 production',gold:'+1 gold',science:'+1 science'};

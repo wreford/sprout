@@ -3,7 +3,7 @@
 // group’s id and its name, and never changes. The person is the world they came from. All the
 // prerequisites must be so for any line of the group to show; they are the FACTS in
 // dialogue-lines.js. The event is one of the game’s own words. Every line names the public-domain
-// book behind it: the person’s own, unless the group gives another. The wording is always ours.
+// book or historical background behind it: the person’s own, unless the group gives another. The wording is always ours.
 export const SOURCES=Object.freeze({
  eloi:{title:'The Time Machine',by:'H. G. Wells',year:1895,url:'https://www.gutenberg.org/ebooks/35'},
  plateau:{title:'The Lost World',by:'Arthur Conan Doyle',year:1912,url:'https://www.gutenberg.org/ebooks/139'},
@@ -14,6 +14,8 @@ export const SOURCES=Object.freeze({
  redoubt:{title:'The Night Land',by:'William Hope Hodgson',year:1912,url:'https://www.gutenberg.org/ebooks/10662'},
  ladyland:{title:'Sultana’s Dream',by:'Rokeya Sakhawat Hossain',year:1905,url:'https://digital.library.upenn.edu/women/sultana/dream/dream.html'},
  lucian:{title:'True History',by:'Lucian, translated by Francis Hickes',year:1902,url:'https://www.gutenberg.org/ebooks/45858'},
+ ravenna:{title:'Historical inspiration',by:'Ravenna in Late Antiquity, Cambridge Encyclopaedia',year:null,url:'https://www.cambridge.org/core/books/abs/cambridge-encyclopaedia-of-late-antique-art-and-archaeology/ravenna/F10A0A702AE00A944D823AFF3081D413'},
+ 'twain-court':{title:'A Connecticut Yankee in King Arthur’s Court',by:'Mark Twain',year:1889,url:'https://www.gutenberg.org/ebooks/86'},
  gibbon:{title:'History of the Decline and Fall of the Roman Empire, volume 3',by:'Edward Gibbon',year:1781,url:'https://www.gutenberg.org/ebooks/892'},
  cassiodorus:{title:'The Letters of Cassiodorus',by:'translated by Thomas Hodgkin',year:1886,url:'https://www.gutenberg.org/ebooks/18590'},
  lyell:{title:'Principles of Geology',by:'Sir Charles Lyell',year:1830,url:'https://www.gutenberg.org/ebooks/33224'}
@@ -646,6 +648,45 @@ const GROUPS=[
   anchor:'Even the soundest ship sometimes needs a day riding at anchor.'}],
  ['thales-won','lucian','legacy',['won'],{
   verdict:'No embellishment is necessary this time, since what happened was quite enough.'}],
+
+ // Original voices of the two new gate companions. The historical setting and
+ // Twain's satire motivate their themes; no sentence comes from either source.
+ ['lucius-joins','ravenna','ravenna',['road:2'],{
+  ledger:'My ledger weighs less than the memories I have entered inside it.',
+  harbor:'Let me keep the harbor accounts wherever your next road leads.',
+  names:'New banners never make the names of ordinary children obsolete.'}],
+ ['lucius-mastery','ravenna','companion',['own-mastery'],{
+  seal:'A seal means little until somebody keeps the promise written beneath it.',
+  agreements:'These agreements name ordinary families alongside the names of rulers.'}],
+ ['lucius-found','ravenna','foundation',['cities:1'],{ink:'Set aside dry boards for storing the ink, grain tallies, and birth records.'}],
+ ['lucius-expand','ravenna','expansion',['cities-from:2'],{copies:'Our newest town should keep a copy of its own accounts.'}],
+ ['lucius-discover','ravenna','research',['discoveries-from:1'],{receipt:'An unfamiliar idea deserves its own page, even if the margin is narrow.'}],
+ ['lucius-war','ravenna','war',['at-war'],{casks:'Before the captains argue, ask who is counting the remaining casks.'}],
+ ['lucius-peace','ravenna','peace',['truce','no-war'],{dock:'The first quiet loading dock is a better monument than any crown.'}],
+ ['lucius-trade','ravenna','trade',['treaty-any'],{tally:'Write the quantities in both languages so neither court feels cheated.'}],
+ ['lucius-gate','ravenna','gate',['gates-from:2'],{pages:'Every gate makes me wish for another pair of ledger covers.'}],
+ ['lucius-wonder','ravenna','wonder',['built:greatlibrary'],{catalogue:'Those shelves will outlast us if someone maintains an honest catalogue.'}],
+ ['lucius-loss','ravenna','loss',['city-lost'],{missing:'We can record the missing families without pretending the losses were small.'}],
+ ['lucius-hurt','ravenna','survival',['atlas-hurt'],{sleep:'Even the busiest harbor closes its accounts for a little sleep.'}],
+ ['lucius-won','ravenna','legacy',['won'],{bell:'Ring the harbor bell for the hands that kept working throughout.'}],
+ ['beatrice-joins','twain-court','twain-court',['road:2'],{
+  bench:'A bench of my own sounds richer than a roomful of silk.',
+  rule:'I brought the marked rule, but nobody came to tell me what to make.',
+  question:'Your doorway seems useful, though I have questions about its maintenance.'}],
+ ['beatrice-mastery','twain-court','companion',['own-mastery'],{
+  pupils:'The apprentices now improve my patterns, which is exactly what I hoped.',
+  craft:'I learned by making mistakes, and they need that freedom too.'}],
+ ['beatrice-found','twain-court','foundation',['cities:1'],{shed:'Give the workshop an ordinary door, not a grand ceremonial entrance.'}],
+ ['beatrice-expand','twain-court','expansion',['cities-from:2'],{patterns:'Send the new town patterns and let them devise their own tools.'}],
+ ['beatrice-discover','twain-court','research',['discoveries-from:1'],{lesson:'Do not keep that clever method behind a schoolroom door.'}],
+ ['beatrice-war','twain-court','war',['at-war'],{bread:'The ovens still need tending while the important people issue commands.'}],
+ ['beatrice-peace','twain-court','peace',['truce','no-war'],{apron:'A clean apron and uninterrupted afternoon would be a fine celebration.'}],
+ ['beatrice-trade','twain-court','trade',['treaty-any'],{makers:'Let their makers exchange patterns with ours, not just finished merchandise.'}],
+ ['beatrice-gate','twain-court','gate',['gates-from:2'],{latch:'Someone built that incredible doorway and forgot to provide a simple latch.'}],
+ ['beatrice-wonder','twain-court','wonder',['built:greatlibrary'],{diagrams:'Put practical diagrams on the shelves where the youngest workers can reach.'}],
+ ['beatrice-loss','twain-court','loss',['city-lost'],{repair:'We should offer the displaced families tools, materials, and somewhere dry.'}],
+ ['beatrice-hurt','twain-court','survival',['atlas-hurt'],{chair:'Sit down before your good plans are undone by sheer exhaustion.'}],
+ ['beatrice-won','twain-court','legacy',['won'],{workers:'The victory belongs with the workers, not above them on a pedestal.'}],
 
  // Two turning points that really happened, 476 and 1816, as these people meet them
  ['elian-rome-town','eloi','foundation',['cities:1','earth:roman-crossroads'],{

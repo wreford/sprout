@@ -12,7 +12,12 @@
 // A companion's `gift` is what they send home for each `each` of their own work, and `more`
 // is what mastery adds to it. `art` borrows one of the four portraits until companion-<id>.
 const borrow=file=>Object.freeze({file,index:0,cols:1,rows:1});
-export const EXPEDITION_WORLDS=Object.freeze([
+const sealWorlds=worlds=>Object.freeze(worlds.map(({companion,...w})=>Object.freeze({...w,note:Object.freeze(w.note),
+ choices:Object.freeze(w.choices.map((q,i)=>Object.freeze({...q,...(q.errand?{errand:Object.freeze(q.errand)}:{}),...(q.spare?{spare:Object.freeze(q.spare)}:{}),...(i===2?{charge:2}:{})}))),
+ companion:Object.freeze({...companion,stats:Object.freeze(companion.stats),bonus:Object.freeze(companion.bonus)})})));
+// This five-world export is the historical default consumed by scenarios.js.
+// Its length and contents must never change for unversioned API callers.
+export const EXPEDITION_WORLDS=sealWorlds([
  {id:'sampo',name:'The Forge in the North',source:'The Kalevala · collected by Elias Lönnrot, 1849',url:'https://www.gutenberg.org/ebooks/5186',art:borrow('world-sampo-v122.webp'),
   text:'The smith broke four wonders for the harm in them. Now a mill is rising from the coals. One side grinds flour, one grinds coin.',
   note:{title:'What the smith threw back',note:'In the Kalevala the smith makes four wonders first and breaks every one, because each would have done harm. I have seen workshops proud of far worse. I will tell my builders the breaking was the skilled part.'},
@@ -53,6 +58,24 @@ export const EXPEDITION_WORLDS=Object.freeze([
    {name:'Sail through the storm',detail:'Map a new route.',science:3,gold:10,hp:10,artifact:'Whirlwind route chart',family:'wayfinder',boon:'survey',amount:4,errand:['roam',6,'charge',2]},
    {name:'Invite Thales',detail:'A gifted navigator.',science:4,gold:0,hp:8,artifact:'Ship’s bronze tally',family:'wayfinder',recruit:'scout'}],
   companion:{name:'Thales',role:'Impossible voyage navigator',unit:'scout',art:0,stats:[1,0,0,0],gift:{science:3},more:{science:3},each:5,journey:'reveal',goal:25,objective:'New hexes charted',mastery:'A chart of honest wonders',bonus:[0,0,0,2]}}
-].map(({companion,...w})=>Object.freeze({...w,note:Object.freeze(w.note),
- choices:Object.freeze(w.choices.map((q,i)=>Object.freeze({...q,...(q.errand?{errand:Object.freeze(q.errand)}:{}),...(q.spare?{spare:Object.freeze(q.spare)}:{}),...(i===2?{charge:2}:{})}))),
- companion:Object.freeze({...companion,stats:Object.freeze(companion.stats),bonus:Object.freeze(companion.bonus)})})));
+]);
+// A separate opt-in batch. Never alter the default legacy export.
+export const LATEST_EXPEDITION_WORLDS=sealWorlds([
+ {id:'ravenna',name:'The City Between Crowns',source:'Historical inspiration · Ravenna, 476 CE',url:'https://www.cambridge.org/core/books/abs/cambridge-encyclopaedia-of-late-antique-art-and-archaeology/ravenna/F10A0A702AE00A944D823AFF3081D413',art:borrow('world-ravenna-v173.webp'),
+  text:'A western emperor has lost his throne. In Ravenna the clerks keep writing, and the harbor still unloads its grain.',
+  note:{title:'The ledgers survive the crown',note:'Ravenna remained important under successive governments. A date in a history book can mark a change of rule without marking the end of daily life. In this alternate city, the people keeping the harbor and records alive need a choice, not a prophecy.'},
+  choices:[
+   {name:'Save the civic rolls',detail:'Keep a city’s knowledge alive.',science:12,gold:0,hp:0,artifact:'Ravenna civic register',family:'scholar',legacy:'science',errand:['build',2,'science',18]},
+   {name:'Secure the harbor grain',detail:'Keep grain moving.',science:0,gold:8,hp:6,artifact:'Bronze port tally',family:'guardian',legacy:'food',boon:'food',amount:18,errand:['shores',3,'gold',18]},
+   {name:'Escort Lucius',detail:'A harbor registrar chooses a new shore.',science:4,gold:0,hp:8,artifact:'Registrar’s wax seal',family:'wayfinder',recruit:'scout'}],
+  companion:{name:'Lucius',role:'Harbor registrar',unit:'scout',art:0,stats:[0,0,0,0],gift:{science:8},more:{science:8},each:1,journey:'trade',goal:2,objective:'Courts signed with',mastery:'A city without borders',bonus:[0,0,0,0]}},
+ {id:'twain-court',name:'The Workshop Behind the Crown',source:'A Connecticut Yankee in King Arthur’s Court · Mark Twain, 1889',url:'https://www.gutenberg.org/ebooks/86',art:borrow('world-twain-court-v173.webp'),
+  text:'At a court of legends, Atlas finds a workshop and a locked school. The apprentices want a future of their own.',
+  note:{title:'Whose progress?',note:'Twain imagined a visitor to Arthur’s court who thought the past could be remade by his own expertise. His satire asks what happens when confidence outruns wisdom. Here, I can help people learn for themselves or leave practical tools in their hands.'},
+  choices:[
+   {name:'Open the apprentices’ school',detail:'Share the lessons, not the authority.',science:8,gold:0,hp:0,artifact:'Apprentice’s alphabet board',family:'scholar',legacy:'science',errand:['sign',1,'science',24],spare:['build',1,'science',24]},
+   {name:'Leave a working pattern',detail:'Give the craftspeople a useful start.',science:0,gold:0,hp:8,artifact:'Pattern wheel of oak',family:'artificer',legacy:'production',boon:'production',amount:20,errand:['build',2,'gold',18]},
+   {name:'Invite Beatrice',detail:'A craftswoman wants her own bench.',science:2,gold:0,hp:6,artifact:'Apprentice’s rule',family:'artificer',recruit:'builder'}],
+  companion:{name:'Beatrice',role:'Workshop craftswoman',unit:'builder',art:1,stats:[0,0,0,0],gift:{cohesion:2},more:{cohesion:2},each:1,journey:'improve',goal:4,objective:'Improvements built',mastery:'Knowledge in many hands',bonus:[0,0,0,0]}}
+]);
+export const ALL_EXPEDITION_WORLDS=Object.freeze([...EXPEDITION_WORLDS,...LATEST_EXPEDITION_WORLDS]);

@@ -46,7 +46,7 @@ test('real technology unlock differences include only eligible choices, without 
  assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\{\s*\.new-unlock-glow\{animation:chrono-new-unlock 950ms ease-out 1\}/)
 })
 
-import {gateEventFrame} from './map-events.js'
+import {gateEventFrame,promotionEventFrame} from './map-events.js'
 import {endTurn} from './turn-flow.js'
 import {atlasJourneyAction} from './atlas-journey.js'
 test('standing Atlas actually awakens a gate during endTurn and receives one visual receipt; manual return receives its own cue',async()=>{
@@ -67,7 +67,23 @@ test('apertures are finite and distinct, with stationary non-fading reduced-moti
  for(const kind of ['awaken','return','restore']){const early=gateEventFrame(kind,0,true),late=gateEventFrame(kind,EVENT_DURATION[kind]-1,true);for(const key of ['t','fade','ease','ring','aperture','color'])assert.equal(early[key],late[key]);assert.equal(gateEventFrame(kind,EVENT_DURATION[kind],true),null);}
  assert.equal(gateEventFrame('research',100,true),null);
  const map=readFileSync(new URL('map-view.js',import.meta.url),'utf8'),game=readFileSync(new URL('game.js',import.meta.url),'utf8');
- assert.match(map,/eventFX\.some\(e=>!e.still\)/);assert.match(map,/travel.start\+travel.duration/);assert.match(map,/eventExpiryTimer=setTimeout/);
+ assert.match(map,/eventFX\.some\(e=>!e.still\)/);assert.match(map,/arrival.start\+arrival.duration/);assert.match(map,/arrival=gate\?travel:actor/);assert.match(map,/eventExpiryTimer=setTimeout/);
  const turn=game.slice(game.indexOf('function finishTurn('),game.indexOf('let resourceSelection'));
  assert(turn.indexOf('animateFriendlies')<turn.indexOf('animateEvents'));assert.match(turn,/afterTravel:true/);
+});
+
+
+test('actual first veteran specialty produces one receipt, not selection, failed action, or archived replay',async()=>{
+ const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),s=G.clone(G.newWorld()),map=G.makeMap(s.seed),tile=s.cities[0].tile;
+ s.units=[{id:940,type:'warrior',tile,mp:2,hp:100,xp:6}];
+ const action={type:'specialize',unit:940,key:'guardian'},q=G.transition(E,s,map,action);assert.equal(q.error,'');
+ assert.equal(q.state.units[0].specialty,'guardian');assert.equal(q.state.units[0].mp,2);
+ assert.deepEqual(mapEventEffects(s,q.state,'specialize'),[{kind:'promotion',unit:940,tile}]);
+ assert.deepEqual(mapEventEffects(s,q.state,'turn'),[{kind:'promotion',unit:940,tile}]);
+ assert.deepEqual(mapEventEffects(s,s,'specialize'),[]);assert.deepEqual(mapEventEffects(s,q.state,'select'),[]);
+ const bad=G.transition(E,q.state,map,{...action,key:'survivor'});assert(bad.error);assert.deepEqual(mapEventEffects(q.state,bad.state,'specialize'),[]);
+ const saved=JSON.parse(JSON.stringify(q.state));assert.deepEqual(mapEventEffects(saved,saved,'turn'),[]);
+ assert(promotionEventFrame(500).lift>promotionEventFrame(100).lift);assert(promotionEventFrame(500).ring>promotionEventFrame(100).ring);
+ for(const k of ['ease','fade','lift','ring'])assert.equal(promotionEventFrame(0,true)[k],promotionEventFrame(679,true)[k]);
+ assert.equal(promotionEventFrame(680,true),null);
 });

@@ -259,3 +259,23 @@ test('Celestial Atlas draws only as a completed known city landmark, lazily and 
   view.draw();assert.equal(count(),1);view.setMode('tactical');draws.length=0;view.draw();assert.equal(draws.length,0);
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
+
+
+test('promotion crest follows actual visible ground anchor, never blocks orders, and reduced motion paints once then expires',()=>{
+ let now=100,reduced=false,raf=null,timer=null,strokes=0;
+ const ctx=new Proxy({stroke(){if(String(this.strokeStyle).startsWith('rgba(239,209,142,'))strokes++},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:320,height:568,left:0,top:0,right:320,bottom:568},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
+ const globals={performance:{now:()=>now},Image:class{},Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({get matches(){return reduced}}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:fn=>(raf=fn,1),setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{timer=null}};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ const frame=()=>{const f=raf;raf=null;if(f)f()};
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const s=G.clone(G.newWorld()),map=G.makeMap(s.seed),tile=s.cities[0].tile,u={id:940,type:'warrior',tile,mp:2,hp:100,xp:6,specialty:'guardian'};
+  s.units=[u];const view=mountMap(canvas,{},null);view.update(s,map,tile,u.id);view.center(tile);frame();
+  view.animateEvents([{kind:'promotion',tile,unit:u.id}]);now+=280;strokes=0;frame();assert.equal(strokes,3);assert(raf);assert(!view.isAnimating()&&!view.isPresenting());
+  const moved=G.clone(s);moved.units[0].tile=G.adjacent(tile)[0];view.update(moved,map,tile,u.id);strokes=0;frame();assert.equal(strokes,0);assert.equal(raf,null);
+  view.update(s,map,tile,u.id);reduced=true;view.animateEvents([{kind:'promotion',tile,unit:u.id}]);strokes=0;frame();assert.equal(strokes,3);assert.equal(raf,null);
+  now+=700;assert(timer);timer();strokes=0;frame();assert.equal(strokes,0);assert.equal(raf,null);
+  const fog=G.clone(s);fog.explored=fog.explored.filter(k=>k!==tile);view.update(fog,map,tile,u.id);frame();view.animateEvents([{kind:'promotion',tile,unit:u.id}]);assert.equal(raf,null);
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});

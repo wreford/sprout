@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createEngine} from './engine.js';
 import * as G from './game-model.js';
 import * as Pack from './atlas-pack.js';
-import {EXPEDITION_WORLDS} from './expedition-worlds.js';
+import {ALL_EXPEDITION_WORLDS as EXPEDITION_WORLDS} from './expedition-worlds.js';
 import {expeditionRoute,expeditionScreenHtml,expeditionReceiptText,expeditionGearText} from './expedition-view.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
 function fixture(world){

@@ -578,3 +578,10 @@ dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margi
  border-radius:5px;color:#f2d69a;font-size:11px;font-weight:750;
 }
 #app[data-screen=orders] .atlas-stack-shortcut:focus-visible{outline:2px solid #ffe0a3;outline-offset:1px}
+
+/* Drag from occupied cells; vertical swipes keep the native dialog scroll. */
+.pack-grid-cell[data-drag-key]{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.pack-grid.dragging .pack-grid-cell{cursor:grabbing}
+.pack-grid-piece.drag-origin{opacity:.35}
+.pack-grid-cell.drag-fit,.pack-grid-cell.drag-blocked{z-index:4;border:3px solid #9be6ad;background:#7acf8a44;box-shadow:inset 0 0 0 1px #213a21;pointer-events:none}
+.pack-grid-cell.drag-blocked{border-color:#ffac96;background:#c84f3f44;box-shadow:inset 0 0 0 1px #5a2118}

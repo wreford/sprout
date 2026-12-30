@@ -1,4 +1,4 @@
-import {EXPEDITION_WORLDS} from './expedition-worlds.js?v=99-harvest'
+import {ALL_EXPEDITION_WORLDS as EXPEDITION_WORLDS} from './expedition-worlds.js?v=99-harvest'
 // Atlas's own fictional field notes, not quotations from the source books.
 // The encounter remains playable without opening a single note.
 export const FIELD_NOTES=Object.freeze({
