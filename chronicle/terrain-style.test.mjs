@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,regionalTerrainAtlas} from './terrain-style.js'
+import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,regionalTerrainAtlas,regionalMaterial} from './terrain-style.js'
 const terrains=['grass','forest','hill','mountain','desert','tundra','water']
 test('new visual material sheet is deterministic, varied, regional and bounded',()=>{
  const variants=new Set(),features=new Set()
@@ -34,3 +34,13 @@ test('dry river worlds select the new material sheet without changing other regi
  assert(bytes.length<250000);
  assert.match(readFileSync(new URL('map-view.js',import.meta.url),'utf8'),/useRegionalTerrain\(s\.arrival\?\.region\)/)
 })
+
+test('arid districts keep dry raw materials while living land and water draw from the cooler original sheet',()=>{
+ for(const k of [0,3,4,5,6,10,11,12,13,14])assert.equal(regionalMaterial(k),false);
+ for(const k of [1,2,7,8,9,15])assert.equal(regionalMaterial(k),true);
+ assert.equal(terrainTexture({terrain:'grass',region:'nile',patch:.4}),0);
+ assert.equal(terrainTexture({terrain:'grass',region:'nile',patch:.9}),1);
+ assert.equal(terrainTexture({terrain:'forest',region:'nile',patch:.4}),4);
+ assert.equal(terrainTexture({terrain:'desert',region:'nile',patch:.2}),8);
+ assert.equal(terrainTexture({terrain:'water',region:'nile',patch:.2}),12);
+});

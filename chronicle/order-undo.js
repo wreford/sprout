@@ -3,7 +3,7 @@
 const names=Object.freeze({
  'bulk-order':'bulk treasury orders',move:'movement','settlement-stop':'settlement route',settle:'founding a city',
  attack:'attack',improve:'land improvement',fortify:'fortify',hold:'wait',
- wake:'wake unit','wake-all':'wake all units','unit-auto':'standing unit order',project:'production choice','stop-program':'stop standing program',
+ wake:'wake unit','wake-all':'wake all units','unit-auto':'standing unit order',project:'production choice','stop-program':'stop standing program','demolish-building':'building demolition',
  'repeat-project':'repeat production','queue-project':'queue project',
  'queue-up':'reorder production','queue-remove':'remove queued project',
  research:'research choice','plan-research':'plan research',

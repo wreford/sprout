@@ -1,3 +1,4 @@
+import {urbanSitesEnabled,firstBuildingDeeds} from './urban-sites.js';
 import {gamePace} from './pace.js?v=92-culture';
 // Vows: one public promise at a time, sworn whenever a ruler likes and in the
 // size they dare. Keep it and its gift lasts a while. Break it and every city
@@ -82,7 +83,7 @@ export function vowDeeds(old,s,action,military){
  add('stones',(s.expeditions||[]).length-(old.expeditions||[]).length);
  if(action.type==='turn'||action.type==='buy-buildings'){
   const cities=new Map(old.cities.map(c=>[c.id,c])),units=new Set(old.units.map(u=>u.id));
-  for(const c of s.cities){const before=cities.get(c.id);if(before){add('beams',c.buildings.length-before.buildings.length);if(action.type==='turn')add('kin',c.pop-before.pop)}}
+  for(const c of s.cities){const before=cities.get(c.id);if(before){add('beams',urbanSitesEnabled(s)?firstBuildingDeeds(before,c):c.buildings.length-before.buildings.length);if(action.type==='turn')add('kin',c.pop-before.pop)}}
   if(action.type==='turn'){add('drill',s.units.filter(u=>!units.has(u.id)&&military(u)).length);
   if(s.cities.length&&s.cities.every(c=>guardedBy(s,c,military)))add('watch',1)}
  }

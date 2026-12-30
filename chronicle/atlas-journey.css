@@ -413,7 +413,7 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 #app .nav{
  border:0;
  padding-block:0;
- background:linear-gradient(#100e0b,#211b12);
+ background:linear-gradient(var(--atlas-ink),var(--atlas-raised));
  box-shadow:inset 0 -1px var(--divider-rule);
  align-items:stretch;
 }
@@ -424,14 +424,14 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
  border:0;border-radius:5px 5px 0 0;
  background:none;box-shadow:none;
  isolation:isolate;
- color:#d3c4a8;
+ color:var(--divider-muted);
 }
 #app .nav button::before{
  display:block;content:"";position:absolute;z-index:-1;
  inset:4px 0 0;width:auto;height:auto;
- border:1px solid #766246;border-bottom-color:var(--divider-rule);
+ border:1px solid var(--divider-edge);border-bottom-color:var(--divider-rule);
  border-radius:5px 5px 0 0;
- background:linear-gradient(#211b13,#181510);box-shadow:none;opacity:1;
+ background:linear-gradient(#263741,#18232b);box-shadow:none;opacity:1;
 }
 #app .nav button::after{display:none}
 #app .nav button.on,#app .nav button[aria-selected=true]{
@@ -444,9 +444,9 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
  box-shadow:inset 0 2px #d2ae6b;opacity:1;
 }
 #app .nav button:active{transform:none}
-#app .nav button:disabled{opacity:1;color:#918674}
-#app .nav button:disabled::before{background:#15120e}
-#app .nav button:disabled svg{stroke:#918674}
+#app .nav button:disabled{opacity:1;color:#83969e}
+#app .nav button:disabled::before{background:#15212a}
+#app .nav button:disabled svg{stroke:#83969e}
 #app .hud #score-budget,#app .hud #science-budget{
  display:flex;flex-direction:column;align-items:center;justify-content:center;
  width:100%;min-width:0;height:42px;min-height:42px;

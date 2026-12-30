@@ -4,6 +4,10 @@
 const dry=new Set(['nile','mesopotamia','sahel','anatolia','rift'])
 // Regional art only: this choice is not a saved game rule.
 export const regionalTerrainAtlas=region=>dry.has(region)?'terrain-ancient-river-v159.webp':null
+// In dry river worlds retain real exposed sand, clay and parched scrub,
+// without turning the living floodplain, woodland, sea and snow into ochre.
+// Both sheets are existing original material art; choose per material once.
+export const regionalMaterial=material=>[1,2,7,8,9,15].includes(material)
 const tropical=new Set(['mekong','indus'])
 const cool=new Set(['great-lakes','baltic','andes','thames'])
 const mediterranean=new Set(['aegean','anatolia'])
@@ -23,8 +27,8 @@ export function terrainTexture({terrain,region,improvement,coastal=false,patch=.
  if(improvement==='farm')return 15
  switch(terrain){
  case 'water':return coastal?14:patch<.46?12:13
- case 'grass':return dry.has(region)?patch<.28?0:1:patch>.73?1:0
- case 'forest':return tropical.has(region)?4:cool.has(region)?patch<.66?3:5:patch<.46?3:5
+ case 'grass':return dry.has(region)?patch<.66?0:1:patch>.82?1:0
+ case 'forest':return tropical.has(region)?4:dry.has(region)?patch<.76?4:3:patch<.66?4:patch<.91?3:5
  case 'hill':return dry.has(region)&&patch>.55?2:patch<.48?7:2
  case 'mountain':return patch<.65?6:2
  case 'desert':return patch<.48?8:9
@@ -42,7 +46,7 @@ export function terrainFeature({terrain,region,patch=.5,detail=.5,offset=.5}){
   i=pick(dry.has(region)?[7,4,7,6]:[4,5,6,4],patch)
   scale=1.58+(detail-.5)*.20;y=.29;break
  case 'forest':
-  i=pick(tropical.has(region)?[10,10,9]:mediterranean.has(region)?[11,9,11]:cool.has(region)?[8,9,8]:dry.has(region)?[11,9,10]:[9,8,9,11],patch)
+  i=pick(tropical.has(region)?[10,10,9]:mediterranean.has(region)?[11,9,11]:cool.has(region)?[8,9,8]:dry.has(region)?[9,10,9,11]:[9,8,9,11],patch)
   scale=1.50+(detail-.5)*.25;y=.24;break
  case 'desert':
   if(detail>.24){i=patch<.48?12:13;scale=1.15+detail*.22;y=.26}break

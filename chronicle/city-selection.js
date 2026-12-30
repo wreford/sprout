@@ -2,7 +2,7 @@
 // These facts use the same city economy, Sprout estimates and availability as
 // the actual turn. Growth is an ETA, not an invented food threshold.
 import {programRateText} from './city-programs.js';
-import {PROJECTS,availableProject,projectCost,projectEstimate,projectTitle,queuedProjects,repeatingProject} from './game-model.js?v=99-harvest'
+import {PROJECTS,availableProject,urbanBlockedProject,projectCost,projectEstimate,projectTitle,queuedProjects,repeatingProject} from './game-model.js?v=99-harvest'
 import {cityGrowthLabel} from './turn-review.js?v=99-harvest'
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const etaLabel=q=>q.stalled?'Stalled':q.turns===1?'Next turn':q.turns?'~'+q.turns+' turns':q.beyond?q.beyond+'+ turns':'No date'
@@ -12,6 +12,7 @@ export function citySelectionFacts(engine,s,map,c,e){
   queueText=queue.length?queue.length+' queued':repeat?'Repeat':'',
   queueDetail=[queue.length?queue.length+' queued: '+queue.map(k=>projectTitle(s,k)).join(', '):'',repeat?'Repeat '+projectTitle(s,repeat):''].filter(Boolean).join('. ');
  const base={id:c.id,name:c.name,pop:c.pop,growth,foodStock:c.food,foodRate:e.food,hasProject,queueText,queueDetail};
+ if(urbanBlockedProject(s,c,c.project||queue[0],map))return {...base,blocked:true,title:projectTitle(s,c.project||queue[0]),detail:'Needs building space · effort kept'};
  if(!hasProject)return {...base,title:'Choose production',detail:c.project?'Current project unavailable':null};
  if(e.program)return {...base,title:projectTitle(s,c.project),standing:true,detail:programRateText(e.program)+' · Ongoing',queueText:base.queueText?'Orders paused':'',queueDetail:base.queueDetail?'Paused: '+base.queueDetail:''};
  const p=PROJECTS[c.project],cost=projectCost(engine,s,c.project),estimate=projectEstimate(engine,c.production,e.prod,cost);

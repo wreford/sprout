@@ -82,7 +82,7 @@ export function watchReadiness(engine,s,map){
  const strength=Math.max(0,...s.rivals.filter(r=>!r.defeated&&!r.unavailable&&!G.activeTreaty(r)&&s.turn>=(r.peaceUntil||0)).map(r=>r.units.filter(u=>G.isMilitary(u)&&G.health(u)>0&&seen.has(u.tile)&&near(u,7)).length));
  const troops=s.units.filter(u=>G.isMilitary(u)&&u.type!=='traveler'&&G.health(u)>0&&near(u,5)).length+s.cities.flatMap(c=>[c.project,...G.queuedProjects(c)]).filter(k=>G.MILITARY[k]).length;
  if(!engine.runPolicy('watch-readiness-need',[strength,troops,s.cities.length]))return null;
- const candidates=s.cities.filter(c=>![c.project,...G.queuedProjects(c),G.repeatingProject(c)].some(k=>k&&G.availableProject(s,c,k,map))).flatMap(c=>{
+ const candidates=s.cities.filter(c=>![c.project,...G.queuedProjects(c),G.repeatingProject(c)].some(k=>k&&(G.availableProject(s,c,k,map)||G.urbanBlockedProject(s,c,k,map)))).flatMap(c=>{
   const rate=G.economy(engine,s,map,c).prod;
   return Object.entries(G.MILITARY).filter(([k])=>k!=='traveler'&&G.availableProject(s,c,k,map)).flatMap(([key,p])=>{
    const turns=G.projectEstimate(engine,c.production,rate,G.projectCost(engine,s,key)).turns;
@@ -146,7 +146,7 @@ export function watchScienceOrders(engine,initial,map){
   const route=['irrigation','writing','architecture','astronomy'],next=route.find(id=>!s.techs.includes(id)),tech=G.techById(next);
   if(G.availableTech(s,tech)&&engine.runPolicy('watch-science-research',[s.science,G.researchQuote(engine,s,tech).cost]))apply({type:'research',tech:next});
  }
- const idle=c=>![c.project,...G.queuedProjects(c),G.repeatingProject(c)].some(k=>k&&G.availableProject(s,c,k,map));
+ const idle=c=>![c.project,...G.queuedProjects(c),G.repeatingProject(c)].some(k=>k&&(G.availableProject(s,c,k,map)||G.urbanBlockedProject(s,c,k,map)));
  const settler=s.units.some(u=>u.type==='settler')||s.cities.some(c=>c.project==='settler');
  if(s.cities.length<3&&!settler){
   const candidates=s.cities.filter(c=>idle(c)&&G.availableProject(s,c,'settler',map)).flatMap(c=>{

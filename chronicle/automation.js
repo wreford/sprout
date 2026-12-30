@@ -169,7 +169,7 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO,r
   };
   // Remote non-resource plots cannot be worked. Avoid a lifetime of busywork;
   // the player can still deliberately improve one by direct command.
-  const eligible=k=>own[k]===0&&dry(map[k].terrain)&&!s.improvements[k]&&!s.units.some(v=>v.id!==u.id&&v.type==='builder'&&v.tile===k)&&(cityFor(k).within||G.SUPPLY_TYPES.includes(map[k].resource));
+  const urban=G.urbanOccupiedTiles(s),eligible=k=>own[k]===0&&dry(map[k].terrain)&&!s.improvements[k]&&!urban.has(k)&&!s.units.some(v=>v.id!==u.id&&v.type==='builder'&&v.tile===k)&&(cityFor(k).within||G.SUPPLY_TYPES.includes(map[k].resource));
   const options=[...(eligible(u.tile)?[[u.tile,0]]:[]),...[...reachable].filter(([k])=>eligible(k))];
   let stock=null,supply=null;const cityYields=new Map(),pact=s.rivals.some(r=>G.activeTreaty(r)&&G.treatyKind(r)==='resources'),preview=G.improvementProspectReader(engine,s,map);
   const choices=options.flatMap(([k,cost])=>{
@@ -303,7 +303,7 @@ export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map())
  return {choice:alternatives[0]||null,alternatives,horizon}
 }
 // An existing legal queued/repeating order is a standing player commitment.
-const committedProject=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingProject(c)].filter(Boolean).find(k=>G.availableProject(s,c,k,map))||null;
+const committedProject=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingProject(c)].filter(Boolean).find(k=>G.availableProject(s,c,k,map)||G.urbanBlockedProject(s,c,k,map))||null;
 function cityDevelopment(engine,s,map,c,settings,cache=new Map()){
  const rebuild=rebuildProject(G,s,map,c),assigned=settings.buildingsOnly&&!ordinaryBuilding(G.PROJECTS[rebuild])?null:rebuild;
  const list=Object.entries(G.PROJECTS).filter(([k,p])=>(!settings.buildingsOnly||ordinaryBuilding(p))&&G.availableProject(s,c,k,map)&&(!assigned||k===assigned));

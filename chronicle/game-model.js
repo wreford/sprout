@@ -1,3 +1,4 @@
+import {urbanSitesEnabled,sitePolicy,prepareUrbanSitePlan,urbanSiteOffer} from './urban-sites.js';
 import {CITY_PROGRAMS,programOf,programAvailable,programOutput} from './city-programs.js';
 import {ordinaryBuilding as ordinaryBuildingProject} from './ordinary-building.js';
 import {chooseRebuild,applyRebuildChoice,claimRebuild,REBUILD_ROUTES} from './rebuilding.js';
@@ -12,8 +13,8 @@ import {romanYield,romanActive,chooseRomanPolicy,applyRomanPolicy,ROMAN_CHOICES}
 import {validMandate,recordPurchase} from './automation-budget.js';
 import {harvestFood,harvestActive,chooseHarvest,applyHarvestChoice,HARVEST_CHOICES} from './harvest-crisis.js?v=99-harvest';
 import {prepareParallelLanding,grantParallelCapital} from './parallel-histories.js?v=99-harvest';
-import {initialCulture,applyCivicBonuses,advanceCulture,civicAction} from './civics.js?v=96-journeys';
-import {planCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,knownCityStates} from './city-states.js?v=92-culture';
+import {initialCulture,applyCivicBonuses,advanceCulture,civicAction,culturePerTurn} from './civics.js?v=96-journeys';
+import {planCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,knownCityStates,cityStates} from './city-states.js?v=92-culture';
 export {CITY_STATE_TYPES,CITY_STATE_DENSITIES,cityStateStrength,cityStates,knownCityStates,cityStateOffer,cityStateYield,cityStateSettlementClear,cityStateOrder,hasCityStatePact} from './city-states.js?v=92-culture';
 import {PANTHEONS,pantheonBonus,normalizePantheonStrength,pantheonRuleText,yieldText} from './pantheons.js?v=92-culture';
 export {PANTHEONS,pantheonRuleText,yieldText};
@@ -479,36 +480,37 @@ export function upgradeOffer(engine,s,u){
 export const ordinaryBuilding=key=>ordinaryBuildingProject(PROJECTS[key]);
 const compareBuildings=(a,b)=>a.cost-b.cost||a.id-b.id||(a.target<b.target?-1:a.target>b.target?1:0);
 function buildingPurchaseOffer(engine,s,map,c,key){
- if(!ordinaryBuilding(key)||!availableProject(s,c,key,map))return null;
+ if(!ordinaryBuilding(key)||!baseAvailableProject(s,c,key,map))return null;const placement=urbanSitesEnabled(s)?urbanConstructionOffer(s,map,c,key,'bulk'):null;if(placement&&!placement.ready)return null;
  const active=c.project===key,stored=active?c.production:0,target=projectCost(engine,s,key);
  if(active&&stored>=target)return null;
  const cost=rushPrice(engine,s,{project:key,production:stored});
  if(!Number.isSafeInteger(cost)||cost<=0)return null;
- return {id:c.id,target:key,cost,from:c.project??null,stock:c.production,queue:[...queuedProjects(c)],repeat:repeatingProject(c),
+ return {id:c.id,target:key,cost,from:c.project??null,stock:c.production,queue:[...queuedProjects(c)],repeat:repeatingProject(c),...(placement?.site?{site:siteRecord(placement.site)}:{}),
   title:c.name+' · '+projectTitle(s,key),detail:active?'Completes now · uses existing construction':queuedProjects(c).includes(key)?'Completes now · removes this queued building':'Completes now · keeps other construction'}
 }
-function buyBuildingLocal(engine,s,map,c,key,preview=false){
+function buyBuildingLocal(engine,s,map,c,key,preview=false,site=null){
  const active=c.project===key;
  if(active){c.production=Math.max(0,c.production-projectCost(engine,s,key));c.project=null}
  if(queuedProjects(c).includes(key))c.queue=queuedProjects(c).filter(k=>k!==key);
- completeBuilding(s,c,key,map,!preview);
+ completeBuilding(s,c,key,map,!preview,site);
+ if(urbanSitesEnabled(s))persistUrbanSites(s,map,true);
  // Promote the next valid order without dropping any unrelated queue entries.
  // A blocked first order is left for the usual end-turn queue reconciliation.
  if(active){const queue=queuedProjects(c),next=queue[0]??repeatingProject(c);
-  if(next&&availableProject(s,c,next,map)){c.project=next;if(queue.length)c.queue=queue.slice(1)}
+  if(next&&availableProject(s,c,next,map)){if(urbanSitesEnabled(s))selectProject(s,c,next,map);else {c.project=next;if(queue.length)c.queue=queue.slice(1)}}
  }
 }
 function buildingBulkPlan(engine,s,map,reserve){
  // The price is local and ordinary buildings have no national/group exclusivity.
  // Keep only each city's cheapest currently legal offer, updating that city
  // after a purchase unlocks a prerequisite or promotes a queued project.
- const draft={...s,cities:s.cities.map(c=>({...c,buildings:[...c.buildings],...(c.queue?{queue:[...c.queue]}:{})})),log:[]},keys=Object.keys(PROJECTS).filter(ordinaryBuilding),
+ const draft={...s,cities:s.cities.map(c=>({...c,buildings:[...c.buildings],...(c.queue?{queue:[...c.queue]}:{}),...(urbanSitesEnabled(s)?{buildingSites:clone(c.buildingSites||[]),siteReservations:clone(c.siteReservations||[]),everBuilt:[...(c.everBuilt||c.buildings)]}:{})})),log:[],...(urbanSitesEnabled(s)?{rivals:clone(s.rivals)}:{})},keys=Object.keys(PROJECTS).filter(ordinaryBuilding),
   offers=c=>keys.map(k=>buildingPurchaseOffer(engine,draft,map,c,k)).filter(Boolean).sort(compareBuildings),
   byCity=draft.cities.map(c=>({city:c,offers:offers(c)})),orders=[],budget=Math.max(0,s.gold-reserve);
  let total=0;
  for(;;){let best=null;for(const q of byCity)if(q.offers.length&&(!best||compareBuildings(q.offers[0],best.offers[0])<0))best=q;
   if(!best||total+best.offers[0].cost>budget)break;
-  const q=best.offers[0];orders.push(q);total+=q.cost;buyBuildingLocal(engine,draft,map,best.city,q.target,true);best.offers=offers(best.city);
+  const q=best.offers[0];orders.push(q);total+=q.cost;buyBuildingLocal(engine,draft,map,best.city,q.target,true,q.site||null);if(urbanSitesEnabled(s)){for(const city of byCity)city.offers=offers(city.city)}else best.offers=offers(best.city);
  }
  return {kind:'buildings',reserve,eligible:[...orders,...byCity.flatMap(q=>q.offers).sort(compareBuildings)],orders,total,remaining:s.gold-total};
 }
@@ -537,7 +539,7 @@ export function bulkOrderPlan(engine,s,map,kind,reserve=0){
  for(const q of eligible)if(total+q.cost<=budget){orders.push(q);total+=q.cost}
  return {kind,reserve,eligible,orders,total,remaining:s.gold-total}
 }
-export const bulkOrderQuote=p=>JSON.stringify([p.kind,p.reserve,p.orders.map(q=>p.kind==='buildings'?[q.id,q.target,q.cost,q.from,q.stock,q.queue,q.repeat]:[q.id,q.from??null,q.target,q.cost]),p.total,p.remaining])
+export const bulkOrderQuote=p=>JSON.stringify([p.kind,p.reserve,p.orders.map(q=>p.kind==='buildings'?[q.id,q.target,q.cost,q.from,q.stock,q.queue,q.repeat,...(q.site?[q.site]:[])]:[q.id,q.from??null,q.target,q.cost]),p.total,p.remaining])
 export const atWar=(s,j)=>!!s.rivals[j]?.war;
 export const standingFortified=u=>!!(u?.standingFortify&&u.fortified&&isMilitary(u));
 // Wait holds a unit until it is woken or given an order. The hold is part of
@@ -637,16 +639,25 @@ const wardStrength=u=>Math.max(0,Number(u?.warded)||0);
 export const tacticalRules=s=>s?.tacticalRules===2?2:1
 const extendedArms=new Set(EXPANDED_ARM_KEYS);
 const matchupBonus=(engine,attacker,target,city)=>engine?engine.runPolicy(extendedArms.has(attacker)||extendedArms.has(target)?'expanded-tactical-bonus':'tactical-bonus',[attacker,target,city]):tacticalReference(attacker,target,city)
+// A deliberate opposite-side attack: two living field melee troops on
+// opposite adjacent hexes. No bonus for stacks, ranged fire or cities.
+function pincerStrength(s,geo,attacker,target,army,engine){
+ if(s.pincerRules!==1||target.kind==='city'||!isMilitary(target)||attacker.type==='traveler'||MILITARY[attacker.type]?.range!==1||geo.distance(attacker.tile,target.tile)!==1)return 0;
+ const [ax,ay]=geo.xy(attacker.tile),[tx,ty]=geo.xy(target.tile),x2=2*(2*tx+(ty&1))-(2*ax+(ay&1)),y=2*ty-ay,x=(x2-(y&1))/2,opposite=geo.id(x,y);
+ if(opposite<0||!army.some(v=>v.id!==attacker.id&&v.tile===opposite&&v.type!=='traveler'&&MILITARY[v.type]?.range===1&&health(v)>0))return 0;
+ return engine?.source?.includes('pincer-bonus :')?engine.runPolicy('pincer-bonus',true):8
+}
 export function attackPreview(s,map,u,target,engine=null){
  const a=combatStats(u,engine);if(!a||!target)return null;
  const d=combatStats(target,engine),geo=geometryOf(s),dist=geo.distance(u.tile,target.tile),terrain=map[target.tile].terrain;
  const modern=tacticalRules(s)===2,fortDefense=fieldworkCover(s,target,engine),terrainDefense=terrainCover(terrain,target,engine)+fortDefense,allyFormation=formation(s.units,u,engine,geo);
- const enemyUnits=s.rivals[target.rival]?.units||[],seen=modern?knownTiles(s):null,enemyFormation=formation(modern?enemyUnits.filter(q=>seen.has(q.tile)):enemyUnits,target,engine,geo);
+ const enemyUnits=s.rivals[target.rival]?.units||[],seen=modern?knownTiles(s):null,visibleEnemyUnits=modern?enemyUnits.filter(q=>seen.has(q.tile)):enemyUnits,enemyFormation=formation(visibleEnemyUnits,target,engine,geo);
  const ward=wardStrength(u),enemyWard=wardStrength(target),rally=rallyStrength(u),cover=terrainDefense+enemyFormation.strength+enemyWard;
  const cityTarget=target.kind==='city',hp=cityTarget?(target.hp??100):health(target);
  const defense=cityTarget?18:d?d.defense*.35:0;
  const special=matchupBonus(engine,u.type,target.type||'',cityTarget);
- const leaderBonus=s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0,bonus=special+allyFormation.strength+rally+leaderBonus;
+ const pincer=modern?pincerStrength(s,geo,u,target,s.units,engine):0;
+ const leaderBonus=s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0,bonus=special+allyFormation.strength+rally+leaderBonus+pincer;
  const raw=engine?.source?.includes('combat-damage :')?engine.run('combat-damage',[a.attack,health(u),defense,cover,bonus]):Math.max(8,Math.round(a.attack*health(u)/100-defense-cover+bonus));
  const damage=Math.min(cityTarget&&a.range!==1?Math.max(0,hp-1):hp,raw);
  // A melee attack leaves fortification, but the attacker's terrain still
@@ -656,9 +667,10 @@ export function attackPreview(s,map,u,target,engine=null){
  const counterFortDefense=replies?fieldworkCover(s,u,engine):0,counterTerrain=replies?terrainCover(map[u.tile].terrain,{...u,fortified:false},engine)+counterFortDefense:0;
  const counterMatchup=replies?matchupBonus(engine,target.type,u.type||'',false):0;
  const counterSupport=replies?enemyFormation.strength:0,counterRally=replies?rallyStrength(target):0;
- const counterDefense=a.defense*.35+allyFormation.strength+ward+counterTerrain-counterMatchup-counterSupport-counterRally;
+ const counterPincer=replies?pincerStrength(s,geo,target,u,visibleEnemyUnits,engine):0;
+ const counterDefense=a.defense*.35+allyFormation.strength+ward+counterTerrain-counterMatchup-counterSupport-counterRally-counterPincer;
  const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)-ward))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,counterDefense]):Math.max(5,Math.round(modern?d.attack*(hp-damage)/100-counterDefense:d.attack*(hp-damage)/100-a.defense*.35-allyFormation.strength-ward)))):0;
- return {damage,counter,hp,rally,ward,enemyWard,...(modern?{matchup:special,leaderBonus,counterTerrain,counterMatchup,counterSupport,counterRally}:{}),...(fortDefense||counterFortDefense?{fortDefense,counterFortDefense}:{}),attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
+ return {damage,counter,hp,rally,ward,enemyWard,...(modern?{matchup:special,leaderBonus,counterTerrain,counterMatchup,counterSupport,counterRally}:{}),...(s.pincerRules===1?{pincer,counterPincer}:{}),...(fortDefense||counterFortDefense?{fortDefense,counterFortDefense}:{}),attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
 function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):s.regionalNames===1?regionalCityName(s,tile):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn,...(s.leaderId||s.arrival?.region?{heritage:cityHeritage(s.leaderId,s.arrival?.region)}:{})}}
 // A long-lived, immutable explored list often survives many moves through
@@ -708,7 +720,7 @@ export function newLanding(seed=824199,options=null){
  if([3,4,5].includes(options?.rosterVersion))Object.assign(config,{rosterVersion:options.rosterVersion,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.pincerRules===1)s.pincerRules=1;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.urbanSites===1)s.urbanSites=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -742,7 +754,7 @@ export function newLanding(seed=824199,options=null){
  if(!s.gateSites)s.gateSites=openingSiteLayout(s,campaignMap(s));
  if(config?.cityStateDensity&&config.cityStateDensity!=='off'){s.cityStates=planCityStates(s,campaignMap(s),geometryOf(s),rnd);s.cityStatePacts=[];}
  if(config&&config.id!=='gateway')s.campaign.gate=1;
- if(options?.culture===true)s.culture=initialCulture(true);if(options?.legendaryRoutes===1)s.legendaryRoutesVersion=1;if(options?.otherTraveller===1)s.otherTraveller={version:1,trust:0};const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);return sealDiplomacy(s)
+ if(options?.culture===true)s.culture=initialCulture(true);if(options?.legendaryRoutes===1)s.legendaryRoutesVersion=1;if(options?.otherTraveller===1)s.otherTraveller={version:1,trust:0};const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);if(urbanSitesEnabled(s))persistUrbanSites(s,campaignMap(s));return sealDiplomacy(s)
 }
 export function ensureHero(old){
  if(old.units.some(u=>u.type==='traveler')||old.heroIntroduced||old.landing)return old;
@@ -791,7 +803,56 @@ export const observedWonderRivals=(s,key)=>[...new Set(observedWonderContenders(
 export function coastalCity(s,c,map=null){
  const world=map||campaignMap(s);return !!c&&geometryOf(s).adjacent(c.tile).some(k=>world[k].terrain==='water');
 }
-export function availableProject(s,c,p,map=null){
+// The new site rules are opt-in; old snapshots never call the planner or
+// acquire fields. All consumers, including CPU and forecasts, share this quote.
+const urbanPlans=new WeakMap(),urbanLandCache=new WeakMap(),urbanPlanOrder=[],urbanLandOrder=[];
+function cacheUrban(map,order,key,value,limit=8){if(!map.has(key))order.push(key);map.set(key,value);while(order.length>limit)map.delete(order.shift());}
+function preparedUrban(s,map,repairProtected=false){
+ if(!urbanSitesEnabled(s))return null;
+ map??=campaignMap(s);const cached=Object.isFrozen(s)&&!repairProtected?urbanPlans.get(s):null;if(cached?.map===map)return cached.plan;
+ const own=owners(s),plan=prepareUrbanSitePlan(s,map,geometryOf(s),own,PROJECTS,{neutralCities:cityStates(s),repairProtected,knownFor:g=>Array.isArray(g.explored)?knownTiles(g):new Set(),passOffer:(c,faction)=>{if(!faction)return mountainPassPlan(s,map,c,own);if(!s.rivals[faction-1]?.explored)return null;const p=rivalPerspective(s,faction-1);return mountainPassPlan(p,map,c,owners(p))}});
+ if(Object.isFrozen(s)&&!repairProtected){for(const view of plan.byId.values())freeze(view);cacheUrban(urbanPlans,urbanPlanOrder,s,{map,plan});}return plan;
+}
+export function urbanCityPlan(s,map,c){return preparedUrban(s,map)?.byId.get('0:'+c.id)||null}
+export function urbanConstructionOffer(s,map,c,key,mode='now'){
+ if(!urbanSitesEnabled(s)||!sitePolicy(PROJECTS[key]))return {required:false,ready:true,site:null,reason:null};
+ if(!c)return {required:true,ready:false,site:null,reason:'Choose an owned city'};
+ map??=campaignMap(s);return urbanSiteOffer(s,map,geometryOf(s),owners(s),PROJECTS,c.id,key,{mode,prepared:preparedUrban(s,map)});
+}
+const siteRecord=r=>({key:r.key,tile:r.tile,slot:r.slot,span:r.span,kind:r.kind,...(r.protected?{protected:true}:{})});
+function persistUrbanSites(s,map,repair=false,localOnly=!!s.factionName){
+ if(!urbanSitesEnabled(s))return;
+ const plan=preparedUrban(s,map,repair);for(const [faction,group] of [s,...s.rivals].entries()){if(localOnly&&faction)break;for(const c of group.cities){const v=plan.byId.get(faction+':'+c.id);if(!v)continue;c.buildingSites=v.built.map(siteRecord);c.siteReservations=v.reserved.map(siteRecord);c.everBuilt=[...new Set([...(c.everBuilt||[]),...c.buildings])]}}
+}
+function urbanNeedsRepair(s){return [s,...(s.factionName?[]:s.rivals)].some(q=>q.cities.some(c=>!Array.isArray(c.buildingSites)||!Array.isArray(c.siteReservations)||!Array.isArray(c.everBuilt)||c.buildingSites.length!==new Set(c.buildings).size||c.buildings.some(k=>!c.buildingSites.some(r=>r.key===k)||!c.everBuilt.includes(k))));}
+const URBAN_ORDER_RECONCILE=new Set(['project','stop-program','repeat-project','queue-project','queue-remove','queue-up','settle','turn','attack','buy-buildings','demolish-building','opening-find']);
+function urbanStructureChanged(a,b){const rows=s=>[s,...s.rivals].map(q=>q.cities.map(c=>[c.id,c.tile,c.pop,c.buildings]));return JSON.stringify(rows(a))!==JSON.stringify(rows(b));}
+function keepUrbanReservation(s,c,key,offer){if(!urbanSitesEnabled(s))return;const pending=new Set([c.project,...queuedProjects(c)]);c.siteReservations=(c.siteReservations||[]).filter(r=>pending.has(r.key)&&r.key!==key);if(offer?.site)c.siteReservations.push(siteRecord(offer.site));}
+export function urbanOccupiedTiles(s){
+ if(!urbanSitesEnabled(s))return EMPTY_URBAN_LAND;let known=Object.isFrozen(s)?urbanLandCache.get(s):null;if(known)return known;known=new Set();for(const q of [s,...s.rivals])for(const c of q.cities)for(const r of [...(c.buildingSites||[]),...(c.siteReservations||[])])if(r.tile!==c.tile)known.add(r.tile);if(Object.isFrozen(s))cacheUrban(urbanLandCache,urbanLandOrder,s,known);return known;
+}
+const EMPTY_URBAN_LAND=new Set();
+// Deliberate teardown of an ordinary local work. No refund or free construction,
+// no cascade, no strategic landmark removal, no change to unmarked worlds.
+function removeUrbanBuilding(s,map,c,key){
+ c.everBuilt=[...new Set([...(c.everBuilt||[]),...c.buildings])];c.buildings=c.buildings.filter(k=>k!==key);c.buildingSites=(c.buildingSites||[]).filter(r=>r.key!==key);persistUrbanSites(s,map,true);
+}
+const DEMOLITION_YIELDS=['food','prod','gold','science','culture'];
+function demolitionEconomy(engine,s,map){
+ const snapshot=Object.isFrozen(s)?s:freeze(cloneState(s)),view=economyView(engine,snapshot,map),rows=snapshot.cities.map(c=>({id:c.id,...view.get(c)})),totals={food:0,prod:0,gold:0,science:gateScience(s,engine),culture:0};for(const r of rows)for(const k of DEMOLITION_YIELDS.slice(0,4))totals[k]+=r[k];
+ if(s.culture)totals.culture=culturePerTurn(engine,s,rows.reduce((n,r)=>n+(r.program?.resource==='culture'?r.program.amount:0),0));return {view,rows,totals};
+}
+export function demolitionOffer(engine,s,map,cityId,key){
+ const reject=reason=>({ready:false,reason,city:cityId,key});if(!urbanSitesEnabled(s)||s.factionName||s.landing||s.victory)return reject('Demolition is available only in a new district campaign');
+ const c=s.cities.find(q=>q.id===cityId),p=PROJECTS[key];if(!c?.buildings.includes(key))return reject('Choose a completed city building');if(!ordinaryBuilding(key)||p.once)return reject('This permanent or strategic work cannot be demolished');
+ const dependents=[...new Set([...c.buildings,c.project,...queuedProjects(c)].filter(k=>k!==key&&PROJECTS[k]?.buildingReq===key))];if(dependents.length)return reject('Required by '+dependents.map(k=>projectTitle(s,k)).join(', '));
+ map??=campaignMap(s);const before=demolitionEconomy(engine,s,map),bplan=urbanCityPlan(s,map,c),site=bplan.built.find(r=>r.key===key),next=cloneState(s);persistUrbanSites(next,map);const target=next.cities.find(q=>q.id===cityId);removeUrbanBuilding(next,map,target,key);const after=demolitionEconomy(engine,next,map),aplan=urbanCityPlan(next,map,target),delta=Object.fromEntries(DEMOLITION_YIELDS.map(k=>[k,after.totals[k]-before.totals[k]]));
+ let lostLand=0,gainedLand=0;for(let k=0;k<before.view.owner.length;k++){if(before.view.owner[k]===0&&after.view.owner[k]!==0)lostLand++;if(before.view.owner[k]!==0&&after.view.owner[k]===0)gainedLand++;}
+ const routeDelta=after.view.network.routes.length-before.view.network.routes.length,affected=after.rows.filter(r=>{const a=before.rows.find(q=>q.id===r.id);return ['food','prod','gold','science'].some(k=>a[k]!==r[k])||a.program?.amount!==r.program?.amount}).map(r=>r.id),capacity={before:bplan.capacity,after:aplan.capacity,freeBefore:bplan.free,freeAfter:aplan.free,protectedBefore:bplan.overCapacity,protectedAfter:aplan.overCapacity};
+ return {ready:true,reason:null,city:cityId,key,site:siteRecord(site),gold:0,refund:0,delta,routeDelta,lostLand,gainedLand,affected,capacity,turn:s.turn,project:c.project,queue:[...queuedProjects(c)],stored:c.production};
+}
+export const demolitionQuote=offer=>offer?.ready?JSON.stringify(offer):'';
+function baseAvailableProject(s,c,p,map=null){
  const project=PROJECTS[p];
  // Programs are offered only by the explicit player chooser. Generic
  // historical AI/availability scans see them only when already selected.
@@ -801,12 +862,21 @@ export function availableProject(s,c,p,map=null){
   (!project.worldWonder||!worldWonderHolder(s,p))&&
   (project.type!=='megaproject'||!s.cities.some(q=>q.buildings.includes(p)||q.id!==c.id&&(q.project===p||queuedProjects(q).includes(p))))
 }
+export function availableProject(s,c,p,map=null,mode=null){
+ if(!baseAvailableProject(s,c,p,map))return false;
+ if(!urbanSitesEnabled(s)||!sitePolicy(PROJECTS[p]))return true;
+ return urbanConstructionOffer(s,map,c,p,mode||(c.project===p||queuedProjects(c).includes(p)?'current':'now')).ready;
+}
+// A blocked physical site is still a player's committed job. A governor or
+// Watch idle scan may not erase it merely because it cannot finish today.
+export function urbanBlockedProject(s,c,key,map=null){return !!(urbanSitesEnabled(s)&&sitePolicy(PROJECTS[key])&&(c.project===key||queuedProjects(c).includes(key))&&baseAvailableProject(s,c,key,map)&&!urbanConstructionOffer(s,map,c,key,'current').ready)}
+export function urbanProjectBlock(s,c,key,map=null,planning=false){if(!urbanSitesEnabled(s)||!sitePolicy(PROJECTS[key])||!baseAvailableProject(s,c,key,map))return '';const q=urbanConstructionOffer(s,map,c,key,planning?'queue':'now');return q.ready?'':q.reason}
 // Queues are optional in old immutable snapshots. Each order reserves a unique
 // building/wonder, while units may be repeated. The shared turn reducer starts
 // the next legal order without spending another turn or discarding overflow.
 export const QUEUE_LIMIT=5;
 export const queuedProjects=c=>Array.isArray(c?.queue)?c.queue:[];
-export function canQueueProject(s,c,p,map=null){return !!c&&!programOf(p)&&queuedProjects(c).length<QUEUE_LIMIT&&availableProject(s,c,p,map)&&!eraWorkBlock(s,c,p,true)&&(PROJECTS[p].type==='unit'||c.project!==p&&!queuedProjects(c).includes(p))}
+export function canQueueProject(s,c,p,map=null){return !!c&&!programOf(p)&&queuedProjects(c).length<QUEUE_LIMIT&&baseAvailableProject(s,c,p,map)&&(!urbanSitesEnabled(s)||urbanConstructionOffer(s,map,c,p,'queue').ready)&&!eraWorkBlock(s,c,p,true)&&(PROJECTS[p].type==='unit'||c.project!==p&&!queuedProjects(c).includes(p))}
 // A permanent calling is one commitment, not two mutually exclusive jobs.
 // The same predicate is used by the card's replacement label and the reducer.
 // It also repairs incompatible queued orders when promoting a saved old queue.
@@ -815,16 +885,21 @@ export function projectDisplacements(c,p){
  const same=k=>k!==p&&PROJECTS[k]?.group===group;
  return [...(same(c.project)?[{key:c.project,status:'under construction'}]:[]),...queuedProjects(c).filter(same).map(key=>({key,status:'queued'}))];
 }
-function selectProject(s,c,p,map=null,manual=false){
- if(!(manual&&programOf(p)?programAvailable(s,c,p):availableProject(s,c,p,map)))return false;
+function selectProject(s,c,p,map=null,manual=false,siteOffer=null){
+ if(!(manual&&programOf(p)?programAvailable(s,c,p):baseAvailableProject(s,c,p,map)))return false;
+ const offer=urbanSitesEnabled(s)?siteOffer||urbanConstructionOffer(s,map,c,p,'now'):null;if(offer&&!offer.ready)return false;
  const queue=queuedProjects(c),displaced=new Set(projectDisplacements(c,p).filter(q=>q.status==='queued').map(q=>q.key));
  if(PROJECTS[p].type!=='unit'&&(queue.includes(p)||displaced.size))c.queue=queue.filter(k=>k!==p&&!displaced.has(k));
- c.project=p;return true
+ c.project=p;keepUrbanReservation(s,c,p,offer);return true
 }
 export const repeatingProject=c=>PROJECTS[c?.repeatProject]?.type==='unit'?c.repeatProject:null;
 function startQueued(s,c,map=null){
- if(c.project&&availableProject(s,c,c.project,map))return;c.project=null;
- while(queuedProjects(c).length){const [next,...rest]=queuedProjects(c);c.queue=rest;if(selectProject(s,c,next,map))return;log(s,c.name+' skipped unavailable '+(PROJECTS[next]?.name||'project')+'.')}
+ if(c.project&&availableProject(s,c,c.project,map))return;
+ // Invalid site capacity is a pause, not a reason to discard an existing
+ // investment or queued job. Other genuinely obsolete rules keep old behavior.
+ if(c.project&&urbanSitesEnabled(s)&&sitePolicy(PROJECTS[c.project])&&baseAvailableProject(s,c,c.project,map))return;
+ c.project=null;keepUrbanReservation(s,c,null,null);
+ while(queuedProjects(c).length){const [next,...rest]=queuedProjects(c);if(urbanSitesEnabled(s)&&sitePolicy(PROJECTS[next])&&baseAvailableProject(s,c,next,map)){const offer=urbanConstructionOffer(s,map,c,next,'current');if(!offer.ready)return;c.queue=rest;if(selectProject(s,c,next,map,false,offer))return;}else{c.queue=rest;if(selectProject(s,c,next,map))return;}log(s,c.name+' skipped unavailable '+(PROJECTS[next]?.name||'project')+'.')}
  const repeat=repeatingProject(c);if(repeat&&!selectProject(s,c,repeat,map)){delete c.repeatProject;log(s,c.name+' stopped repeat production: '+PROJECTS[repeat].name+' unavailable.')}
 }
 // In-progress effort is retained if another empire wins the race. Clean
@@ -1168,7 +1243,7 @@ export function workableTiles(s,map,c,own=owners(s)){return geometryOf(s).adjace
 export function pinnedTiles(s,map,c,own=owners(s)){const legal=new Set(workableTiles(s,map,c,own));return [...new Set(Array.isArray(c.pinnedTiles)?c.pinnedTiles:[])].filter(k=>legal.has(k)).slice(0,workerSlots(c))}
 export function workTilePreview(engine,s,map,c,tile){const own=owners(s),pins=pinnedTiles(s,map,c,own);if(!workableTiles(s,map,c,own).includes(tile))return null;const removing=pins.includes(tile);if(!removing&&pins.length>=workerSlots(c))return null;const next={...c,pinnedTiles:removing?pins.filter(k=>k!==tile):[...pins,tile]},before=economy(engine,s,map,c,own),after=economy(engine,s,map,next,own);return {pinned:!removing,tiles:after.worked,delta:['food','prod','gold','science'].map(k=>after[k]-before[k])}}
 export function projectBenefit(engine,s,map,c,key,view=null){
- const p=PROJECTS[key];if(!p||!['building','megaproject'].includes(p.type)||!availableProject(s,c,key,map))return null;
+ const p=PROJECTS[key];if(!p||!['building','megaproject'].includes(p.type)||!availableProject(s,c,key,map,'now'))return null;
  const read=view?.engine===engine&&view.state===s&&view.map===map?view:null,own=read?.owner||owners(s),affected=p.type==='megaproject'||p.nation||['market','harbor','lighthouse','mountain-pass'].includes(key)?s.cities:[c],beforeNetwork=read?.network||domesticNetwork(s,map,own),pass=p.mountainPass?mountainPassPlan(s,map,c,own,beforeNetwork):null,
   next={...s,cities:s.cities.map(q=>q.id===c.id?{...q,buildings:[...q.buildings,key],...(pass?{passTile:pass.tile}:{})}:q)},sum=[0,0,0,0],afterNetwork=domesticNetwork(next,map,own),supply=supplyNetwork(engine,s,map,own);let changed=0;
  for(const q of affected){const a=read?read.get(q):economy(engine,s,map,q,own,s.turn+1,supply,beforeNetwork),b=economy(engine,next,map,next.cities.find(x=>x.id===q.id),own,s.turn+1,supply,afterNetwork);if(['food','prod','gold','science'].some(k=>b[k]!==a[k]))changed++;['food','prod','gold','science'].forEach((k,i)=>sum[i]+=b[k]-a[k])}
@@ -1478,24 +1553,25 @@ function actionInsights(engine,old,s,map,action){
 // All factions use the same city economy, technology prerequisites, production and
 // unit transition. Only the perspective and strategy are different.
 function finishEraWork(s,item){const b=society(s);if(item.once.cohesion)s.society={...b,cohesion:Math.min(100,b.cohesion+item.once.cohesion)}}
-function completeBuilding(s,c,key,map,record=true){
- const item=PROJECTS[key];if(item.mountainPass)c.passTile=mountainPassPlan(s,map,c,owners(s))?.tile;
+function completeBuilding(s,c,key,map,record=true,site=null){
+ const item=PROJECTS[key];if(urbanSitesEnabled(s)){const placement=site||urbanConstructionOffer(s,map,c,key,'current').site;if(!placement)return false;c.buildingSites=[...(c.buildingSites||[]).filter(r=>r.key!==key),siteRecord(placement)];c.siteReservations=(c.siteReservations||[]).filter(r=>r.key!==key);c.everBuilt=[...new Set([...(c.everBuilt||c.buildings),key])];if(item.mountainPass)c.passTile=placement.tile;}
+ else if(item.mountainPass)c.passTile=mountainPassPlan(s,map,c,owners(s))?.tile;
  c.buildings.push(key);if(item.once)finishEraWork(s,item);
- if(record){recordChapter(s,c,key);if(key==='celestial')recordStarTrophy(s,c,key)}
+ if(record){recordChapter(s,c,key);if(key==='celestial')recordStarTrophy(s,c,key)}return true;
 }
 const physicianGame={geometryOf,isMilitary,health,movement,enemyNear,owners};
 export const fieldPhysicianOffer=(s,map,u,own,engine)=>physicianOffer(physicianGame,s,map,u,own,engine);
 export const fieldPhysicianDemand=(s,map,c,own)=>physicianDemand(physicianGame,s,map,c,own);
 function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
- const beforeGolden=goldenFacts(s);reconcileWorldWonders(s,map);if(!s.society&&s.leaderId==='ashoka')s.society={...society(s)};advanceSociety(s);const {own,supply,network}=forecastCache?forecastLinks(engine,s,map,forecastCache):currentLinks(engine,s,map);let science=0,programCulture=0,common=forecastCache?forecastFacts(s,forecastCache,supply,network):null;
+ const beforeGolden=goldenFacts(s);reconcileWorldWonders(s,map);if(!s.society&&s.leaderId==='ashoka')s.society={...society(s)};advanceSociety(s);const {own,supply,network}=forecastCache?forecastLinks(engine,s,map,forecastCache):currentLinks(engine,s,map);let science=0,programCulture=0,urbanGrowth=false,common=forecastCache?forecastFacts(s,forecastCache,supply,network):null;
  if(!forecastCache&&fieldCareEnabled(s)){const care=applyFieldCare(physicianGame,engine,s,map,own);if(care.length)log(s,'Field care · +'+care.reduce((n,r)=>n+r.gain,0)+' HP across '+care.length+' '+(care.length===1?'soldier':'soldiers')+'.')}
- for(let q of s.cities){if((queuedProjects(q).length||repeatingProject(q))&&(!q.project||!availableProject(s,q,q.project,map)))startQueued(s,q,map);let e=forecastCache?forecastYield(engine,s,map,q,own,forecastCache,supply,network,common):economy(engine,s,map,q,own,s.turn,supply,network);s.gold+=e.gold;science+=e.science;let [pop,food]=nextGrowth(engine,q,e.food,s);if(pop>q.pop)log(s,q.name+' grew to '+pop+' population.');q.pop=pop;q.food=food;
+ for(let q of s.cities){if((queuedProjects(q).length||repeatingProject(q))&&(!q.project||!availableProject(s,q,q.project,map)))startQueued(s,q,map);let e=forecastCache?forecastYield(engine,s,map,q,own,forecastCache,supply,network,common):economy(engine,s,map,q,own,s.turn,supply,network);s.gold+=e.gold;science+=e.science;let [pop,food]=nextGrowth(engine,q,e.food,s);if(pop>q.pop){log(s,q.name+' grew to '+pop+' population.');urbanGrowth=true;}q.pop=pop;q.food=food;
  if(e.program){if(e.program.resource==='culture')programCulture+=e.program.amount;/* all new production is spent; stored effort stays untouched */}
- else if(q.project&&availableProject(s,q,q.project,map)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,projectCost(engine,s,q.project)]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {completeBuilding(s,q,q.project,map,!forecastCache);if(forecastCache)common=forecastFacts(s,forecastCache,supply,network)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(queuedProjects(q).length||repeatingProject(q))startQueued(s,q,map);}}
+ else if(q.project&&availableProject(s,q,q.project,map)){let item=PROJECTS[q.project],site=urbanSitesEnabled(s)&&item.type!=='unit'?urbanConstructionOffer(s,map,q,q.project,'current').site:null,done=engine.run('production',[q.production,e.prod,projectCost(engine,s,q.project)]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {completeBuilding(s,q,q.project,map,!forecastCache,site);if(forecastCache)common=forecastFacts(s,forecastCache,supply,network)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(urbanSitesEnabled(s))persistUrbanSites(s,map,true,!!forecastCache||!!s.factionName);if(queuedProjects(q).length||repeatingProject(q))startQueued(s,q,map);}}
  else q.production+=e.prod;
  }
  economicInsights(engine,s);if(s.pavedRoads===1&&hasInsights(s)&&!s.techs.includes(PAVED_ROADS.id)&&!earnedInsight(s,PAVED_ROADS.id)){const road=network.routes.find(r=>r.kind==='road');if(road)insight(engine,s,PAVED_ROADS.id,road.tiles[0])}if(hasInsights(s)&&s.cities.length){const {adjacent}=geometryOf(s);for(const [tech,tile] of eraSparks(s,map,id=>s.techs.includes(id)||!!earnedInsight(s,id),c=>({near:adjacent(c.tile),own,links:network.counts[c.id]||0,military:isMilitary})))insight(engine,s,tech,tile)}s.science+=science+gateScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=techById(s.research),cost=researchQuote(engine,s,t).cost;if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
- advanceCulture(engine,s,log,programCulture);
+ advanceCulture(engine,s,log,programCulture);if(urbanSitesEnabled(s))persistUrbanSites(s,map,urbanGrowth,true);
  if(!forecastCache&&s.rebuilding){const receipt=claimRebuild(engine,s);if(receipt)log(s,'Capital rebuilt · '+REBUILD_ROUTES[receipt.key].name+' · '+(receipt.gold?'+'+receipt.gold+' gold':'+'+receipt.science+' science')+'.')}
  for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);u.fortified=!!u.standingFortify;u.rallied=false;delete u.rallyStrength;}u.mp=movement(u)}
  for(let c of s.cities)if(c.hp!==undefined)c.hp=Math.min(100,c.hp+8);
@@ -1544,7 +1620,7 @@ const LINK_BUILDINGS=['market','harbor','lighthouse','railway'];
 export function forecastDevelopment(engine,initial,map,orders=[],horizon=8,forecastCache=new Map()){
  // Projection never mutates rival states, improvements, fog, sites or global
  // geometry. Clone only the owned mutable economy rather than the full snapshot.
- const s={...initial,cities:initial.cities.map(c=>({...c,buildings:[...c.buildings]})),units:initial.units.map(u=>({...u})),techs:[...initial.techs],society:initial.society?clone(initial.society):undefined,log:[],victory:''};const deadlines={};let researchOrders=[];
+ const s={...initial,cities:initial.cities.map(c=>({...c,buildings:[...c.buildings],...(urbanSitesEnabled(initial)?{buildingSites:clone(c.buildingSites||[]),siteReservations:clone(c.siteReservations||[]),everBuilt:[...(c.everBuilt||c.buildings)]}:{})})),units:initial.units.map(u=>({...u})),techs:[...initial.techs],society:initial.society?clone(initial.society):undefined,log:[],victory:''};const deadlines={};if(urbanSitesEnabled(s))persistUrbanSites(s,map,false,true);let researchOrders=[];
  for(const order of orders){
    if(order.type==='research')researchOrders.push(order.tech);
    else if(order.type==='project'){const c=s.cities.find(c=>c.id===order.city);if(c)selectProject(s,c,order.project,map)}
@@ -1560,9 +1636,9 @@ export function forecastDevelopment(engine,initial,map,orders=[],horizon=8,forec
 }
 // How much of each promised deed is still possible, so no impossible vow is offered.
 export function vowRoom(s,map){
- const own=owners(s),{around}=geometryOf(s),dry=t=>!['water','mountain'].includes(t.terrain),near=new Set([...s.cities,...s.rivals.flatMap(r=>r.cities)].flatMap(c=>around(c.tile,2)));let doors=0;
+ const own=owners(s),urban=urbanOccupiedTiles(s),{around}=geometryOf(s),dry=t=>!['water','mountain'].includes(t.terrain),near=new Set([...s.cities,...s.rivals.flatMap(r=>r.cities)].flatMap(c=>around(c.tile,2)));let doors=0;
  for(const t of map)if(dry(t)&&own[t.i]<=0&&!near.has(t.i)){doors++;for(const k of around(t.i,2))near.add(k)}
- return {soil:map.filter(t=>own[t.i]===0&&dry(t)&&!s.improvements[t.i]).length,beams:s.cities.reduce((n,c)=>n+Object.keys(PROJECTS).filter(k=>PROJECTS[k].type!=='unit'&&!programOf(k)&&availableProject(s,c,k,map)).length,0),
+ return {soil:map.filter(t=>own[t.i]===0&&dry(t)&&!s.improvements[t.i]&&!urban.has(t.i)).length,beams:s.cities.reduce((n,c)=>n+Object.keys(PROJECTS).filter(k=>PROJECTS[k].type!=='unit'&&!programOf(k)&&(!urbanSitesEnabled(s)||!(c.everBuilt||c.buildings).includes(k))&&availableProject(s,c,k,map)).length,0),
   kin:s.cities.reduce((n,c)=>n+12-c.pop,0),doors,edge:map.length-s.explored.length,stones:Math.min(gatewayWorldCount(s),map.filter(t=>t.site).length)-(s.expeditions||[]).length,
   learn:techCatalog(s).length-s.techs.length,roads:s.techs.includes('currency')||s.diplomaticLicense?vowPartners(s).filter(j=>!s.rivals[j].treaty).length:0,
   lamp:s.cities.length,drill:Infinity,watch:Infinity,hand:vowPartners(s).length?s.gold:0}
@@ -1604,7 +1680,7 @@ function migrateRival(s,j){
 }
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
- return {...r,...(s.unityRules===1?{unityRules:1}:{}),...(s.deliberateEconomy===1?{deliberateEconomy:1}:{}),...(s.peacefulRefit===1?{peacefulRefit:1}:{}),...(s.fieldworks===1?{fieldworks:1}:{}),...(s.mountainPass===1?{mountainPass:1}:{}),...(s.pavedRoads===1?{pavedRoads:1}:{}),...(s.fieldCare===1?{fieldCare:1}:{}),...(s.worldLaw?{worldLaw:s.worldLaw}:{}),directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
+ return {...r,...(s.pincerRules===1?{pincerRules:1}:{}),...(s.unityRules===1?{unityRules:1}:{}),...(s.deliberateEconomy===1?{deliberateEconomy:1}:{}),...(urbanSitesEnabled(s)?{urbanSites:1}:{}),...(s.peacefulRefit===1?{peacefulRefit:1}:{}),...(s.fieldworks===1?{fieldworks:1}:{}),...(s.mountainPass===1?{mountainPass:1}:{}),...(s.pavedRoads===1?{pavedRoads:1}:{}),...(s.fieldCare===1?{fieldCare:1}:{}),...(s.worldLaw?{worldLaw:s.worldLaw}:{}),directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
  factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:playerFactionName(s),leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
 }
 // Rivals at war with each other: what one turn's fighting did to the others.
@@ -1656,7 +1732,7 @@ function fortSite(s,tile){
  return s.fieldworks===1&&s.techs.includes(FIELD_ENGINEERING.id)&&Number.isInteger(tile?.i)&&!!improvementFor(tile.terrain)&&!tile.resource&&!tile.site&&!s.improvements[tile.i]&&![...s.cities,...s.rivals.flatMap(r=>r.cities),...(s.cityStates||[])].some(c=>c.tile===tile.i);
 }
 export function improvementKinds(engine,s,tile,includeFort=true){
- if(!tile||!improvementFor(tile.terrain))return [];
+ if(!tile||!improvementFor(tile.terrain)||urbanOccupiedTiles(s).has(tile.i))return [];
  const flags=engine.runPolicy('land-use-options',[tile.terrain,Number(s.techs.includes('irrigation')),Number(s.techs.includes('masonry')),Number(s.techs.includes('currency'))]),primary=improvementFor(tile.terrain);
  // Keep the historical one-tap option first. Optional choices expand after research.
  const ordinary=LAND_USES.filter((k,i)=>flags[i]>0).sort((a,b)=>Number(b===primary)-Number(a===primary));return includeFort&&fortSite(s,tile)?[...ordinary,'fort']:ordinary
@@ -1671,7 +1747,7 @@ export function improvementPreviews(engine,s,map,tile,includeFort=true){
 export function improvementProspectReader(engine,s,map){
  const cache=new Map();let source=engine.source;return tile=>{
   if(source!==engine.source){source=engine.source;cache.clear()}
-  const t=map[tile],key=t.terrain+':'+(t.resource||'')+':'+(s.improvements[tile]||'');
+  const t=map[tile];if(urbanOccupiedTiles(s).has(tile))return [];const key=t.terrain+':'+(t.resource||'')+':'+(s.improvements[tile]||'');
   if(!cache.has(key))cache.set(key,freeze(improvementPreviews(engine,s,map,tile,false)));
   return cache.get(key)
  }
@@ -1682,7 +1758,7 @@ const WAKING=new Set(['move','improve','attack','fortify','upgrade-unit','rally'
 function claimOpeningFind(s,before,map,q,p,ruin,action,automatic=false){
  const founding=foundingChoice(before,q,p);
  const capital=s.cities[0];s.gold+=p.gold||0;s.science+=p.science||0;capital.food+=p.food||0;capital.production+=p.production||0;
- if(founding.project&&availableProject(s,capital,founding.project,map))capital.project=founding.project;
+ if(founding.project&&availableProject(s,capital,founding.project,map)){if(urbanSitesEnabled(s))selectProject(s,capital,founding.project,map);else capital.project=founding.project;}
  if(p.recruit){const recruit=unit(s,p.recruit,capital.tile,capital.id);if(founding.guard){recruit.fortified=true;recruit.standingFortify=true;recruit.mp=0}s.units.push(recruit)}
  let detail=findRewardText(p,PROJECTS);
  if(founding.project&&capital.project===founding.project)detail+=' · capital '+(PROJECTS[founding.project].type==='unit'?'trains ':'builds ')+PROJECTS[founding.project].name;
@@ -1723,6 +1799,7 @@ export function transition(engine,old,map,action){
   }
  }
  const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:input,error:msg});if(s.victory&&!['noop','continue-campaign','sanctuary-build','sanctuary-craft','sanctuary-restore'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);
+ if(urbanSitesEnabled(s)&&urbanNeedsRepair(s))persistUrbanSites(s,map);
  let paid=null;
  if(action.autoBudget){
   if(s.factionName||(!u&&action.type==='upgrade-unit')||!['upgrade-unit','trade','city-state-pact'].includes(action.type))return bad('Invalid automatic purchase');
@@ -1998,7 +2075,7 @@ case 'attack':{
 case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');const why=settlementReason(s,map,u.tile);if(why)return bad(why);const first=s.landing&&s.foundingCouncil===1;if(action.councilChoice!==undefined&&(!first||!Number.isInteger(action.councilChoice)||!OPENING_FINDS.council.choices[action.councilChoice]))return bad('Choose a valid first council');let founded=city(s,u.tile);if(s.fieldworks===1&&s.improvements[u.tile]==='fort')delete s.improvements[u.tile];s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){grantParallelCapital(s,founded);s.openingTechBase=s.techs.length;if(first)addFind(s,'council','council',founded.tile,{deferred:true});else addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units){q.home=founded.id;if(s.openingAdventure===1&&q.type==='traveler')q.journey={gate:null,on:true,mode:'expedition'};}}reveal(s,founded.tile,3);log(s,founded.name+' founded.');
  if(first){const q=pendingFinds(s).find(v=>v.key==='council');if(q){const choice=action.councilChoice??0;claimOpeningFind(s,s,map,q,OPENING_FINDS.council.choices[choice],null,{choice,loot:'keep'},action.councilChoice===undefined)}}
  break;}
-case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');
+case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(urbanOccupiedTiles(s).has(u.tile))return bad('This hex is reserved for city buildings');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');
  const [,food,craft]=companionStats(u,engine),home=s.cities.find(c=>c.id===u.home)||s.cities[0];
  if(home&&(food||craft)){home.food+=food;home.production+=craft;log(s,unitTitle(u)+' shares knowledge with '+home.name+' · '+companionPerk(u,engine)+'.')}companionAdvance(engine,s,u,'improve',1);break;}
 case 'rename-city':{
@@ -2010,6 +2087,7 @@ case 'rename-city':{
  return {state:sealDiplomacy(s),error:''};
 }
 case 'project':{if(!c||!selectProject(s,c,action.project,map,true))return bad('Project not available');if(s.openingArtisans===2&&s.turn===1&&c===s.cities[0]&&pendingFinds(s).some(q=>q.kind==='council'))s.openingManualBuild=true;break;}
+case 'demolish-building':{const offer=demolitionOffer(engine,s,map,action.city,action.key);if(!offer.ready)return bad(offer.reason);if(action.quote!==demolitionQuote(offer))return bad('Review the current demolition consequences first');removeUrbanBuilding(s,map,c,action.key);log(s,c.name+' demolished '+projectTitle(s,action.key)+'.');break;}
 case 'stop-program':{if(!c||!programOf(c.project))return bad('No standing program to stop.');c.project=null;if(queuedProjects(c).length||repeatingProject(c))startQueued(s,c,map);break;}
 case 'repeat-project':{
  if(!c)return bad('Choose a city');
@@ -2018,7 +2096,7 @@ case 'repeat-project':{
  c.repeatProject=action.project;if(!c.project)startQueued(s,c,map);break;
 }
 
-case 'queue-project':{if(!c||!canQueueProject(s,c,action.project,map))return bad('Project cannot be queued');if(!c.project){selectProject(s,c,action.project,map);break}c.queue=[...queuedProjects(c),action.project];break;}
+case 'queue-project':{if(!c||!canQueueProject(s,c,action.project,map))return bad('Project cannot be queued');if(!c.project){selectProject(s,c,action.project,map);break}const offer=urbanSitesEnabled(s)?urbanConstructionOffer(s,map,c,action.project,'queue'):null;c.queue=[...queuedProjects(c),action.project];keepUrbanReservation(s,c,action.project,offer);break;}
 case 'queue-remove':{const q=queuedProjects(c),i=action.index;if(!c||!Number.isInteger(i)||i<0||i>=q.length)return bad('Unknown queued project');c.queue=q.filter((_,j)=>j!==i);break;}
 case 'queue-up':{const q=[...queuedProjects(c)],i=action.index;if(!c||!Number.isInteger(i)||i<1||i>=q.length)return bad('Cannot move this order earlier');[q[i-1],q[i]]=[q[i],q[i-1]];c.queue=q;break;}
 
@@ -2033,7 +2111,7 @@ case 'buy-buildings':{
  // rewards are included in the spending budget; all or nothing on mismatch.
  for(const q of buildingBatch.orders){const city=s.cities.find(v=>v.id===q.id),offer=city&&buildingPurchaseOffer(engine,s,map,city,q.target);
   if(!offer||JSON.stringify(offer)!==JSON.stringify(q)||s.gold-q.cost<buildingBatch.reserve)return bad('The treasury or orders changed. Review the new quote.');
-  s.gold-=q.cost;buyBuildingLocal(engine,s,map,city,q.target)
+  s.gold-=q.cost;buyBuildingLocal(engine,s,map,city,q.target,false,q.site||null)
  }
  log(s,'Bought '+buildingBatch.orders.length+' buildings · '+buildingBatch.total+' gold.');break;
 }
@@ -2079,6 +2157,7 @@ case 'turn':{
  s.victory=campaignOutcome(engine,s,map);if(s.victory){const legacy={'Conquest victory':'All rival empires surrendered.','Celestial victory':'Your civilization has charted the skies.','Prestige victory':'Your civilization enters the annals of history.','A rival claims the era':'The chronicle ends. Fork history and try a new strategy.'};log(s,s.campaign?.version===2?s.victory+' · The chronicle ends.':legacy[s.victory]||s.victory)}break;}
 default:return bad('Unknown order');
 }
+if(urbanSitesEnabled(s)&&(URBAN_ORDER_RECONCILE.has(action.type)||urbanNeedsRepair(s)))persistUrbanSites(s,map,urbanStructureChanged(old,s));
 if(paid)s.autoSpending=recordPurchase(s,paid.city,paid.cost);
 // Any real order wakes the unit that carries it out.
 if(WAKING.has(action.type)||action.type==='journey'){const v=u||s.units.find(q=>q.type==='traveler');if(v?.held)delete v.held}

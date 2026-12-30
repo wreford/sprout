@@ -709,17 +709,17 @@ dialog .production-tabs,.menu-tabs{
 
 /* A small diplomatic scene, not a full-height illustration above the choices. */
 
-/* The traveller's atlas — blackened ink, bronze ruling and parchment.
+/* The traveller's atlas — blue-black ink, weathered silver ruling and brass accents.
    Texture lives behind empty page space only; never on map terrain or units. */
 :root{
- --chrome:#100e0b;--chrome2:#17140f;
- --line:#685940;--gold:#dbbf82;--ivory:#eee4d0;--muted:#c5b99f;
- --atlas-ink:#100e0b;--atlas-panel:#191610;--atlas-raised:#211c14;
- --atlas-edge:#776448;--atlas-brass:#c6a56b;--atlas-paper:#eee4d0;
- --atlas-quiet:#c5b99f;
- --divider-edge:#756142;--divider-rule:#ba975c;--divider-page:#100e0b;
- --divider-muted:#d6c5a5;
- background:#100e0b;
+ --chrome:#101820;--chrome2:#17222b;
+ --line:#4c5d65;--gold:#dbbf82;--ivory:#edf0e9;--muted:#b8c7ca;
+ --atlas-ink:#101820;--atlas-panel:#18232b;--atlas-raised:#202f38;
+ --atlas-edge:#566971;--atlas-brass:#c6a56b;--atlas-paper:#edf0e9;
+ --atlas-quiet:#b8c7ca;
+ --divider-edge:#536871;--divider-rule:#a68c60;--divider-page:#101820;
+ --divider-muted:#bac8ca;
+ background:#101820;
 }
 #app,#app #workspace{background-color:var(--atlas-ink)}
 #app .mast,#app .hud,#app .nav{
@@ -727,23 +727,23 @@ dialog .production-tabs,.menu-tabs{
  border-color:var(--atlas-edge);
 }
 #app .mast{
- background-image:linear-gradient(180deg,#1d1810,#100e0b);
- box-shadow:inset 0 -1px #d5b77b18;
+ background-image:linear-gradient(180deg,#1b2832,#101820);
+ box-shadow:inset 0 -1px #7996a51c;
 }
 #app .brand h1{color:#e7d0a0;letter-spacing:.055em}
 #app .brand #era,#app .hud small{color:var(--atlas-quiet)}
 #app .header-tools .quiet{color:var(--atlas-paper)}
-#app .hud{background-image:linear-gradient(#15120e,#100e0b)}
-#app .hud div+div{border-left-color:#574a36}
+#app .hud{background-image:linear-gradient(#15212a,#101820)}
+#app .hud div+div{border-left-color:#455761}
 #app .nav{
- background-image:linear-gradient(180deg,#100e0b,#211b12);
+ background-image:linear-gradient(180deg,#101820,#1d2932);
  border-bottom-color:var(--divider-rule);
 }
 #app .nav button,.subtabs button,.subtabs button+button{
- background:linear-gradient(180deg,#292217,#191610);
+ background:linear-gradient(180deg,#24323c,#18232b);
  color:var(--divider-muted);
 }
-#app .nav button svg{stroke:#ceb17b}
+#app .nav button svg{stroke:#b0c5cb}
 #app .nav button.on,#app .nav button[aria-selected=true],
 .subtabs button[aria-pressed=true]{
  color:#ffe3ab;
@@ -758,42 +758,42 @@ dialog .production-tabs,.menu-tabs{
 #app:not([data-screen=orders]) .inspector.expanded{
  background-color:var(--atlas-ink);
  background-image:
-  radial-gradient(circle at 86% 83%,transparent 0 71px,#a98b4a0c 72px 73px,transparent 74px 89px,#a98b4a09 90px 91px,transparent 92px),
-  repeating-conic-gradient(from 0deg at 86% 83%,#bf985912 0deg 1deg,transparent 1deg 45deg),
-  repeating-radial-gradient(ellipse at 4% 9%,transparent 0 47px,#d7b97605 48px 49px,transparent 50px 58px);
+  radial-gradient(circle at 86% 83%,transparent 0 71px,#91b1b50c 72px 73px,transparent 74px 89px,#91b1b509 90px 91px,transparent 92px),
+  repeating-conic-gradient(from 0deg at 86% 83%,#9fbfc212 0deg 1deg,transparent 1deg 45deg),
+  repeating-radial-gradient(ellipse at 4% 9%,transparent 0 47px,#b8d1d305 48px 49px,transparent 50px 58px);
 }
 #app[data-screen=orders] .inspector,
 #app[data-screen=orders] .inspector.expanded{
- background-color:#15120ff7;
- background-image:repeating-linear-gradient(135deg,transparent 0 7px,#d2ad6304 8px 9px);
+ background-color:#131f28f7;
+ background-image:repeating-linear-gradient(135deg,transparent 0 7px,#a6c8d004 8px 9px);
  border-color:var(--atlas-brass);
 }
 #app #sheet-toggle{
- background:#211a12;
+ background:#263741;
 }
-#app #sheet-toggle span{background:#aa936c}
+#app #sheet-toggle span{background:#92a9ae}
 #app .sheet,dialog#dialog:not(.programming-workspace){color:var(--atlas-paper)}
 #app .sheet h2,#app .sheet h3,dialog#dialog:not(.programming-workspace) h2,dialog#dialog:not(.programming-workspace) h3{
- color:#e8ce98;
+ color:#f0e9d6;
 }
 #app .sheet p,#app .sheet .small-note,#app .selection-line .identity small,
 dialog#dialog:not(.programming-workspace) p{
  color:var(--atlas-quiet);
 }
-#app .sheet .row,#app .atlas-journal-entry{border-color:#4f4535}
+#app .sheet .row,#app .atlas-journal-entry{border-color:#455561}
 #app .selection-line .identity strong{color:var(--atlas-paper)}
 #app .map-tools{
- border-color:var(--atlas-edge);background:#100e0bf7;
+ border-color:var(--atlas-edge);background:#101820f7;
 }
 #app .map-tools button{
- color:var(--atlas-paper);background:#1b1711;border-top-color:#66543b;
+ color:var(--atlas-paper);background:#22313a;border-top-color:#4e6068;
 }
-#app .map-tools button svg{stroke:#e6c789}
-#app #overview,#app #map-toast{background:#100e0bf2;border-color:var(--atlas-edge)}
+#app .map-tools button svg{stroke:#c7d5d6}
+#app #overview,#app #map-toast{background:#101820f2;border-color:var(--atlas-edge)}
 #app #attention:not(.danger),#app #map-label:not(:empty){
- color:#f4dba2;background:#17120be8;border-color:var(--atlas-edge);
+ color:#e9edeb;background:#15232de8;border-color:var(--atlas-edge);
 }
-#app:not([data-screen=orders]) #turn-control{background:#15120e;border-top-color:var(--atlas-edge)}
+#app:not([data-screen=orders]) #turn-control{background:#15212a;border-top-color:var(--atlas-edge)}
 #app .quick-action:not(.recommended):not(.active),
 #app .selection-line .next-unit{
  background:var(--atlas-raised);border-color:var(--atlas-edge);color:var(--atlas-paper);
@@ -803,11 +803,11 @@ dialog#dialog:not(.programming-workspace) p{
  background:#3a2b17;border-color:var(--atlas-brass);color:#ffe0a4;
 }
 dialog#dialog:not(.programming-workspace){
- background-color:#15120d;
- background-image:repeating-linear-gradient(135deg,transparent 0 9px,#b69a5e04 10px 11px);
- border-color:#a18756;
+ background-color:#14212a;
+ background-image:repeating-linear-gradient(135deg,transparent 0 9px,#a6c8d004 10px 11px);
+ border-color:#6b808b;
 }
-dialog#dialog:not(.programming-workspace)::backdrop{background:#080603dc}
+dialog#dialog:not(.programming-workspace)::backdrop{background:#07121bdc}
 #app .sheet .choice:not(.selected):not([aria-pressed=true]):not(.primary),
 dialog#dialog:not(.programming-workspace) .choice:not(.selected):not([aria-pressed=true]):not(.primary),
 dialog#dialog:not(.programming-workspace) .close,
@@ -833,7 +833,7 @@ dialog#dialog:not(.programming-workspace) :is(.atlas-gate-card,.mastery-path,.ma
  background-color:var(--atlas-panel);border-color:var(--atlas-edge);
 }
 #app :is(.civic-progress,.civic-meter,.saga-meter),dialog#dialog:not(.programming-workspace) :is(.civic-progress,.civic-meter,.saga-meter){
- background-color:#2a2116;border-color:#69543b;
+ background-color:#23333c;border-color:#4b606b;
 }
 #app .city-card.selected{border-color:var(--atlas-brass)}
 #app .sheet .subtabs,.subtabs{border-bottom-color:var(--divider-rule)}
@@ -844,7 +844,7 @@ dialog#dialog:not(.programming-workspace) .menu-tabs,dialog#dialog .production-t
  outline-color:#ffe0a0;
 }
 #home-screen .home-links button,#home-screen .folio-arrow,#home-screen .folio-card{
- background-color:#17120ef0;border-color:var(--atlas-edge);color:var(--atlas-paper);
+ background-color:#14212af0;border-color:var(--atlas-edge);color:var(--atlas-paper);
 }
 
 /* A hint of the Traveller's machine: brass fittings and chased edges,
@@ -1058,30 +1058,30 @@ dialog#dialog .choice.expedition-path.legendary-path{border-color:#bfa46b;backgr
 /* Atlas stays on the map. Only floating map chrome is translucent;
    content, small type, focus, danger and primary actions retain full opacity. */
 #app[data-screen=orders] .inspector:not(.expanded){
- background-color:rgba(18,15,12,.80);
- background-image:linear-gradient(135deg,rgba(15,12,9,.12),transparent 70%);
+ background-color:rgba(16,27,35,.80);
+ background-image:linear-gradient(135deg,rgba(11,24,34,.12),transparent 70%);
 }
-#app[data-screen=orders] .inspector:not(.expanded) #sheet-toggle{background:rgba(33,26,18,.45)}
+#app[data-screen=orders] .inspector:not(.expanded) #sheet-toggle{background:rgba(38,55,65,.45)}
 #app[data-screen=orders] .inspector:not(.expanded) .quick-action:not(.recommended):not(.active),
 #app[data-screen=orders] .inspector:not(.expanded) .selection-line .next-unit{
- background:rgba(33,27,18,.44);
+ background:rgba(32,47,56,.72);
 }
-#app[data-screen=orders] .inspector:not(.expanded) .atlas-status{background:rgba(20,24,23,.52)}
-#app[data-screen=orders] .map-tools{background:rgba(16,14,11,.78)}
-#app[data-screen=orders] .map-tools button:not([aria-pressed=true]){background:rgba(27,23,17,.18)}
+#app[data-screen=orders] .inspector:not(.expanded) .atlas-status{background:rgba(18,37,44,.74)}
+#app[data-screen=orders] .map-tools{background:rgba(16,24,32,.78)}
+#app[data-screen=orders] .map-tools button:not([aria-pressed=true]){background:rgba(34,49,58,.18)}
 #app[data-screen=orders] #overview,
-#app[data-screen=orders] #map-toast{background:rgba(16,14,11,.83)}
+#app[data-screen=orders] #map-toast{background:rgba(16,24,32,.83)}
 #app[data-screen=orders] #attention:not(.danger),
-#app[data-screen=orders] #map-label:not(:empty){background:rgba(23,18,11,.84)}
+#app[data-screen=orders] #map-label:not(:empty){background:rgba(21,35,45,.84)}
 @media(prefers-reduced-transparency:reduce){
- #app[data-screen=orders] .inspector:not(.expanded){background:#15120f}
- #app[data-screen=orders] .inspector:not(.expanded) #sheet-toggle{background:#211a12}
+ #app[data-screen=orders] .inspector:not(.expanded){background:#131f28}
+ #app[data-screen=orders] .inspector:not(.expanded) #sheet-toggle{background:#263741}
  #app[data-screen=orders] .inspector:not(.expanded) .quick-action:not(.recommended):not(.active),
- #app[data-screen=orders] .inspector:not(.expanded) .selection-line .next-unit{background:#211b12}
- #app[data-screen=orders] .inspector:not(.expanded) .atlas-status{background:#141817}
- #app[data-screen=orders] .map-tools,#app[data-screen=orders] #overview,#app[data-screen=orders] #map-toast{background:#100e0b}
- #app[data-screen=orders] .map-tools button:not([aria-pressed=true]){background:#1b1711}
- #app[data-screen=orders] #attention:not(.danger),#app[data-screen=orders] #map-label:not(:empty){background:#17120b}
+ #app[data-screen=orders] .inspector:not(.expanded) .selection-line .next-unit{background:#202f38}
+ #app[data-screen=orders] .inspector:not(.expanded) .atlas-status{background:#12252c}
+ #app[data-screen=orders] .map-tools,#app[data-screen=orders] #overview,#app[data-screen=orders] #map-toast{background:#101820}
+ #app[data-screen=orders] .map-tools button:not([aria-pressed=true]){background:#22313a}
+ #app[data-screen=orders] #attention:not(.danger),#app[data-screen=orders] #map-label:not(:empty){background:#15232d}
 }
 
 /* One saved master mute with compact optional effect previews. */
@@ -1156,3 +1156,15 @@ dialog .battle-setup-card{grid-template-columns:minmax(0,1fr) auto;gap:6px;paddi
 .inline-move-cta{font-size:12px;color:#d7eab8;white-space:nowrap}
 #next[data-kind=battle-attack]{background:radial-gradient(circle at 35% 25%,#ffd8a9,#ba783f 76%);border-color:#ffe2b2}
 #next[data-kind=battle-move]{background:radial-gradient(circle at 35% 25%,#c9f0d4,#83a692 76%);border-color:#d3ffe1}
+/* The clipped frame remains still. Overscan exceeds the idle camera's ±2px
+   movement, without scaling art or changing the local hit-test transform. */
+.map-scene{position:absolute;inset:-3px;pointer-events:none}
+.map-scene #map{pointer-events:auto}
+@media(prefers-reduced-motion:reduce){.map-scene{inset:0;transform:none!important}}
+
+.inline-battle-factors{font-size:10px;line-height:1.15;color:#d6c7a3}
+/* One existing building inspection, with an explicit irreversible-next-turn
+   choice and actual empire losses. No extra persistent district controls. */
+.urban-capacity{display:block;margin-top:4px;color:#d9c38d!important;font-weight:650}
+.urban-inspection-head{display:flex;align-items:center;gap:10px;margin-bottom:9px}.urban-inspection-head>div{min-width:0}.urban-inspection-head small{font-size:12px;color:#c7b68d}.urban-inspection-head h2{margin:2px 0 0!important;overflow-wrap:anywhere}.urban-inspection-head>.art-thumb,.urban-inspection-head>.picture-card,.urban-inspection-head>.project-emblem{width:52px;height:52px;flex:none}
+.urban-demolition{border-top:1px solid var(--divider-rule);margin-top:12px;padding-top:8px}.urban-demolition h3{margin:0 0 6px;font-size:14px;color:#f0d99d}.urban-losses{display:flex;gap:5px;flex-wrap:wrap;margin:5px 0}.urban-losses span{font-size:12px;padding:6px 8px;border:1px solid #655645;border-radius:4px;background:#1d1a17}.urban-losses .loss{color:#eeb39f}.urban-losses .gain{color:#a5d8c4}.urban-demolition>small{font-size:11px;color:#b5ac96}.urban-demolish{border-color:#9d6856!important;background:#32211c!important;color:#f3c1aa!important}.urban-demolish small{color:#cfb5a6!important}.urban-completed .choice{min-height:44px}.urban-completed .choice span:first-child{min-width:0;overflow-wrap:anywhere}

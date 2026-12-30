@@ -305,6 +305,9 @@ terrain-cover : [terrain mounted fortified |
   (if mounted [(base / 2) floor, base]) + (if fortified [9, 0])
 ]
 
+-- A true opposite-side melee formation, never a stacked unit bonus.
+pincer-bonus : [opposite | if opposite [8, 0]]
+
 formation-strength : [neighbors bond |
   ((neighbors min 2) * 3) + ((bond min 3) * 2)
 ]

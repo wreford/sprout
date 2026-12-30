@@ -65,3 +65,11 @@ test('resource icon remains inside hex and avoids a figure where space exists',(
  const p=resourceBadgeSlot(x,y,r,10,x-r*.27,y+r*.22,body);
  assert(!p.mandatory);assert(!body.some(o=>overlap({x:p.x-p.br,y:p.y-p.br,w:p.br*2,h:p.br*2},o,.99)));
 });
+
+test('the playable camera stays local on phone, desktop and oversized screen',async()=>{
+ const {localMapMinRadius}=await import('./map-view.js');
+ for(const [w,h] of [[320,568],[393,852],[1280,800],[2560,1440],[3840,2160]]){
+  const r=localMapMinRadius(w,h);assert(w/(Math.sqrt(3)*r)<=12.000001);assert(h/(1.2*r)<=14.000001);
+  assert(w<Math.sqrt(3)*15*r&&h<19*1.2*r,'cannot fit the smallest entire world');
+ }
+});

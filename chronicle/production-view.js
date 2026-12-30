@@ -15,7 +15,7 @@ export function productionGroups(s,c){
 }
 // Opening a city chooser is a read-only decision, never an automation run.
 // Current or planned work wins, and the chosen tab is always authoritative.
-export const committedProduction=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingProject(c)].find(k=>k&&G.availableProject(s,c,k,map))||null;
+export const committedProduction=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingProject(c)].find(k=>k&&(G.availableProject(s,c,k,map)||G.urbanBlockedProject(s,c,k,map)))||null;
 export function productionCategorySelection(s,c,map,category,advice=null){
  category=normalizeCategory(category);
  const groups=productionGroups(s,c),valid=k=>groups.some(([,id])=>id===k),advised=normalizeCategory(advice?.category);
@@ -88,7 +88,8 @@ export function productionBlock(s,c,k,map,planning=false){
  if(p.buildingReq&&!c.buildings.includes(p.buildingReq))return 'Requires '+G.PROJECTS[p.buildingReq].name;
  if(p.coastal&&!G.coastalCity(s,c,map))return 'Requires a coastal city';
  if(p.mountainPass&&!G.mountainPassTargets(s,map,c).length)return 'Requires an owned, explored mountain with a road exit';
- if(!G.availableProject(s,c,k,map))return G.worldWonderHolder(s,k)?'Completed elsewhere':'Committed elsewhere';
+ const urbanBlock=G.urbanProjectBlock(s,c,k,map,planning);if(urbanBlock)return urbanBlock;
+ if(!G.availableProject(s,c,k,map,planning?'queue':'now'))return G.worldWonderHolder(s,k)?'Completed elsewhere':'Committed elsewhere';
  if(planning&&!G.canQueueProject(s,c,k,map))return p.type!=='unit'&&c.project===k?'Building now':p.type!=='unit'&&G.queuedProjects(c).includes(k)?'Already queued':G.queuedProjects(c).length>=G.QUEUE_LIMIT?'Queue full':'Already planned';
  if(!planning&&c.project===k)return 'Building now';
  return '';

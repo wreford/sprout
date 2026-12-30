@@ -142,7 +142,7 @@ test('phone map draws only selected-city routes or the opt-in network, not fog o
 });
 
 import {unitStackOffset,unitMapSize} from './map-view.js'
-test('settled and traveling units share one stacking layout, city garrisons are smaller but selection remains full size',()=>{
+test('settled and traveling figures share one stable scale, selection never resizes units',()=>{
  assert.deepEqual(unitStackOffset(0,1,true),[0,.32]);
  assert.deepEqual(unitStackOffset(0,2,true),[-.24,.32]);
  assert.deepEqual(unitStackOffset(3,4,false),[0,.24]);
@@ -152,8 +152,9 @@ test('settled and traveling units share one stacking layout, city garrisons are 
   assert(Math.abs(x)<Math.sqrt(3)*.95/2);
   assert(Math.abs(y)/.8+Math.abs(x)/Math.sqrt(3)<.95);
  }
- assert(unitMapSize(58,2,true,false)<unitMapSize(58,2,false,false));
- assert.equal(unitMapSize(58,2,true,true),unitMapSize(58,2,false,true));
+ // Selection, settlement, and crowd size must never resize a person.
+ for(const radius of [15,22,35,58,78])for(const city of [false,true])for(const active of [false,true])for(const count of [1,2,3,6,24])
+  assert.equal(unitMapSize(radius,count,city,active),unitMapSize(radius,1,false,false));
  assert(unitMapSize(22,4,true,false)>=26);
 });
 

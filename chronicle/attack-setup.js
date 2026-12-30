@@ -39,12 +39,13 @@ export function attackSetups(engine,s,map,u,targetTile=null){
    if(before){
     if(v.counter===0&&before.counter>0)factors.push('Avoid counter');
     else if((v.counterTerrain||0)>(before.counterTerrain||0))factors.push('More cover');
+    else if((v.pincer||0)>(before.pincer||0))factors.push('Flanking attack');
     else if(v.support>before.support)factors.push('More support');
     if(hpGain>0)factors.push(hpGain+' HP preserved');
     if(damageGain>0)factors.push('+'+damageGain+' damage');
     if(hpGain<0)factors.push((-hpGain)+' more HP spent');
     if(damageGain<0)factors.push((-damageGain)+' less damage');
-   }else factors.push(v.counter?'Counter '+v.counter+' HP':'Attack without counter');
+   }else {if(v.pincer)factors.push('Flanking attack');factors.push(v.counter?'Counter '+v.counter+' HP':'Attack without counter')}
    const score=(before?damageGain+hpGain*1.3+(before.remainingHP===0?50:0):v.damage-v.counter)+(v.targetHP===0?12:0)-(v.remainingHP<=25?12:0)-cost;
    rows.push({tile,cost,left:moved.mp,terrain:map[tile].terrain,direction:direction(geo,u.tile,tile),target:t,preview:v,before,factors,score,quote:qStr(u,tile,cost,t,v)})
   }
