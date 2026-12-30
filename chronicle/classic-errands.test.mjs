@@ -84,7 +84,7 @@ for(const [id,routes] of Object.entries(CLASSIC_ERRANDS))for(let choice=0;choice
  // Watch scene and journal use the reducer's recorded receipt, not a new
  // reward computation; the player has not done the follow-up yet.
  const event=collectWatchEvents(f.s,s,f.map).find(e=>e.kind==='dimension');
- assert(event.detail.includes('Errand 0/'+need));
+ assert(event.detail.includes('Quest 0/'+need));
  if(kind==='build')assert(projectErrandLabel(s,'granary').includes(errandReward(p.errand)));
  let next=s,steps=0;
  while(errand(next).turn===undefined){
@@ -96,7 +96,7 @@ for(const [id,routes] of Object.entries(CLASSIC_ERRANDS))for(let choice=0;choice
  }
  assert.equal(errand(next).done,need);assert.equal(errand(next).turn,next.turn);
  const receipt='Errand done · '+w.name+' · '+errandReward(p.errand)+'.';assert.equal(next.log.filter(l=>l.text===receipt).length,1);
- assert(G.expeditionBoonText(next.expeditions[0].boon,true,E).includes('Errand done on turn '+next.turn));
+ assert(G.expeditionBoonText(next.expeditions[0].boon,true,E).includes('Quest completed on turn '+next.turn));
  const again=go(next,f.map,{type:'turn'});assert.deepEqual(errand(again),errand(next));assert.equal(again.log.filter(l=>l.text===receipt).length,1);
 });
 test('Marathon uses the existing Sprout reward multiplier, not a second invented payout',async()=>{

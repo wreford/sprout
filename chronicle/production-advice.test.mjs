@@ -102,7 +102,7 @@ test('real building errand preview counts actual completed buildings and wonders
  const settled=go(landing,map,{type:'settle',unit:landing.units.find(u=>u.type==='settler').id});
  const prepared=edit(settled,q=>{const atlas=q.units.find(u=>u.type==='traveler');atlas.tile=site;atlas.hp=80;atlas.mp=3;q.traveler.charge=4;q.attunedGates=[site];q.gatewayLinks={[site]:'sampo'};q.explored=G.geometryOf(q).around(site,3).slice();q.arrivalQuestRewarded=true;});
  let s=go(prepared,map,{type:'expedition',tile:site,choice:1}),errand=v=>v.expeditions[0].boon.errand;
- assert.equal(errand(s).kind,'build');assert.equal(errand(s).done,0);assert.equal(projectErrandLabel(s,'granary'),'Gate errand 0/2 · +18 gold when done');assert.equal(projectErrandLabel(s,'warrior'),'');
+ assert.equal(errand(s).kind,'build');assert.equal(errand(s).done,0);assert.equal(projectErrandLabel(s,'granary'),'Gate quest 0/2 · +18 gold when done');assert.equal(projectErrandLabel(s,'warrior'),'');
  s=edit(s,q=>{city(q).project=null;q.techs=['masonry']});const buildingRows=productionOptions(E,s,map,city(s),'building',false,G.economyView(E,s,map));
  assert(buildingRows.find(q=>q.k==='granary').errand);assert.equal(buildingRows.find(q=>q.k==='library').errand,'');
  const wonders=productionOptions(E,s,map,city(s),'megaproject',false,G.economyView(E,s,map));assert(wonders.find(q=>q.k==='pyramid').errand);

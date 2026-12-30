@@ -1,6 +1,7 @@
 // One storyteller's journal for ordinary play, one opt-in workshop for time
 // branches. Rendering is separate from game state: opening either changes no
 // orders, source revision, snapshots or saved worlds.
+import {questLogText} from './expedition-errands.js';
 const e=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 export const JOURNAL_PANES=['journal','kit','saga']
 export const visibleJournalPane=pane=>JOURNAL_PANES.includes(pane)?pane:'journal'
@@ -20,7 +21,7 @@ export function adventureJournal({entries=[],turn,voice=true,arrival='',opening=
  (voices.length?'<details class="journal-fold journal-voices"><summary>Voices of the journey · '+voices.length+'</summary>'+voices.map(q=>'<article class="atlas-journal-entry"><div><small>Turn '+e(q.turn)+(q.title?' · '+e(q.title):'')+'</small><h3>'+e(q.speaker)+'</h3><blockquote>“'+e(q.text)+'”</blockquote></div></article>').join('')+'</details>':'')+
  ((arrival||opening)?'<details class="journal-fold"><summary>Arrival and first discoveries</summary>'+arrival+opening+'</details>':'')+
  gallery+field+
- (events.length?'<details class="journal-fold"><summary>Recent world events</summary>'+events.map(l=>'<div class="log"><b>Turn '+e(l.turn)+'</b><span>'+e(l.text)+'</span></div>').join('')+'</details>':'')+
+ (events.length?'<details class="journal-fold"><summary>Recent world events</summary>'+events.map(l=>'<div class="log"><b>Turn '+e(l.turn)+'</b><span>'+e(questLogText(l.text))+'</span></div>').join('')+'</details>':'')+
  '<button class="quiet-action journal-lore" data-support="journal">Stories of the gateways ›</button></section>'
 }
 export function advancedJournalActions(){

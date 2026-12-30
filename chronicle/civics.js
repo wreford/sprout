@@ -82,6 +82,22 @@ function matches(s,c,condition){
 }
 const bonusFor=(s,c,q)=>{const v=[0,0,0,0];if(q)for(const [condition,kind,value] of q.effect)if(matches(s,c,condition))v[kind]+=value;return v}
 export function policyPreview(s,id){const q=POLICY_BY_ID[id];return s.cities.reduce((sum,c)=>bonusFor(s,c,q).map((n,i)=>n+sum[i]),[0,0,0,0])}
+// Rank many policies against one set of cities. Their integer bonuses are
+// sums of independent conditions, so count each condition once per ranking.
+// Keep the normal preview for tiny portfolios and any non-integer custom rule.
+export function policyPortfolioPreview(s,ids){
+ if(s.cities.length<3||ids.length<6)return ids.map(id=>policyPreview(s,id));
+ const counts=new Map(),count=condition=>{
+  let n=counts.get(condition);
+  if(n===undefined){n=s.cities.reduce((total,c)=>total+Number(matches(s,c,condition)),0);counts.set(condition,n)}
+  return n
+ };
+ return ids.map(id=>{
+  const q=POLICY_BY_ID[id];if(!q||q.effect.some(([, ,n])=>!Number.isSafeInteger(n)||Math.abs(n)>Number.MAX_SAFE_INTEGER/(s.cities.length*q.effect.length)))return policyPreview(s,id);
+  const out=[0,0,0,0];for(const [condition,kind,n] of q.effect)out[kind]+=count(condition)*n;
+  return out
+ })
+}
 export function applyCivicBonuses(engine,s,c,base){
  const ids=s.culture?.policies;if(!ids?.length)return base
  const bonus=ids.reduce((sum,id)=>bonusFor(s,c,POLICY_BY_ID[id]).map((n,i)=>n+sum[i]),[0,0,0,0]);if(!bonus.some(Boolean))return base
@@ -113,7 +129,8 @@ export function policyChoice(s,id){
 // block two even stronger ordinary policies. Sorted upper bounds prune
 // almost every branch once the best attainable score is known.
 export function chosenPolicies(s,focus){
- const ranked=availablePolicies(s).map(id=>({id,score:value(s,id,focus)}))
+ const ids=availablePolicies(s),previews=policyPortfolioPreview(s,ids),w=weights[focus]??[2,2,2,2];
+ const ranked=ids.map((id,j)=>({id,score:previews[j].reduce((n,v,i)=>n+v*w[i],0)}))
    .filter(q=>!POLICY_BY_ID[q.id].institution||q.score>0)
    .sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id)),slots=civicSlots(s),greedy=[]
  let greedyScore=0

@@ -56,7 +56,7 @@ test('locks show exact reasons in reducer order, and never advertise survival th
 });
 test('a route that costs gold says so, and is locked with that reason when the treasury is short',()=>{
  const w=G.DIMENSIONS.find(q=>q.id==='vineta'),{s,map,site}=fixture(w),{price}=w.choices[0];
- let r=route(s,w,0,site);assert.equal(r.locked,'');assert(r.cost.endsWith(' · '+price+' gold'));assert(r.rewards.includes('Errand: '));assert.equal(G.transition(E,s,map,{type:'expedition',tile:site,choice:0}).state.gold,s.gold-price);
+ let r=route(s,w,0,site);assert.equal(r.locked,'');assert(r.cost.endsWith(' · '+price+' gold'));assert(r.rewards.includes('Quest: '));assert.equal(G.transition(E,s,map,{type:'expedition',tile:site,choice:0}).state.gold,s.gold-price);
  s.gold=price-1;r=route(s,w,0,site);assert.equal(r.locked,'Costs '+price+' gold');assert.match(G.transition(E,s,map,{type:'expedition',tile:site,choice:0}).error,/costs 15 gold/);
 });
 test('a real resonance refund is reflected in charge preview and the receipt uses exact after-state totals',()=>{

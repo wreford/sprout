@@ -60,6 +60,14 @@ export const openingActionLabel=kind=>({
  observatory:'Investigate observatory',crossroads:'Plan the next chapter',horizon:'Explore new horizons',
  exchange:'Meet the travellers',testament:'Choose a legacy'
 })[kind]||'Investigate discovery';
+// The existing optional map notice identifies the newest unresolved find,
+ // rather than becoming an anonymous counter once a second one appears.
+export function openingNotice(finds){
+ const latest=finds.reduce((best,q)=>!best||q.turn>=best.turn?q:best,null);
+ if(!latest)return {text:'',label:'Optional discoveries'};
+ const title=OPENING_FINDS[latest.kind].title,others=finds.length-1;
+ return {text:title+(others?' · +'+others:''),label:'Optional discovery: '+title+(others?' and '+others+' other '+(others===1?'discovery':'discoveries'):'')+'. Open discoveries.'}
+}
 const RUINS=['caravan','archive','workshop','observatory'];
 export const allFinds=s=>Array.isArray(s.fieldFinds)?s.fieldFinds:[];
 export const pendingFinds=s=>s.victory||!s.cities?.length?[]:allFinds(s).filter(q=>q.resolved===undefined&&Object.hasOwn(OPENING_FINDS,q.kind));

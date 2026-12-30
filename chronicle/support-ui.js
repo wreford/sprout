@@ -2,7 +2,7 @@ import {replaceModalContent} from './modal-focus.js';
 import {gameStorageKey} from './game-storage.js?v=96-journeys'
 import {readSave} from './world-saves.js?v=92-culture'
 import {DIMENSIONS} from './dimensions.js?v=96-journeys'
-import {TRACE_LIMIT,createGameReport,reportName,reportText,storeTrace,safeError} from './game-report.js?v=96-journeys'
+import {TRACE_LIMIT,createGameReport,reportName,reportText,storeTrace,safeError,availableSnapshots,reportCoverageMessage} from './game-report.js?v=96-journeys'
 import {fieldNote,visitedNotes,JOURNAL_OPENING} from './field-notes.js?v=96-journeys'
 const $=id=>document.getElementById(id)
 const key=gameStorageKey('chronicle-report-trace-v1'),dialog=$('dialog'),content=$('dialog-content')
@@ -40,16 +40,16 @@ function button(label,action,detail=''){return '<button class="choice" data-supp
 // Also called from a page of the game, as in the Journal, where no dialog is open yet.
 function show(html){if(!dialog.open)dialog.className='';replaceModalContent(dialog,content,html)}
 function reportMenu(){
- const s=currentState()
- show('<h2>Game report</h2><p>Send a snapshot so a problem can be reproduced without guessing.</p><div class="support-summary"><b>'+(s?'Turn '+esc(s.turn)+' · Seed '+esc(s.seed):'No local save found')+'</b><small>'+events.length+' recent game events · '+(s?.cities?.length??0)+' cities</small></div><p class="small-note">Includes the local save, rules, game settings, recent game actions, messages and errors. No account details or other website activity. Nothing is uploaded automatically.</p>'+button('Share game report','share','Send the JSON file to this chat')+button('Download report','download','Save a copy to Files')+'<p id="report-status" role="status" class="small-note"></p>')
+ const s=currentState(),live=liveSnapshot(),count=live?availableSnapshots(live):null
+ show('<h2>Game report</h2><div class="support-summary"><b>'+(s?'Turn '+esc(s.turn)+' · Seed '+esc(s.seed):'No local save found')+'</b><small>'+events.length+' recent game events · '+(s?.cities?.length??0)+' cities</small>'+(count===null?'':'<small>'+count+(count===1?' snapshot':' snapshots')+' available in memory</small>')+'</div><p class="small-note">Diagnostic save, rules, settings and recent game events/errors. Large histories may omit older snapshots; the file lists what was omitted. Full backup: Campaign backup &amp; restore. No account or unrelated site data. Nothing uploads automatically.</p>'+button('Share game report','share','Send the JSON file to this chat')+button('Download report','download','Save a copy to Files')+'<p id="report-status" role="status" class="small-note"></p>')
 }
 function download(file){const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 async function exportReport(share){
  const status=$('report-status')
  try{
   const r=buildReport(),file=new File([reportText(r)],reportName(r),{type:'application/json'})
-  if(share&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'Chrono Traveller game report'});status.textContent='Report shared.';return}catch(e){if(e.name==='AbortError'){status.textContent='Sharing cancelled. No data sent.';return}}}
-  download(file);status.textContent='Report saved. Attach the JSON file in our chat.'
+  if(share&&navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'Chrono Traveller game report'});status.textContent='Report shared. '+reportCoverageMessage(r.saveCoverage);return}catch(e){if(e.name==='AbortError'){status.textContent='Sharing cancelled. No data sent.';return}}}
+  download(file);status.textContent='Report saved. '+reportCoverageMessage(r.saveCoverage)+' Attach the JSON file in our chat.'
  }catch(e){status.textContent='Could not create the report: '+safeError(e.message)}
 }
 function journalMenu(){

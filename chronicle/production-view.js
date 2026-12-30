@@ -78,8 +78,8 @@ export function productionBlock(s,c,k,map,planning=false){
 export function projectErrandLabel(s,key){
  if(s.victory||!['building','megaproject'].includes(G.PROJECTS[key]?.type))return '';
  const errands=openErrands(s).map(e=>e.boon.errand).filter(q=>q.kind==='build'&&q.done<q.need);
- if(errands.length>1)return 'Counts toward '+errands.length+' gate errands';
- const q=errands[0];return q?'Gate errand '+q.done+'/'+q.need+' · '+errandReward(q)+' when done':'';
+ if(errands.length>1)return 'Counts toward '+errands.length+' gate quests';
+ const q=errands[0];return q?'Gate quest '+q.done+'/'+q.need+' · '+errandReward(q)+' when done':'';
 }
 export function productionOptions(engine,s,map,c,category,planning,view){
  const entries=Object.keys(G.PROJECTS).filter(k=>projectCategory(k)===category&&(s.expandedArms===1||!EXPANDED_ARM_KEYS.includes(k))&&(s.expandedWorks===1||!G.PROJECTS[k].expandedWorks)&&(s.fieldCare===1||!G.PROJECTS[k].fieldCare)&&(s.mountainPass===1||!G.PROJECTS[k].mountainPass)),rate=view.get(c).prod;

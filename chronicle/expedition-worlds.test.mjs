@@ -72,18 +72,18 @@ test('the new worlds are complete, come after the first nineteen, and share no n
 })
 for(const w of WORLDS)for(const choice of [0,1])test(w.name+', '+w.choices[choice].name+': the preview is exact and the errand can be finished once by ordinary play',()=>{
  const f=fixture(w.id),pick=w.choices[choice],p=G.expeditionChoice(E,f.s,w,choice,f.site),[kind,need,pays,amount]=pick.errand;
- assert(p.affordable&&!p.requiresCity);assert.equal(p.charge,1);assert.deepEqual(p.errand,{kind,need,done:0,pays,amount});assert(G.expeditionBoonText(p).includes('Errand: '+ERRANDS[kind].text(need)+' for '+errandReward(p.errand)));
+ assert(p.affordable&&!p.requiresCity);assert.equal(p.charge,1);assert.deepEqual(p.errand,{kind,need,done:0,pays,amount});assert(G.expeditionBoonText(p).includes('Quest: '+ERRANDS[kind].text(need)+' for '+errandReward(p.errand)));
  const n=enter(f,choice),c=f.s.cities[0];
  assert.equal(n.gold,f.s.gold+p.gold-(pick.price||0));assert.equal(n.science,f.s.science+p.science);assert.equal(atlas(n).hp,80-p.hp+p.heal);assert.equal(n.traveler.charge,3);
  assert.equal(n.cities[0].food-c.food,p.food);assert.equal(n.cities[0].production-c.production,p.production);assert.equal(n.explored.length-f.s.explored.length,p.revealed);assert.equal(n.units.length,f.s.units.length);
  assert.deepEqual(G.expeditionLegacy(n),['food','production','gold','science'].map(k=>+(k===pick.legacy)));
- assert.equal(errand(n).done,0);assert(collectWatchEvents(f.s,n,f.map).find(q=>q.kind==='dimension').detail.includes('Errand 0/'+need));
+ assert.equal(errand(n).done,0);assert(collectWatchEvents(f.s,n,f.map).find(q=>q.kind==='dimension').detail.includes('Quest 0/'+need));
  let s=n,steps=0;
  while(errand(s).turn===undefined){
   const before=s,was=errand(s).done;s=DO[kind](s,f.map);assert(errand(s).done>was,kind);assert(++steps<=need);
   if(errand(s).turn!==undefined){
    assert.equal(errand(s).turn,s.turn);assert.equal(errand(s).seen,undefined);assert(s.log.some(l=>l.text==='Errand done · '+w.name+' · '+errandReward(errand(s))+'.'));
-   assert.match(G.expeditionBoonText(s.expeditions[0].boon,true),/Errand done on turn \d+/);
+   assert.match(G.expeditionBoonText(s.expeditions[0].boon,true),/Quest completed on turn \d+/);
    if(pays==='charge')assert.equal(s.traveler.charge,Math.min(s.traveler.max,before.traveler.charge+amount));else assert(has(s,pays)>=(pays==='gold'||pays==='science'?has(before,pays)-13:0)+(pays==='gold'||pays==='science'?amount:0));
    const again=DO[kind==='build'||kind==='vigil'?'vigil':kind](edit(s,v=>{v.expeditions[0].boon.errand.seen=[]}),f.map);assert.equal(errand(again).turn,errand(s).turn);assert(!again.log.slice(0,again.log.length-s.log.length).some(l=>l.text.startsWith('Errand done')))
   }
@@ -109,7 +109,7 @@ test('Marathon pays more for the same errand; relic charges stay as they are',()
  for(const w of WORLDS)for(const i of [0,1]){const f=fixture(w.id,{pace:'marathon'}),p=G.expeditionChoice(E,f.s,w,i,f.site),[,need,pays,amount]=w.choices[i].errand;assert.equal(p.errand.need,need);assert.equal(p.errand.amount,pays==='charge'?amount:amount*2)}
 })
 test('an errand never asks for more than the world still holds',()=>{
- const f=fixture('vineta'),none=edit(f.s,s=>{for(const r of s.rivals)r.treaty=true}),p0=G.expeditionChoice(E,none,world('vineta'),0,f.site);assert.equal(p0.errand.kind,'build');assert.equal(p0.errand.amount,30);assert(G.expeditionBoonText(p0).includes('Errand'));
+ const f=fixture('vineta'),none=edit(f.s,s=>{for(const r of s.rivals)r.treaty=true}),p0=G.expeditionChoice(E,none,world('vineta'),0,f.site);assert.equal(p0.errand.kind,'build');assert.equal(p0.errand.amount,30);assert(G.expeditionBoonText(p0).includes('Quest: finish 1 building for +30 gold'));
  const last=enter({...f,s:f.s},0),gone=edit(last,s=>{for(const r of s.rivals){r.defeated=true;r.units=[];r.cities=[]}}),done=go(gone,f.map,{type:'turn'});assert.notEqual(errand(done).turn,undefined,'nobody left to sign with');
 })
 test('a road stays worth taking when the world has run out of its errand',()=>{

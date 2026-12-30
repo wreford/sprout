@@ -19,9 +19,11 @@ export const ERRANDS=Object.freeze({
 const NAMES={food:'capital food',production:'capital production',gold:'gold',science:'science',charge:'relic charge',cohesion:'cohesion'};
 export const errandReward=q=>'+'+q.amount+' '+NAMES[q.pays]+(q.pays==='charge'?adj(q.amount):'');
 // One line for every screen: the choice, the journal, Watch and the history.
+// Save files retain their historical receipt text and the errand field.
+export const questLogText=text=>String(text??'').replace(/^Errand done(?= ·|$)/,'Quest completed');
 export function errandText(q,past=false){
  if(!q||!ERRANDS[q.kind])return '';const what=ERRANDS[q.kind].text(q.need),pay=errandReward(q);
- return q.turn!==undefined?'Errand done on turn '+q.turn+': '+pay:'Errand'+(past?' '+q.done+'/'+q.need:'')+': '+what+' for '+pay
+ return q.turn!==undefined?'Quest completed on turn '+q.turn+': '+pay:'Quest'+(past?' '+q.done+'/'+q.need:'')+': '+what+' for '+pay
 }
 // The errand a choice would leave, cut down to what the world still holds. When nothing of it
 // is left, as with a chart that is already whole, the choice's spare errand takes its place.
