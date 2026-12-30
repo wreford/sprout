@@ -1,0 +1,25 @@
+/* Large, single-card folio. Independent of the rotating title painting. */
+.home-folio{width:100%;text-align:left;margin:0 0 12px;color:#f0e5cf;flex:none}
+.folio-heading{display:flex;align-items:center;gap:8px;padding:0 2px 5px;font-size:15px;font-weight:700;letter-spacing:.02em}
+.folio-heading>small{margin:0!important;font-size:12px!important;font-weight:500;color:#b9b4a8}
+.folio-controls{margin-left:auto;display:flex;align-items:center;gap:5px}
+.folio-count{font:600 12px system-ui;color:#d5c8ad;white-space:nowrap;min-width:32px;text-align:center}
+.folio-arrow{display:grid;place-items:center;min-height:44px;min-width:44px;border:1px solid #9c89638c;border-radius:7px;background:#10151cef;color:#e6cf9c;font-size:29px;line-height:1}
+.folio-arrow:active{background:#3c3323}
+.folio-stage{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline-offset:3px}
+.folio-card{display:grid;grid-template-columns:46% minmax(0,1fr);min-height:clamp(140px,23dvh,205px);align-items:stretch;background:#0c131bee;border:1px solid #a48d5c91;border-radius:9px;overflow:hidden;box-shadow:0 5px 22px #0008}
+.folio-card[hidden]{display:none!important}
+.folio-art{position:relative;overflow:hidden;min-width:0;background:radial-gradient(ellipse at 50% 75%,#4d4633,#10171d)}
+.folio-art img{width:100%;height:100%;position:absolute;inset:0;object-fit:cover}
+.folio-art.figures img{object-fit:contain}
+.folio-copy{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:11px 12px;gap:5px}
+.folio-copy small{margin:0!important;color:#d7ba82!important;font-size:11px!important;text-transform:uppercase;letter-spacing:.05em;line-height:1.2}
+.folio-copy strong{font:700 clamp(18px,4.7vw,23px)/1.1 Georgia,serif;color:#ffeac1}
+.folio-copy p{margin:0;font:500 13px/1.4 system-ui;color:#e0e2e5}
+#home-screen{overflow-y:auto;overscroll-behavior-y:contain;gap:8px}
+.home-title,.home-bottom{flex-shrink:0}
+.home-story{min-height:2.9em}
+@media(max-height:720px){.home-story{display:none}.folio-card{min-height:clamp(126px,23dvh,166px)}.home-folio{margin-bottom:8px}.folio-heading{padding-bottom:4px}.folio-copy{padding:8px 10px}}
+@media(max-height:550px){.folio-card{min-height:123px} .home-title .home-rule,.home-title .home-subtitle{display:none}.home-title img{width:28px;height:28px}.folio-copy strong{font-size:17px}.folio-copy p{font-size:12px}.home-folio{margin-bottom:6px}}
+@media(max-width:340px){.folio-card{grid-template-columns:42% minmax(0,1fr)}.folio-copy{padding:7px 9px}.folio-copy strong{font-size:17px}.folio-copy p{font-size:12px}}
+@media(min-width:900px) and (min-aspect-ratio:5/4){#home-screen{grid-template-rows:minmax(min-content,1fr) minmax(min-content,1fr)}.home-bottom{max-width:520px}.folio-card{min-height:150px}}
