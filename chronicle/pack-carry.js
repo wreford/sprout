@@ -6,7 +6,7 @@
 // keeps its one ID, and a world that did hand its gear on is not read again, so
 // an old world or an old fork cannot refill charges or displace later gear.
 import {packTravelPlan,packTravelOptions,packLoot,gearStats} from './atlas-pack.js?v=106-pack';
-import {normalizeSanctuary,hasSanctuary} from './sanctuary.js?v=114-sanctuary';
+import {normalizeSanctuary,hasSanctuary,starTrophyReceipt} from './sanctuary.js?v=114-sanctuary';
 import {SAGA_CHAPTERS} from './atlas-saga.js?v=97-mastery';
 const ownStarter=s=>[...(s.backpack?.items||[]),...(s.backpack?.stash||[])].some(x=>x?.id?.startsWith?.('starter:'+s.seed+':'));
 const handedOver=book=>{const h=book.branches[book.active].history;return h.every(s=>s.backpack)&&!ownStarter(h.at(-1))};
@@ -39,7 +39,7 @@ function plain(item){
  const {socket,...x}=item;return {...x,charges:Math.min(gearStats(x).max,x.charges-Number(socket==='charged'))}
 }
 export function lateFinds(G,archive){
- const items=[],receipts={};let gems=0;
+ const items=[],receipts={};let gems=0,star=false;
  for(const [id,entry] of Object.entries(archive.saga?.completed||{})){
   const receipt=entry.packReceipt,book=archive.saga.active===id?archive:archive.saga.worlds?.[id];
   if(!Array.isArray(receipt?.ids)||!book)continue;
@@ -47,6 +47,7 @@ export function lateFinds(G,archive){
   // Only the timeline she crossed from can add to it. A fork from before that
   // is another history, not a second helping.
   if(receipt.ids.some(k=>!known.has(k)))continue;
+  if(starTrophyReceipt(s))star=true;
   const fresh=all.filter(x=>!told.has(x.id));if(!fresh.length)continue;
   const now=new Map(packTravelOptions(s).map(x=>[x.id,x])),held=packTravelPlan(s).gems-receipt.gems;let owed=Math.max(0,-held);
   for(const {id:key} of fresh){
@@ -56,10 +57,11 @@ export function lateFinds(G,archive){
   gems+=Math.min(fresh.filter(x=>x.gemAward).length,Math.max(0,held));
   receipts[id]={ids:[...receipt.ids,...fresh.map(x=>x.id)],gems:Math.max(receipt.gems,receipt.gems+held)}
  }
- return {items,gems,receipts}
+ return {items,gems,receipts,...(star?{star:true}:{})}
 }
 export function withLateFinds(plan,late){
- if(plan.error||!late.items.length&&!late.gems)return plan;
+ if(plan.error||!late.items.length&&!late.gems&&!late.star)return plan;
  const seen=new Set([...plan.items,...plan.stash].map(x=>x.id));
- return {...plan,stash:[...plan.stash,...late.items.filter(x=>!seen.has(x.id))],gems:plan.gems+late.gems}
+ const home=late.star?normalizeSanctuary({facilities:plan.sanctuary?.facilities,trophies:[...(plan.sanctuary?.trophies||[]),'star']}):null;
+ return {...plan,stash:[...plan.stash,...late.items.filter(x=>!seen.has(x.id))],gems:plan.gems+late.gems,...(home?{sanctuary:home}:{})}
 }

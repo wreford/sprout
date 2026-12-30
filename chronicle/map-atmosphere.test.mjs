@@ -13,9 +13,10 @@ test('irregular coast wavelets stay inside flat hex and only use affirmative kno
  const ap=Math.sqrt(3)*r/2
  for(let k=0;k<6;k++){
   const one=shorelineWavelets(100,Array.from({length:6},(_,j)=>j===k),r)
-  for(const {p,q,s} of one)for(const [x,y] of [p,q,s]){
+  for(const [i,{p,q,s,alpha}] of one.entries())for(const [x,y] of [p,q,s]){
    for(let j=0;j<6;j++){const a=(60*j-60)*Math.PI/180;assert(x*Math.cos(a)+y*Math.sin(a)<ap)}
-   const a=(60*k-60)*Math.PI/180;assert(x*Math.cos(a)+y*Math.sin(a)>ap-r*.15)
+   const a=(60*k-60)*Math.PI/180,d=x*Math.cos(a)+y*Math.sin(a);
+   if(i===1){assert(d<ap-r*.17&&d>ap-r*.27);assert(alpha<.4)}else{assert(d>ap-r*.15);assert(alpha>=.4)}
   }
  }
 })
@@ -49,10 +50,13 @@ test('compositor layer reuses its single canvas and animation, with a capped bac
   assert.equal(ctx.strokeCount,3);assert.equal(layer.width,585);assert.equal(layer.height,1266)
   assert.equal(layer.style.pointerEvents,'none');assert.equal(layer.style.visibility,'inherit');assert.equal(layer.tabIndex,-1)
   assert(events.some(e=>e[0]==='aria-hidden'&&e[1]==='true'))
-  water.show(sample,390,844,3);assert.equal(ctx.strokeCount,6)
+  water.show(sample,390,844,3);assert.equal(ctx.strokeCount,3)
+  water.show([{...sample[0],x:121}],390,844,3);assert.equal(ctx.strokeCount,6)
+  water.show(sample,390,844,3);assert.equal(ctx.strokeCount,9)
   assert.equal(events.filter(e=>e[0]==='animate').length,1);assert.equal(events.filter(e=>e[0]==='insert').length,1)
   water.hide();assert.equal(layer.style.visibility,'hidden');assert.equal(events.at(-1)[0],'pause')
-  water.show(sample,390,844,3);assert.equal(events.at(-1)[0],'play')
+  water.show(sample,390,844,3);assert.equal(events.at(-1)[0],'play');assert.equal(ctx.strokeCount,9)
+  water.show(sample,391,844,3);assert.equal(ctx.strokeCount,12)
   water.show([],390,844,3);assert.equal(layer.style.visibility,'hidden')
  }finally{if(declaration)Object.defineProperty(globalThis,'document',declaration);else delete globalThis.document}
 })

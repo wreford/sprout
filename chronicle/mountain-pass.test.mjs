@@ -2,10 +2,18 @@ import test from 'node:test';import assert from 'node:assert/strict';import {rea
 import * as G from './game-model.js';import {createEngine} from './engine.js';import {productionBlock,productionOptions,productionDefaults,projectYieldLabel,cityProductionAdvice} from './production-view.js';import {productionChoices} from './automation-policy.js';import {chooseDevelopment,DEFAULT_AUTO} from './automation.js';import {watchStart} from './watch-model.js';import {beginSaga,advanceSaga,openSagaChapter} from './saga-engine.js';
 const source=readFileSync(new URL('game.sp',import.meta.url),'utf8'),E=await createEngine(source),go=(s,map,a,e=E)=>{const r=G.transition(e,s,map,a);assert(!r.error,r.error);return r.state};
 function fixture(){
- const s=G.clone(G.newWorld()),map=G.makeMap(s.seed).map(t=>({...t,terrain:G.xy(t.i)[0]===4?'mountain':'grass',site:false,resource:''}));s.mountainPass=1;s.campaign={version:2,freeplay:true};s.explored=map.map(t=>t.i);s.units=[];s.techs=['pottery','masonry','currency','engineering'];s.research=null;s.improvements={};
+ const s=G.clone(G.newWorld()),map=G.makeMap(s.seed).map(t=>({...t,terrain:G.xy(t.i)[0]===4?'mountain':'grass',site:false,resource:''}));s.mountainPass=1;s.campaign={version:2,freeplay:true};s.explored=map.map(t=>t.i);s.units=[];s.techs=['pottery','masonry','currency','architecture'];s.research=null;s.improvements={};
  for(const r of s.rivals){r.defeated=true;r.cities=[];r.units=[];r.war=false;r.treaty=false}
  const a={...s.cities[0],tile:G.id(3,9),pop:4,project:null,buildings:['market'],food:0,production:0},b={...a,id:s.nextId++,name:'Meridian',tile:G.id(5,9),buildings:[]};s.cities=[a,b];return {s,map,a,b}
 }
+test('every actual production project refers to a real prerequisite technology',()=>{
+ const missing=Object.entries(G.PROJECTS).filter(([,p])=>p.req&&!G.techById(p.req)).map(([key,p])=>key+' → '+p.req);
+ assert.deepEqual(missing,[]);
+});
+test('the real Engineering discovery (architecture) unlocks construction in the actual turn reducer',()=>{
+ const {s,map,a}=fixture(),req=G.PROJECTS['mountain-pass'].req;assert.equal(G.techById(req).name,'Engineering');assert.equal(req,'architecture');s.techs=['pottery','masonry','currency','writing'];assert(!G.availableProject(s,a,'mountain-pass',map));
+ let studying=G.clone(go(s,map,{type:'research',tech:req}));assert(!G.availableProject(studying,studying.cities[0],'mountain-pass',map));studying.science=G.researchQuote(E,studying,G.techById(req)).cost;const researched=go(studying,map,{type:'turn'});assert(researched.techs.includes(req));assert(G.availableProject(researched,researched.cities[0],'mountain-pass',map));
+});
 test('Mountain Pass legality checks version, engineering, owned charted peak and actual exit; normal units cannot cross',()=>{
  const {s,map,a}=fixture(),targets=G.mountainPassTargets(s,map,a);assert(targets.length>0&&targets.length<=6);assert(G.availableProject(s,a,'mountain-pass',map));assert(G.canQueueProject(s,a,'mountain-pass',map));
  const old={...s,mountainPass:undefined};assert(!G.availableProject(old,a,'mountain-pass',map));assert.equal(productionBlock(old,a,'mountain-pass',map),'Unavailable');assert(!productionOptions(E,old,map,a,'building',false,G.economyView(E,G.freeze(G.clone(old)),map)).some(r=>r.k==='mountain-pass'));

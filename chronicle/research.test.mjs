@@ -34,15 +34,14 @@ import {createEngine} from './engine.js';
 import {chooseDevelopment} from './automation.js?v=99-harvest';
 import {researchChoices} from './automation-policy.js?v=92-culture';
 test('portrait default begins with useful choices and no repeated science, mode tabs, era deck or large advisor',()=>{
- const tech=G.TECHS.find(t=>t.id==='irrigation'),row=compactTechRow({tech,picture:'<img alt="">',costIcon:'<svg/>',enabled:true,cost:80,time:'~30 turns',accessibleTime:'~30 turns at the current rate',recommended:true,saving:6,objective:'Build a farm',unlocks:['Writing','Field terraces']});
+ const tech=G.TECHS.find(t=>t.id==='irrigation'),row=compactTechRow({tech,picture:'<img alt="">',costIcon:'<svg/>',enabled:true,cost:80,time:'~30 turns',accessibleTime:'~30 turns at the current rate',recommended:true,saving:6,objective:'Build a farm',unlocks:['Writing','Field terraces'],leads:['Writing']});
  assert.match(row,/data-do="research" data-tech="irrigation"/)
  assert.match(row,/Farms yield \+1 extra food/)
  assert.match(row,/Suggested/)
  assert.match(row,/~30 turns/)
  assert.match(row,/−6 inspired/)
- assert(row.indexOf('</button>')<row.indexOf('<details'),'optional insight is separate from research click')
- assert.match(row,/<details class="compact-tech-info"><summary[^>]*>ⓘ<\/summary>/)
- assert.match(row,/Build a farm/)
+ assert.doesNotMatch(row,/<details/,'quick choice is full-width, no second tap')
+ assert.match(row,/Leads to Writing/);assert.doesNotMatch(row,/Build a farm/,'earned inspiration has no repeated objective')
  const h=researchScreenHtml({active:'',queueCount:2,available:[row],future:'FUTURE_PRIVATE',known:'KNOWN_PRIVATE',eraProgress:'ERA_PRIVATE',context:'CONTEXT_PRIVATE',queueHtml:'QUEUE_PRIVATE'});
  assert.match(h,/Planner · 2/)
  assert(h.indexOf('Planner')<h.indexOf('data-tech="irrigation"'))
@@ -139,4 +138,15 @@ test('chart is opt-in planner; quick chooser remains compact and browsing nodes 
 });
 
 
-test('the simple research page makes current-rate estimates explicit without adding a setting',()=>{const view=researchScreenHtml({available:['CHOICE'],rateHint:'Estimated at +1 science/turn'});assert.match(view,/Estimated at \+1 science\/turn/);assert.match(view,/CHOICE/);assert.doesNotMatch(researchScreenHtml({available:['CHOICE'],active:'ACTIVE',rateHint:'Estimated at +1 science/turn'}),/Estimated at/)});
+test('the simple research page makes current-rate estimates explicit without adding a setting',()=>{const view=researchScreenHtml({available:['CHOICE'],rateHint:'Estimated at +1 science/turn'});assert.match(view,/Estimated at \+1 science\/turn/);assert.match(view,/CHOICE/);assert.match(researchScreenHtml({available:['CHOICE'],active:'ACTIVE',rateHint:'Estimated at +1 science/turn'}),/Switch research · Estimated at \+1 science\/turn/);assert.match(researchScreenHtml({available:['CHOICE'],rateHint:'No science income yet'}),/No science income yet/)});
+
+test('quick cards expose next discoveries as context rather than guaranteed unlocks',()=>{
+ const row=compactTechRow({tech:{id:'a',name:'Writing',desc:'Libraries'},picture:'<svg/>',costIcon:'<svg/>',enabled:true,cost:48,time:'Stalled',objective:'Visit a ruin',leads:['Engineering','Mathematics','Printing'],unlocks:['Library','Engineering','Mathematics','Printing']});
+ assert.match(row,/Leads to Engineering · Mathematics \+1 more/);
+ assert.match(row,/aria-label="[^"]*Leads to Engineering · Mathematics · Printing/);
+ assert.match(row,/Inspiration: Visit a ruin/);assert.match(row,/Stalled/);
+ assert.doesNotMatch(row,/Opens |<details/);
+ const planner=compactTechRow({tech:{id:'a',name:'Writing',desc:'Libraries'},picture:'<svg/>',costIcon:'<svg/>',planning:true,enabled:true,objective:'Visit a ruin',unlocks:['Library','Engineering','Mathematics','Printing']});
+ assert(planner.indexOf('</button>')<planner.indexOf('<details'));
+ assert.match(planner,/Visit a ruin/);assert.match(planner,/Library · Engineering · Mathematics · Printing/);
+});

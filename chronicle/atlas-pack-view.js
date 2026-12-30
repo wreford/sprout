@@ -1,4 +1,4 @@
-import {sanctuaryScene} from './sanctuary.js';
+import {sanctuaryScene,starTrophyReceipt} from './sanctuary.js';
 import {DIMENSIONS} from './dimensions.js?v=96-journeys';
 import {OPENING_FINDS} from './opening.js?v=92-culture';
 import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,travellingForge,chronoGems,socketOptions,socketPreviewOptions,packItems,packLoot,stashItems,packTravelOptions,packTravelPlan,expeditionGearReceipts,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES,CRAFT_RECIPES,craftOffer,restorationOffers,packComboHints,ownedGearComparisons,gearComparisonFacts} from './atlas-pack.js?v=106-pack';
@@ -231,10 +231,11 @@ export function sanctuaryCollectionHtml(collection,{current=true}={}){
 }
 export function sanctuaryHtml(s,{craftAllowed=true,history=[]}={}){
  const collection=sanctuaryCollection(s,history),home=sanctuaryOf(s),gems=chronoGems(s),scene=sanctuaryScene(home);
- const trophies=home.trophies.map(k=>'<div class="row"><i class="pack-icon rare" aria-hidden="true">'+art({gate:'compass',cache:'folio',craft:'gem'}[k])+'</i><span class="copy"><strong>'+e(TROPHIES[k].name)+'</strong><small>'+e(TROPHIES[k].detail)+'</small></span><span class="badge gold">Earned</span></div>').join('');
+ const star=starTrophyReceipt(s),starAvailable=s.sanctuaryStar===1||home.trophies.includes('star'),total=Object.keys(TROPHIES).length-Number(!starAvailable);
+ const trophies=home.trophies.map(k=>{const t=TROPHIES[k],picture=t.art?'<img src="art/'+e(t.art)+'" alt="" width="33" height="33" loading="lazy" decoding="async">':art({gate:'compass',cache:'folio',craft:'gem'}[k]);return '<div class="row"><i class="pack-icon '+(k==='star'?'legendary':'rare')+'" aria-hidden="true">'+picture+'</i><span class="copy"><strong>'+e(t.name)+'</strong><small>'+e(t.detail)+(k==='star'&&star?' · '+e(star.city)+' · Turn '+star.turn:'')+'</small></span><span class="badge gold">Earned</span></div>'}).join('');
  return '<div class="sanctuary-art" data-sanctuary-level="'+scene.level+'"><img src="art/'+e(scene.art)+'" alt="'+e(scene.title)+' · '+scene.level+' of 3 facilities built" loading="lazy" decoding="async"><h2>The Sanctuary</h2><span class="sanctuary-stage">'+e(scene.title)+'</span></div><div class="sanctuary-stats"><span><b>'+collection.stored.length+'</b> stored<small>'+collection.packed.length+' packed · '+collection.spaces+'/6</small></span><span><b>'+gems+'</b> Chrono gems</span></div>'+
  sanctuaryCollectionHtml(collection,{current:craftAllowed})+
  sanctuaryFacilityHtml(s)+(craftAllowed?workshopHtml(s):'<p class="small-note">The workshop is in your latest jump; gems from this world have already crossed.</p>')+
- '<details class="sanctuary-trophies"><summary>Trophies · '+home.trophies.length+'/'+Object.keys(TROPHIES).length+'</summary>'+(trophies||'<p class="small-note">Complete a gate expedition, search a deeper ruin or enhance a piece of gear to earn a trophy.</p>')+'</details>'+
+ '<details class="sanctuary-trophies"><summary>Trophies · '+home.trophies.length+'/'+total+'</summary>'+(trophies||'<p class="small-note">Complete a gate expedition, search a deeper ruin or enhance a piece of gear'+(starAvailable?', or complete the Celestial Atlas':'')+' to earn a trophy.</p>')+'</details>'+
  '<button class="choice" data-do="atlas-pack"><span>Back to backpack</span><span>›</span></button>';
 }

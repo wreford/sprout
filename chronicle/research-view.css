@@ -46,8 +46,8 @@
 .research-selector .tech-card .tech-icon svg{width:24px;height:24px}
 .research-selector .tech-copy{display:grid;gap:2px;min-width:0}
 .research-selector .tech-copy strong{font-size:15px;line-height:1.1;color:#f0dba8;overflow-wrap:anywhere}
-.research-selector .tech-copy>span{font-size:11.5px;line-height:1.3;color:#ddd1b9;overflow-wrap:anywhere}
-.research-selector .tech-copy>small{line-height:1.2;font-size:10px;color:#d5bd89}
+#app .research-selector .tech-copy>span{font-weight:500;font-size:11.5px;line-height:1.3;color:#ddd1b9;overflow-wrap:anywhere}
+.research-selector .tech-copy>small{font-weight:500;line-height:1.2;font-size:10px;color:#d5bd89}
 .research-selector .tech-copy .tech-suggested{font-weight:650;font-size:10px;color:#e0bd7c}
 .research-selector .tech-cost{
  align-self:center;text-align:right;color:#c1dce0;font-size:13px;font-weight:750;white-space:normal;line-height:1.15;
@@ -96,7 +96,7 @@
  #app .research-selector .compact-tech-entry .tech-card{grid-template-columns:39px minmax(0,1fr) 54px;padding:6px;gap:5px}
  .research-selector .tech-card .tech-icon{width:39px;height:39px}
  .research-selector .tech-copy strong{font-size:14px}
- .research-selector .tech-copy>span{font-size:11px}
+ #app .research-selector .tech-copy>span{font-size:11px}
  .research-selector .tech-cost{font-size:12px}
  .compact-research-active{grid-template-columns:34px minmax(0,1fr) auto;gap:6px}
  .compact-research-active .tech-icon{width:34px;height:34px}

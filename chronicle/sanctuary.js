@@ -11,16 +11,28 @@ export const TROPHIES=Object.freeze({
  gate:Object.freeze({name:'Gatewalker',detail:'Completed a dimensional expedition.',icon:'gate'}),
  cache:Object.freeze({name:'Hidden chamber',detail:'Recovered a deeper cache or completed a ruin encounter.',icon:'cache'}),
  craft:Object.freeze({name:'Gemsmith',detail:'Enhanced a real item with a Chrono gem.',icon:'gem'}),
+ star:Object.freeze({name:'Star Cartographer',detail:'Completed a Celestial Atlas.',art:'trophy-star-cartographer-v172.webp'}),
 });
 const keys=(list,table)=>Array.isArray(list)?[...new Set(list.filter(k=>typeof k==='string'&&Object.hasOwn(table,k)))]:[];
 export function normalizeSanctuary(home){
  return {facilities:keys(home?.facilities,FACILITIES),trophies:keys(home?.trophies,TROPHIES)};
+}
+// A receipt is earned by the real completion reducer, not inferred from a
+// captured building, a queued project, a forecast or a final score.
+export function starTrophyReceipt(s){
+ const q=s?.sanctuaryStarReceipt;
+ return s?.sanctuaryStar===1&&q?.project==='celestial'&&Number.isInteger(q.turn)&&q.turn>0&&q.turn<=s.turn&&Number.isInteger(q.tile)&&q.tile>=0&&typeof q.city==='string'&&!!q.city.trim()?q:null;
+}
+export function recordStarTrophy(s,c,project){
+ if(project!=='celestial'||s.sanctuaryStar!==1||s.factionName||starTrophyReceipt(s)||s.backpack?.sanctuary?.trophies?.includes('star')||!c.buildings.includes(project))return false;
+ s.sanctuaryStarReceipt={project,turn:s.turn,city:c.name,tile:c.tile};return true;
 }
 export function sanctuaryProgress(s,owned=[]){
  const home=normalizeSanctuary(s.backpack?.sanctuary),found=new Set(home.trophies);
  if(s.expeditions?.some(x=>typeof x.world==='string'&&typeof x.artifact==='string'&&x.artifact.length>0&&Number.isInteger(x.choice)&&x.choice>=0))found.add('gate');
  if(s.fieldFinds?.some(q=>q.key?.startsWith('ruin:')&&Number.isInteger(q.choice)&&Number.isInteger(q.turn)&&Number.isInteger(q.resolved)&&((Number.isInteger(q.searchTurn)&&q.searchTurn>=q.turn&&q.resolved>q.searchTurn)||(ruinEncounterReceipt(q)?.ready??Infinity)<=q.resolved)))found.add('cache');
  if(owned.some(x=>x.socket))found.add('craft');
+ if(starTrophyReceipt(s))found.add('star');
  return {...home,trophies:Object.keys(TROPHIES).filter(k=>found.has(k))};
 }
 export const hasSanctuary=home=>!!(home?.facilities?.length||home?.trophies?.length);

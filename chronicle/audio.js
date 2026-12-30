@@ -1,4 +1,4 @@
-import {AUDIO_DEFAULTS,normalizeAudio,nextScore,SCORE_TRACKS,SCORE_MODES,musicEnabled,effectsEnabled,scoreResume} from './sound-policy.js?v=92-culture';
+import {AUDIO_DEFAULTS,normalizeAudio,nextScore,SCORE_TRACKS,SCORE_MODES,musicEnabled,effectsEnabled,scoreResume,contextAmbience} from './sound-policy.js?v=92-culture';
 import {gameStorageKey} from './game-storage.js?v=96-journeys';
 // Original, dependency-free game audio. Nothing is fetched except the local score.
 // Music starts only on a user gesture, and pauses while the page is hidden.
@@ -8,7 +8,7 @@ try{settings=normalizeAudio(JSON.parse(localStorage.getItem(STORE)))}catch{}
 const track=document.getElementById('score');
 let currentTrack=null,playPending=false,playGeneration=0,context=null,master=null,opened=false,ready=false,pendingSeek=null,lastCursorWrite=0;
 let resume=null;try{resume=scoreResume(JSON.parse(sessionStorage.getItem(CURSOR)),settings.musicTrack)}catch{}
-const lastCue=new Map();
+const lastCue=new Map();let lastAmbience=-Infinity;
 function rememberScore(force=false){
  if(!track||!currentTrack)return;
  const at=pendingSeek?.key===currentTrack?pendingSeek.at:track.currentTime;if(!Number.isFinite(at)||at<0)return;
@@ -60,6 +60,14 @@ window.addEventListener('pageshow',()=>{if(opened&&!document.hidden)unlock()});
 function tone(f,d=.14,v=.25,delay=0,type='sine',end=f){if(!context||!master||context.state!=='running')return;let t=context.currentTime+delay,o=context.createOscillator(),g=context.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(15,end),t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+Math.min(.018,d*.2));g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.02)}
 function chime(midi,delay=0,amp=.16,d=.45){let f=440*2**((midi-69)/12);tone(f,d,amp,delay);tone(f*2.01,d*.67,amp*.16,delay);tone(f*3.49,d*.35,amp*.07,delay)}
 function noise(d=.09,v=.10,delay=0,band=650){if(!context||!master||context.state!=='running')return;let b=context.createBuffer(1,Math.ceil(context.sampleRate*d),context.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/a.length,3);let n=context.createBufferSource(),f=context.createBiquadFilter(),g=context.createGain(),t=context.currentTime+delay;n.buffer=b;f.type='bandpass';f.frequency.value=band;f.Q.value=.7;g.gain.value=v;n.connect(f);f.connect(g);g.connect(master);n.start(t)}
+export function playContextAmbience(kind){
+ if(!ready||document.hidden||context?.state!=='running')return;
+ const now=context.currentTime,event=contextAmbience(settings,kind,now,lastAmbience);
+ if(!event)return;lastAmbience=now;
+ // Brief natural ambience only, not a looping track. No extra network asset.
+ if(kind==='city'){noise(.74,.043,0,270);noise(.13,.032,.18,1700);noise(.12,.020,.44,1350);tone(155,.16,.022,.44,'triangle',108)}
+ else{noise(.95,.048,0,480);noise(.62,.026,.19,910);tone(1320,.10,.013,.29,'sine',1550);tone(1570,.13,.012,.42,'sine',1380)}
+}
 export function playSound(event){
  if(!event||!effectsEnabled(settings)||!ready||document.hidden||context?.state!=='running')return;
  const now=context.currentTime,cooldown=event==='select'?.12:event==='turn'?.65:.18;

@@ -1,7 +1,13 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.71',
+ version:'1.72',
  cards:Object.freeze([
+  {kind:'Research clarity',title:'See where discovery leads',detail:'Quick research shows real follow-on discoveries, inspiration and honest current-rate estimates.',art:'art/tech-paved-roads-v169.webp',layout:'square'},
+  {kind:'Interface quality',title:'Keep your place on the map',detail:'Looking at production no longer moves your camera or changes your selected unit.',art:'art/home-farther-v165.webp',layout:'portrait'},
+  {kind:'Coastal artwork',title:'On the water’s edge',detail:'A gentler offshore breaker adds depth; unchanged water lighting avoids unnecessary redraws.',art:'art/home-nile-v26.webp',layout:'landscape'},
+  {kind:'Sanctuary trophy',title:'Star Cartographer',detail:'Finish the Celestial Atlas to earn a unique permanent trophy, carried through future jumps.',art:'art/trophy-star-cartographer-v172.webp',layout:'square'},
+  {kind:'Quiet optional sound',title:'Listen to the world',detail:'Opt in to brief city and field sounds. They never loop or play on every turn.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
+  {kind:'Production correction',title:'Mountain Pass unlock fixed',detail:'The pass now unlocks from real Engineering research, not a nonexistent technology ID.',art:'art/mountain-pass-card-v170.webp',layout:'square'},
   {kind:'Rare gear',title:'The Travelling forge',detail:'A rare forge delivers production to the city you choose, not just your capital.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
   {kind:'A more accessible hero',title:'Always find Atlas',detail:'Select Atlas in one tap when she shares a city or a unit tile, even with no moves left.',art:'art/home-farther-v165.webp',layout:'portrait'},
   {kind:'New wonder artwork',title:'The Celestial Atlas',detail:'The completed wonder now stands above its city as a real illustrated landmark.',art:'art/celestial-atlas-map-v171.webp',layout:'square'},

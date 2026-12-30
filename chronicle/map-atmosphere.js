@@ -19,9 +19,11 @@ export function shorelineWavelets(tile,edges,r){
   const a=(j*60-60)*Math.PI/180,nx=Math.cos(a),ny=Math.sin(a),tx=-ny,ty=nx,base=SQ*r/2;
   for(let i=0;i<3;i++){
    const z=hash(tile*97+j*17+i*7919),middle=(-.33+i*.33+(z-.5)*.08)*r;
-   const half=(.065+.055*z)*r,depth=(.075+.04*hash(tile*127+j*131+i*379))*r;
+   // Two near-edge flecks and one quieter, longer outer breaker. The
+   // cached coast keeps exactly three strokes per affirmative shore edge.
+   const outer=i===1,half=(outer?.15+.055*z:.065+.055*z)*r,depth=(outer?.18+.035*hash(tile*127+j*131+i*379):.075+.04*hash(tile*127+j*131+i*379))*r;
    const line=(distance,t)=>[nx*distance+tx*t,ny*distance+ty*t];
-   out.push({p:line(base-depth,middle-half),q:line(base-depth-(.016+.022*z)*r,middle),s:line(base-depth,middle+half),alpha:.40+.36*z})
+   out.push({p:line(base-depth,middle-half),q:line(base-depth-(.016+.022*z)*r,middle),s:line(base-depth,middle+half),alpha:outer?.24+.12*z:.40+.36*z})
   }
  }
  return out
@@ -66,7 +68,7 @@ export function paintWaterGlints(ctx,glints){
 // rendering happens and composited at varying opacity by the browser. In
 // reduced motion, tactical mode or during a movement/effect, hide it entirely.
 export function createWaterLayer(canvas){
- let layer=null,ctx=null,animation=null,shown=false;
+ let layer=null,ctx=null,animation=null,shown=false,lastGlints=null,lastW=0,lastH=0,lastScale=0;
  function hide(){
   if(!shown)return;
   shown=false;if(layer)layer.style.visibility='hidden';animation?.pause()
@@ -82,8 +84,14 @@ export function createWaterLayer(canvas){
    if(typeof layer.animate==='function')animation=layer.animate([{opacity:.35},{opacity:.9},{opacity:.35}],{duration:5300,iterations:Infinity,easing:'ease-in-out'})
   }
   const scale=Math.min(1.5,dpr),pw=Math.max(1,Math.round(w*scale)),ph=Math.max(1,Math.round(h*scale));
-  if(layer.width!==pw||layer.height!==ph){layer.width=pw;layer.height=ph}
-  ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);paintWaterGlints(ctx,glints);
+  const resized=layer.width!==pw||layer.height!==ph;
+  if(resized){layer.width=pw;layer.height=ph}
+  // The compositor owns the animation. A repeated ordinary redraw of the
+  // exact same positions/opacity needs no new canvas painting.
+  const same=!resized&&lastW===w&&lastH===h&&lastScale===scale&&lastGlints?.length===glints.length&&glints.every((g,i)=>{
+   const p=lastGlints[i];return g.tile===p.tile&&g.x===p.x&&g.y===p.y&&g.r===p.r&&g.length===p.length&&g.alpha===p.alpha
+  });
+  if(!same){ctx.setTransform(scale,0,0,scale,0,0);ctx.clearRect(0,0,w,h);paintWaterGlints(ctx,glints);lastGlints=glints.map(g=>({...g}));lastW=w;lastH=h;lastScale=scale}
   if(!shown){shown=true;layer.style.visibility='inherit';animation?.play()}
  }
  return {show,hide}
