@@ -1204,26 +1204,33 @@ export function travelCostReader(engine,s,map){
 // It searches only as far as it is asked to: a nearby answer on a wide world
 // never has to walk the whole continent.
 export function travelPlan(engine,s,map,from,{to=null,maxCost=Infinity,knownOnly=false,maxEdge=Infinity}={}){
- const {n:N,adjacent}=geometryOf(s),best=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),done=new Uint8Array(N),blocked=new Uint8Array(N),found=[from],heap=[0,from],seen=knownOnly?knownTiles(s):null,cost=travelCostReader(engine,s,map);
- for(const r of s.rivals){for(const c of r.cities)blocked[c.tile]=1;if(r.war&&r.units)for(const u of r.units)blocked[u.tile]=1}
- best[from]=0;
+ const {n:N,adjacent}=geometryOf(s),seen=knownOnly?knownTiles(s):null,cost=travelCostReader(engine,s,map);
+ // A normal move explores a handful of hexes, even on a Huge world. Use
+ // sparse state for bounded searches and tiny known regions, while retaining
+ // dense indexed storage for full routes. The heap and its tie-break stay exact.
+ const sparse=N>2000&&(Number.isFinite(maxCost)&&maxCost<=12||seen&&seen.size<=64);
+ const best=sparse?new Map():new Float64Array(N).fill(Infinity),prev=sparse?new Map():new Int32Array(N).fill(-1),done=sparse?new Set():new Uint8Array(N),blocked=sparse?new Set():new Uint8Array(N),found=[from],heap=[0,from];
+ const bestAt=sparse?k=>best.get(k)??Infinity:k=>best[k],previous=sparse?k=>prev.get(k)??-1:k=>prev[k],isDone=sparse?k=>done.has(k):k=>done[k],isBlocked=sparse?k=>blocked.has(k):k=>blocked[k];
+ const markDone=sparse?k=>done.add(k):k=>{done[k]=1},block=sparse?k=>blocked.add(k):k=>{blocked[k]=1},mark=sparse?(k,d,p)=>{best.set(k,d);prev.set(k,p)}:(k,d,p)=>{best[k]=d;prev[k]=p};
+ for(const r of s.rivals){for(const c of r.cities)block(c.tile);if(r.war&&r.units)for(const u of r.units)block(u.tile)}
+ mark(from,0,-1);
  const less=(d,k,i)=>d<heap[i]||d===heap[i]&&k<heap[i+1];
  function push(d,k){let i=heap.length;heap.push(d,k);while(i>0){const p=((i>>1)-1>>1)*2;if(!less(d,k,p))break;heap[i]=heap[p];heap[i+1]=heap[p+1];i=p}heap[i]=d;heap[i+1]=k}
  function pop(){const k=heap.pop(),d=heap.pop(),n=heap.length;if(!n)return;let i=0;while(2*i+2<n){let j=2*i+2;if(j+2<n&&less(heap[j+2],heap[j+3],j))j+=2;if(!(heap[j]<d||heap[j]===d&&heap[j+1]<k))break;heap[i]=heap[j];heap[i+1]=heap[j+1];i=j}heap[i]=d;heap[i+1]=k}
  function search(target){
   while(heap.length){
-   const d=heap[0],k=heap[1];if(done[k]){pop();continue}
+   const d=heap[0],k=heap[1];if(isDone(k)){pop();continue}
    if(k===target)return;
-   pop();done[k]=1;
-   for(const n of adjacent(k)){if(done[n]||blocked[n]||seen&&!seen.has(n))continue;const c=cost(k,n),nd=d+c;if(c>=99||c>maxEdge||nd>maxCost)continue;if(nd<best[n]){if(best[n]===Infinity)found.push(n);best[n]=nd;prev[n]=k;push(nd,n)}}
+   pop();markDone(k);
+   for(const n of adjacent(k)){if(isDone(n)||isBlocked(n)||seen&&!seen.has(n))continue;const c=cost(k,n),nd=d+c;if(c>=99||c>maxEdge||nd>maxCost)continue;const old=bestAt(n);if(nd<old){if(old===Infinity)found.push(n);mark(n,nd,k);push(nd,n)}}
   }
  }
  let all=null;
  return {
-  get dist(){if(!all){search(to??-1);all=new Map(found.map(k=>[k,best[k]]))}return all},
+  get dist(){if(!all){search(to??-1);all=new Map(found.map(k=>[k,bestAt(k)]))}return all},
   route(tile){
-   if(tile===from)return [];if(!done[tile])search(tile);if(best[tile]===Infinity)return null;
-   const p=[];for(let k=tile;k!==from;k=prev[k]){if(k<0||p.length>N)return null;p.push(k)}return p.reverse()
+   if(tile===from)return [];if(!isDone(tile))search(tile);if(bestAt(tile)===Infinity)return null;
+   const p=[];for(let k=tile;k!==from;k=previous(k)){if(k<0||p.length>N)return null;p.push(k)}return p.reverse()
   }
  }
 }

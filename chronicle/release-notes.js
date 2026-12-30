@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.48',
+ version:'1.49',
  cards:Object.freeze([
+  {kind:'Performance',title:'Less work for every move',detail:'Large-map movement searches use only needed hexes. Routes and costs stay exact.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'New civilizations',title:'Four more rulers from history',detail:'Khmer, Maya, Songhai and Poland bring real new traits, signature units and original paintings.',art:'art/historical-leaders-v148.webp',layout:'figures'},
   {kind:'Interface refinement',title:'Clearer choices beyond the gate',detail:'Compare real rewards, gear and risk at a glance. Stories and collection notes stay optional.',art:'art/atlas-lunar-legend-v143.webp',layout:'landscape'},
   {kind:'Historical turning point',title:'London Reimagined',detail:'Choose a rebuilding plan in 1666. Complete two real works for resources and a legacy across worlds.',art:'art/london-rebuilding-v145.webp',layout:'landscape'},
