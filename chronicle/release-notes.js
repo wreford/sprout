@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.77',
+ version:'1.78',
  cards:Object.freeze([
+  {kind:'Performance',title:'Faster travel over known land',detail:'Explored land no longer needs to be rebuilt for every movement through it.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
   {kind:'New discovery and map artwork',title:'Frontier forts',detail:'Research Field engineering. Build defensive cover on empty owned land instead of an economic tile.',art:'art/frontier-fort-map-v178.webp',layout:'square'},
   {kind:'Atlas’s journal',title:'Lessons brought home',detail:'Seven worlds have distinct arrival thoughts and reflections when their quests are completed.',art:'art/home-twain-v175.webp',layout:'portrait'},
   {kind:'Original sound',title:'A quiet quest reward',detail:'A brief bronze seal sounds once on real quest completion, respecting mute and other cues.',art:'art/world-vineta-v122.webp',layout:'landscape'},

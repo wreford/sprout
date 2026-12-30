@@ -610,10 +610,32 @@ export function attackPreview(s,map,u,target,engine=null){
  return {damage,counter,hp,rally,ward,enemyWard,...(modern?{matchup:special,leaderBonus,counterTerrain,counterMatchup,counterSupport,counterRally}:{}),...(fortDefense||counterFortDefense?{fortDefense,counterFortDefense}:{}),attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
 function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):s.regionalNames===1?regionalCityName(s,tile):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn,...(s.leaderId||s.arrival?.region?{heritage:cityHeritage(s.leaderId,s.arrival?.region)}:{})}}
-function reveal(s,tile,r,geo=geometryOf(s)){
+// A long-lived, immutable explored list often survives many moves through
+// known land. Verify its actual ordered data once, never a mutable draft,
+// sparse/accessor array or a legacy list needing canonicalization.
+const sortedExplored=new WeakSet();
+function exploredContains(list,tile){
+ let lo=0,hi=list.length-1;
+ while(lo<=hi){const mid=(lo+hi)>>>1,v=list[mid];if(v===tile)return true;if(v<tile)lo=mid+1;else hi=mid-1}
+ return false
+}
+export function reveal(s,tile,r,geo=geometryOf(s)){
  // The list stays in tile order, so new land is merged in rather than sorted again.
- const list=s.explored,ring=geo.around(tile,r),out=[];let i=0,j=0,last=-1,fresh=false;
- for(let k=0;k<list.length;k++)if(list[k]<=last){s.explored=[...new Set([...list,...ring])].sort((a,b)=>a-b);return}else last=list[k];
+ const list=s.explored,ring=geo.around(tile,r),large=list.length>=2048&&Array.isArray(list)&&Object.isFrozen(list)&&Object.getPrototypeOf(list)===Array.prototype;
+ let verified=large&&sortedExplored.has(list);
+ if(!verified){
+  let stable=large,last=-1;
+  for(let k=0;k<list.length;k++){
+   if(list[k]<=last){s.explored=[...new Set([...list,...ring])].sort((a,b)=>a-b);return}
+   last=list[k];
+   if(stable){const d=Object.getOwnPropertyDescriptor(list,k);stable=!!d&&Object.hasOwn(d,'value')&&Number.isSafeInteger(d.value)&&d.value>=0}
+  }
+  if(stable){sortedExplored.add(list);verified=true}
+ }
+ // Geometry supplies a sorted sight ring. A wholly explored ring changes
+ // neither the list nor its identity, and needs no merge allocation.
+ if(verified&&ring.every(k=>exploredContains(list,k)))return;
+ const out=[];let i=0,j=0,fresh=false;
  while(i<list.length||j<ring.length){
   if(j>=ring.length||i<list.length&&list[i]<ring[j])out.push(list[i++]);
   else{if(i<list.length&&list[i]===ring[j])i++;else fresh=true;out.push(ring[j++])}
