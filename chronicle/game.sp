@@ -770,3 +770,7 @@ world-law-yield : [food prod gold science law coast farms library |
 
 -- A frontier fort grants one bounded cover bonus to its military occupant.
 fieldwork-cover : [occupied | if (occupied) [8, 0]]
+
+-- Standing city production programs convert new output once, without
+-- borrowing from the stored construction bank or completing a project.
+production-program-yield : [rate | ((rate max 0) / 2) floor]

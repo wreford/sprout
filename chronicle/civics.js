@@ -63,9 +63,9 @@ const factSet=s=>{const f=new Set(),cs=s.cities??[],buildings=new Set(cs.flatMap
 // When a worker begins with a saved pre-civics ruleset, the exact reference is
 // used only for an unknown word. Existing new and customized rules still execute.
 function run(engine,word,args,reference){if(!engine)return reference(...args);try{return engine.runPolicy(word,args)}catch(e){if(String(e.message).includes('effectful or unknown word '+word))return reference(...args);throw e}}
-export function culturePerTurn(engine,s){
+export function culturePerTurn(engine,s,programCulture=0){
  if(!s.cities?.length)return 0
- return s.cities.reduce((n,c)=>n+run(engine,'culture-yield',[c.pop,Number(c.buildings.includes('monument')),Number(c.buildings.includes('library')),Number(c.buildings.includes('academy'))],(pop,mon,lib,acad)=>1+Number(pop>=3)+Number(pop>=6)+2*mon+lib+acad),0)+Number((s.rivals??[]).some(r=>r.treaty&&!r.war&&!r.defeated))+(s.unityRules===1?run(engine,'unity-culture-bonus',[s.society?.cohesion??60,s.cities.length],(unity,cities)=>unity>=85?cities:0):0)
+ return s.cities.reduce((n,c)=>n+run(engine,'culture-yield',[c.pop,Number(c.buildings.includes('monument')),Number(c.buildings.includes('library')),Number(c.buildings.includes('academy'))],(pop,mon,lib,acad)=>1+Number(pop>=3)+Number(pop>=6)+2*mon+lib+acad),0)+Number((s.rivals??[]).some(r=>r.treaty&&!r.war&&!r.defeated))+(s.unityRules===1?run(engine,'unity-culture-bonus',[s.society?.cohesion??60,s.cities.length],(unity,cities)=>unity>=85?cities:0):0)+programCulture
 }
 export function civicQuote(engine,s,q){
  const scale=s.pace==='marathon'||s.scenario?.pace==='marathon'?3:1,inspired=!!q.inspiration&&(!!s.culture?.inspired.includes(q.id)||factSet(s).has(q.inspiration)),base=q.cost*scale
@@ -155,14 +155,14 @@ export function chosenPolicies(s,focus){
  return best
 }
 // One civic at most per turn, even after a large culture stockpile.
-export function advanceCulture(engine,s,log=()=>{}){
+export function advanceCulture(engine,s,log=()=>{},programCulture=0){
  if(!s.culture||!s.cities.length)return
  const c=s.culture={...s.culture,completed:[...s.culture.completed],policies:[...s.culture.policies],inspired:[...s.culture.inspired]}
  const facts=factSet(s),focus=c.focus??s.focus??'balanced'
  for(const q of CIVICS)if(q.inspiration&&facts.has(q.inspiration)&&!c.completed.includes(q.id)&&!c.inspired.includes(q.id))c.inspired.push(q.id)
  if(c.study&&!civicAvailable(s,CIVIC_BY_ID[c.study]))c.study=null
  if(c.auto&&!c.study)c.study=chosenStudy(engine,s,focus)
- c.points+=culturePerTurn(engine,s)
+ c.points+=culturePerTurn(engine,s,programCulture)
  if(c.study){const q=CIVIC_BY_ID[c.study],cost=civicQuote(engine,s,q).cost;if(c.points>=cost){c.points-=cost;c.completed.push(q.id);c.study=null;log(s,'Civic completed: '+q.name+' · '+q.policy+' unlocked.');if(c.auto)c.study=chosenStudy(engine,s,focus)}}
  if(c.auto)c.policies=chosenPolicies(s,focus)
 }

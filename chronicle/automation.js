@@ -1,3 +1,4 @@
+import {ordinaryBuilding} from './ordinary-building.js';
 import {rebuildProject} from './rebuilding.js';
 import {budgetFor,spendPermission,purchaseMandate,spendingRoom} from './automation-budget.js';
 // Player automation is a pure, deterministic planner over actual immutable
@@ -22,8 +23,8 @@ export function citySettings(settings,city){
  if(!entry)return settings;
  const cap=Number.isSafeInteger(entry.spendCap)&&entry.spendCap>=0?entry.spendCap:null;
  if(entry.mode==='inherit')return {...settings,governorSpendCap:cap};
- const enabled=entry.mode==='governor';
- return {...settings,focus:entry.focus||settings.focus,governorSpendCap:cap,production:enabled,train:enabled,scouts:enabled,builders:enabled,settlers:enabled,military:enabled,attack:enabled&&settings.attack,patrol:enabled&&settings.patrol,heal:enabled&&settings.heal,trainMilitary:enabled&&settings.trainMilitary}
+ const enabled=entry.mode==='governor',buildings=entry.mode==='buildings';
+ return {...settings,focus:entry.focus||settings.focus,governorSpendCap:buildings?0:cap,production:enabled||buildings,...(buildings?{buildingsOnly:true,allowTrade:false}:{}),train:enabled,scouts:enabled,builders:enabled,settlers:enabled,military:enabled,attack:enabled&&settings.attack,patrol:enabled&&settings.patrol,heal:enabled&&settings.heal,trainMilitary:enabled&&settings.trainMilitary}
 }
 // A saved explicit order overrides legacy local preferences. The optional
 // fallback is only passed by the player UI, never by CPU or Watch.
@@ -304,21 +305,21 @@ export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map())
 // An existing legal queued/repeating order is a standing player commitment.
 const committedProject=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingProject(c)].filter(Boolean).find(k=>G.availableProject(s,c,k,map))||null;
 function cityDevelopment(engine,s,map,c,settings,cache=new Map()){
- const assigned=rebuildProject(G,s,map,c);
- const list=Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,c,k,map)&&(!assigned||k===assigned));
- const plan=chooseDevelopment(engine,s,map,productionChoices(engine,s,c,list,{...settings,careNeed:G.fieldPhysicianDemand(s,map,c),passNeed:list.some(([k])=>k==='mountain-pass')?G.mountainPassPlan(s,map,c):null}),settings,cache);
+ const rebuild=rebuildProject(G,s,map,c),assigned=settings.buildingsOnly&&!ordinaryBuilding(G.PROJECTS[rebuild])?null:rebuild;
+ const list=Object.entries(G.PROJECTS).filter(([k,p])=>(!settings.buildingsOnly||ordinaryBuilding(p))&&G.availableProject(s,c,k,map)&&(!assigned||k===assigned));
+ const plan=chooseDevelopment(engine,s,map,productionChoices(engine,s,c,list,{...settings,careNeed:settings.buildingsOnly?null:G.fieldPhysicianDemand(s,map,c),passNeed:list.some(([k])=>k==='mountain-pass')?G.mountainPassPlan(s,map,c):null}),settings,cache);
  if(assigned&&plan.choice)plan.choice={...plan.choice,rebuilding:true};
  return plan
 }
 export function developmentAgenda(engine,s,map,settings=DEFAULT_AUTO){
  const research=s.research?null:chooseDevelopment(engine,s,map,researchChoices(engine,G.techCatalog(s).filter(t=>G.availableTech(s,t))),settings);
- const cities=s.cities.filter(c=>!committedProject(s,c,map)).map(c=>({city:c,plan:cityDevelopment(engine,s,map,c,settings)}));
+ const cities=s.cities.filter(c=>!committedProject(s,c,map)).map(c=>({city:c,plan:cityDevelopment(engine,s,map,c,settings.cityGovernors?.[c.id]?.mode==='buildings'?citySettings(settings,c):settings)}));
  return {research,cities,horizon:horizonOf(settings)}
 }
 // Delegate specialist districts only with city production authority. A manually
 // chosen land priority always wins. No speculative order while locked.
 export function districtOrder(engine,s,map,c,settings){
- if(!settings.production||c.pop<3||c.workPolicy&&!c.workPolicyAuto)return null;
+ if(!settings.production||settings.buildingsOnly||c.pop<3||c.workPolicy&&!c.workPolicyAuto)return null;
  const preferred=({growth:'growth',expansion:'growth',industry:'industry',military:'industry',wonders:'industry',commerce:'commerce',science:'science'})[settings.focus];
  const ready=key=>!!G.cityDistrict({...c,workPolicy:key});
  let key=preferred&&ready(preferred)?preferred:null;
@@ -392,14 +393,14 @@ export function automationReadiness(engine,s,map,settings=DEFAULT_AUTO,waiting=n
 }
 
 export function cityAdvisor(engine,s,map,city,settings=DEFAULT_AUTO,waiting=new Set(),overrides={}){
- const entry=settings.cityGovernors?.[city.id],focus=(entry?.mode!=='inherit'&&entry?.focus)||settings.focus||'balanced';
- const local={...settings,focus,production:true,train:true,scouts:true,builders:true,settlers:true,military:true,allowTrade:!!settings.allowTrade&&s.cities[0]?.id===city.id,research:false,advisorCity:city.id,diplomacyFocus:settings.focus};
- const cityGovernors=Object.fromEntries(s.cities.map(c=>[c.id,{mode:c.id===city.id?'governor':'manual',focus,spendCap:settings.cityGovernors?.[c.id]?.spendCap??null}]));
+ const entry=settings.cityGovernors?.[city.id],buildings=entry?.mode==='buildings',focus=(entry?.mode!=='inherit'&&entry?.focus)||settings.focus||'balanced';
+ const local={...settings,focus,production:true,train:true,scouts:true,builders:true,settlers:true,military:true,allowTrade:!buildings&&!!settings.allowTrade&&s.cities[0]?.id===city.id,research:false,advisorCity:city.id,diplomacyFocus:settings.focus};
+ const cityGovernors=Object.fromEntries(s.cities.map(c=>[c.id,{mode:c.id===city.id?(buildings?'buildings':'governor'):'manual',focus,spendCap:settings.cityGovernors?.[c.id]?.spendCap??null}]));
  const committed=committedProject(s,city,map),plan=planAutomation(engine,s,map,{...local,cityGovernors},waiting,standingUnitOverrides(s,overrides),48),development=plan.development;
  const budget=budgetFor(citySettings({...local,cityGovernors},city)),room=spendingRoom(s,city.id,budget),after=spendingRoom(plan.state,city.id,budget);
  const choice=development?.choice;
  // Report precisely what the shared policy evaluated, not invented tactical
  // reasoning or a guarantee about future enemy moves.
- const rationale=committed?'Keep your existing production order.':choice?choice.rebuilding?'Completes a work in your chosen rebuilding plan.':choice.site?'Known land offers a reachable settlement prospect.':choice.race!==undefined?'Observed rival wonder production was considered.':choice.estimate!==null&&choice.estimate!==undefined?'Highest ranked of '+development.alternatives.length+' forecast options for '+focus+'.':'Top legal Sprout-ranked option for '+focus+'.':'No legal new project.';
+ const rationale=committed?'Keep your existing production order.':choice?choice.rebuilding?'Completes a work in your chosen rebuilding plan.':choice.site?'Known land offers a reachable settlement prospect.':choice.race!==undefined?'Observed rival wonder production was considered.':choice.estimate!==null&&choice.estimate!==undefined?'Highest ranked of '+development.alternatives.length+' forecast options for '+focus+'.':'Top legal Sprout-ranked option for '+focus+'.':buildings?'Waiting for another ordinary building.':'No legal new project.';
  return {development,committed,rationale,defenseFirst:!!plan.defenseFirst,budget:room,remaining:after?.available??null,steps:plan.steps,state:plan.state,units:s.units.filter(u=>homeCity(s,u)?.id===city.id),focus}
 }

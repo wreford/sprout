@@ -12,7 +12,7 @@ export const ERRANDS=Object.freeze({
  shores:{text:n=>'stop Atlas on '+n+' coast hexes',spot:(F,s,map,k)=>map[k].terrain!=='water'&&F.adjacent(k).some(q=>map[q].terrain==='water')},
  chart:{text:n=>'chart '+n+' new hexes',deed:(F,old,s)=>s.explored.length-old.explored.length,room:(F,s)=>F.hexes-(s.explored||[]).length},
  farm:{text:n=>'build '+n+' farm'+adj(n),deed:(F,old,s,map,a)=>{if(a.type==='improve')return +(s.improvements[old.units.find(u=>u.id===a.unit)?.tile]==='farm');const tile=old.units.find(u=>u.type==='traveler')?.tile;return +(a.type==='gear-use'&&!old.improvements[tile]&&s.improvements[tile]==='farm')}},
- build:{text:n=>'finish '+n+' building'+adj(n),deed:(F,old,s,map,a)=>{if(a.type!=='turn')return 0;const was=new Map(old.cities.map(c=>[c.id,c.buildings.length]));return s.cities.reduce((n,c)=>n+(was.has(c.id)?Math.max(0,c.buildings.length-was.get(c.id)):0),0)}},
+ build:{text:n=>'finish '+n+' building'+adj(n),deed:(F,old,s,map,a)=>{if(a.type!=='turn'&&a.type!=='buy-buildings')return 0;const was=new Map(old.cities.map(c=>[c.id,c.buildings.length]));return s.cities.reduce((n,c)=>n+(was.has(c.id)?Math.max(0,c.buildings.length-was.get(c.id)):0),0)}},
  sign:{text:n=>n===1?'sign a new treaty':'sign '+n+' new treaties',deed:(F,old,s)=>s.rivals.filter((r,j)=>F.treaty(r)&&!F.treaty(old.rivals[j])).length,room:(F,s)=>(s.rivals||[]).filter(r=>!r.defeated&&!r.unavailable&&!F.treaty(r)).length},
  vigil:{text:n=>'keep anyone beside this gate for '+n+' turns',deed:(F,old,s,map,a,e)=>+(a.type==='turn'&&s.units.some(u=>F.distance(u.tile,e.tile)<=1))},
  roam:{text:n=>'take Atlas '+n+' hexes away from this gate',reach:(F,s,map,k,e)=>F.distance(k,e.tile)}

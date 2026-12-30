@@ -1,4 +1,4 @@
-import {availableProject,availableTech,techCatalog,geometryOf,isMilitary,standingFortified,enemyNear,quietJourney,quietSettlementRoute,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice,growthEstimate,owners,combatTargets,health,movement,companionOf,unitVariant,veteranXP,projectTitle,unitTitle,combatStats} from './game-model.js?v=99-harvest'
+import {availableProject,availableTech,techCatalog,geometryOf,isMilitary,standingFortified,enemyNear,quietJourney,quietSettlementRoute,journeying,PROJECTS,upgradeOffer,relicRechargeQuote,economy,projectEstimate,projectCost,rushPrice,growthEstimate,owners,combatTargets,health,movement,companionOf,unitVariant,veteranXP,projectTitle,unitTitle,combatStats} from './game-model.js?v=99-harvest'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const {distance}=geometryOf(state),seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
@@ -92,8 +92,8 @@ export function goldOptions(engine,state,map,reserve=0){
   const detail=(changed.map(([label,a,b])=>label+' '+a+' → '+b).join(' · ')||'No stat increase')+(unitVariant(u)?' · Signature unit replaced':'')+(standingFortified(u)?' · Ends standing guard':'')+(u.held?' · Waiting order remains':'')+(attackReady?' · Gives up available attack':'')+' · Uses remaining moves';
   add({kind:'upgrade',id:u.id,target:offer.type,cost:offer.cost,title:unitTitle(u)+' → '+offer.name,detail,recommendable:!caution,priority:threats.has(city?.id)?0:3,value:gain/offer.cost,changes});
  }
- const t=travelerStatus(state),gain=Math.min(2,t.max-t.charge);
- if(state.techs.includes('electricity')&&state.gold>=20&&gain>0)add({kind:'recharge',id:0,target:'relics',cost:20,title:'Recharge relics',detail:'Restore '+gain+' '+(gain===1?'charge':'charges')+' · '+t.charge+' → '+(t.charge+gain)+' / '+t.max,recommendable:true,priority:t.charge===0?0:4,value:gain/20,gain});
+ const charge=relicRechargeQuote(state),{gain,cost}=charge;
+ if(charge.ready)add({kind:'recharge',id:0,target:'relics',cost,title:'Recharge relics',detail:'Restore '+gain+' '+(gain===1?'charge':'charges')+' · '+charge.charge+' → '+(charge.charge+gain)+' / '+charge.max+' · Next paid recharge turn '+(state.turn+5),recommendable:true,priority:charge.charge===0?0:4,value:gain/cost,gain});
  // Protect the reserve first; visible defence or empty relics are urgent.
  // Otherwise rescue stalled production, then compare similar purchase kinds.
  return options.sort((a,b)=>Number(b.keepsReserve)-Number(a.keepsReserve)||Number(b.recommendable)-Number(a.recommendable)||a.priority-b.priority||a.kind.localeCompare(b.kind)||b.value-a.value||a.cost-b.cost||a.id-b.id)

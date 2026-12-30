@@ -142,10 +142,10 @@ test('treasury quotes exact affordable rushes, prioritizes turns saved per gold,
 });
 test('treasury names actual upgrade differences, warns on guard/signature replacement, and restores only missing relic charges',()=>{
  const s=quietFixture();s.gold=500;const c=s.cities[0];c.project=null;s.techs=[...new Set([...G.TECHS.map(t=>t.id),'electricity',G.PROJECTS.spearman.req])];const u={id:998,type:'warrior',tile:c.tile,mp:2,hp:83,xp:2};s.units=[u];s.traveler={anchor:null,charge:5,max:6,used:1};
- const options=goldOptions(E,s,map,25),up=options.find(q=>q.kind==='upgrade'),charge=options.find(q=>q.kind==='recharge');assert(up&&charge);assert.equal(charge.gain,1);assert.match(charge.detail,/Restore 1 charge · 5 → 6/);assert.equal(charge.cost,20);
+ const options=goldOptions(E,s,map,25),up=options.find(q=>q.kind==='upgrade'),charge=options.find(q=>q.kind==='recharge');assert(up&&charge);assert.equal(charge.gain,1);assert.match(charge.detail,/Restore 1 charge · 5 → 6/);assert.equal(charge.cost,30);
  const r=G.transition(E,s,map,{type:'upgrade-unit',unit:u.id});assert.equal(r.error,'');assert.equal(r.state.gold,up.remaining);assert.equal(r.state.units[0].hp,u.hp);assert.equal(r.state.units[0].xp,u.xp);
  const stats=G.combatStats(r.state.units[0],E);assert.equal(up.changes[0][2],stats.attack);assert.equal(up.changes[1][2],stats.defense);assert.equal(up.changes[2][2],stats.range);
- const charged=G.transition(E,s,map,{type:'recharge'});assert.equal(charged.error,'');assert.equal(charged.state.traveler.charge,6);assert.equal(charged.state.gold,charge.remaining);
+ const charged=G.transition(E,s,map,{type:'recharge',policy:1});assert.equal(charged.error,'');assert.equal(charged.state.traveler.charge,6);assert.equal(charged.state.gold,charge.remaining);
  u.fortified=true;u.standingFortify=true;const guard=goldOptions(E,s,map,0).find(q=>q.kind==='upgrade');assert(!guard.recommendable);assert.match(guard.detail,/Ends standing guard/);
  u.variant='qin';const signature=goldOptions(E,s,map,0).find(q=>q.kind==='upgrade');assert(!signature.recommendable);assert.match(signature.detail,/Signature unit replaced/);
  s.traveler.charge=6;assert(!goldOptions(E,s,map).some(q=>q.kind==='recharge'));assert.equal(goldReminder(E,s,map,0,true,0),null);

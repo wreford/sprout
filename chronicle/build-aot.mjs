@@ -5,6 +5,7 @@ const read=readFileSync(new URL('game.sp',import.meta.url),'utf8')
 const trace=C.traceAot()
 const e=await createEngine(read,{cache:false,aot:false})
 const fixtures=[
+ ...[0,1,4,15].map(q=>["production-program-yield",q]),
  ...[35,36,84,85,100].flatMap(u=>[['unity-city-yield',[2,3,4,5,u]],['unity-culture-bonus',[u,3]]]),
  ...[0,1,2,4].flatMap(n=>[false,true].map(h=>['denmark-leader-yield',[n,h]])),
  ...[0,1,2,4].map(n=>['paved-roads-priority',n]),

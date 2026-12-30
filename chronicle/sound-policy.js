@@ -1,4 +1,5 @@
 // Sound follows actual actions/state deltas, not every render or AI order.
+import {visibleBattles,battleCueFor,strongestBattle} from './battle-presentation.js';
 import {PROJECTS} from './game-model.js?v=99-harvest';
 export const SCORE_TRACKS=Object.freeze({journey:'./audio/theme.mp3?v=19',quiet:'./audio/quiet-v83.mp3',unwritten:'./audio/unwritten-v120.mp3',doorway:'./audio/doorway-stars-v152.mp3',river:'./audio/river-keeps-time-v160.mp3'});
 export const SCORE_MODES=Object.freeze(['cycle','journey','quiet','unwritten','doorway','river']);
@@ -42,10 +43,19 @@ export function gateCue(before,after){
  if(newGate(before,after,'attunedGates'))return 'gate-awaken';
  return null
 }
+// One cue for a committed batch. Actual receipts with known coordinates must
+// be on charted land; generic legacy tests/callers without coordinates keep
+// their old neutral attack cue, never a guessed ranged or decisive cue.
+export function battleCue(after,result={}){
+ const events=[...(result.battle?[result.battle]:[]),...(result.battles||[])];
+ if(!events.length)return null;
+ const visible=visibleBattles(events,new Set(after?.explored||[])),b=strongestBattle(visible);
+ return battleCueFor(b)||(events.some(e=>!Number.isInteger(e.from)||!Number.isInteger(e.to))?'attack':null)
+}
 function gatePriority(before,after,result){
  const gate=gateCue(before,after);if(!gate)return null;
  if(after.victory&&!before.victory)return outcomeCue(after.victory);
- return result?.battle||result?.battles?.length?'attack':gate
+ return battleCue(after,result)||gate
 }
 // Completion is the paid receipt carried by the expedition, never a log,
 // progress counter, opened quest screen, or the crossing itself.
@@ -63,13 +73,15 @@ function questPriority(before,after,result,type){
  if(!questCue(before,after))return null;
  if(after.victory&&!before.victory)return outcomeCue(after.victory);
  if(type==='war'||result.events?.some(e=>e.kind==='capture')||before.cities?.some(c=>!after.cities?.some(n=>n.id===c.id)))return 'danger';
- if(type==='attack'||result.battle||result.battles?.length)return 'attack';
+ const battle=battleCue(after,result);if(battle)return battle;
+ if(type==='attack'&&!result.battle&&!result.battles?.length)return 'attack';
  return studyCue(before,after)||'quest-complete';
 }
 export function actionCue(type,terrain,automated=false,before=null,after=null,result={}){
  const gate=gatePriority(before,after,result);if(gate)return gate;
  const quest=questPriority(before,after,result,type);if(quest)return quest;
  if(automated)return null;
+ if(result.battle||result.battles?.length)return battleCue(after,result);
  // The wheel's construction is a committed improvement at Atlas's current
  // tile, not the item preview, drag, or an unsuccessful use.
  if(type==='gear-use'&&before&&after){
@@ -106,7 +118,7 @@ export function turnCue(old,next,result={},turnChime=false){
  const gate=gatePriority(old,next,result);if(gate)return gate;
  const study=studyCue(old,next);if(study)return study;
  const quest=questPriority(old,next,result);if(quest)return quest;
- if(result.battle||result.battles?.length)return 'attack';
+ const battle=battleCue(next,result);if(battle)return battle;
  const landmark=landmarkCue(old,next);if(landmark)return landmark;
  // The existing preference controls all routine end-turn feedback, not
  // just the empty turn sound. No additional settings or saved-state fields.
@@ -121,9 +133,9 @@ export const watchGateCue=(before,next,result={})=>gatePriority(before,next,resu
 export function watchFrameCue(before,next,result={}){
  if(!before||!next)return null;
  if(next.victory&&!before.victory)return outcomeCue(next.victory);
- return watchGateCue(before,next,result)||studyCue(before,next)||questPriority(before,next,result);
+ return (newDanger(before,next)&&battleCue(next,result)?'danger':null)||watchGateCue(before,next,result)||studyCue(before,next)||questPriority(before,next,result)||battleCue(next,result);
 }
 export function sceneCue(event){
- const kinds={capture:'danger','opening-find':'discovery','research-insight':'discovery','hero-command':'banner','companion-mastery':'banner','golden-age':'tradition',foundation:'settle',dimension:'return',gate:'gate-awaken',research:'research','domestic-rail':'complete','domestic-commerce':'treaty','maritime-commerce':'sail',chapter:'complete',wonder:'complete','resource-accord':'treaty',trade:'treaty',peace:'treaty',battle:'attack'};
+ const kinds={capture:'danger','opening-find':'discovery','research-insight':'discovery','hero-command':'banner','companion-mastery':'banner','golden-age':'tradition',foundation:'settle',dimension:'return',gate:'gate-awaken',research:'research','domestic-rail':'complete','domestic-commerce':'treaty','maritime-commerce':'sail',chapter:'complete',wonder:'complete','resource-accord':'treaty',trade:'treaty',peace:'treaty'};
  return event?.kind==='legacy'?outcomeCue(event.title):kinds[event?.kind]||null;
 }

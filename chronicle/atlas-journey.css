@@ -587,3 +587,17 @@ dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margi
 .pack-grid-cell.drag-blocked{border-color:#ffac96;background:#c84f3f44;box-shadow:inset 0 0 0 1px #5a2118}
 
 .pack-art.pattern-wheel-art{background-image:url(art/pattern-wheel-v180.webp);background-size:contain;background-position:center}
+
+/* Throne room is a compact front door to the existing sanctuary collection. */
+.throne-main{display:grid;grid-template-columns:minmax(0,108px) minmax(0,1fr);gap:12px;align-items:center;margin:8px 0}
+.throne-main h3{margin:0 0 4px}
+.throne-main .cohesion-status{margin:0}
+.throne-vault{margin:16px 0 10px}
+.throne-vault h2{font-size:20px;margin:0 0 4px}
+.throne-vault .sanctuary-item{width:100%;grid-template-columns:40px minmax(0,1fr) 14px;align-items:center;text-align:left;min-height:54px;margin:4px 0;padding:6px 8px}
+.throne-vault .sanctuary-item .pack-icon{width:40px;height:40px}
+.throne-vault .sanctuary-item strong{font-size:14px}
+.throne-vault .sanctuary-item small{font-size:11px}
+.throne-gear-chevron{color:#d8b979;text-align:center}
+.throne-levels{margin:10px 0}
+.throne-levels summary{padding:10px 0;cursor:pointer}

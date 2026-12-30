@@ -1,7 +1,16 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.84',
+ version:'1.86',
  cards:Object.freeze([
+  {kind:'Combat audio',title:'Hear the clash',detail:'Melee, ranged attacks and decisive outcomes have distinct sounds from actual battle receipts.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Combat animation',title:'See the impact',detail:'Brief attack motion, impacts and readable damage numbers follow real visible battles.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Atlas’s collection',title:'Gear where it belongs',detail:'All owned gear is visible in the throne room; packed and stored items stay distinct.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
+  {kind:'Rogue journey',title:'Choose where to go',detail:'Pick real destinations with their own goals and estimated time. The simulation pace stays fixed.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
+  {kind:'Rogue journey',title:'Find the way out',detail:'Open-ended worlds show real completed milestones. Leave or travel onward directly when eligible.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
+  {kind:'City production',title:'Permanent programs',detail:'Convert half of new production into science, gold or culture every turn. Switch anytime.',art:'art/atlas-library-v49.webp',layout:'landscape'},
+  {kind:'Relic balance',title:'Power takes time',detail:'Paid relic recharge costs 30 gold, once every five turns. Earned charge still works.',art:'art/relic-satchel-v22.webp',layout:'landscape'},
+  {kind:'Treasury quality of life',title:'Buy buildings',detail:'Preview and buy ordinary buildings cheapest first. Keep other projects and queues intact.',art:'art/atlas-library-v49.webp',layout:'landscape'},
+  {kind:'Governor orders',title:'Buildings only',detail:'Build ordinary city infrastructure. No automatic units or spending; wait quietly when complete.',art:'art/atlas-library-v49.webp',layout:'landscape'},
   {kind:'A stronger society',title:'Unity',detail:'New worlds: 85 Unity gives each city +1 food, production and culture. Old saves keep their rules.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},
   {kind:'Opening quality of life',title:'A productive first council',detail:'Found with artisans automatically, or select a different start before settling.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},
   {kind:'Quiet decisions',title:'A useful moment to act',detail:'One-time cues open ready gear, pantheon, throne, sanctuary or vow decisions without blocking turns.',art:'art/trophy-worldsmith-v183.webp',layout:'square'},

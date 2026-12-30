@@ -29,3 +29,18 @@ test('a large collection stays collapsed by default so facilities remain reachab
  const {s}=fixture(),n=G.clone(s);for(let i=0;i<8;i++)n.backpack.stash.push({id:'legacy:'+i,type:'salve',charges:1,source:'Old save'});
  const h=sanctuaryHtml(n);assert.match(h,/<details class="sanctuary-stash sanctuary-collection" ><summary>Gear collection/);assert.match(h,/packed · [1-6]\/6/);assert(h.indexOf('Gear collection')<h.indexOf('Facilities ·'));
 });
+
+test('throne vault opens every actual physical item without a duplicate ledger or free retrieval',async()=>{
+ const {throneGearDetailHtml}=await import('./atlas-pack-view.js'),{s,item,field}=fixture(),map=G.campaignMap(s);
+ const enhanced=G.clone(s),base=P.packItems(enhanced).find(x=>x.type==='salve');
+ enhanced.backpack.gems=1;
+ const n=go(enhanced,map,{type:'gear-socket',key:base.id,socket:'potent'}),before=JSON.stringify(n),c=sanctuaryCollection(n),h=sanctuaryCollectionHtml(c,{interactive:true});
+ assert.match(h,/<section class="sanctuary-collection throne-vault"/);assert.doesNotMatch(h,/<details/);assert.equal((h.match(/data-do="throne-gear"/g)||[]).length,c.packed.length+c.stored.length);
+ assert.match(h,/Echo gem/);assert.match(h,/In backpack/);assert.match(h,/Stored at sanctuary/);assert(h.includes(item.id)&&h.includes(field.id));
+ const store=throneGearDetailHtml(c,item.id,{current:true,crossing:false});assert.match(store,/Stored at sanctuary. Choose it at your next crossing./);assert.doesNotMatch(store,/gear-take|gear-choose|saga-travel/);
+ assert.match(throneGearDetailHtml(c,item.id,{current:true,crossing:true}),/data-do="saga-travel"/);
+ assert.doesNotMatch(throneGearDetailHtml(c,item.id,{current:false,crossing:true}),/data-do=/);
+ assert.equal(throneGearDetailHtml(c,'missing'), '');assert.equal(JSON.stringify(n),before);
+ const stowed=go(n,map,{type:'gear-discard',key:base.id}),d=sanctuaryCollection(stowed);assert(!d.packed.some(q=>q.item.id===base.id));assert.equal(d.stored.find(q=>q.item.id===base.id).item.socket,'potent');
+ assert.equal(d.packed.length+d.stored.length,c.packed.length+c.stored.length);assert.equal(P.chronoGems(stowed),P.chronoGems(n));
+});

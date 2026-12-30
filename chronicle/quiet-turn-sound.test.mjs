@@ -39,5 +39,5 @@ test('actual automatic battle takes priority over an ordinary Granary finishing 
  s.rivals[0].war=true;s.rivals[0].warSince=s.turn;s.units.push({id:800,type:'warrior',tile:a,mp:2,hp:100,home:c.id});s.rivals[0].units=[{id:900,type:'warrior',tile:b,mp:2,hp:30}];c.project='granary';c.production=G.projectCost(E,s,'granary')-1;
  const out=endTurn(E,G.freeze(s),map,{settings:{...DEFAULT_AUTO,military:true,attack:true,scouts:false,builders:false,settlers:false,train:false,production:false,research:false,horizon:0},overrides:{},skip:[]});
  assert.equal(out.error,'');assert(out.state.cities[0].buildings.includes('granary'));assert.equal(out.battles.length,1);
- assert.equal(turnCue(s,out.state,out,false),'attack');assert.equal(turnCue(s,out.state,out,true),'attack');
+ assert.equal(out.battles[0].presentation.style,'melee');assert(out.battles[0].counter>0);assert.equal(turnCue(s,out.state,out,false),'battle-clash');assert.equal(turnCue(s,out.state,out,true),'battle-clash');
 });

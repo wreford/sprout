@@ -1,3 +1,4 @@
+import {programRateText} from './city-programs.js';
 import {unityText} from './cohesion-view.js';
 // Read-only chooser. Use the same legality and benefit rules as the reducer;
 // distinguish today's yields from the long-term promise of a building.
@@ -10,7 +11,7 @@ const calling=k=>G.PROJECTS[k]?.group==='specialty';
 export const projectCategory=k=>calling(k)?'calling':G.PROJECTS[k]?.type;
 export function productionGroups(s,c){
  const show=s.techs.includes('specialties')||[...c.buildings,c.project,...G.queuedProjects(c)].some(calling);
- return [['Units','unit'],['Buildings','building'],...(show?[['Callings','calling']]:[]),['Wonders','megaproject']];
+ return [['Units','unit'],['Buildings','building'],...(show?[['Callings','calling']]:[]),['Wonders','megaproject'],...(Object.keys(G.CITY_PROGRAMS).some(key=>G.programAvailable(s,c,key))||G.programOf(c.project)?[['Programs','program']]:[])];
 }
 // Opening a city chooser is a read-only decision, never an automation run.
 // Current or planned work wins, and the chosen tab is always authoritative.
@@ -78,7 +79,8 @@ export function expansionMilestoneHtml(offer){
  return '<button class="choice expansion-milestone" type="button" data-do="opening-detail" data-key="'+esc(offer.key)+'" aria-label="Review earned milestone: '+esc(offer.title)+' · '+esc(offer.reward)+'"><span><strong>Earned milestone</strong><small>'+esc(offer.reward)+'</small></span><span aria-hidden="true">›</span></button>';
 }
 export function productionBlock(s,c,k,map,planning=false){
- const p=G.PROJECTS[k];if(!p||p.fieldCare&&s.fieldCare!==1||p.mountainPass&&s.mountainPass!==1)return 'Unavailable';
+ const p=G.PROJECTS[k];if(G.programOf(k)){if(planning)return 'Choose program now, not in a queue';if(c.project===k)return 'Running now';if(p.resource==='culture'&&!s.culture)return 'Begin civic development';return G.programAvailable(s,c,k)?'':'Requires '+(G.techById(p.req)?.name||p.req)}
+ if(!p||p.fieldCare&&s.fieldCare!==1||p.mountainPass&&s.mountainPass!==1)return 'Unavailable';
  if(p.type!=='unit'&&c.buildings.includes(k))return 'Already built';
  if(p.req&&!s.techs.includes(p.req))return 'Requires '+(G.techById(p.req)?.name||p.req);
  const era=G.eraWorkBlock(s,c,k,planning);if(era)return era;
@@ -103,6 +105,7 @@ export function productionOptions(engine,s,map,c,category,planning,view){
  const entries=Object.keys(G.PROJECTS).filter(k=>projectCategory(k)===category&&(s.expandedArms===1||!EXPANDED_ARM_KEYS.includes(k))&&(s.expandedWorks===1||!G.PROJECTS[k].expandedWorks)&&(s.fieldCare===1||!G.PROJECTS[k].fieldCare)&&(s.mountainPass===1||!G.PROJECTS[k].mountainPass)),rate=view.get(c).prod;
  return entries.map(k=>{
   const p=G.PROJECTS[k],reason=productionBlock(s,c,k,map,planning),enabled=!reason;
+  if(p.type==='program'){const output=G.programOutput(engine,s,c,k,rate);return {k,p,reason,enabled,benefit:null,cost:0,eta:null,current:c.project===k,program:output,programText:programRateText(output),replaces:'',errand:''}}
   const benefit=enabled&&p.type!=='unit'?G.projectBenefit(engine,s,map,c,k,view):null;
   const cost=G.projectCost(engine,s,k),eta=enabled?(planning?G.queueForecast(engine,{...c,queue:[...G.queuedProjects(c),k]},rate,120,s).at(-1):G.projectEstimate(engine,c.production,rate,cost)):null;
   const displacement=enabled&&!planning?G.projectDisplacements(c,k):[];
@@ -113,7 +116,7 @@ export function productionOptions(engine,s,map,c,category,planning,view){
 // Older trainable roles remain useful when supplies are tight. Keep them
 // one tap away instead of making the growing roster fill the first screen.
 export function productionDefaults(s,options,category,recommended=null){
- const ready=options.filter(q=>q.enabled),locked=options.filter(q=>!q.enabled),shown=new Set(options.filter(q=>q.enabled||q.current).map(q=>q.k));
+ const ready=options.filter(q=>q.enabled||category==='program'&&q.current),locked=options.filter(q=>!q.enabled&&!(category==='program'&&q.current)),shown=new Set(options.filter(q=>q.enabled||q.current).map(q=>q.k));
  const earlier=category==='unit'&&s.expandedArms===1?ready.filter(q=>!q.current&&q.k!==recommended&&shown.has(UPGRADES[q.k])):[];
  // New economy works can be valid future investments even if their
  // local conditions generate nothing today. Keep them one tap away.

@@ -1,3 +1,4 @@
+import {BATTLE_DURATION,BATTLE_LIMIT,visibleBattles,battlePriority,battleFrame} from './battle-presentation.js';
 import {shorelineWavelets,waterGlints,createWaterLayer,fogMistSample,createFogMistLayer} from './map-atmosphere.js?v=96-journeys';
 import {EVENT_DURATION,mapEventFrame,gateEventFrame,GATE_EVENT_KINDS,promotionEventFrame} from './map-events.js?v=92-culture';
 import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,regionalTerrainAtlas} from './terrain-style.js?v=99-harvest';
@@ -321,7 +322,7 @@ export function mountMap(canvas,callbacks,mini){
  let maritimeArt=new Image(),maritimeRequested=false;maritimeArt.onload=()=>schedule();
  function maritime(i,x,y,size){if(!maritimeRequested){maritimeRequested=true;maritimeArt.src='./art/map-maritime-v61.webp'}if(!maritimeArt.complete||!maritimeArt.naturalWidth)return false;const n=maritimeArt.naturalWidth/2;ctx.drawImage(maritimeArt,(i%2)*n,Math.floor(i/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],yieldTargets=[],reachable=new Set(),settlementHint=null,waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas),mistLayer=createFogMistLayer(canvas);let motion=null,work=null,battleFX=[],eventFX=[],eventExpiryTimer=null,friendMotion=new Map(),rivalMotion=new Map();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas),mistLayer=createFogMistLayer(canvas);let motion=null,work=null,battleFX=[],battleExpiryTimer=null,eventFX=[],eventExpiryTimer=null,friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  const yieldCache=createTileYieldCache(callbacks.tileYields);
  const resourceArt=new Image();let resourceRequested=false;resourceArt.onload=()=>schedule();
@@ -333,11 +334,11 @@ export function mountMap(canvas,callbacks,mini){
   ctx.drawImage(resourceArt,cell.sx,cell.sy,cell.sw,cell.sh,draw.x,draw.y,draw.w,draw.h);ctx.restore();return true;
  }
 
- reduced.addEventListener?.('change',()=>{waterLayer.hide();mistLayer.hide();schedule()});
+ reduced.addEventListener?.('change',()=>{waterLayer.hide();mistLayer.hide();clearBattleFX();schedule()});
  // A hidden page or non-map game pane must not run a background compositor.
  const app=canvas.closest?.('#app'),mapVisible=()=>!document.hidden&&!app?.inert&&(!app?.dataset.screen||app.dataset.screen==='orders');
- document.addEventListener?.('visibilitychange',()=>{if(mapVisible())schedule();else mistLayer.hide()});
- if(app&&typeof MutationObserver!=='undefined'){let visible=mapVisible();new MutationObserver(()=>{const next=mapVisible();if(next===visible)return;visible=next;if(next)schedule();else mistLayer.hide()}).observe(app,{attributes:true,attributeFilter:['data-screen','inert']})}
+ document.addEventListener?.('visibilitychange',()=>{if(mapVisible())schedule();else{mistLayer.hide();clearBattleFX()}});
+ if(app&&typeof MutationObserver!=='undefined'){let visible=mapVisible();new MutationObserver(()=>{const next=mapVisible();if(next===visible)return;visible=next;if(next)schedule();else{mistLayer.hide();clearBattleFX()}}).observe(app,{attributes:true,attributeFilter:['data-screen','inert']})}
 
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
  let gemTradingPost=null,fortArt=null;
@@ -448,7 +449,85 @@ export function mountMap(canvas,callbacks,mini){
   }
   schedule()
  }
- function animateBattles(events){if(reduced.matches)return;const start=performance.now();for(const e of events)if(world.seen.has(e.from)&&world.seen.has(e.to)){battleFX.push({...e,start,duration:700})}if(battleFX.length)schedule()}
+ function clearBattleFX(){battleFX=[];if(battleExpiryTimer!==null){clearTimeout(battleExpiryTimer);battleExpiryTimer=null}}
+ function animateBattles(events){
+  if(!world||!mapVisible())return;
+  const r=view.r,onscreen=k=>{const [x,y]=pos(k);return x>=-r&&x<=w+r&&y>=-r&&y<=h+r},still=reduced.matches;
+  const selected=visibleBattles(events,world.seen).filter(e=>onscreen(e.from)&&onscreen(e.to)).sort((a,b)=>battlePriority(b)-battlePriority(a)).slice(0,BATTLE_LIMIT);
+  if(!selected.length)return;
+  clearBattleFX();battleFX=selected.map(e=>({...e,start:null,end:null,still,hitShown:false}));
+  // Start the clock with the first actual paint, not while a busy browser
+  // is still finishing the committed turn or loading the map.
+  schedule()
+ }
+ function advanceBattleFX(now){
+  if(!battleFX.length)return;
+  let changed=false;
+  battleFX=battleFX.filter(e=>world.seen.has(e.from)&&world.seen.has(e.to));
+  for(const e of battleFX){
+   if(e.start===null){e.start=now;e.end=now+BATTLE_DURATION;changed=true}
+   else if(now>=e.end&&!e.hitShown&&!e.still){
+    // A severely throttled browser may skip the whole impact phase. Show
+    // one brief still receipt rather than flash nothing or replay the fight.
+    e.still=true;e.start=now;e.end=now+180;changed=true
+   }
+  }
+  battleFX=battleFX.filter(e=>now<e.end);
+  if(!battleFX.length){clearBattleFX();return}
+  if(changed){if(battleExpiryTimer!==null)clearTimeout(battleExpiryTimer);const end=Math.max(...battleFX.map(e=>e.end));
+   battleExpiryTimer=setTimeout(()=>{battleExpiryTimer=null;schedule()},Math.max(1,end-now+20))}
+  if(battleFX.some(e=>!e.still)&&!reduced.matches)schedule()
+ }
+ function battleLunge(u,tile,now,r){
+  const event=battleFX.find(e=>e.presentation?.attackerId===u.id&&e.from===tile&&!e.presentation.attackerLost);
+  if(!event)return [0,0];const frame=battleFrame(event,now-event.start,event.still||reduced.matches);
+  if(!frame?.lunge)return [0,0];const [ax,ay]=pos(event.from),[bx,by]=pos(event.to),d=Math.hypot(bx-ax,by-ay)||1;
+  return [(bx-ax)*r*frame.lunge/d,(by-ay)*r*frame.lunge/d]
+ }
+ function paintBattleGround(r,now,tactical){
+  for(const e of battleFX){
+   const f=battleFrame(e,now-e.start,e.still||reduced.matches);if(!f)continue;if(f.damage)e.hitShown=true;
+   const [ax,ay]=pos(e.from),[bx,by]=pos(e.to),y=by-r*.12;
+   ctx.save();ctx.globalAlpha=f.fade;ctx.lineCap='round';ctx.lineJoin='round';
+   // Only an actual ranging action sends an abstract bright arc; melee is
+   // represented by the attacker's short forward nudge and ground sparks.
+   if(f.shot!==null&&!tactical){
+    const at=t=>[ax+(bx-ax)*t,ay+(by-ay)*t-r*(.17+.54*4*t*(1-t))],p=at(f.shot),tail=at(Math.max(0,f.shot-.20));
+    ctx.strokeStyle='#f7df9b';ctx.lineWidth=Math.max(1.8,r*.055);ctx.beginPath();ctx.moveTo(...tail);ctx.lineTo(...p);ctx.stroke();
+    ctx.fillStyle='#fff0b4';ctx.beginPath();ctx.arc(...p,Math.max(2,r*.065),0,Math.PI*2);ctx.fill()
+   }
+   if(f.impact||f.settled){
+    const hit=f.settled?.25:f.hit,rr=r*(.16+.43*hit);
+    ctx.strokeStyle='#ffc36e';ctx.lineWidth=Math.max(1.4,r*.045);ctx.beginPath();ctx.ellipse(bx,y,rr,rr*.57,0,0,Math.PI*2);ctx.stroke();
+    if(!f.settled&&!tactical){ctx.strokeStyle='#ffe6a6';ctx.lineWidth=Math.max(1.3,r*.037);ctx.beginPath();
+     for(let j=0;j<6;j++){const a=j*Math.PI/3+e.to*.33,inner=r*(.18+.19*hit),outer=inner+r*.14*(1-hit);ctx.moveTo(bx+Math.cos(a)*inner,y+Math.sin(a)*inner*.70);ctx.lineTo(bx+Math.cos(a)*outer,y+Math.sin(a)*outer*.70)}ctx.stroke()}
+    if(e.counter>0&&f.counter){ctx.strokeStyle='#f2bf84';ctx.beginPath();ctx.ellipse(ax,ay-r*.12,r*.27,r*.16,0,0,Math.PI*2);ctx.stroke()}
+   }
+   // A fading broken ring is drawn only where a unit actually disappeared.
+   for(const [lost,x,yy] of [[e.presentation?.defenderLost,bx,y],[e.presentation?.attackerLost,ax,ay-r*.12]])if(lost&&(f.damage||f.settled)){
+    ctx.strokeStyle='#e29d76';ctx.lineWidth=Math.max(1.5,r*.05);ctx.setLineDash([Math.max(3,r*.12),Math.max(2,r*.07)]);ctx.beginPath();ctx.ellipse(x,yy+r*.12,r*.42,r*.23,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])
+   }
+   ctx.restore()
+  }
+ }
+ function paintBattleNumbers(r,now,obstacles){
+  for(const e of battleFX){
+   const f=battleFrame(e,now-e.start,e.still||reduced.matches);if(!f)continue;
+   const add=(tile,damage,lost,capture,color)=>{if(!(damage>0))return;
+    const [x,y]=pos(tile),size=Math.max(12,Math.min(17,r*.34)),plain='−'+damage,full=plain+(lost?' · Fallen':capture?' · Captured':'');
+    ctx.save();ctx.font='bold '+size+'px system-ui';
+    const bh=size+7,cy=y-r*(.37+(f.settled?0:.25*f.hit)),maxShift=Math.max(38,Math.min(85,r*1.65));
+    // Fixed-size local search, even on a zoomed-out map with hundreds of
+    // figures. If a longer loss label will not fit, keep the exact number.
+    for(const text of new Set([full,plain])){const bw=ctx.measureText(text).width+8,spot=compactCityLabel(x,cy,bw,bh,w,h,obstacles,maxShift);
+     if(spot){ctx.globalAlpha=f.fade;label(text,spot.x,spot.y,size,color);obstacles.push({x:spot.x-bw/2,y:spot.y-bh/2,w:bw,h:bh});break}}
+    ctx.restore()
+   };
+   if(f.damage)add(e.to,e.damage,e.presentation?.defenderLost,!!e.capture,'#ffba91');
+   if(f.counter)add(e.from,e.counter,e.presentation?.attackerLost,false,'#ffe0a1')
+  }
+ }
+
  function animateEvents(events,{afterTravel=false}={}){
   if(!world||!events?.length)return;
   const now=performance.now(),still=reduced.matches,hero=world.state.units.find(u=>u.type==='traveler');
@@ -477,14 +556,14 @@ export function mountMap(canvas,callbacks,mini){
   for(const [id,tiles] of routes)rivalMotion.set(id,{id,tiles,offset:unitOffset(before,id,tiles[0]),start,duration:Math.min(1100,Math.max(350,(tiles.length-1)*220))});
   if(rivalMotion.size)schedule()
  }
- function clearMotion(){waterLayer.hide();mistLayer.hide();motion=null;work=null;battleFX=[];eventFX=[];if(eventExpiryTimer!==null){clearTimeout(eventExpiryTimer);eventExpiryTimer=null;}friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
+ function clearMotion(){waterLayer.hide();mistLayer.hide();motion=null;work=null;clearBattleFX();eventFX=[];if(eventExpiryTimer!==null){clearTimeout(eventExpiryTimer);eventExpiryTimer=null;}friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
  function friendlyPosition(m,t){
   const f=t*t*(3-2*t),z=t*(m.tiles.length-1),i=Math.floor(z),p=pos(m.tiles[i]),q=pos(m.tiles[i+1]),v=z-i;
   const end=unitOffset(world.state,m.id,m.tiles.at(-1)),sx=m.offset[0]+(end[0]-m.offset[0])*f,sy=m.offset[1]+(end[1]-m.offset[1])*f;
   return {x:p[0]+(q[0]-p[0])*v+sx*view.r,y:p[1]+(q[1]-p[1])*v+sy*view.r-Math.abs(Math.sin(z*Math.PI*5))*view.r*.06,flip:q[0]<p[0],gait:Math.sin(z*Math.PI*8)*.025,tile:m.tiles[i+(v>=.5?1:0)]}
  }
  function frameMotion(){
-  const now=performance.now(),friends=new Map(),rivals=new Map();battleFX=battleFX.filter(e=>now-e.start<e.duration);if(battleFX.length)schedule();eventFX=eventFX.filter(e=>now-e.start<e.duration&&(e.kind!=='promotion'||world.state.units.some(u=>u.id===e.unit&&u.tile===e.tile)));if(!reduced.matches&&eventFX.some(e=>!e.still))schedule();
+  const now=performance.now(),friends=new Map(),rivals=new Map();advanceBattleFX(now);eventFX=eventFX.filter(e=>now-e.start<e.duration&&(e.kind!=='promotion'||world.state.units.some(u=>u.id===e.unit&&u.tile===e.tile)));if(!reduced.matches&&eventFX.some(e=>!e.still))schedule();
   if(motion){const t=Math.min(1,(now-motion.start)/motion.duration),f=t*t*(3-2*t);
    if(motion.follow){view.x=motion.fromX+(motion.toX-motion.fromX)*f;view.y=motion.fromY+(motion.toY-motion.fromY)*f}
    if(t>=1)motion=null;else{friends.set(motion.id,friendlyPosition(motion,t));schedule()}
@@ -492,7 +571,7 @@ export function mountMap(canvas,callbacks,mini){
   for(const [id,m] of friendMotion){const t=Math.min(1,(now-m.start)/m.duration);if(t>=1){friendMotion.delete(id);continue}friends.set(id,friendlyPosition(m,t));schedule()}
   for(const [id,m] of rivalMotion){const t=Math.min(1,(now-m.start)/m.duration);if(t>=1){rivalMotion.delete(id);continue}rivals.set(id,friendlyPosition(m,t));schedule()}
   let build=1;if(work){build=Math.min(1,(now-work.start)/work.duration);if(build>=1)work=null;else schedule()}
-  return {friends,build,rivals}
+  return {friends,build,rivals,now}
  }
 
  // Cache composited, world-aligned material tiles. Each known border fades to the adjoining
@@ -631,7 +710,7 @@ export function mountMap(canvas,callbacks,mini){
   ctx.restore()
  }
  function tacticalUnit(u,x,y,rr,active,ready){const radius=Math.max(10,rr*.92),color=u.faction?rivalLook(u.faction-1).color:active?'#f8de93':ready?'#a3ddc3':'#83929c';ctx.save();ctx.shadowColor='#061622';ctx.shadowBlur=2;ctx.beginPath();ctx.arc(x,y,radius+2,0,Math.PI*2);ctx.fillStyle='#102332';ctx.fill();ctx.shadowBlur=0;ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=active?'#fff1bd':'#dce8eb';ctx.lineWidth=active?2:1;ctx.stroke();ctx.fillStyle='#142431';ctx.textAlign='center';ctx.textBaseline='middle';const marker=UNIT_MARKERS[u.type]?.[0]||'?';ctx.font='800 '+Math.max(7,radius*(marker.length===2?.75:1))+'px system-ui';ctx.fillText(marker,x,y+.5);ctx.restore();return radius}
- function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals}=frameMotion(),phase=friends.size>0;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=CARTOGRAPHY_PALETTE.ink;ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,tactical=mode==='tactical';unitTargets=[];cityTargets=[];resourceTargets=[];yieldTargets=[];
+ function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals,now}=frameMotion(),phase=friends.size>0;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=CARTOGRAPHY_PALETTE.ink;ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,tactical=mode==='tactical';unitTargets=[];cityTargets=[];resourceTargets=[];yieldTargets=[];
  paintBudget=world.geo.compact?Infinity:tactical?0:60;visualFrame.clear();materialFrame.clear();
  for(const k of onScreen(1)){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let t=world.map[k],known=seen.has(k);hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known){if(tactical){ctx.fillStyle=TACTICAL_PALETTE[t.terrain]||'#6d838b';ctx.fillRect(x-r,y-r,2*r,2*r)}else tileArt(t,x,y,r)}else{if(tactical){ctx.fillStyle=CARTOGRAPHY_PALETTE.tacticalFog;ctx.fillRect(x-r,y-r,2*r,2*r)}else ctx.drawImage(fogTile(k),x-r,y-r*TILT,2*r,2*r*TILT);hexPath([x,y],r+.25);}
  if(known&&own[k]>=0){ctx.fillStyle=own[k]===0?'#53e5c61a':rivalLook(own[k]-1).color+'24';ctx.fillRect(x-r,y-r,2*r,2*r)}
@@ -747,7 +826,7 @@ export function mountMap(canvas,callbacks,mini){
  const isCity=cityTiles.has(tile);
  for(let ix=0;ix<peers.length;ix++){const u=peers[ix],active=u.id===selectedUnit;
  const crowded=peers.length>1,[ox,oy]=unitStackOffset(ix,peers.length,isCity);let x=cx+ox*r,y=cy+oy*r,rr=Math.max(9,r*(crowded?.29:.34)),size=unitMapSize(r,peers.length,isCity,active);
- const travel=friends.get(u.id)||rivals.get(u.id),traveling=!!travel;if(traveling){x=travel.x;y=travel.y}
+ const travel=friends.get(u.id)||rivals.get(u.id),traveling=!!travel;if(traveling){x=travel.x;y=travel.y}else if(!tactical&&battleFX.length){const [dx,dy]=battleLunge(u,tile,now,r);x+=dx;y+=dy}
  const embarked=world.map[travel?.tile??tile].terrain==='water';
  figures.push({u,active,x,y,cx,cy,rr,size,traveling,embarked,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!u.standingFortify&&!u.held&&!waiting.has(u.id),n:unitMapArtIndex(u)});
  }}
@@ -812,6 +891,7 @@ export function mountMap(canvas,callbacks,mini){
    ctx.restore();badgeBoxes.push(slot);yieldTargets.push({...slot,tile:k});
   }
  }
+ paintBattleGround(r,now,tactical);
  for(const paint of leaderPainters)paint();
  if(!tactical)for(const f of figures)if(!f.embarked)unitShadow(f.x,f.y,f.size,f.n,f.flip);
 
@@ -839,11 +919,9 @@ export function mountMap(canvas,callbacks,mini){
  // the terrain and resource symbols unobstructed.
  const activeUnit=world.state.units.find(u=>u.id===selectedUnit);
  for(const t of combatTargets(world.state,activeUnit)){const [x,y]=pos(t.tile);ctx.strokeStyle='#361719';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,r*.61,r*.39,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#ff836d';ctx.lineWidth=2;ctx.stroke()}
- // Brief battle impact and damage numbers. Always render before resource artwork.
- for(const e of battleFX){const t=(performance.now()-e.start)/e.duration,[ax,ay]=pos(e.from),[bx,by]=pos(e.to);ctx.save();ctx.globalAlpha=Math.max(0,1-t);
- if(t<.45){ctx.beginPath();ctx.moveTo(ax,ay-r*.18);ctx.lineTo(bx,by-r*.18);ctx.strokeStyle='#ffcf92';ctx.lineWidth=2.5;ctx.stroke()}
- ctx.beginPath();ctx.arc(bx,by-r*.14,r*(.12+.62*t),0,Math.PI*2);ctx.strokeStyle='#ff8665';ctx.lineWidth=3;ctx.stroke();
- label('−'+e.damage,bx,by-r*(.55+t*.45),Math.max(13,r*.34),'#ffb092');if(e.counter)label('−'+e.counter,ax,ay-r*(.42+t*.45),Math.max(12,r*.3),'#ffcf94');ctx.restore()}
+ // Damage labels use actual receipts and reserve miniature, health,
+ // yield and city/resource rectangles rather than covering those controls.
+ paintBattleNumbers(r,now,[...figureBoxes,...badgeBoxes]);
  // An unbadged vector depiction remains readable while the resource art
  // loads, and at the smallest zoom levels where a textured sprite blurs.
  function resourceGlyph(kind,x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s,s);ctx.shadowColor='#10110b';ctx.shadowBlur=1.8;const colors={grain:'#ffe6a8',ore:'#dbe5ee',gems:'#e7b9ff',fish:'#a5e6f2'};ctx.strokeStyle=colors[kind]||'#fff0bd';ctx.fillStyle=colors[kind]||'#fff0bd';ctx.lineWidth=.22;ctx.lineJoin='round';ctx.lineCap='round';

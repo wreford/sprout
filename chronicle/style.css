@@ -1118,3 +1118,9 @@ dialog#dialog .choice.expedition-path.legendary-path{border-color:#bfa46b;backgr
  #home-screen[data-home-scene="atlas-playful-stoic"] .home-landscape{top:-5%}
  #home-screen[data-home-scene="atlas-scared-resilient"] .home-landscape{top:-8%}
 }
+
+/* Standing programs use the same compact production rows, with no cost/ETA column. */
+.program-resource{display:grid;place-items:center;flex:none;width:40px;height:48px;border:1px solid #806d49;border-radius:5px;background:#201d18;color:#ebd19b}
+.program-resource .resource-icon{width:24px;height:24px}
+@media(max-width:359px){.program-resource{width:32px;height:40px}.program-resource .resource-icon{width:21px;height:21px}}
+@media(max-width:359px){.production-categories:has(button[data-mode="program"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.production-categories:has(button[data-mode="program"]) button{min-width:0;min-height:44px;font-size:11px}.build-active:has(+button[data-do="stop-program"]){grid-template-columns:minmax(0,1fr);align-items:start}}

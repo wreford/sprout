@@ -19,7 +19,7 @@ export function productionChoices(engine,s,city,projects,{train=false,trainMilit
  for(const k of [...s.cities.flatMap(c=>[c.project,...(c.queue||[])]),...s.units.map(u=>u.type)])if(k)counts.set(k,(counts.get(k)||0)+1);
  const planned=k=>counts.get(k)||0,war=s.rivals.some(r=>r.war),strength=militaryTypes.reduce((n,k)=>n+planned(k),0);
  return projects.flatMap(([key,p])=>{
-   if(p.type==='unit'&&!train)return [];
+   if(p.type==='program'||p.type==='unit'&&!train)return [];
    if(p.fieldCare){if(!careNeed||planned(key)>0)return [];const priority=engine.runPolicy('field-care-priority',[careNeed.count,careNeed.missing]);return [{key,category:'growth',priority,careValue:priority,order:{type:'project',city:city.id,project:key}}]}
    if(p.mountainPass){if(!passNeed?.links)return [];return [{key,category:'commerce',priority:engine.runPolicy('mountain-pass-priority',passNeed.links),order:{type:'project',city:city.id,project:key}}]}
    // The manual chooser may explicitly assess a particular city's coverage.

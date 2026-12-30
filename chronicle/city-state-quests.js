@@ -20,7 +20,7 @@ const OF_TYPE=Object.freeze({merchant:['merchant','harbour'],scholar:['scholar',
 const ALWAYS=[['grow',5],['train',3],['improve','farm',3],['improve','mine',2],['explore']];
 const NEARBY=5,CHART=15,LEAST=6,THANKS=8,LINES=3;
 // Orders that can meet a quest at once. A finished turn looks at all of them.
-const TOUCHES={improve:['improve'],trade:['pact'],'attune-gate':['gate','explore'],move:['explore'],settle:['explore','grow'],gadget:['explore'],expedition:['explore','train'],attack:['build','grow','wonder'],'opening-find':['train'],'city-state-pact':[],'city-state-favour':['pact','gate','explore','grow','train']};
+const TOUCHES={'buy-buildings':['build'],improve:['improve'],trade:['pact'],'attune-gate':['gate','explore'],move:['explore'],settle:['explore','grow'],gadget:['explore'],expedition:['explore','train'],attack:['build','grow','wonder'],'opening-find':['train'],'city-state-pact':[],'city-state-favour':['pact','gate','explore','grow','train']};
 const places=s=>Array.isArray(s.cityStates)?s.cityStates:[],signed=(s,id)=>(s.cityStatePacts||[]).includes(id);
 export function cityStateQuestRules(G){
  const built=(s,key)=>s.cities.some(c=>c.buildings.includes(key)),wonders=s=>s.cities.reduce((n,c)=>n+c.buildings.filter(b=>G.PROJECTS[b]?.type==='megaproject').length,0);

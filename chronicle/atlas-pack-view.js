@@ -276,13 +276,23 @@ export function sanctuaryCollection(s,history=[]){
  const sorted=items=>[...items].sort((a,b)=>a.type.localeCompare(b.type)||a.id.localeCompare(b.id)).map(row);
  return {packed:sorted(packed),stored:sorted(stash),pending:packLoot(s).length,spaces:slotsUsed(packed)};
 }
-export function sanctuaryCollectionHtml(collection,{current=true}={}){
+export function sanctuaryCollectionHtml(collection,{current=true,interactive=false}={}){
  const {packed,stored,pending,spaces}=collection;
- const row=({item:x,origin})=>{const g=gearStats(x);return '<article class="pack-item sanctuary-item"><span>'+icon(x)+'</span><div><strong>'+e(g.rarity+' '+g.name)+'</strong><small>'+e(x.charges===g.max?charges(x.charges):x.charges+'/'+g.max+' charges')+' · '+e(size(g.size))+(g.affix?' · '+e(CHRONO_SOCKETS[g.affix].name):'')+(g.socket?' · ◆ '+e(CHRONO_SOCKETS[g.socket].name):'')+'</small><small class="sanctuary-origin">'+e(origin)+'</small></div></article>'};
- return '<details class="sanctuary-stash sanctuary-collection" '+(packed.length+stored.length<=6?'open':'')+'><summary>Gear collection · '+(packed.length+stored.length)+'</summary>'+
- '<p class="small-note">'+(current?'Choose what travels at your next gate.':'This world’s saved collection. Your latest jump holds live gear.')+(pending?' · '+pending+' '+(pending===1?'find':'finds')+(current?' still unclaimed.':' unclaimed in this saved timeline.'):'')+'</p>'+
+ const row=({item:x,origin})=>{const g=gearStats(x),tag=interactive?'button':'article',attrs=interactive?' type="button" data-do="throne-gear" data-key="'+e(x.id)+'"':'';
+  return '<'+tag+' class="pack-item sanctuary-item"'+attrs+'><span>'+icon(x)+'</span><div><strong>'+e(g.rarity+' '+g.name)+'</strong><small>'+e(x.charges===g.max?charges(x.charges):x.charges+'/'+g.max+' charges')+' · '+e(size(g.size))+(g.affix?' · '+e(CHRONO_SOCKETS[g.affix].name):'')+(g.socket?' · ◆ '+e(CHRONO_SOCKETS[g.socket].name):'')+'</small>'+(!interactive?'<small class="sanctuary-origin">'+e(origin)+'</small>':'')+'</div>'+(interactive?'<span class="throne-gear-chevron" aria-hidden="true">›</span>':'')+'</'+tag+'>'};
+ const contents='<p class="small-note">'+(current?'Choose what travels at your next gate.':'This world’s saved collection. Your latest jump holds live gear.')+(pending?' · '+pending+' '+(pending===1?'find':'finds')+(current?' still unclaimed.':' unclaimed in this saved timeline.'):'')+'</p>'+
  '<h3>In backpack <small>'+packed.length+' · '+spaces+'/6 spaces</small></h3>'+(packed.length?packed.map(row).join(''):'<p class="small-note">Nothing packed.</p>')+
- '<h3>Stored at sanctuary <small>'+stored.length+'</small></h3>'+(stored.length?stored.map(row).join(''):'<p class="small-note">Nothing stored yet.</p>')+'</details>';
+ '<h3>Stored at sanctuary <small>'+stored.length+'</small></h3>'+(stored.length?stored.map(row).join(''):'<p class="small-note">Nothing stored yet.</p>');
+ const title='Gear collection · '+(packed.length+stored.length);
+ return interactive?'<section class="sanctuary-collection throne-vault" aria-label="Gear collection"><h2>'+title+'</h2>'+contents+'</section>':'<details class="sanctuary-stash sanctuary-collection" '+(packed.length+stored.length<=6?'open':'')+'><summary>'+title+'</summary>'+contents+'</details>';
+}
+export function throneGearDetailHtml(collection,id,{current=true,crossing=false}={}){
+ const packed=collection.packed.find(q=>q.item.id===id),stored=collection.stored.find(q=>q.item.id===id),q=packed||stored;
+ if(!q)return '';
+ const x=q.item,g=gearStats(x);
+ return '<h2>Gear collection</h2><section class="pack-inspector" aria-label="Selected gear">'+icon(x)+'<div><small class="pack-rarity '+e(g.rarity.toLowerCase())+'">'+e(g.rarity)+' · '+size(g.size)+'</small><h3>'+e(g.name)+'</h3><div class="pack-charge-line"><strong>'+x.charges+'/'+g.max+'</strong> charges</div></div><div class="pack-inspector-detail"><p>'+e(g.detail)+'</p>'+enhancements(g)+'<small class="sanctuary-origin">'+e(q.origin)+'</small><p class="small-note">'+(current?(packed?'In backpack.':'Stored at sanctuary. Choose it at your next crossing.'):'Saved in this timeline · live gear is in the latest jump.')+'</p></div></section>'+
+ (current&&stored&&crossing?'<button class="choice primary" data-do="saga-travel"><span>Choose gear for crossing</span><span>›</span></button>':'')+
+ (current?'<button class="choice" data-do="sanctuary"><span>Sanctuary workshop</span><span>›</span></button>':'');
 }
 export function sanctuaryHtml(s,{craftAllowed=true,history=[],worldsmithProgress=0}={}){
  const collection=sanctuaryCollection(s,history),home=sanctuaryOf(s),gems=chronoGems(s),scene=sanctuaryScene(home);

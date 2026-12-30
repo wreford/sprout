@@ -80,11 +80,11 @@ export function vowDeeds(old,s,action,military){
  if(!s.factionName)add('roads',s.rivals.filter((r,j)=>trading(r)&&!trading(old.rivals[j])).length);
  add('edge',s.explored.length-old.explored.length);
  add('stones',(s.expeditions||[]).length-(old.expeditions||[]).length);
- if(action.type==='turn'){
+ if(action.type==='turn'||action.type==='buy-buildings'){
   const cities=new Map(old.cities.map(c=>[c.id,c])),units=new Set(old.units.map(u=>u.id));
-  for(const c of s.cities){const before=cities.get(c.id);if(before){add('beams',c.buildings.length-before.buildings.length);add('kin',c.pop-before.pop)}}
-  add('drill',s.units.filter(u=>!units.has(u.id)&&military(u)).length);
-  if(s.cities.length&&s.cities.every(c=>guardedBy(s,c,military)))add('watch',1)
+  for(const c of s.cities){const before=cities.get(c.id);if(before){add('beams',c.buildings.length-before.buildings.length);if(action.type==='turn')add('kin',c.pop-before.pop)}}
+  if(action.type==='turn'){add('drill',s.units.filter(u=>!units.has(u.id)&&military(u)).length);
+  if(s.cities.length&&s.cities.every(c=>guardedBy(s,c,military)))add('watch',1)}
  }
  return deeds
 }
