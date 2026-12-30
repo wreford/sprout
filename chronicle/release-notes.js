@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.80',
+ version:'1.81',
  cards:Object.freeze([
+  {kind:'Sound refinement',title:'Hear the important moments',detail:'Quiet routine turns. Real discoveries, battles and the pattern wheel retain distinct sounds.',art:'art/pattern-wheel-v180.webp',layout:'square'},
   {kind:'New rare gear',title:'Apprentice’s pattern wheel',detail:'Recover it from Twain’s workshop. Build one legal improvement for one charge and one Atlas move.',art:'art/pattern-wheel-v180.webp',layout:'square'},
   {kind:'Military automation',title:'A useful peacetime patrol',detail:'Delegated troops can return home for affordable upgrades. Held garrisons stay where you left them.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Performance',title:'Faster travel over known land',detail:'Explored land no longer needs to be rebuilt for every movement through it.',art:'art/home-ravenna-v175.webp',layout:'portrait'},

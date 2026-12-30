@@ -1,4 +1,5 @@
 // Sound follows actual actions/state deltas, not every render or AI order.
+import {PROJECTS} from './game-model.js?v=99-harvest';
 export const SCORE_TRACKS=Object.freeze({journey:'./audio/theme.mp3?v=19',quiet:'./audio/quiet-v83.mp3',unwritten:'./audio/unwritten-v120.mp3',doorway:'./audio/doorway-stars-v152.mp3',river:'./audio/river-keeps-time-v160.mp3'});
 export const SCORE_MODES=Object.freeze(['cycle','journey','quiet','unwritten','doorway','river']);
 export const AUDIO_DEFAULTS=Object.freeze({music:true,sfx:true,muted:false,musicVolume:.38,sfxVolume:.55,musicTrack:'cycle',turnChime:false,ambience:false});
@@ -69,6 +70,13 @@ export function actionCue(type,terrain,automated=false,before=null,after=null,re
  const gate=gatePriority(before,after,result);if(gate)return gate;
  const quest=questPriority(before,after,result,type);if(quest)return quest;
  if(automated)return null;
+ // The wheel's construction is a committed improvement at Atlas's current
+ // tile, not the item preview, drag, or an unsuccessful use.
+ if(type==='gear-use'&&before&&after){
+  const tile=before.units?.find(u=>u.type==='traveler')?.tile;
+  const spent=(before.backpack?.items||[]).some(i=>i.type==='patternwheel'&&(after.backpack?.items?.find(q=>q.id===i.id)?.charges??0)<i.charges);
+  if(spent&&Number.isInteger(tile)&&!before.improvements?.[tile]&&after.improvements?.[tile])return 'pattern-wheel';
+ }
  if(type==='move')return terrain==='water'?'sail':terrain==='forest'?'forest-step':terrain==='hill'||terrain==='mountain'?'stone-step':'move';
  return ACTION_CUES[type]||null;
 }
@@ -84,15 +92,28 @@ export function studyCue(before,after){
  if((after.culture?.completed||[]).some(id=>!(before.culture?.completed||[]).includes(id)))return 'civic-complete';
  return null
 }
+// A new loss/declaration is danger; ongoing war is not another alert.
+const newDanger=(old,next)=>(old.cities||[]).some(c=>!(next.cities||[]).some(n=>n.id===c.id))||(next.rivals||[]).some((r,i)=>r.war&&!old.rivals?.[i]?.war);
+function landmarkCue(old,next){
+ const cities=old.cities||[],known=[...cities,...(old.rivals||[]).flatMap(r=>r.cities||[])];
+ if((next.cities||[]).some(c=>!known.some(q=>q.id===c.id)))return 'settle';
+ const already=new Set(cities.flatMap(c=>c.buildings||[]));
+ return (next.cities||[]).some(c=>cities.some(q=>q.id===c.id)&&(c.buildings||[]).some(k=>!already.has(k)&&(PROJECTS[k]?.type==='megaproject'||PROJECTS[k]?.once)))?'complete':null;
+}
 export function turnCue(old,next,result={},turnChime=false){
  if(next.victory&&!old.victory)return outcomeCue(next.victory);
+ if(newDanger(old,next))return 'danger';
  const gate=gatePriority(old,next,result);if(gate)return gate;
  const study=studyCue(old,next);if(study)return study;
  const quest=questPriority(old,next,result);if(quest)return quest;
+ if(result.battle||result.battles?.length)return 'attack';
+ const landmark=landmarkCue(old,next);if(landmark)return landmark;
+ // The existing preference controls all routine end-turn feedback, not
+ // just the empty turn sound. No additional settings or saved-state fields.
+ if(!turnChime)return null;
  if(next.cities.some(c=>c.buildings.length>(old.cities.find(q=>q.id===c.id)?.buildings.length??0))||next.units.length>old.units.length)return 'complete';
  if(next.cities.some(c=>c.pop>(old.cities.find(q=>q.id===c.id)?.pop??c.pop)))return 'growth';
- if(result.battles?.length)return 'attack';
- return turnChime?'turn':null;
+ return 'turn';
 }
 // Watch uses the same actual gate delta even if the matching scene was
 // dropped by the cinematic priority limit or the player disabled scenes.

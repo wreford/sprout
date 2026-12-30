@@ -7,6 +7,7 @@ import {createEngine} from './engine.js';
 import {expeditionLootPreview,packItems,packLoot,gearStats,gearOffer,socketOptions,packTravelPlan,installTravelPack} from './atlas-pack.js';
 import {backpackHtml} from './atlas-pack-view.js';
 import {saveText,readSave} from './world-saves.js';
+import {actionCue} from './sound-policy.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),hero=s=>s.units.find(u=>u.type==='traveler');
 const go=(s,map,a)=>{const r=G.transition(E,G.freeze(s),map,a);assert.equal(r.error,'');return G.clone(r.state)};
 const fail=(s,map,a)=>{const before=JSON.stringify(s),r=G.transition(E,s,map,a);assert(r.error);assert.equal(JSON.stringify(s),before);assert.equal(r.state,s)};
@@ -43,6 +44,7 @@ test('real reducer: build legal farm, exact cost, no fake builder, actual quest 
  const h=backpackHtml(G,s,{selected:q.id,engine:E,map});assert.match(h,/Apprentice’s pattern wheel/);assert.match(h,/pattern-wheel-art/);assert.match(h,/data-do="gear-choose"[^>]*>Use item/);
  const n=go(s,map,{type:'gear-use',key:q.id,kind:'farm'});
  assert.equal(n.improvements[tile],'farm');assert.equal(hero(n).mp,2);assert.equal(hero(n).held,undefined);assert.equal(n.units.length,count);assert(!packItems(n).some(p=>p.id===q.id));assert.equal(n.gold,s.gold+13);assert(n.expeditions[0].boon.errand.turn);assert(n.researchInsights.irrigation);
+ assert.equal(actionCue('gear-use','grass',false,s,n),'quest-complete');
  fail(n,map,{type:'gear-use',key:q.id,kind:'farm'});
 });
 test('invalid site, city, resource sacrifice, fog, movement, overwrite and unavailable fort cannot consume gear',()=>{
@@ -62,3 +64,11 @@ test('only Fold and Time enhance; saved and travelling pack preserve exact gear,
 });
 
 test('all 78 original route loot receipts retain exact v179 seed hash',()=>{const s={seed:824201,units:[{type:'traveler'}],expeditions:[]},values=G.DIMENSIONS.flatMap(w=>w.choices.map((p,i)=>expeditionLootPreview(s,w.id,i,p.artifact)));assert.equal(values.length,78);assert.equal(createHash('sha256').update(JSON.stringify(values)).digest('hex'),'5e3e1972c957feb71b974458f80febea250b825cd2373745c1e8d8936f60508d')});
+
+test('actual wheel use sounds once after a committed new improvement, not a rejected or repeated use',()=>{
+ const {s,map,tile,q}=packed();if(s.expeditions[0].boon?.errand)delete s.expeditions[0].boon.errand;
+ const action={type:'gear-use',key:q.id,kind:'farm'},r=G.transition(E,G.freeze(s),map,action);
+ assert.equal(r.error,'');assert.equal(r.state.improvements[tile],'farm');assert.equal(actionCue(action.type,'grass',false,s,r.state,r),'pattern-wheel');
+ const failed=G.transition(E,r.state,map,action);assert(failed.error);assert.notEqual(actionCue(action.type,'grass',false,r.state,failed.state,failed),'pattern-wheel');
+ assert.notEqual(actionCue(action.type,'grass',false,r.state,r.state),'pattern-wheel');
+});

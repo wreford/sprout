@@ -30,7 +30,8 @@ test('ordinary turns stay quiet, true defeat is never celebrated, discovery wins
  assert.equal(turnCue(old,{...old,victory:'Defeat · lost capital'}),'defeat');
  assert.equal(turnCue(old,{...old,victory:'Celestial victory'}),'victory');
  assert.equal(turnCue(old,{...old,techs:['masonry']},{battles:[{}]}),'research');
- assert.equal(turnCue(old,{...old,cities:[{id:1,buildings:[],pop:2}]}),'growth');
+ const growth={...old,cities:[{id:1,buildings:[],pop:2}]};
+ assert.equal(turnCue(old,growth),null);assert.equal(turnCue(old,growth,{},true),'growth');
  assert.equal(turnCue(old,old,{battles:[{}]}),'attack');
  assert.equal(sceneCue({kind:'gate'}),'gate-awaken');assert.equal(sceneCue({kind:'dimension'}),'return');
  assert.equal(sceneCue({kind:'legacy',title:'A rival claims the era'}),'defeat');assert.equal(sceneCue({kind:'rival'}),null);
@@ -67,6 +68,10 @@ test('real audio module waits for a gesture, retries rejected play, preserves po
   sound.playSound('gate-awaken');sound.playSound('discovery');assert.equal(osc,fired);handlers.pointerdown();await settle();assert(paused);
   sound.changeAudio('muted',false);await settle();assert(!paused);assert.equal(media.currentTime,17);assert.deepEqual(sound.audioSettings(),beforeMute);
   sound.changeAudio('music',false);assert(paused);sound.changeAudio('sfx',false);assert.equal(suspends[0].state,'suspended');sound.playSound('gate-awaken');assert.equal(osc,fired);
+  sound.playSound('pattern-wheel');assert.equal(osc,fired);
+  sound.changeAudio('sfx',true);const beforeWheel=osc; sound.playSound('pattern-wheel');assert.equal(osc,beforeWheel+1);
+  sound.playSound('pattern-wheel');assert.equal(osc,beforeWheel+1);
+  sound.changeAudio('muted',true);sound.playSound('pattern-wheel');assert.equal(osc,beforeWheel+1);
   sound.changeAudio('musicVolume','invalid');assert.equal(sound.audioSettings().musicVolume,.38);
  }finally{for(const [k,v] of Object.entries(prior))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
@@ -100,4 +105,33 @@ test('gate receipts are the only awakening trigger; victory and battle take prio
  assert.equal(turnCue(old,{...awake,victory:'Gateway victory'},{battles:[{}]}),'victory');
  assert.equal(watchGateCue(old,awake,{events:[]}),'gate-awaken');assert.equal(watchGateCue(awake,awake,{events:[{kind:'gate'}]}),null);
  assert.equal(watchGateCue(old,awake,{battles:[{}]}),'attack');assert.equal(watchGateCue(old,{...awake,victory:'A rival claims the era'}),'defeat');
+});
+
+test('quiet routine preference, rare landmarks and one actual battle priority',()=>{
+ const old={cities:[{id:1,buildings:[],pop:2}],units:[{id:1}],rivals:[{war:false,cities:[{id:4}]}],techs:[],victory:''};
+ const ordinary={...old,cities:[{id:1,buildings:['granary'],pop:3}],units:[...old.units,{id:2}]};
+ assert.equal(turnCue(old,ordinary),null);assert.equal(turnCue(old,ordinary,{},true),'complete');
+ assert.equal(turnCue(old,ordinary,{battles:[{}]}),'attack');assert.equal(turnCue(old,ordinary,{battles:[{}]},true),'attack');
+ const wonder={...old,cities:[{id:1,buildings:['pyramid'],pop:2}]};assert.equal(turnCue(old,wonder),'complete');assert.equal(turnCue(wonder,wonder),null);
+ const founded={...old,cities:[...old.cities,{id:2,buildings:[],pop:1}]};assert.equal(turnCue(old,founded),'settle');assert.equal(turnCue(founded,founded),null);
+ const captured={...old,cities:[...old.cities,{id:4,buildings:['pyramid'],pop:1}]};assert.equal(turnCue(old,captured,{battles:[{}]}),'attack');assert.equal(turnCue(old,captured),null);
+ assert.equal(turnCue(old,wonder,{battles:[{}]}),'attack');
+});
+test('only new war or owned-city loss warns; outcome remains first, repeated war quiet',()=>{
+ const old={cities:[{id:1,buildings:[],pop:1}],units:[],rivals:[{war:false,cities:[]}],techs:[],victory:''};
+ const war={...old,rivals:[{war:true,cities:[]}],techs:['writing']};assert.equal(turnCue(old,war),'danger');assert.equal(turnCue(war,war),null);
+ const lost={...war,cities:[]};assert.equal(turnCue(war,lost,{battles:[{}]}),'danger');assert.equal(turnCue(lost,lost),null);
+ assert.equal(turnCue(old,{...lost,victory:'Defeat · captured'}),'defeat');
+ assert.equal(turnCue(old,{...war,attunedGates:[5]}),'danger');
+});
+test('pattern-wheel cue is a newly built Atlas tile only, not previews, ordinary gear or auto orders',()=>{
+ const old={units:[{type:'traveler',tile:8}],improvements:{},backpack:{items:[{id:'wheel',type:'patternwheel',charges:1}]}};
+ const built={...old,improvements:{8:'farm'},backpack:{items:[]}};
+ assert.equal(actionCue('gear-use','grass',false,old,built),'pattern-wheel');
+ assert.equal(actionCue('gear-use','grass',false,old,old),'relic');assert.equal(actionCue('gear-use','grass',false,old,{...built,improvements:{7:'farm'}}),'relic');
+ assert.equal(actionCue('gear-use','grass',false,old,{...old,improvements:{8:'farm'}}),'relic','unspent wheel cannot emit cue');
+ assert.equal(actionCue('gear-use','grass',true,old,built),null);assert.equal(actionCue('gear-rotate','grass',false,old,built),null);
+ assert.equal(actionCue('gear-use','grass',false,built,built),'relic');assert.equal(actionCue('gear-use','grass',false,old,{...built,attunedGates:[2]}),'gate-awaken');
+ const beforeQuest={...old,turn:1,expeditions:[{world:'twain-court',turn:1,boon:{errand:{need:1,done:0}}}]},afterQuest={...built,turn:1,expeditions:[{world:'twain-court',turn:1,boon:{errand:{need:1,done:1,turn:1}}}]};
+ assert.equal(actionCue('gear-use','grass',false,beforeQuest,afterQuest),'quest-complete');
 });
