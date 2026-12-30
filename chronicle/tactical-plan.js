@@ -57,7 +57,7 @@ export function tacticalPlan(engine,s,map,u,reachable,own,seen,settings){
  function position(tile,cost){
   if(facts.has(tile))return facts.get(tile);
   const {p,view}=localFor(tile,u.mp-cost,hp,tile===u.tile&&!!u.fortified);
-  const risk=danger(p,view),formation=G.formation(view.units,p,engine,geo),cover=G.terrainCover(map[tile].terrain,p,engine);
+  const risk=danger(p,view),formation=G.formation(view.units,p,engine,geo),cover=G.tileCover(view,map,p,engine);
   const stack=allies.filter(v=>v.tile===tile).length;
   const closest=Math.min(...near.map(t=>Math.max(0,distance(t.tile,tile)-range)));
   const f={tile,cost,p,view,risk,formation,cover,stack,closest};facts.set(tile,f);return f;
@@ -86,7 +86,7 @@ export function tacticalPlan(engine,s,map,u,reachable,own,seen,settings){
   if(owned.length){
    const recovery=p=>{
     const canFortify=p.p.mp>0,{p:q,view}=localFor(p.tile,p.p.mp,hp,canFortify),risk=danger(q,view);
-    return {p,risk,score:(canFortify?20:0)+G.terrainCover(map[p.tile].terrain,q,engine)*.4+p.formation.strength-risk.total*2-p.cost*2-(risk.direct>=hp?100:0)};
+    return {p,risk,score:(canFortify?20:0)+G.tileCover(view,map,q,engine)*.4+p.formation.strength-risk.total*2-p.cost*2-(risk.direct>=hp?100:0)};
    };
    const ranked=owned.map(recovery).sort((a,b)=>b.score-a.score||a.p.cost-b.p.cost||a.p.tile-b.p.tile),best=ranked[0];
    if(best&&best.risk.direct<hp&&best.p.p.mp>0)return {handled:true,order:best.p.tile===u.tile?fortify(u):moveOrder(u,best.p.tile)};

@@ -92,9 +92,11 @@ const LEGACY_ALL_TECHS=Object.freeze([...ARMED_TECHS,...EXPANDED_WORK_TECHS]);
 // Historically inspired Roman paved roads (Met Roman Art educational
 // resource, Trade and Transport). A real route range, never a flat yield.
 export const PAVED_ROADS=Object.freeze({id:'paved-roads',era:'classical',name:'Paved roads',desc:'Market roads reach up to 8 hexes instead of 6, on explored friendly land. Railways still reach 9.',tier:4,req:'currency',also:'architecture',icon:'△',pavedRoads:true});
-export const ALL_TECHS=Object.freeze([...LEGACY_ALL_TECHS,PAVED_ROADS]);
+export const FIELD_ENGINEERING=Object.freeze({id:'field-engineering',era:'classical',name:'Field engineering',desc:'Builders can establish frontier forts on empty owned land. Any military occupant gains +8 defensive cover instead of an economic improvement.',tier:2,req:'bronze',icon:'⌂',fieldworks:true});
+export const ALL_TECHS=Object.freeze([...LEGACY_ALL_TECHS,PAVED_ROADS,FIELD_ENGINEERING]);
 const PAVED_TECH_CATALOG=new Map([TECHS,ARMED_TECHS,WORK_TECHS,LEGACY_ALL_TECHS].map(tree=>[tree,Object.freeze([...tree,PAVED_ROADS])]));
-export const techCatalog=s=>{const tree=s?.expandedWorks===1?(s?.expandedArms===1?LEGACY_ALL_TECHS:WORK_TECHS):s?.expandedArms===1?ARMED_TECHS:TECHS;return s?.pavedRoads===1?PAVED_TECH_CATALOG.get(tree):tree};
+const FIELD_TECH_CATALOG=new Map([TECHS,ARMED_TECHS,WORK_TECHS,LEGACY_ALL_TECHS,...PAVED_TECH_CATALOG.values()].map(tree=>[tree,Object.freeze([...tree,FIELD_ENGINEERING])]));
+export const techCatalog=s=>{const tree=s?.expandedWorks===1?(s?.expandedArms===1?LEGACY_ALL_TECHS:WORK_TECHS):s?.expandedArms===1?ARMED_TECHS:TECHS,roads=s?.pavedRoads===1?PAVED_TECH_CATALOG.get(tree):tree;return s?.fieldworks===1?FIELD_TECH_CATALOG.get(roads):roads};
 export const techById=id=>ALL_TECHS.find(t=>t.id===id);
 export const ERAS=Object.freeze([
  {id:'foundations',name:'Foundations'},
@@ -526,6 +528,13 @@ export function terrainCover(terrain,u,engine=null){
  const base={forest:11,hill:8,mountain:16,tundra:3}[terrain]||0;
  return engine?engine.runPolicy('terrain-cover',[terrain,mounted(u),!!u.fortified]):(mounted(u)?Math.floor(base/2):base)+(u.fortified?9:0)
 }
+// A fort is physical cover, not a unit's standing-fortify order or owner buff.
+export function fortCoverValue(engine=null){
+ if(!engine?.source?.includes('fieldwork-cover :'))return 8;
+ return Math.max(0,Math.min(8,Math.floor(engine.runPolicy('fieldwork-cover',true))||0))
+}
+export const fieldworkCover=(s,u,engine=null)=>s.fieldworks===1&&u?.kind!=='city'&&isMilitary(u)&&s.improvements[u.tile]==='fort'?fortCoverValue(engine):0;
+export const tileCover=(s,map,u,engine=null)=>terrainCover(map[u.tile].terrain,u,engine)+fieldworkCover(s,u,engine);
 const nearbyComrades=(units,u,geo)=>units.filter(v=>v.id!==u.id&&isMilitary(v)&&health(v)>0&&geo.distance(v.tile,u.tile)<=1)
 export function formation(units,u,engine=null,geo=COMPACT){
  const nearby=nearbyComrades(units,u,geo),bond=nearby.find(v=>v.id===u.bond?.id&&v.bond?.id===u.id);
@@ -580,7 +589,7 @@ const matchupBonus=(engine,attacker,target,city)=>engine?engine.runPolicy(extend
 export function attackPreview(s,map,u,target,engine=null){
  const a=combatStats(u,engine);if(!a||!target)return null;
  const d=combatStats(target,engine),geo=geometryOf(s),dist=geo.distance(u.tile,target.tile),terrain=map[target.tile].terrain;
- const modern=tacticalRules(s)===2,terrainDefense=terrainCover(terrain,target,engine),allyFormation=formation(s.units,u,engine,geo);
+ const modern=tacticalRules(s)===2,fortDefense=fieldworkCover(s,target,engine),terrainDefense=terrainCover(terrain,target,engine)+fortDefense,allyFormation=formation(s.units,u,engine,geo);
  const enemyUnits=s.rivals[target.rival]?.units||[],seen=modern?knownTiles(s):null,enemyFormation=formation(modern?enemyUnits.filter(q=>seen.has(q.tile)):enemyUnits,target,engine,geo);
  const ward=wardStrength(u),enemyWard=wardStrength(target),rally=rallyStrength(u),cover=terrainDefense+enemyFormation.strength+enemyWard;
  const cityTarget=target.kind==='city',hp=cityTarget?(target.hp??100):health(target);
@@ -593,12 +602,12 @@ export function attackPreview(s,map,u,target,engine=null){
  // matters. A surviving defender gets the same matchup/support/rally rules
  // when returning fire at a legal range; cities retain their existing rule.
  const replies=modern&&!cityTarget&&!!d&&damage<hp&&dist<=d.range;
- const counterTerrain=replies?terrainCover(map[u.tile].terrain,{...u,fortified:false},engine):0;
+ const counterFortDefense=replies?fieldworkCover(s,u,engine):0,counterTerrain=replies?terrainCover(map[u.tile].terrain,{...u,fortified:false},engine)+counterFortDefense:0;
  const counterMatchup=replies?matchupBonus(engine,target.type,u.type||'',false):0;
  const counterSupport=replies?enemyFormation.strength:0,counterRally=replies?rallyStrength(target):0;
  const counterDefense=a.defense*.35+allyFormation.strength+ward+counterTerrain-counterMatchup-counterSupport-counterRally;
  const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)-ward))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,hp-damage,counterDefense]):Math.max(5,Math.round(modern?d.attack*(hp-damage)/100-counterDefense:d.attack*(hp-damage)/100-a.defense*.35-allyFormation.strength-ward)))):0;
- return {damage,counter,hp,rally,ward,enemyWard,...(modern?{matchup:special,leaderBonus,counterTerrain,counterMatchup,counterSupport,counterRally}:{}),attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
+ return {damage,counter,hp,rally,ward,enemyWard,...(modern?{matchup:special,leaderBonus,counterTerrain,counterMatchup,counterSupport,counterRally}:{}),...(fortDefense||counterFortDefense?{fortDefense,counterFortDefense}:{}),attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
 function city(s,tile,name){return {id:s.nextId++,tile,name:name||(s.factionName?s.factionName+' '+(s.cities.length+1):s.regionalNames===1?regionalCityName(s,tile):CITY_NAMES[s.cities.length%CITY_NAMES.length]),pop:1,food:0,production:0,project:'scout',buildings:[],founded:s.turn,...(s.leaderId||s.arrival?.region?{heritage:cityHeritage(s.leaderId,s.arrival?.region)}:{})}}
 function reveal(s,tile,r,geo=geometryOf(s)){
@@ -626,7 +635,7 @@ export function newLanding(seed=824199,options=null){
  if([3,4].includes(options?.rosterVersion))Object.assign(config,{rosterVersion:options.rosterVersion,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -670,7 +679,7 @@ export function ensureHero(old){
 // Some discoveries need two others. `missingTechs` names what is still ahead.
 export const techNeeds=t=>[t?.req,t?.also].filter(Boolean);
 export const missingTechs=(s,t)=>techNeeds(t).filter(id=>!s.techs.includes(id));
-const techInWorld=(s,t)=>!!t&&(!t.expandedArms||s.expandedArms===1)&&(!t.expandedWorks||s.expandedWorks===1)&&(!t.pavedRoads||s.pavedRoads===1);
+const techInWorld=(s,t)=>!!t&&(!t.expandedArms||s.expandedArms===1)&&(!t.expandedWorks||s.expandedWorks===1)&&(!t.pavedRoads||s.pavedRoads===1)&&(!t.fieldworks||s.fieldworks===1);
 export const availableTech=(s,t)=>techInWorld(s,t)&&!s.techs.includes(t.id)&&!missingTechs(s,t).length;
 // A research plan is a prerequisite-ordered list, stored in immutable snapshots.
 export const queuedResearch=s=>Array.isArray(s?.researchQueue)?s.researchQueue:[];
@@ -1512,7 +1521,7 @@ function migrateRival(s,j){
 }
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
- return {...r,...(s.mountainPass===1?{mountainPass:1}:{}),...(s.pavedRoads===1?{pavedRoads:1}:{}),...(s.fieldCare===1?{fieldCare:1}:{}),...(s.worldLaw?{worldLaw:s.worldLaw}:{}),directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
+ return {...r,...(s.fieldworks===1?{fieldworks:1}:{}),...(s.mountainPass===1?{mountainPass:1}:{}),...(s.pavedRoads===1?{pavedRoads:1}:{}),...(s.fieldCare===1?{fieldCare:1}:{}),...(s.worldLaw?{worldLaw:s.worldLaw}:{}),directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
  factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:playerFactionName(s),leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
 }
 // Rivals at war with each other: what one turn's fighting did to the others.
@@ -1558,18 +1567,21 @@ function advanceRival(engine,s,map,j,motions,battles){
  r.lastDecision=names[0]||(plan.steps.length?'Exploring and moving units':'Developing cities');
 }
 export const improvementFor=terrain=>terrain==='hill'?'mine':terrain==='desert'?'trade':['water','mountain'].includes(terrain)?null:'farm';
-export const IMPROVEMENT_NAMES=Object.freeze({farm:'Farm',mine:'Mine',trade:'Trading post',timber:'Timber camp'});
-const LAND_USES=Object.keys(IMPROVEMENT_NAMES);
-export function improvementKinds(engine,s,tile){
+export const IMPROVEMENT_NAMES=Object.freeze({farm:'Farm',mine:'Mine',trade:'Trading post',timber:'Timber camp',fort:'Frontier fort'});
+const LAND_USES=Object.keys(IMPROVEMENT_NAMES).filter(k=>k!=='fort');
+function fortSite(s,tile){
+ return s.fieldworks===1&&s.techs.includes(FIELD_ENGINEERING.id)&&Number.isInteger(tile?.i)&&!!improvementFor(tile.terrain)&&!tile.resource&&!tile.site&&!s.improvements[tile.i]&&![...s.cities,...s.rivals.flatMap(r=>r.cities),...(s.cityStates||[])].some(c=>c.tile===tile.i);
+}
+export function improvementKinds(engine,s,tile,includeFort=true){
  if(!tile||!improvementFor(tile.terrain))return [];
  const flags=engine.runPolicy('land-use-options',[tile.terrain,Number(s.techs.includes('irrigation')),Number(s.techs.includes('masonry')),Number(s.techs.includes('currency'))]),primary=improvementFor(tile.terrain);
  // Keep the historical one-tap option first. Optional choices expand after research.
- return LAND_USES.filter((k,i)=>flags[i]>0).sort((a,b)=>Number(b===primary)-Number(a===primary))
+ const ordinary=LAND_USES.filter((k,i)=>flags[i]>0).sort((a,b)=>Number(b===primary)-Number(a===primary));return includeFort&&fortSite(s,tile)?[...ordinary,'fort']:ordinary
 }
-export function improvementPreviews(engine,s,map,tile){
- const t=map[tile],kinds=improvementKinds(engine,s,t);if(!kinds.length)return [];
+export function improvementPreviews(engine,s,map,tile,includeFort=true){
+ const t=map[tile],kinds=improvementKinds(engine,s,t,includeFort);if(!kinds.length)return [];
  const before=yields(engine,s,map,tile);
- return kinds.map(kind=>{const after=tileOutput(engine,s,t,kind);return {kind,name:IMPROVEMENT_NAMES[kind],delta:after.map((v,i)=>v-before[i]),connects:connectsResource(t.resource,kind)}})
+ return kinds.map(kind=>{const after=tileOutput(engine,s,t,kind);return {kind,name:IMPROVEMENT_NAMES[kind],delta:after.map((v,i)=>v-before[i]),connects:connectsResource(t.resource,kind),...(kind==='fort'?{cover:fortCoverValue(engine)}:{})}})
 }
 // One immutable planning snapshot; equal terrain/resource/improvement inputs
 // share the same exact pure Sprout previews. Never cache across rule sources.
@@ -1577,7 +1589,7 @@ export function improvementProspectReader(engine,s,map){
  const cache=new Map();let source=engine.source;return tile=>{
   if(source!==engine.source){source=engine.source;cache.clear()}
   const t=map[tile],key=t.terrain+':'+(t.resource||'')+':'+(s.improvements[tile]||'');
-  if(!cache.has(key))cache.set(key,freeze(improvementPreviews(engine,s,map,tile)));
+  if(!cache.has(key))cache.set(key,freeze(improvementPreviews(engine,s,map,tile,false)));
   return cache.get(key)
  }
 }
@@ -1884,7 +1896,7 @@ case 'attack':{
  }else target.hp=1;
  }
  break;}
-case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');const why=settlementReason(s,map,u.tile);if(why)return bad(why);let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){grantParallelCapital(s,founded);s.openingTechBase=s.techs.length;addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units){q.home=founded.id;if(s.openingAdventure===1&&q.type==='traveler')q.journey={gate:null,on:true,mode:'expedition'};}}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
+case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');const why=settlementReason(s,map,u.tile);if(why)return bad(why);let founded=city(s,u.tile);if(s.fieldworks===1&&s.improvements[u.tile]==='fort')delete s.improvements[u.tile];s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){grantParallelCapital(s,founded);s.openingTechBase=s.techs.length;addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units){q.home=founded.id;if(s.openingAdventure===1&&q.type==='traveler')q.journey={gate:null,on:true,mode:'expedition'};}}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
 case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');
  const [,food,craft]=companionStats(u,engine),home=s.cities.find(c=>c.id===u.home)||s.cities[0];
  if(home&&(food||craft)){home.food+=food;home.production+=craft;log(s,unitTitle(u)+' shares knowledge with '+home.name+' · '+companionPerk(u,engine)+'.')}companionAdvance(engine,s,u,'improve',1);break;}

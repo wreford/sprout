@@ -755,3 +755,6 @@ world-law-yield : [food prod gold science law coast farms library |
     any, [food, prod, gold, science]
   ]
 ]
+
+-- A frontier fort grants one bounded cover bonus to its military occupant.
+fieldwork-cover : [occupied | if (occupied) [8, 0]]

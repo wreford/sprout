@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.76',
+ version:'1.77',
  cards:Object.freeze([
+  {kind:'New discovery and map artwork',title:'Frontier forts',detail:'Research Field engineering. Build defensive cover on empty owned land instead of an economic tile.',art:'art/frontier-fort-map-v178.webp',layout:'square'},
   {kind:'Atlas’s journal',title:'Lessons brought home',detail:'Seven worlds have distinct arrival thoughts and reflections when their quests are completed.',art:'art/home-twain-v175.webp',layout:'portrait'},
   {kind:'Original sound',title:'A quiet quest reward',detail:'A brief bronze seal sounds once on real quest completion, respecting mute and other cues.',art:'art/world-vineta-v122.webp',layout:'landscape'},
   {kind:'New original artwork',title:'The City Between Crowns',detail:'Atlas visits Ravenna in a new animated home painting, also used in her field journal.',art:'art/home-ravenna-v175.webp',layout:'portrait'},

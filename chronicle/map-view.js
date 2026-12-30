@@ -335,8 +335,16 @@ export function mountMap(canvas,callbacks,mini){
 
  reduced.addEventListener?.('change',()=>{waterLayer.hide();schedule()});
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
- let gemTradingPost=null;
+ let gemTradingPost=null,fortArt=null;
  function landProp(kind,tile,x,y,size,alpha=1){
+  if(kind==='fort'){
+   if(!fortArt){fortArt=new Image();fortArt.onload=()=>schedule();fortArt.src='./art/frontier-fort-map-v178.webp'}
+   ctx.save();ctx.globalAlpha=alpha;
+   if(fortArt.complete&&fortArt.naturalWidth)ctx.drawImage(fortArt,x-size/2,y-size*.78,size,size);
+   else{ctx.fillStyle='#967650';ctx.strokeStyle='#291c12';ctx.lineWidth=Math.max(1,size*.025);ctx.beginPath();ctx.ellipse(x,y-size*.15,size*.25,size*.16,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#4f3927';ctx.beginPath();ctx.ellipse(x,y-size*.18,size*.16,size*.085,0,0,Math.PI*2);ctx.fill()}
+   ctx.restore();return true;
+  }
+
   // The 256-square alpha asset has bottom bounds at 199px, matching the
   // existing .78 ground anchor. Draw under units and final resource markers.
   if(gemTradingPostArt(kind,tile)&&x+size*.4375>0&&x-size*.4375<w&&y+size*(199/256-.78)>0&&y+size*(43/256-.78)<h){
@@ -616,12 +624,17 @@ export function mountMap(canvas,callbacks,mini){
  }
  // Terrain features are original alpha sprites, depth-sorted by row, not painted into repeated square tiles.
  const cityTiles=new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities),...cityStates(world.state)].map(c=>c.tile)),passTiles=world.state.mountainPass===1?new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities)].filter(c=>c.buildings.includes('mountain-pass')).map(c=>c.passTile)):null;
+ let fortOccupants=null;
  for(const k of onScreen(2)){if(!seen.has(k))continue;let [x,y]=pos(k);if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue;
    const t=world.map[k],imp=world.state.improvements[k],n=rnd(k*117+9),o=rnd(k*31+8),occupied=cityTiles.has(k);
-   if(tactical){if(t.terrain==='mountain'&&passTiles?.has(k))label('⌒',x,y,Math.max(10,r*.5),'#e7d6a5');else if(!occupied&&!imp)tacticalMark(t,x,y,r);if(imp&&!occupied)label({farm:'F',mine:'M',trade:'T',timber:'L'}[imp],x,y,Math.max(9,r*.24),'#f4e8bf')}
+   if(tactical){if(t.terrain==='mountain'&&passTiles?.has(k))label('⌒',x,y,Math.max(10,r*.5),'#e7d6a5');else if(!occupied&&!imp)tacticalMark(t,x,y,r);if(imp&&!occupied)label({farm:'F',mine:'M',trade:'T',timber:'L',fort:'▣'}[imp],x,y,Math.max(9,r*.24),'#f4e8bf')}
    else if(occupied&&imp){const progress=work?.tile===k?build:1;landProp(imp,t,x+r*.53,y+r*.32,r*.73,.25+.75*progress)}
    if(!tactical&&!occupied){
-     if(imp){const progress=work?.tile===k?build:1;landProp(imp,t,x,y+r*.25,r*(1.26+.18*progress),.25+.75*progress)}
+     if(imp){const progress=work?.tile===k?build:1;
+      // Leave the courtyard visible below an occupying figure, never atop its HP.
+      if(imp==='fort'){fortOccupants??=new Set([...world.state.units,...world.state.rivals.flatMap(q=>q.units||[])].map(u=>u.tile));const occupiedFort=fortOccupants.has(k);landProp(imp,t,x,y+r*(occupiedFort ? .59 : .25),r*((occupiedFort ? 1.57 : 1.26)+.18*progress),.25+.75*progress)}
+      else landProp(imp,t,x,y+r*.25,r*(1.26+.18*progress),.25+.75*progress)
+     }
      else if(t.terrain==='mountain'&&passTiles?.has(k)&&mountainPassProp(x,y,r)){}
      else if(naturalProp(terrainFeature(landscape(k)),x,y,r)){}
      else if(t.terrain==='mountain')prop(0,x,y+r*.28,r*1.94);
@@ -634,7 +647,7 @@ export function mountMap(canvas,callbacks,mini){
    }
    if(t.site)label((world.state.attunedGates||[]).includes(k)?'✦':'✧',x,y-r*.38,Math.max(13,r*.36),(world.state.attunedGates||[]).includes(k)?'#9bfff4':'#ffeb93');
    // Resource artwork is drawn in a final legibility pass above terrain and units.
-   if(!tactical&&imp&&(!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═',timber:'L'}[imp],x,y,Math.max(12,r*.27),'#e1f5d9');
+   if(!tactical&&imp&&imp!=='fort'&&(!scenery.complete||!scenery.naturalWidth))label({farm:'▧',mine:'⚒',trade:'═',timber:'L',fort:'▣'}[imp],x,y,Math.max(12,r*.27),'#e1f5d9');
    if(work?.tile===k){const z=.2+.8*(1-build);hexPath([x,y],r*(.45+build*.52));ctx.strokeStyle='rgba(255,234,157,'+z+')';ctx.lineWidth=3*(1-build)+.8;ctx.stroke()}
  }
  // A quiet cartographic vignette frames the landscape, not the figures or labels.
