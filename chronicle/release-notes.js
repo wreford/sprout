@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.94',
+ version:'1.95',
  cards:Object.freeze([
+  {kind:'Tactical combat',title:'Attack in two taps',detail:'Inspect a specific enemy, see actual odds, then attack. Reposition first if it helps.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'World encounters',title:'The frontier has more stories',detail:'New worlds have finite local and regional dangers, scaled from 6 to 24 encounters.',art:'art/frontier-wolves-v190.webp',layout:'square'},
+  {kind:'Meaningful events',title:'What happens after a battle',detail:'Clear a first wolf pack, boar or raider camp for optional aftermath choices at the real site.',art:'art/frontier-boar-v190.webp',layout:'square'},
   {kind:'Wearable equipment',title:'Dress Atlas for the journey',detail:'Five wearable slots and one rare active relic replace the backpack puzzle.',art:'art/atlas-equipment-v194.webp',layout:'landscape'},
   {kind:'Rogue progression',title:'Power that stays with Atlas',detail:'Gear gives real passive combat, sight, movement and science benefits. Compare before equipping.',art:'art/atlas-equipment-v194.webp',layout:'landscape'},
   {kind:'Hero artwork',title:'Atlas wears her discoveries',detail:'Equipped hats and coats change Atlas’s actual map outfit; her size and ground anchor stay fixed.',art:'art/atlas-outfit-hat-coat-v194.webp',layout:'square'},

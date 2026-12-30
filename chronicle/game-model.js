@@ -50,8 +50,8 @@ import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGAC
 export {LEADERS,leader,unitVariant};
 import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=92-culture';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
-import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,foundingChoice,findOrder,ruinAdventure,beginRuinSearch,beginRuinEncounter} from './opening.js?v=92-culture';
-export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder,ruinAdventure};
+import {OPENING_FINDS,allFinds,pendingFinds,addFind,discoverFind,openingMilestones,findRewardText,foundingChoice,findOrder,ruinAdventure,beginRuinSearch,beginRuinEncounter,rememberFrontierAftermath,findChoiceUseful} from './opening.js?v=92-culture';
+export {OPENING_FINDS,allFinds,pendingFinds,findRewardText,findOrder,ruinAdventure,findChoiceUseful};
 export {RUIN_ENCOUNTERS,RUIN_ENCOUNTER_ART,ruinEncounterReceipt} from './ruin-encounters.js';
 import {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowOffers,swearVow,advanceVows,vowRenown,vowWord,vowRanks,vowGiftYield,vowGiftKey} from './vows.js?v=92-culture';
 export {VOWS,VOW_SIZES,vowText,vowGiftText,vowsOf,activeVow,vowGift,vowTerms,vowRenown,vowWord};
@@ -739,7 +739,7 @@ export function newLanding(seed=824199,options=null){
  if([3,4,5].includes(options?.rosterVersion))Object.assign(config,{rosterVersion:options.rosterVersion,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.pincerRules===1)s.pincerRules=1;if(options?.frontierEncounters===1)s.frontierEncounters=1;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.urbanSites===1)s.urbanSites=1;if(options?.equipmentMode===1){s.equipmentMode=1;s.wearableLoot=1;}if(options?.riverNetworks===1)s.riverNetworks=1;if(options?.spacedGates===1)s.spacedGates=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.pincerRules===1)s.pincerRules=1;if(options?.frontierEncounters===1)s.frontierEncounters=1;if(options?.frontierEncounters===1&&options?.frontierStories===1)s.frontierStories=1;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.urbanSites===1)s.urbanSites=1;if(options?.equipmentMode===1){s.equipmentMode=1;s.wearableLoot=1;}if(options?.riverNetworks===1)s.riverNetworks=1;if(options?.spacedGates===1)s.spacedGates=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -1781,7 +1781,7 @@ function claimOpeningFind(s,before,map,q,p,ruin,action,automatic=false){
  const capital=s.cities[0];s.gold+=p.gold||0;s.science+=p.science||0;capital.food+=p.food||0;capital.production+=p.production||0;
  if(founding.project&&availableProject(s,capital,founding.project,map)){if(urbanSitesEnabled(s))selectProject(s,capital,founding.project,map);else capital.project=founding.project;}
  if(p.recruit){const recruit=unit(s,p.recruit,capital.tile,capital.id);if(founding.guard){recruit.fortified=true;recruit.standingFortify=true;recruit.mp=0}s.units.push(recruit)}
- let detail=findRewardText(p,PROJECTS);
+ let detail=findRewardText(p,PROJECTS,s,q);if(p.radius&&s.frontierStories===1)reveal(s,q.tile,p.radius);
  if(founding.project&&capital.project===founding.project)detail+=' · capital '+(PROJECTS[founding.project].type==='unit'?'trains ':'builds ')+PROJECTS[founding.project].name;
  if(founding.guard)detail+=' · guard fortified';
  const encounter=ruin?.encounter?.started?ruin.encounter:null;
@@ -1896,7 +1896,7 @@ case 'ruin-encounter':{
 }
 case 'opening-find':{
  const q=pendingFinds(s).find(v=>v.key===action.key),p=q&&Number.isInteger(action.choice)&&OPENING_FINDS[q.kind].choices[action.choice];
- if(!p)return bad('Choose one available discovery reward');
+ if(!p)return bad('Choose one available discovery reward');if(!findChoiceUseful(s,q,p))return bad('These trails are already charted. Choose the supplies instead.');
  const ruin=ruinAdventure(s,q);if(ruin?.waiting)return bad(ruin.encounter?.waiting?'The expedition cache will be ready in '+ruin.encounter.remaining+' '+(ruin.encounter.remaining===1?'turn':'turns')+'.':'The deeper cache will be ready next turn.');
  claimOpeningFind(s,old,map,q,p,ruin,action);
  break;
@@ -2093,7 +2093,7 @@ case 'attack':{
  if(t.kind==='unit'&&isMilitary(target)&&target.hp){strengthenBond(s,r.units,target);const before=veteranRank(target,engine);target.xp=veteranAward(target,false,!u.hp,engine);if(veteranRank(target,engine)>before)log(s,unitTitle(target)+' earned '+veteranName(target)+' rank.')}
  if(!s.factionName||t.rival===0)log(s,battle.attackerFaction+' '+battle.attacker+' attacks '+(t.kind==='city'?t.name:battle.defenderFaction+' '+battle.defender)+' · '+v.damage+' damage, '+v.counter+' counter.');
  if(!u.hp)s.units=s.units.filter(x=>x.id!==u.id);
- if(!target.hp){if(wild){const receipt=clearFrontier(s,u,target);if(receipt&&(!s.factionName))log(s,unitTitle(target)+' cleared · +'+receipt.gold+' gold'+(receipt.food?', +'+receipt.food+' food':'')+'.')}else if(t.kind==='unit')r.units=r.units.filter(x=>x.id!==t.id);
+ if(!target.hp){if(wild){const receipt=clearFrontier(s,u,target);if(receipt)rememberFrontierAftermath(s,target);if(receipt&&(!s.factionName))log(s,unitTitle(target)+' cleared · +'+receipt.gold+' gold'+(receipt.food?', +'+receipt.food+' food':'')+'.')}else if(t.kind==='unit')r.units=r.units.filter(x=>x.id!==t.id);
  else if(MILITARY[u.type].range===1&&u.hp&&!(s.factionName&&t.rival!==0&&r.cities.length===1)){
    // Capture a city without changing object IDs; its saved ownership and infrastructure survive.
    r.units=r.units.filter(x=>x.tile!==t.tile);

@@ -58,8 +58,17 @@ test('inline map inspector quotes the real selected target, keeps full details o
  const source=readFileSync(new URL('game.js',import.meta.url),'utf8'),start=source.indexOf('function battleHP('),end=source.indexOf('function supplyNames(',start),scope={G,engine:E,state:s,map,attackSetups,safe:String,unitThumb:()=>'',veteranInfo:()=> 'Regular',dialog:()=>{}};
  const html=runInNewContext(source.slice(start,end)+';({inlineBattleHtml})',scope).inlineBattleHtml({u,target:t,preview:v,direct:true,offer});
  assert.match(html,/aria-label="Attack preview"/);
- assert.match(html,/100 → 74 HP/);assert.match(html,/100 → 80 HP/);assert.match(html,/20 HP preserved/);
- assert.match(html,/After move: enemy 74 · yours 100 HP/);
+ assert.match(html,/100 → 74 HP/);assert.match(html,/100 → 80 HP/);assert.match(html,/No counter/);
+ assert.match(html,/After: enemy 74 · you 100 HP/);
  assert.equal((html.match(/data-do="inline-battle-move"/g)||[]).length,1);
- assert.match(html,/data-do="full-combat-preview"/);assert.match(html,/data-do="close-battle-focus"/);assert(!html.includes('<dialog'));
+ assert.match(html,/<details class="inline-battle-details">/);assert(!html.includes('data-do="full-combat-preview"'));assert.match(html,/data-do="close-battle-focus"/);assert(!html.includes('<dialog'));
 });
+
+test('combat target selection binds tile, rival, kind and ID; old direct preview and multiple actual target cycle stay separate from attack',async()=>{
+ const {runInNewContext}=await import('node:vm'),{s,map}=fixture(),u=s.units[0],t=G.combatTargets(s,u)[0],v=G.attackPreview(s,map,u,t,E),offer=attackSetups(E,s,map,u)[0],other={...t,id:901,rival:1},sameId={...t,rival:1};
+ const source=readFileSync(new URL('game.js',import.meta.url),'utf8'),start=source.indexOf('function battleHP('),end=source.indexOf('function supplyNames(',start),scope={G,engine:E,state:s,map,attackSetups,safe:String,unitThumb:()=>'',veteranInfo:()=> 'Regular',dialog:()=>{}};
+ const {battleTargetChoice,battleCycle,inlineBattleHtml}=runInNewContext(source.slice(start,end)+';({battleTargetChoice,battleCycle,inlineBattleHtml})',scope);assert.equal(battleTargetChoice([t,sameId,other],[],t.tile,sameId),sameId);assert.equal(battleTargetChoice([t],[],other.tile,other),null);assert.equal(battleTargetChoice([], [offer],t.tile,t).id,t.id);assert.equal(battleTargetChoice([t,sameId],[],t.tile,null),t);assert.equal(battleCycle([t,other],other).length,2);
+ const html=inlineBattleHtml({u,target:t,preview:v,direct:true,offer,choices:[t,other]});assert.match(html,/data-do="cycle-battle-target"/);assert.match(html,/1\/2/);assert.match(html,/Combat details/);assert(!html.includes('data-do="confirm-attack"'));const one=inlineBattleHtml({u,target:t,preview:v,direct:true,offer,choices:[t]});assert(!one.includes('data-do="cycle-battle-target"'));
+ const legacy=edit(s,q=>delete q.tacticalRules),oldTarget=G.combatTargets(legacy,legacy.units[0])[0];assert.equal(battleTargetChoice([oldTarget],[],oldTarget.tile,oldTarget),oldTarget);assert.equal(attackSetups(E,legacy,map,legacy.units[0]).length,0);
+ assert.match(source,/case 'combat':openBattleOrDialog\(getUnit\(\),d.id!==undefined&&Number.isInteger\(id\)\?id:null\)/);
+})

@@ -47,6 +47,19 @@ export const OPENING_FINDS=Object.freeze({
   choice('Exchange knowledge','Scholars share their discoveries across borders.',{science:40,gold:18}),
   choice('Welcome new citizens','A settler joins the capital with supplies.',{recruit:'settler',food:35,gold:15})
  ]),
+ 'frontier-tracks':find('Tracks beyond the den','The pack scatters. Hunters can chart its trails or send food home.','frontier-wolves-v190.webp',[
+  choice('Chart the hunting trails','Share the hunters’ local map.',{radius:2}),
+  choice('Supply the settlement','Share preserved food with the capital.',{food:9})
+ ]),
+ 'frontier-hunt':find('The wild hunt','The boar is down. Preserve its meat or commission sturdy tools.','frontier-boar-v190.webp',[
+  choice('Fill the granary','Preserve the meat for the capital.',{food:12}),
+  choice('Carve useful tools','Use the recovered materials for construction.',{production:9})
+ ]),
+ 'frontier-camp':find('The abandoned stores','The raiders have fled. Their stores and route records are yours.','frontier-raider-v190.webp',[
+  choice('Read the route records','Chart the surrounding land and recover a little knowledge.',{radius:3,science:4}),
+  choice('Refit the equipment','Equip the capital’s builders with useful material.',{production:12}),
+  choice('Return the trade goods','Exchange the recovered goods for gold.',{gold:12})
+ ]),
  testament:find('The first chapter of history','What began as a temporary refuge is now a civilization with a future of its own. Atlas can dedicate the next great effort to one legacy.','atlas-legacy-v29.webp',[
   choice('Leave a monument','Mobilize labour and resources for a great work.',{production:65}),
   choice('Leave a legacy of knowledge','Fund discoveries that will outlive Atlas.',{science:55,gold:20}),
@@ -58,7 +71,7 @@ export const OPENING_FINDS=Object.freeze({
 export const openingActionLabel=kind=>({
  council:'Meet the council',caravan:'Meet the caravan',archive:'Investigate archive',workshop:'Investigate workshop',
  observatory:'Investigate observatory',crossroads:'Plan the next chapter',horizon:'Explore new horizons',
- exchange:'Meet the travellers',testament:'Choose a legacy'
+ exchange:'Meet the travellers',testament:'Choose a legacy','frontier-tracks':'Follow the tracks','frontier-hunt':'Share the hunt','frontier-camp':'Recover the stores'
 })[kind]||'Investigate discovery';
 // The existing optional map notice identifies the newest unresolved find,
  // rather than becoming an anonymous counter once a second one appears.
@@ -136,9 +149,26 @@ function openDeferredRuin(s){
   if(waiting.length===1)delete s.deferredRuins;else s.deferredRuins=waiting.slice(1);
  }
 }
+const aftermathKinds=Object.freeze({'frontier-wolves':'frontier-tracks','frontier-boar':'frontier-hunt','frontier-raider':'frontier-camp'});
+export function rememberFrontierAftermath(s,target){
+ if(s.frontierStories!==1||s.factionName||!target?.cleared||target.cleared.by!=='player')return;
+ const kind=aftermathKinds[target.type],key='aftermath:'+kind;
+ if(!kind||allFinds(s).some(q=>q.key===key)||(s.deferredFrontier||[]).some(q=>q.key===key))return;
+ s.deferredFrontier=[...(s.deferredFrontier||[]),{key,kind,tile:target.tile,seenTurn:s.turn,encounterId:target.id}];
+}
+function openDeferredFrontier(s){
+ const waiting=s.deferredFrontier;
+ if(s.frontierStories!==1||!waiting?.length||pendingFinds(s).some(q=>q.key.startsWith('aftermath:'))||allFinds(s).some(q=>q.key.startsWith('aftermath:')&&q.turn===s.turn))return;
+ const q=waiting[0];
+ if(addFind(s,q.key,q.kind,q.tile,{deferred:true})){
+  s.fieldFinds=[...allFinds(s).slice(0,-1),{...allFinds(s).at(-1),seenTurn:q.seenTurn,encounterId:q.encounterId}];
+  if(waiting.length===1)delete s.deferredFrontier;else s.deferredFrontier=waiting.slice(1);
+ }
+}
 export function openingMilestones(s,projectTypes){
  if(s.openingTechBase===undefined||!s.cities.length||s.factionName)return;
  openDeferredRuin(s);
+ openDeferredFrontier(s);
  if(s.turn>50*gamePace(s).chapterScale)return;
  const count=s.techs.length-s.openingTechBase,worlds=(s.expeditions||[]).length;
  if(s.turn>=6*gamePace(s).chapterScale&&(s.cities.length>=2||count>=4||worlds>=2))addFind(s,'crossroads','crossroads',s.cities[0].tile);
@@ -161,8 +191,10 @@ export function foundingChoiceText(s,q,p){
  const f=foundingChoice(s,q,p);
  return f.project==='granary'?'Your new builder gets to work. The capital builds a granary next.':f.project?'Your new builder gets to work. The capital trains infantry next.':f.guard?'The new guard protects the capital until you wake it.':s.openingArtisans===2&&q?.kind==='council'&&p?.recruit==='builder'?'Your current production order stays in place.':'';
 }
-export function findRewardText(p,projects){
- return [p.recruit&&projects[p.recruit].name+' joins',p.food&&'+'+p.food+' food',p.production&&'+'+p.production+' production',p.gold&&'+'+p.gold+' gold',p.science&&'+'+p.science+' science'].filter(Boolean).join(' · ')
+export const findChartCount=(s,q,p)=>p?.radius&&q?.key?.startsWith('aftermath:')?geometryOf(s).around(q.tile,p.radius).filter(k=>!s.explored.includes(k)).length:0;
+export const findChoiceUseful=(s,q,p)=>!p?.radius||!!(findChartCount(s,q,p)||p.food||p.production||p.gold||p.science||p.recruit);
+export function findRewardText(p,projects,s=null,q=null){
+ return [p.recruit&&projects[p.recruit].name+' joins',p.food&&'+'+p.food+' food',p.production&&'+'+p.production+' production',p.gold&&'+'+p.gold+' gold',p.science&&'+'+p.science+' science',p.radius&&(s&&q?'Chart '+findChartCount(s,q,p)+' new hexes':'Chart '+p.radius+'-hex radius')].filter(Boolean).join(' · ')
 }
 // Watch uses precisely the same offered choices and real reducer as the player.
 export function findOrder(engine,s,focus,projects,{onlyRuins=false,encounters=false}={}){
@@ -173,7 +205,8 @@ export function findOrder(engine,s,focus,projects,{onlyRuins=false,encounters=fa
  let best=0,value=-Infinity;
  for(let i=0;i<choices.length;i++){
   const p=choices[i],count=s.units.filter(u=>u.type===p.recruit).length;
-  const n=engine.runPolicy('opening-find-value',[p.food||0,p.production||0,p.gold||0,p.science||0,p.recruit||'',p.recruit?pacedCost(engine,s,projects[p.recruit].cost,'production'):0,count,focus]);
+  if(!findChoiceUseful(s,q,p))continue;const charts=findChartCount(s,q,p);
+  const n=engine.runPolicy('opening-find-value',[p.food||0,p.production||0,p.gold||0,p.science||0,p.recruit||'',p.recruit?pacedCost(engine,s,projects[p.recruit].cost,'production'):0,count,focus])+(charts?Math.min(12,charts)*(focus==='expansion'?2:1):0);
   if(n>value){value=n;best=i}
  }
  return {type:'opening-find',key:q.key,choice:best}
