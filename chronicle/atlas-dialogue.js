@@ -15,6 +15,16 @@ const CLASSIC_REFLECTIONS=Object.freeze({
  farther:["I saw a dying horizon. This one is still full of things to learn.","The far shore is millions of years away, yet the little green shoots feel familiar."],
  blazing:["The garden beyond the ice was not a miracle. Someone learned how to keep it alive.","Cavendish imagined a different way to govern. We found something worth trying here."]
 });
+// These seven journeys have a quest even without the classic-quest option.
+const EXPEDITION_REFLECTIONS=Object.freeze({
+ sampo:["Flour from the impossible mill taught our farmers what abundance could mean.","The coin was never the real invention. It was knowing what to build."],
+ vineta:["One coin saved a city. Our own bargain keeps a smaller promise alive.","I carry the drowned city's coastlines in a map that will not drown."],
+ redoubt:["We kept the watch. Someone else will stand here when I am gone.","I followed the voice into the dark and returned with a lesson, not an answer."],
+ ladyland:["Rokeya imagined sunlight doing our work. Our builders have begun a little of that.","The rain gardens are ours now. It feels good to borrow wisdom instead of power."],
+ lucian:["I measured our own sky against the sailor's tale. Wonder survived the comparison.","A route learned from a story becomes useful only when you walk it."],
+ ravenna:["Their ledgers survived a throne. Our cities have begun to keep something worth recording.","I counted new shores and remembered the hands bringing grain into Ravenna."],
+ 'twain-court':["A school matters when knowledge can travel without its teacher. Today it did.","The pattern is no longer mine. The craftspeople can make it better."]
+});
 const lines=Object.freeze({
  harvest:['The sky has forgotten summer. We must remember how to share.','The gate cannot ripen the wheat. Our choices matter now.'],
  harvestReserve:['The storehouse has never looked so much like a promise.'],
@@ -58,7 +68,14 @@ const lines=Object.freeze({
  roc:['The sailor’s impossible story suddenly seems almost restrained.'],
  emerald:['The people here know the difference between a trick and a promise.'],
  erewhon:['The silent workshops were not destroyed. Someone chose to close them.'],
- circe:['Every shore offers a reason to stop. Homer understood that much.']
+ circe:['Every shore offers a reason to stop. Homer understood that much.'],
+ sampo:["The smith's greatest skill was knowing what not to make.","Lönnrot's mill makes flour and coin. Which does a hungry city need?"],
+ vineta:["Lagerlöf gave the city a price of one small coin. What a terrible bargain.","I found a city borrowing an hour from the sea. No clock could save it."],
+ redoubt:["Hodgson imagined the last light. I found ordinary people still keeping watch.","They are not waiting for a hero. They are waiting for morning."],
+ ladyland:["Rokeya imagined gardens powered by the sun, not an empire powered by fear.","The scholars here collect sunlight and rain. I wish more kings studied gardening."],
+ lucian:["Lucian confessed he was making things up. I trust him more for that.","I met a sailor on the Moon. He asked me to check his figures."],
+ ravenna:["The crown changed hands. The harbor did not stop work.","Rome fell in the books I read. Here, the clerks still have tomorrow's work."],
+ 'twain-court':["Twain knew a clever visitor could still be a fool. I should remember that.","A school behind a castle gate is worth more than the castle."]
 })
 export const ATLAS_DIALOGUE=lines
 function hash(text){let h=2166136261;for(const c of String(text))h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
@@ -79,8 +96,9 @@ export function snapshotThoughts(s,G){
  }
  for(const e of s.expeditions||[]){const w=G.DIMENSIONS.find(x=>x.id===e.world);if(!w)continue;const art=G.dimensionImage(w),picture=art?.cols===1?art.file:'atlas-gate-v29.webp';add('world:'+e.world,lines[e.world]?e.world:'dimension',w.name,picture,e.turn);
   if(e.world==='porcelain'&&Number.isInteger(e.museum?.turn))q.push({key:'museum:porcelain',kind:'dimension',title:'A museum for everyone',art:picture,text:MUSEUM_LINE,turn:e.museum.turn});
-  const receipt=e.boon?.errand,copy=Object.hasOwn(CLASSIC_ERRANDS,e.world)&&CLASSIC_REFLECTIONS[e.world]?.[e.choice];
-  if(s.classicErrands===1&&copy&&Number.isInteger(receipt?.turn)&&receipt.done>=receipt.need)q.push({key:'errand:'+e.world,kind:'errand',title:'A lesson brought home · '+w.name,art:picture,text:copy,turn:receipt.turn});
+  const receipt=e.boon?.errand,classic=s.classicErrands===1&&Object.hasOwn(CLASSIC_ERRANDS,e.world)?CLASSIC_REFLECTIONS[e.world]?.[e.choice]:null;
+  const copy=classic||(Object.hasOwn(EXPEDITION_REFLECTIONS,e.world)?EXPEDITION_REFLECTIONS[e.world]?.[e.choice]:null);
+  if(copy&&Number.isInteger(receipt?.turn)&&receipt.turn<=s.turn&&receipt.done>=receipt.need)q.push({key:'errand:'+e.world,kind:'errand',title:'A lesson brought home · '+w.name,art:picture,text:copy,turn:receipt.turn});
  }
  for(const e of s.companionMoments||[])add('companion:'+e.companion,'companion',e.title||'A companion finds mastery','atlas-companion-mastery-v66.webp',e.turn)
  for(const e of s.chapters||[]){add('project:'+e.key,'wonder',e.city?e.city+' · '+e.key:'A great undertaking','atlas-wonder-v29.webp',e.turn)}

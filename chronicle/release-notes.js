@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.75',
+ version:'1.76',
  cards:Object.freeze([
+  {kind:'Atlas’s journal',title:'Lessons brought home',detail:'Seven worlds have distinct arrival thoughts and reflections when their quests are completed.',art:'art/home-twain-v175.webp',layout:'portrait'},
+  {kind:'Original sound',title:'A quiet quest reward',detail:'A brief bronze seal sounds once on real quest completion, respecting mute and other cues.',art:'art/world-vineta-v122.webp',layout:'landscape'},
   {kind:'New original artwork',title:'The City Between Crowns',detail:'Atlas visits Ravenna in a new animated home painting, also used in her field journal.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
   {kind:'New original artwork',title:'The Workshop Behind the Crown',detail:'Atlas rests in a medieval workshop. Find the portrait on the home screen and in her journal.',art:'art/home-twain-v175.webp',layout:'portrait'},
   {kind:'Journal quests',title:'Know what to do next',detail:'The Journal shows the active gateway quest, real progress and reward without extra prompts.',art:'art/world-vineta-v122.webp',layout:'landscape'},

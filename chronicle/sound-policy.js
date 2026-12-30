@@ -46,8 +46,28 @@ function gatePriority(before,after,result){
  if(after.victory&&!before.victory)return outcomeCue(after.victory);
  return result?.battle||result?.battles?.length?'attack':gate
 }
+// Completion is the paid receipt carried by the expedition, never a log,
+// progress counter, opened quest screen, or the crossing itself.
+export function questCue(before,after){
+ if(!before||!after||after.turn<before.turn)return null;
+ const completed=q=>Number.isInteger(q?.turn)&&q.done>=q.need;
+ const old=new Map((before.expeditions||[]).map(e=>[e.world,e.boon?.errand]));
+ return (after.expeditions||[]).some(e=>{
+  const q=e.boon?.errand;
+  return completed(q)&&q.turn>=before.turn&&q.turn<=after.turn&&!completed(old.get(e.world))&&
+   (old.has(e.world)||e.turn>=before.turn&&e.turn<=q.turn);
+ })?'quest-complete':null;
+}
+function questPriority(before,after,result,type){
+ if(!questCue(before,after))return null;
+ if(after.victory&&!before.victory)return outcomeCue(after.victory);
+ if(type==='war'||result.events?.some(e=>e.kind==='capture')||before.cities?.some(c=>!after.cities?.some(n=>n.id===c.id)))return 'danger';
+ if(type==='attack'||result.battle||result.battles?.length)return 'attack';
+ return studyCue(before,after)||'quest-complete';
+}
 export function actionCue(type,terrain,automated=false,before=null,after=null,result={}){
  const gate=gatePriority(before,after,result);if(gate)return gate;
+ const quest=questPriority(before,after,result,type);if(quest)return quest;
  if(automated)return null;
  if(type==='move')return terrain==='water'?'sail':terrain==='forest'?'forest-step':terrain==='hill'||terrain==='mountain'?'stone-step':'move';
  return ACTION_CUES[type]||null;
@@ -68,6 +88,7 @@ export function turnCue(old,next,result={},turnChime=false){
  if(next.victory&&!old.victory)return outcomeCue(next.victory);
  const gate=gatePriority(old,next,result);if(gate)return gate;
  const study=studyCue(old,next);if(study)return study;
+ const quest=questPriority(old,next,result);if(quest)return quest;
  if(next.cities.some(c=>c.buildings.length>(old.cities.find(q=>q.id===c.id)?.buildings.length??0))||next.units.length>old.units.length)return 'complete';
  if(next.cities.some(c=>c.pop>(old.cities.find(q=>q.id===c.id)?.pop??c.pop)))return 'growth';
  if(result.battles?.length)return 'attack';
@@ -79,7 +100,7 @@ export const watchGateCue=(before,next,result={})=>gatePriority(before,next,resu
 export function watchFrameCue(before,next,result={}){
  if(!before||!next)return null;
  if(next.victory&&!before.victory)return outcomeCue(next.victory);
- return watchGateCue(before,next,result)||studyCue(before,next);
+ return watchGateCue(before,next,result)||studyCue(before,next)||questPriority(before,next,result);
 }
 export function sceneCue(event){
  const kinds={capture:'danger','opening-find':'discovery','research-insight':'discovery','hero-command':'banner','companion-mastery':'banner','golden-age':'tradition',foundation:'settle',dimension:'return',gate:'gate-awaken',research:'research','domestic-rail':'complete','domestic-commerce':'treaty','maritime-commerce':'sail',chapter:'complete',wonder:'complete','resource-accord':'treaty',trade:'treaty',peace:'treaty',battle:'attack'};

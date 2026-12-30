@@ -101,6 +101,9 @@ export function playSound(event){
  case 'settle':chime(55,0,.18);chime(62,.11,.15);chime(67,.23,.19,.7);chime(71,.32,.11,.7);break;
  // A quiet seal closing and warm bronze resonance: distinct from the
  // bright scientific discovery chime and from routine turn feedback.
+ // A small tactile seal: a paperlike click followed by one struck, inharmonic
+ // metallic resonance. Distinct from the score, study and discovery chimes.
+ case 'quest-complete':noise(.065,.048,0,1650);tone(184,.16,.09,0,'triangle',132);tone(517,.31,.10,.045,'sine',503);tone(1133,.16,.027,.045,'sine',1091);break;
  case 'civic-complete':noise(.065,.055,0,870);tone(236,.34,.12,.045,'triangle',228);tone(489,.24,.038,.055,'sine',467);tone(341,.38,.085,.17,'sine',338);break;
  case 'research':chime(69,0,.14);chime(74,.1,.13);chime(77,.2,.14,.6);break;
  case 'complete':chime(60,0,.13);chime(67,.095,.14);chime(72,.20,.17,.74);break;
