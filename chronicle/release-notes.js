@@ -1,7 +1,11 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.64',
+ version:'1.65',
  cards:Object.freeze([
+  {kind:'New Atlas paintings',title:'Two visions of the future',detail:'Two new Atlas paintings for the home gallery and earned expedition journal.',art:'art/home-porcelain-v165.webp',layout:'portrait'},
+  {kind:'Literary quest',title:'A museum for everyone',detail:'Bring back the Porcelain catalogue, then optionally publish it at a real library for culture.',art:'art/home-porcelain-v165.webp',layout:'portrait'},
+  {kind:'Crossing refinement',title:'Know what travels',detail:'See actual gear effects, remaining charges, origins and what stays behind, before opening the gate.',art:'art/gear-legendary-folio-v163.webp',layout:'square'},
+  {kind:'Original sound effects',title:'The stone answers',detail:'A new quiet gate resonance sounds once on real manual or automatic awakening, even in Watch.',art:'art/home-farther-v165.webp',layout:'portrait'},
   {kind:'New civilization',title:'Amanirenas of Kush',detail:'Desert trade rewards good settlement choices; mobile Nubian archers excel at defense.',art:'art/amanirenas-v164.webp',layout:'portrait'},
   {kind:'Journal refinement',title:'Where did that loot go?',detail:'See recovered gear, its real location and remaining charges in each gate record.',art:'art/gear-legendary-folio-v163.webp',layout:'square'},
   {kind:'Fewer interruptions',title:'Let guards stand guard',detail:'Fortified units stop asking for orders. Real city danger remains visible.',art:'art/atlas-rally-v65.webp',layout:'landscape'},

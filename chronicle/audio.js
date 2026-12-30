@@ -56,7 +56,10 @@ export function playSound(event){
  case 'stone-step':noise(.055,.14,0,2600);noise(.08,.10,.12,1800);tone(150,.09,.08,0,'triangle',78);break;
  case 'sail':noise(.34,.15,0,440);noise(.27,.09,.17,800);tone(75,.25,.04,0,'sine',58);break;
  case 'purchase':noise(.065,.09,0,3200);chime(84,.035,.10,.20);chime(79,.11,.07,.17);break;
- case 'gate':tone(78,.72,.17,0,'sine',140);tone(180,.58,.07,.12,'sine',350);noise(.38,.06,.20,1200);chime(66,.32,.10,.65);chime(73,.47,.09,.85);break;
+ // A short original sound effect: stone resonance opens into a glassy,
+ // inharmonic shimmer. No repeated melody, sample, or additional music.
+ case 'gate-awaken':tone(86,.48,.15,0,'sine',155);tone(197,.25,.07,.07,'triangle',268);noise(.19,.06,.10,1050);tone(463,.37,.09,.16,'sine',618);tone(713,.30,.055,.22,'sine',736);break;
+ case 'gate-restore':case 'gate':tone(78,.72,.17,0,'sine',140);tone(180,.58,.07,.12,'sine',350);noise(.38,.06,.20,1200);chime(66,.32,.10,.65);chime(73,.47,.09,.85);break;
  case 'return':tone(140,.60,.12,0,'sine',63);noise(.44,.08,0,540);chime(62,.27,.12,.64);chime(69,.42,.10,.76);break;
  case 'loot':noise(.10,.06,0,1050);chime(64,.06,.10,.36);chime(71,.19,.11,.52);break;
  case 'enhance':tone(130,.38,.12,0,'sine',240);chime(69,.13,.12,.52);chime(76,.29,.10,.66);break;

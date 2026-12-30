@@ -33,6 +33,7 @@ import {recordChapter} from './atlas-scenes.js?v=92-culture';
 import {DIMENSIONS,gatewayWorldCount,dimensionFor,nextGatewayWorld,dimensionImage,expeditionLegacy,LEGACY_LABELS,expeditionOptions as enabledExpeditions,RELIC_FAMILIES,relicFamily,relicCollections,COMPANIONS} from './dimensions.js?v=96-journeys';
 import {errandText,errandOffer,advanceErrands} from './expedition-errands.js?v=99-harvest';
 import {classicErrandPick} from './classic-errands.js';
+import {publishMuseum} from './porcelain-museum.js';
 export {errandText};
 export {DIMENSIONS,gatewayWorldCount,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
 import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,ADDED_LEADERS,rulerInRoster,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
@@ -1593,6 +1594,7 @@ case 'clear-work-pins':{if(!c)return bad('Select a city');delete c.pinnedTiles;b
 case 'work-policy':{if(!c||(!Object.hasOwn(WORK_POLICIES,action.key)&&action.key!=='auto'))return bad('Select a city and valid land-work priority');if(action.key==='auto'){if(action.automatic)return bad('Only you can delegate a manual priority');c.workPolicyAuto=true;break}if(action.automatic&&c.workPolicy&&!c.workPolicyAuto)return bad('Manual city priority takes precedence');c.workPolicy=action.key;c.workPolicyAuto=!!action.automatic;break;}
 case 'choose-patron':{if(!s.cities.length||s.leaderId||!Object.hasOwn(LEADERS,action.key)||!patronAvailable(s,action.key))return bad('Choose one available historical patron after founding a city');s.leaderId=action.key;s.society={...society(s)};for(const q of s.units)if(signature(s,q.type)){q.variant=s.leaderId;q.mp=Math.min(q.mp,movement(q))}log(s,LEADERS[action.key].name+' joins the council. '+LEADERS[action.key].ability+'.');break;}
 case 'city-state-favour':{const why=s.factionName?'Not yet':FAVOURS.askCityStateFavour(engine,s,map,action,text=>log(s,text));if(why)return bad(why);break;}
+case 'publish-museum':{const why=publishMuseum(s,text=>log(s,text));if(why)return bad(why);break;}
 case 'culture-start':case 'civic-study':case 'civic-auto':case 'civic-policy':case 'civic-focus':{const error=civicAction(s,action);if(error)return bad(error);break;}
 case 'city-state-pact':{const offer=cityStateOffer(s,action.id);if(!offer?.available)return bad('Discover an independent city, found a home, and meet its terms');s.gold-=offer.cost;s.cityStatePacts=[...(s.cityStatePacts||[]),action.id];log(s,offer.city.name+' signs a friendship compact.'+(offer.quest?' Their request is fulfilled.':''));break;}
 case 'pantheon':{if(!s.cities.length||!Object.hasOwn(PANTHEONS,action.key))return bad('Found a city and choose a founding tradition');if(pantheonOf(s))return bad('This timeline has already chosen a founding tradition');s.society={...society(s),pantheon:action.key};log(s,'The people establish '+PANTHEONS[action.key].name+'.');break;}

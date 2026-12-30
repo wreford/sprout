@@ -17,8 +17,25 @@ export function nextScore(mode,current,ended=false){
  if(index<0)return rotation[0];
  return ended?rotation[(index+1)%rotation.length]:current;
 }
-const ACTION_CUES=Object.freeze({move:'move',settle:'settle',improve:'improve',trade:'treaty',gadget:'relic',recharge:'relic',attack:'attack',fortify:'fortify',war:'danger',peace:'treaty',project:'select',research:'select',buy:'purchase',hold:'select',wake:'select','attune-gate':'gate',expedition:'return',rally:'banner',ward:'relic',pantheon:'tradition','opening-find':'discovery','choose-patron':'banner',worldview:'select',value:'select','examine':'research','restore-gate':'gate','gear-take':'loot','gear-replace':'loot','gear-use':'relic','gear-socket':'enhance','ruin-search':'excavate','ruin-encounter':'excavate','city-state-favour':'treaty','city-state-pact':'treaty'});
-export function actionCue(type,terrain,automated=false){
+const ACTION_CUES=Object.freeze({move:'move',settle:'settle',improve:'improve',trade:'treaty',gadget:'relic',recharge:'relic',attack:'attack',fortify:'fortify',war:'danger',peace:'treaty',project:'select',research:'select',buy:'purchase',hold:'select',wake:'select',expedition:'return',rally:'banner',ward:'relic',pantheon:'tradition','opening-find':'discovery','choose-patron':'banner',worldview:'select',value:'select','examine':'research','gear-take':'loot','gear-replace':'loot','gear-use':'relic','gear-socket':'enhance','ruin-search':'excavate','ruin-encounter':'excavate','city-state-favour':'treaty','city-state-pact':'treaty'});
+// A gate receipt is the committed change, not the clicked button, a log
+// string, or how many times an illustration is shown. Both old saves and
+// restored timelines can be inspected without emitting anything. A committed
+// turn/frame coalesces multiple fresh gates into one brief cue.
+const newGate=(before,after,key)=>(after[key]||[]).some(tile=>!(before[key]||[]).includes(tile));
+export function gateCue(before,after){
+ if(!before||!after)return null;
+ if(newGate(before,after,'restoredGates'))return 'gate-restore';
+ if(newGate(before,after,'attunedGates'))return 'gate-awaken';
+ return null
+}
+function gatePriority(before,after,result){
+ const gate=gateCue(before,after);if(!gate)return null;
+ if(after.victory&&!before.victory)return outcomeCue(after.victory);
+ return result?.battle||result?.battles?.length?'attack':gate
+}
+export function actionCue(type,terrain,automated=false,before=null,after=null,result={}){
+ const gate=gatePriority(before,after,result);if(gate)return gate;
  if(automated)return null;
  if(type==='move')return terrain==='water'?'sail':terrain==='forest'?'forest-step':terrain==='hill'||terrain==='mountain'?'stone-step':'move';
  return ACTION_CUES[type]||null;
@@ -29,13 +46,17 @@ export function outcomeCue(outcome){
 }
 export function turnCue(old,next,result={},turnChime=false){
  if(next.victory&&!old.victory)return outcomeCue(next.victory);
+ const gate=gatePriority(old,next,result);if(gate)return gate;
  if(next.techs.length>old.techs.length)return 'research';
  if(next.cities.some(c=>c.buildings.length>(old.cities.find(q=>q.id===c.id)?.buildings.length??0))||next.units.length>old.units.length)return 'complete';
  if(next.cities.some(c=>c.pop>(old.cities.find(q=>q.id===c.id)?.pop??c.pop)))return 'growth';
  if(result.battles?.length)return 'attack';
  return turnChime?'turn':null;
 }
+// Watch uses the same actual gate delta even if the matching scene was
+// dropped by the cinematic priority limit or the player disabled scenes.
+export const watchGateCue=(before,next,result={})=>gatePriority(before,next,result);
 export function sceneCue(event){
- const kinds={capture:'danger','opening-find':'discovery','research-insight':'research','hero-command':'banner','companion-mastery':'banner','golden-age':'tradition',foundation:'settle',dimension:'return',gate:'gate',research:'research','domestic-rail':'complete','domestic-commerce':'treaty','maritime-commerce':'sail',chapter:'complete',wonder:'complete','resource-accord':'treaty',trade:'treaty',peace:'treaty',battle:'attack'};
+ const kinds={capture:'danger','opening-find':'discovery','research-insight':'research','hero-command':'banner','companion-mastery':'banner','golden-age':'tradition',foundation:'settle',dimension:'return',gate:'gate-awaken',research:'research','domestic-rail':'complete','domestic-commerce':'treaty','maritime-commerce':'sail',chapter:'complete',wonder:'complete','resource-accord':'treaty',trade:'treaty',peace:'treaty',battle:'attack'};
  return event?.kind==='legacy'?outcomeCue(event.title):kinds[event?.kind]||null;
 }

@@ -3,6 +3,7 @@
 // no unearned achievements, no names in unexplored territory, no repeated
 // turn filler. Variants select deterministically by seed and event, not time.
 import {CLASSIC_ERRANDS} from './classic-errands.js';
+import {MUSEUM_LINE} from './porcelain-museum.js';
 // These lines stay in Atlas's optional journal. They only follow a real, paid
 // deed; no extra scene, notification, turn requirement or borrowed quotation.
 const CLASSIC_REFLECTIONS=Object.freeze({
@@ -77,6 +78,7 @@ export function snapshotThoughts(s,G){
   if(!s.landing&&!inherited.has(tech)&&s.techs?.includes(tech)&&cutoff<=G.ERAS.findIndex(e=>e.id===t?.era))add('tech:'+tech,tech,t.name,'atlas-research-v29.webp')
  }
  for(const e of s.expeditions||[]){const w=G.DIMENSIONS.find(x=>x.id===e.world);if(!w)continue;const art=G.dimensionImage(w),picture=art?.cols===1?art.file:'atlas-gate-v29.webp';add('world:'+e.world,lines[e.world]?e.world:'dimension',w.name,picture,e.turn);
+  if(e.world==='porcelain'&&Number.isInteger(e.museum?.turn))q.push({key:'museum:porcelain',kind:'dimension',title:'A museum for everyone',art:picture,text:MUSEUM_LINE,turn:e.museum.turn});
   const receipt=e.boon?.errand,copy=Object.hasOwn(CLASSIC_ERRANDS,e.world)&&CLASSIC_REFLECTIONS[e.world]?.[e.choice];
   if(s.classicErrands===1&&copy&&Number.isInteger(receipt?.turn)&&receipt.done>=receipt.need)q.push({key:'errand:'+e.world,kind:'errand',title:'A lesson brought home · '+w.name,art:picture,text:copy,turn:receipt.turn});
  }

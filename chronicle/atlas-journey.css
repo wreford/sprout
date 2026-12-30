@@ -496,3 +496,13 @@ dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margi
 .expedition-gear-receipt>span{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
 .expedition-gear-receipt strong{font-size:12px;line-height:1.25;color:#e3d7b7}
 .expedition-gear-receipt small{font-size:11px;line-height:1.25;color:#b7c5c6}
+
+/* Crossing choices are the manifest, not another inventory manager. */
+.pack-crossing .crossing-count{font-weight:700;color:#dfc890;text-align:center;margin:5px 0}
+.pack-crossing .crossing-gear{padding:7px 3px;align-items:flex-start;gap:7px;min-height:54px}
+.pack-crossing .crossing-gear>input{margin:8px 0 0}
+.pack-crossing .crossing-gear>.pack-icon{margin-top:4px;width:34px;height:34px;flex:none}
+.pack-crossing .crossing-gear-copy{min-width:0;flex:1;overflow-wrap:anywhere;line-height:1.25}
+.pack-crossing .crossing-gear-origin b{color:#e2c68a}
+.pack-crossing .crossing-gear:has(input:checked) .crossing-gear-origin b{color:#a6d8b5}
+.pack-crossing .crossing-gear-effect{color:#c9d6d4}

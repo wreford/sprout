@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,statSync,readFileSync} from 'node:fs';
-import {normalizeAudio,musicEnabled,effectsEnabled,SCORE_TRACKS,nextScore,actionCue,turnCue,sceneCue} from './sound-policy.js';
+import {normalizeAudio,musicEnabled,effectsEnabled,SCORE_TRACKS,nextScore,actionCue,turnCue,sceneCue,gateCue,watchGateCue} from './sound-policy.js';
 test('old sound preferences survive; default quietly rotates five actual local recordings',()=>{
  const a=normalizeAudio({music:false,sfx:true,musicVolume:.25,sfxVolume:2});
  assert.equal(a.music,false);assert.equal(a.musicVolume,.25);assert.equal(a.sfxVolume,1);assert.equal(a.musicTrack,'cycle');assert.equal(a.turnChime,false);assert.equal(a.muted,false);
@@ -14,11 +14,11 @@ test('old sound preferences survive; default quietly rotates five actual local r
 });
 test('distinct sounds reflect real terrain and Atlas actions; automated clicks do not spam',()=>{
  const steps=['water','forest','hill','grass'].map(t=>actionCue('move',t));assert.equal(new Set(steps).size,4);
- for(const type of ['attune-gate','expedition','gadget','rally','pantheon','opening-find','buy'])assert(actionCue(type));
+ for(const type of ['expedition','gadget','rally','pantheon','opening-find','buy'])assert(actionCue(type));
  assert.equal(actionCue('move','water',true),null);assert.equal(actionCue('settle','grass',true),null);
  assert.equal(actionCue('unknown'),null);
  assert.equal(actionCue('gear-take'),'loot');assert.equal(actionCue('gear-socket'),'enhance');assert.equal(actionCue('ruin-search'),'excavate');
- assert.equal(actionCue('gear-use'),'relic');assert.equal(actionCue('restore-gate'),'gate');assert.equal(actionCue('city-state-pact'),'treaty');
+ assert.equal(actionCue('gear-use'),'relic');assert.equal(actionCue('restore-gate'),null);assert.equal(actionCue('attune-gate'),null);assert.equal(actionCue('city-state-pact'),'treaty');
  for(const type of ['gear-take','gear-socket','ruin-search','gear-use','restore-gate','city-state-pact','gear-move','gear-rotate'])assert.equal(actionCue(type,'grass',true),null);
  assert.equal(actionCue('gear-move'),null);assert.equal(actionCue('gear-rotate'),null);
 
@@ -32,7 +32,7 @@ test('ordinary turns stay quiet, true defeat is never celebrated, discovery wins
  assert.equal(turnCue(old,{...old,techs:['masonry']},{battles:[{}]}),'research');
  assert.equal(turnCue(old,{...old,cities:[{id:1,buildings:[],pop:2}]}),'growth');
  assert.equal(turnCue(old,old,{battles:[{}]}),'attack');
- assert.equal(sceneCue({kind:'gate'}),'gate');assert.equal(sceneCue({kind:'dimension'}),'return');
+ assert.equal(sceneCue({kind:'gate'}),'gate-awaken');assert.equal(sceneCue({kind:'dimension'}),'return');
  assert.equal(sceneCue({kind:'legacy',title:'A rival claims the era'}),'defeat');assert.equal(sceneCue({kind:'rival'}),null);
 });
 test('real audio module waits for a gesture, retries rejected play, preserves position and rotates songs',async()=>{
@@ -50,7 +50,7 @@ test('real audio module waits for a gesture, retries rejected play, preserves po
   assert.equal(plays.length,0);handlers.pointerdown();await settle();assert.equal(plays.length,1);assert(paused);
   handlers.pointerdown();await settle();assert.equal(plays.length,2);assert(!paused);
   media.currentTime=12;handlers.pointerdown();assert.equal(plays.length,2);assert.equal(media.currentTime,12);
-  sound.playSound('gate');const fired=osc;assert(fired>0);sound.playSound('gate');assert.equal(osc,fired);
+  sound.playSound('gate-awaken');const fired=osc;assert.equal(fired,4);sound.playSound('gate-awaken');assert.equal(osc,fired);
   doc.hidden=true;handlers.visibilitychange();assert(paused);assert.equal(suspends[0].state,'suspended');
   doc.hidden=false;handlers.visibilitychange();await settle();assert.equal(media.currentTime,12);assert(!paused);
   media.pause();mediaHandlers.ended();await settle();assert.equal(source,SCORE_TRACKS.quiet);assert(!paused);
@@ -64,9 +64,9 @@ test('real audio module waits for a gesture, retries rejected play, preserves po
 
   sound.changeAudio('musicTrack','journey');await settle();assert.equal(source,SCORE_TRACKS.journey);
   media.currentTime=17;const beforeMute=sound.audioSettings();sound.changeAudio('muted',true);assert(paused);assert.deepEqual(sound.audioSettings(),{...beforeMute,muted:true});
-  sound.playSound('discovery');assert.equal(osc,fired);handlers.pointerdown();await settle();assert(paused);
+  sound.playSound('gate-awaken');sound.playSound('discovery');assert.equal(osc,fired);handlers.pointerdown();await settle();assert(paused);
   sound.changeAudio('muted',false);await settle();assert(!paused);assert.equal(media.currentTime,17);assert.deepEqual(sound.audioSettings(),beforeMute);
-  sound.changeAudio('music',false);assert(paused);sound.changeAudio('sfx',false);assert.equal(suspends[0].state,'suspended');sound.playSound('gate');assert.equal(osc,fired);
+  sound.changeAudio('music',false);assert(paused);sound.changeAudio('sfx',false);assert.equal(suspends[0].state,'suspended');sound.playSound('gate-awaken');assert.equal(osc,fired);
   sound.changeAudio('musicVolume','invalid');assert.equal(sound.audioSettings().musicVolume,.38);
  }finally{for(const [k,v] of Object.entries(prior))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
@@ -78,6 +78,7 @@ test('actual action entry plays one cue for successful discoveries, no error cue
   const body=js.split("case '"+kind+"':")[1].split("case '")[0];
   assert.doesNotMatch(body,/playSound\(/);
  }
+ assert.match(js,/actionCue\(a.type,map\[a.tile\?\?getUnit\(\)\?\.tile\]\?\.terrain,automated,old,state,out\)/);
  assert.match(js,/\['unwritten','The Unwritten Maps'\]/);assert.match(js,/\['doorway','Doorway Beneath the Stars'\]/);assert.match(js,/\['river','The River Keeps Time'\]/);
 });
 
@@ -85,4 +86,18 @@ test('master mute is shared across manual and Watch settings without changing ei
  const a=normalizeAudio({music:false,sfx:true,musicVolume:.2,sfxVolume:.7,muted:true});
  assert(!musicEnabled(a)&&!effectsEnabled(a));const b=normalizeAudio({...a,muted:false});assert(!musicEnabled(b)&&effectsEnabled(b));assert.deepEqual({...b,muted:true},a);
  const game=readFileSync(new URL('game.js',import.meta.url),'utf8'),watch=readFileSync(new URL('watch.js',import.meta.url),'utf8');assert.match(game,/id="mute-switch" data-audio="muted"/);assert.match(game,/class="audio-more"/);assert.match(game,/id="music-percent"/);assert.match(watch,/changeAudio\('muted',watchMute.checked\)/);
+});
+
+test('gate receipts are the only awakening trigger; victory and battle take priority',()=>{
+ const old={cities:[],units:[],techs:[],victory:'',attunedGates:[3]},awake={...old,attunedGates:[3,5]},restored={...awake,restoredGates:[5]};
+ assert.equal(gateCue(old,old),null);assert.equal(gateCue(null,awake),null);assert.equal(gateCue(awake,old),null);
+ assert.equal(gateCue(old,awake),'gate-awaken');assert.equal(gateCue(awake,restored),'gate-restore');
+ assert.equal(actionCue('attune-gate','grass',false,old,awake),'gate-awaken');assert.equal(actionCue('restore-gate','grass',false,awake,restored),'gate-restore');
+ assert.equal(actionCue('attune-gate','grass',true,old,awake),'gate-awaken');assert.equal(actionCue('attune-gate','grass',false,awake,awake),null);
+ assert.equal(actionCue('city-state-favour','grass',false,old,awake),'gate-awaken');
+ assert.equal(turnCue(old,{...awake,techs:['writing']}),'gate-awaken');
+ assert.equal(turnCue(old,awake,{battles:[{}]}),'attack');
+ assert.equal(turnCue(old,{...awake,victory:'Gateway victory'},{battles:[{}]}),'victory');
+ assert.equal(watchGateCue(old,awake,{events:[]}),'gate-awaken');assert.equal(watchGateCue(awake,awake,{events:[{kind:'gate'}]}),null);
+ assert.equal(watchGateCue(old,awake,{battles:[{}]}),'attack');assert.equal(watchGateCue(old,{...awake,victory:'A rival claims the era'}),'defeat');
 });

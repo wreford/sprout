@@ -41,3 +41,10 @@ export function expeditionReceiptText({record,gear=null,packed=false,available=f
  const receipt=gear?gear.rarity+' '+gear.name+(packed?' packed':stashed?' stored':available?' saved for later':' recovered'):'';
  return join([(record.legendary?'Legendary · ':'')+'Recovered '+record.artifact,receipt,family?family+' awakened':'',gemsGained?'+'+count(gemsGained,'Chrono gem'):'',hp+' HP · '+count(charges,'charge')+' left'])
 }
+
+// Optional follow-up appears only in the journal after its catalogue is earned.
+export function museumRecordHtml(q){
+ if(!q)return '';
+ if(q.published)return ''; // The earned Atlas journal entry is the permanent display.
+ return '<section class="atlas-journal-entry museum-quest"><div style="width:100%"><h3>Open a public museum</h3><p class="small-note">Share the catalogue in a library. Keep the artifact.</p><button class="choice" data-do="publish-museum" '+(q.ready?'':'disabled')+'><span>Publish catalogue</span><small>'+escape(q.cost)+' gold → +'+escape(q.reward)+' culture</small></button>'+(q.reason?'<small class="small-note">'+escape(q.reason)+'</small>':'')+'</div></section>'
+}

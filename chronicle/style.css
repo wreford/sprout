@@ -1029,8 +1029,9 @@ dialog#dialog .choice.expedition-path.legendary-path{border-color:#bfa46b;backgr
 
 /* The two new paintings have higher-set faces. Keep titles above the
    traveller's eyes even in short portrait browser viewports. */
-#home-screen:is([data-home-scene="angkor"],[data-home-scene="peten"]) .home-landscape{top:6%}
-@media(max-height:750px){#home-screen:is([data-home-scene="angkor"],[data-home-scene="peten"]) .home-landscape{top:10%}}
+#home-screen:is([data-home-scene="angkor"],[data-home-scene="peten"],[data-home-scene="porcelain"],[data-home-scene="farther"]) .home-landscape{top:6%}
+@media(max-height:750px){#home-screen:is([data-home-scene="angkor"],[data-home-scene="peten"]) .home-landscape{top:10%}#home-screen:is([data-home-scene="porcelain"],[data-home-scene="farther"]) .home-landscape{top:6%}}
+@media(max-height:620px){#home-screen:is([data-home-scene="porcelain"],[data-home-scene="farther"]) .home-landscape{top:-2%}}
 
 /* Atlas stays on the map. Only floating map chrome is translucent;
    content, small type, focus, danger and primary actions retain full opacity. */
@@ -1063,3 +1064,5 @@ dialog#dialog .choice.expedition-path.legendary-path{border-color:#bfa46b;backgr
 
 /* One saved master mute with compact optional effect previews. */
 .audio-volume-label{display:flex;justify-content:space-between;align-items:center;gap:8px}.audio-volume-label output{color:var(--gold);font-variant-numeric:tabular-nums}.audio-more{border-top:1px solid var(--line);padding:5px 0}.audio-more>summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--gold);cursor:pointer}.audio-more>summary::before{content:"▸"}.audio-more[open]>summary::before{content:"▾"}
+
+.dimension-record .field-portrait{aspect-ratio:1.65;background-size:cover}

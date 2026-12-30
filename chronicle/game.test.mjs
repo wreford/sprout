@@ -281,11 +281,12 @@ test('miniatures with differing art padding share foot position and visible heig
  assert(figureLayout(ba,100,true).height>la.height);
 })
 
-import {HOME_SCENES,HOME_TAGLINES,nextHomeScene} from './home-art.js';
-test('home art has thirteen distinct assets, no immediate repeats, and no world changes',()=>{
- assert.equal(HOME_SCENES.length,13);assert.equal(HOME_TAGLINES.length,3);
+import {HOME_SCENES,HOME_TAGLINES,nextHomeScene,homeSceneForWorld} from './home-art.js';
+test('home art has fifteen distinct assets, no immediate repeats, and no world changes',()=>{
+ assert.equal(HOME_SCENES.length,15);assert.equal(HOME_TAGLINES.length,3);
  assert.equal(new Set(HOME_SCENES.map(s=>s.file)).size,HOME_SCENES.length);
  for(const s of HOME_SCENES){assert(fs.existsSync(new URL('art/'+s.file.split('?')[0],import.meta.url)));assert(s.portal.every(x=>x>=0&&x<=100))}
+ assert.equal(homeSceneForWorld('porcelain').file,'home-porcelain-v165.webp');assert.equal(homeSceneForWorld('farther').file,'home-farther-v165.webp');assert.equal(homeSceneForWorld('eloi'),null);
  for(let previous=0;previous<HOME_SCENES.length;previous++){const choices=Array.from({length:100},(_,i)=>nextHomeScene(previous,i/100));assert.equal(new Set(choices).size,HOME_SCENES.length-1);assert(!choices.includes(previous));}
 })
 

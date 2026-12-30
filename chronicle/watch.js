@@ -2,7 +2,7 @@ import {portraitPosition} from './companion-portraits.js';
 import {parallelSummary} from './parallel-histories.js?v=99-harvest';
 import {eventThought,voiceLine} from './atlas-dialogue.js?v=99-harvest';
 import {playSound,changeAudio,audioSettings} from './audio.js?v=96-journeys';
-import {sceneCue} from './sound-policy.js?v=92-culture';
+import {sceneCue,watchGateCue} from './sound-policy.js?v=92-culture';
 import {portraitAtlas} from './leaders.js?v=96-journeys';
 import {HOME_SCENES} from './home-art.js?v=99-harvest';
 import * as G from './game-model.js?v=99-harvest';
@@ -14,7 +14,7 @@ const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},nu
 const params=new URLSearchParams(location.search);
 let scenario=G.scenarioSettings({openingPace:1,rosterVersion:2,expandedArms:1,expandedWorks:1,id:params.get('scenario')||'random',pace:'marathon',...Object.fromEntries(['size','region','era','difficulty','rivals','victory','turnLimit','pantheonStrength','cityStateDensity','cityStateStrength','parallel'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))},G.REGIONS.map(r=>r.key));
 const seedValue=x=>{const n=Number(x);return x!==null&&String(x).trim()!==''&&Number.isInteger(n)&&n>=0&&n<2147483647?n:null};
-let voiceSeen=new Set(),voiceTurn=-Infinity;let worker=null,state=null,map=null,playing=true,busy=false,timer=null,sceneTimer=null,animationTimer=null,sequence=0,queue=[],latest=null,seed=0,introIndex=-1;
+let voiceSeen=new Set(),voiceTurn=-Infinity;let worker=null,state=null,map=null,playing=true,busy=false,timer=null,sceneTimer=null,animationTimer=null,sequence=0,queue=[],latest=null,frameCue=null,seed=0,introIndex=-1;
 const speed=()=>Number($('watch-speed').value)||1,randomSeed=()=>Math.floor(Math.random()*2147483647);
 function clearTimers(){clearTimeout(timer);clearTimeout(sceneTimer);timer=sceneTimer=null}
 function viewState(){return $('watch-reveal').checked?{...state,explored:map.map(t=>t.i)}:state}
@@ -35,7 +35,7 @@ function showScene(event){
  portrait.hidden=true;portrait.classList.toggle('relic-portrait',Number.isInteger(recipe.companion)||(Number.isInteger(recipe.relic)&&recipe.relic>=0)||(Number.isInteger(recipe.boon)&&recipe.boon>=0));if(Number.isInteger(recipe.companion)){portrait.hidden=false;const p=recipe.companionPortrait;if(p){const {size,position}=portraitPosition(p);portrait.style.backgroundImage='url(art/'+p.file+')';portrait.style.backgroundSize=size;portrait.style.backgroundPosition=position}}else if(Number.isInteger(recipe.relic)&&recipe.relic>=0){portrait.hidden=false;portrait.style.backgroundImage='url(art/relic-resonance-v62.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.relic%2)*100+'% '+Math.floor(recipe.relic/2)*100+'%'}else if(Number.isInteger(recipe.boon)&&recipe.boon>=0){portrait.hidden=false;portrait.style.backgroundImage='url(art/expedition-boons-v63.webp)';portrait.style.backgroundSize='200% 200%';portrait.style.backgroundPosition=(recipe.boon%2)*100+'% '+Math.floor(recipe.boon/2)*100+'%'}else if(recipe.leader){const p=portraitAtlas(recipe.leader);if(p){portrait.hidden=false;portrait.style.backgroundImage='url("art/'+p.file+'")';portrait.style.backgroundSize=p.standalone?'contain':'200% '+(p.rows*100)+'%';portrait.style.backgroundPosition=p.standalone?'center':(p.index%2)*100+'% '+Math.floor(p.index/2)*(100/(p.rows-1))+'%'}}
  if(Number.isInteger(event.tile)&&map[event.tile]&&($('watch-reveal').checked||state.explored.includes(event.tile)))view.center(event.tile);
  try{$('scene-map').src=canvas.toDataURL('image/webp',.68)}catch{$('scene-map').removeAttribute('src')}
- panel.dataset.variant=String(recipe.variant);$('scene-title').textContent=event.title;$('scene-detail').textContent=event.detail;$('scene-time').textContent='TURN '+event.turn+' · '+G.formatYear(G.campaignYear({...state,turn:event.turn}));const thought=$('scene-thought'),line=$('watch-thoughts').checked?eventThought(event,state,voiceSeen,voiceTurn):null;thought.hidden=!line;thought.textContent=line?'“'+line.text+'”':'';if(line){voiceSeen.add(line.key);voiceTurn=event.turn}panel.hidden=false;latest=event;playSound(sceneCue(event));
+ panel.dataset.variant=String(recipe.variant);$('scene-title').textContent=event.title;$('scene-detail').textContent=event.detail;$('scene-time').textContent='TURN '+event.turn+' · '+G.formatYear(G.campaignYear({...state,turn:event.turn}));const thought=$('scene-thought'),line=$('watch-thoughts').checked?eventThought(event,state,voiceSeen,voiceTurn):null;thought.hidden=!line;thought.textContent=line?'“'+line.text+'”':'';if(line){voiceSeen.add(line.key);voiceTurn=event.turn}panel.hidden=false;latest=event;if(!frameCue)playSound(sceneCue(event));
  sceneClock()
 }
 function intro(){
@@ -59,7 +59,7 @@ function displayFrame(frame){
  $('watch-turn').textContent=String(state.turn).padStart(2,'0');$('watch-gold').textContent=state.gold;$('watch-science').textContent=state.science;$('watch-score').textContent=state.score;
  $('watch-location').textContent=G.formatYear(G.campaignYear(state))+' · '+state.arrival.name;
  $('watch-status').textContent=state.victory||state.cities.length+' cities · '+state.techs.length+' discoveries · '+(state.culture?state.culture.completed.length+' civics · ':'')+(state.expeditions||[]).length+' other worlds';
- $('watch-loading').hidden=true;queue=frame.events||[];
+ $('watch-loading').hidden=true;queue=frame.events||[];frameCue=frame.initial?null:watchGateCue(before,state,frame);
  if(frame.initial){busy=false;updateControls();intro();return}
  // Give each completed turn its actual movement before the illustration or next
  // frame. Pause stops future orders, not the current animation.
@@ -69,13 +69,15 @@ function displayFrame(frame){
   if(!document.hidden&&view.isPresenting()){animationTimer=setTimeout(present,45);return}
   animationTimer=null;if(document.hidden)view.clearMotion();
   busy=false;updateControls();
+  // The gate frame already owns its one priority cue, even with scenes off.
+  if(frameCue)playSound(frameCue);
   if($('watch-scenes').checked&&queue.length){showScene(queue.shift());return}
   schedule(state.victory?7000:turnDelay())
  }
  present()
 }
 function start(nextSeed){
- clearTimers();clearTimeout(animationTimer);animationTimer=null;queue=[];latest=null;voiceSeen=new Set();voiceTurn=-Infinity;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
+ clearTimers();clearTimeout(animationTimer);animationTimer=null;queue=[];latest=null;frameCue=null;voiceSeen=new Set();voiceTurn=-Infinity;$('watch-scene').hidden=true;worker?.terminate();worker=null;state=null;map=null;busy=true;playing=true;seed=nextSeed;$('watch-seed').value=seed;view.clearMotion();$('watch-loading').hidden=false;$('watch-loading').textContent='Opening the gate…';$('watch-status').textContent='An independent campaign. Your own save is untouched.';updateControls();
  const token=++sequence;worker=new Worker(new URL('./watch-worker.js?v=99-harvest',import.meta.url),{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};

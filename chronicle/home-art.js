@@ -12,8 +12,11 @@ export const HOME_SCENES=Object.freeze([
  {id:'winter',name:'The gate in winter',file:'home-winter-v26.webp',portal:[86,55],story:['Atlas Jackson finds a gate sealed in ice.','Even the coldest age hides a spark.']},
  {id:'roman-crossroads',name:'After the empire',file:'roman-crossroads-v104.webp',portal:[17,44],story:['Atlas Jackson finds the west at a crossroads.','The empire is gone. Its roads and stories remain.']},
  {id:'angkor',name:'Angkor at dawn',file:'home-angkor-v151.webp',portal:[86,58],story:['Atlas Jackson follows the causeway toward the temples.','The water holds a doorway older than the city.']},
- {id:'peten',name:'Stars above Petén',file:'home-peten-v151.webp',portal:[87,57],story:['Atlas Jackson finds the astronomers’ courtyard.','The stars look familiar. The doorway does not.']}
+ {id:'peten',name:'Stars above Petén',file:'home-peten-v151.webp',portal:[87,57],story:['Atlas Jackson finds the astronomers’ courtyard.','The stars look familiar. The doorway does not.']},
+ {id:'porcelain',world:'porcelain',name:'The Palace of Green Porcelain',file:'home-porcelain-v165.webp',portal:[86,61],story:['Atlas Jackson walks among the relics of an unknowable age.','Even the museum has become history.']},
+ {id:'farther',world:'farther',name:'The Further Vision',file:'home-farther-v165.webp',portal:[85,59],story:['Atlas Jackson stands on the last shore beneath a red sun.','Even here, the ancient doorway waits.']}
 ]);
+export const homeSceneForWorld=id=>HOME_SCENES.find(scene=>scene.world===id)||null;
 export const HOME_TAGLINES=['THE AGE YOU WERE NEVER MEANT TO SEE','HISTORY IS NOT YET WRITTEN','EVERY AGE HAS A DOORWAY'];
 export function nextHomeScene(previous=-1,random=Math.random()){
  const count=HOME_SCENES.length,valid=previous>=0&&previous<count,limit=valid?count-1:count,n=Math.max(0,Math.min(limit-1,Math.floor(random*limit)));
