@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.51',
+ version:'1.52',
  cards:Object.freeze([
+  {kind:'Original soundtrack',title:'Doorway Beneath the Stars',detail:'A fourth original two-minute score: quiet oboe, strings and plucked instruments.',art:'art/home-peten-v151.webp',layout:'landscape'},
   {kind:'Original world art',title:'Angkor at dawn',detail:'Atlas crosses a Khmer causeway in a new illustrated home-screen scene.',art:'art/home-angkor-v151.webp',layout:'landscape'},
   {kind:'Original world art',title:'Stars above Petén',detail:'A Maya courtyard beneath unfamiliar stars. Two new animated home scenes.',art:'art/home-peten-v151.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'Meet the council',detail:'Browse twenty rulers. Tap a portrait for its trait, signature unit and invitation.',art:'art/historical-leaders-v148.webp',layout:'figures'},

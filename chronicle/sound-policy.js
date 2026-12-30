@@ -1,6 +1,6 @@
 // Sound follows actual actions/state deltas, not every render or AI order.
-export const SCORE_TRACKS=Object.freeze({journey:'./audio/theme.mp3?v=19',quiet:'./audio/quiet-v83.mp3',unwritten:'./audio/unwritten-v120.mp3'});
-export const SCORE_MODES=Object.freeze(['cycle','journey','quiet','unwritten']);
+export const SCORE_TRACKS=Object.freeze({journey:'./audio/theme.mp3?v=19',quiet:'./audio/quiet-v83.mp3',unwritten:'./audio/unwritten-v120.mp3',doorway:'./audio/doorway-stars-v152.mp3'});
+export const SCORE_MODES=Object.freeze(['cycle','journey','quiet','unwritten','doorway']);
 export const AUDIO_DEFAULTS=Object.freeze({music:true,sfx:true,musicVolume:.38,sfxVolume:.55,musicTrack:'cycle',turnChime:false});
 export function normalizeAudio(raw={}){
  const x={...AUDIO_DEFAULTS};if(!raw||typeof raw!=='object')return x;
