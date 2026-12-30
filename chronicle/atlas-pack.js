@@ -17,6 +17,7 @@ export const GEAR=Object.freeze({
  condenser:Object.freeze({name:'Aether condenser',rarity:'Rare',size:2,max:1,power:2,icon:'◇',detail:'Restore up to 2 relic charges. One charge and one move.'}),
  surgeon:Object.freeze({name:'Field surgeon’s chest',rarity:'Rare',size:3,max:1,power:30,icon:'✚',detail:'Heal up to 30 HP each for three wounded friendly soldiers within two hexes. Excludes Atlas. One charge and one move.'}),
  hourglass:Object.freeze({name:'Courier’s hourglass',rarity:'Rare',size:2,max:2,power:2,icon:'⌛',detail:'Restore up to 2 movement to one exhausted adjacent friendly scout, builder or settler. One charge and one Atlas move.'}),
+ patternwheel:Object.freeze({name:'Apprentice’s pattern wheel',rarity:'Rare',size:2,max:1,icon:'⚙',detail:'Build one legal land improvement on Atlas’s current tile. One charge and one move.'}),
  ward:Object.freeze({name:'Guardian charm',rarity:'Legendary',size:3,max:1,power:30,ward:24,icon:'◇',detail:'Protect Atlas through the next turn and restore 30 HP. One charge and one move.'}),
 });
 const RARITIES=Object.freeze(['Common','Uncommon','Rare','Legendary']);
@@ -26,7 +27,7 @@ export const CHRONO_SOCKETS=Object.freeze({
  potent:Object.freeze({name:'Echo gem',detail:'Strengthens the item’s effect'}),
 });
 const modifiers=Object.keys(CHRONO_SOCKETS);
-const potential=type=>!['compass','hourglass'].includes(type);
+const potential=type=>!['compass','hourglass','patternwheel'].includes(type);
 const legalAffix=(type,mod)=>modifiers.includes(mod)&&(mod!=='compact'||GEAR[type]?.size>1)&&(mod!=='potent'||potential(type));
 const affixOf=x=>legalAffix(x.type,x.affix)?x.affix:null;
 const socketOf=x=>legalAffix(x.type,x.socket)&&x.socket!==affixOf(x)?x.socket:null;
@@ -313,6 +314,7 @@ export function packReplace(s,id,oldId){
 }
 const gateLoot=(s,world,choice,artifact,firstGate)=>{
  const id='loot:'+seed(s)+':world:'+world;
+ if(validId(id)&&s.patternGear===1&&world==='twain-court'&&choice===1)return {id,type:'patternwheel',source:artifact||'Gate expedition',rarity:'Rare',charges:1,gemAward:!!(firstGate||roll(id,'gem')<.36)};
  return validId(id)?lootTrait(s,rolledLoot(id,expeditionGear[relicFamily(world,choice)]||'lens',artifact||'Gate expedition',true,firstGate)):null;
 };
 // Gate loot is deterministic even before the crossing. The preview is not a
@@ -474,10 +476,19 @@ export function packTargets(G,s,hero){
  const {distance}=G.geometryOf(s),seen=G.knownTiles(s);
  return s.rivals.flatMap((r,j)=>!r.war?[]:(r.units||[]).filter(u=>G.isMilitary(u)&&G.health(u)>0&&seen.has(u.tile)&&distance(hero.tile,u.tile)<=2).map(u=>({rival:j,id:u.id,tile:u.tile,name:G.unitTitle(u),hp:G.health(u)})));
 }
-function baseGearOffer(G,s,gear){
+function baseGearOffer(G,s,gear,context){
  const h=s.units.find(u=>u.type==='traveler');if(!h||s.victory||s.factionName)return {ready:false,reason:'Atlas must be present.'};
  if(gear.type==='compass')return {ready:h.mp<G.movement(h),reason:'Atlas already has full movement.'};
  if(!h.mp)return {ready:false,reason:'Atlas needs movement remaining.'};
+ if(gear.type==='patternwheel'){
+  const {engine,map}=context||{},tile=h.tile,t=map?.[tile];
+  if(!engine||!t||!G.knownTiles(s).has(tile))return {ready:false,reason:'Stand on a discovered tile.'};
+  if(G.owners(s)[tile]!==0)return {ready:false,reason:'Stand on land inside your border.'};
+  if(t.site||(s.gateSites||[]).includes(tile)||[...s.cities,...s.rivals.flatMap(r=>r.cities||[]),...(s.cityStates||[])].some(c=>c.tile===tile))return {ready:false,reason:'Choose land away from cities and ruins.'};
+  if(s.improvements[tile])return {ready:false,reason:'This tile already has an improvement.'};
+  const targets=G.improvementPreviews(engine,s,map,tile).filter(q=>!t.resource||q.connects);
+  return {ready:targets.length>0,reason:'No suitable improvement on this tile.',targets,preview:targets.length===1?'Build '+targets[0].name+' here · '+(targets[0].cover?'+'+targets[0].cover+' military cover':targets[0].delta.map((d,i)=>d?((d>0?'+':'')+d+' '+['food','production','gold'][i]):'').filter(Boolean).join(' · ')||'No direct yield change')+(targets[0].connects?' · Connects resource':''):'Choose a land improvement here.'};
+ }
  if(gear.type==='pulse'){const targets=packTargets(G,s,h);return {ready:!!targets.length,reason:'No hostile unit within range.',targets}}
  if(gear.type==='salve')return {ready:G.health(h)<100,reason:'Atlas is already at full HP.'};
  if(gear.type==='lens'){const seen=G.knownTiles(s);return {ready:G.geometryOf(s).around(h.tile,gearStats(gear).power).some(k=>!seen.has(k)),reason:'No unexplored land in range.'}}
@@ -497,4 +508,4 @@ function baseGearOffer(G,s,gear){
  return {ready:false,reason:'Unknown item.'};
 }
 
-export function gearOffer(G,s,gear){const offer=baseGearOffer(G,s,gear);if(!offer.ready)return offer;const combo=comboEffect(G,s,gear);return combo?{...offer,combo}:offer}
+export function gearOffer(G,s,gear,context){const offer=baseGearOffer(G,s,gear,context);if(!offer.ready)return offer;const combo=comboEffect(G,s,gear);return combo?{...offer,combo}:offer}

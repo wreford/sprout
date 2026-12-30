@@ -657,7 +657,7 @@ export function newLanding(seed=824199,options=null){
  if([3,4].includes(options?.rosterVersion))Object.assign(config,{rosterVersion:options.rosterVersion,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -1404,9 +1404,10 @@ function payErrand(s,q){
 function actionInsights(engine,old,s,map,action){
  if(!hasInsights(s)||!s.cities.length)return;
  const u=s.units.find(q=>q.id===action.unit)||old.units.find(q=>q.id===action.unit),tile=u?.tile??s.cities[0].tile;
- if(action.type==='improve'){
-  if(s.improvements[tile]==='farm')insight(engine,s,'irrigation',tile);
-  if(s.improvements[tile]==='mine'){insight(engine,s,'masonry',tile);if(map[tile].resource==='ore')insight(engine,s,'bronze',tile)}
+ const atlasTile=s.units.find(q=>q.type==='traveler')?.tile,improved=action.type==='gear-use'&&s.improvements[atlasTile]&&!old.improvements[atlasTile]?atlasTile:action.type==='improve'?tile:null;
+ if(improved!==null){
+  if(s.improvements[improved]==='farm')insight(engine,s,'irrigation',improved);
+  if(s.improvements[improved]==='mine'){insight(engine,s,'masonry',improved);if(map[improved].resource==='ore')insight(engine,s,'bronze',improved)}
  }
  if(action.type==='move'){
   const ruin=s.sites.find(k=>!old.sites.includes(k));if(ruin!==undefined)insight(engine,s,'writing',ruin);
@@ -1804,11 +1805,13 @@ case 'gear-socket':{
 case 'gear-use':{
  const hero=s.units.find(q=>q.type==='traveler'),item=packItems(s).find(x=>x.id===action.key);
  if(!item)return bad('That item is not in the pack.');
- const offer=gearOffer({geometryOf,knownTiles,isMilitary,health,unitTitle,movement,travelerStatus},s,item);
+ const offer=gearOffer({geometryOf,knownTiles,isMilitary,health,unitTitle,movement,travelerStatus,owners,improvementPreviews},s,item,{engine,map});
  if(!offer.ready)return bad(offer.reason);
  const portable=travellingForge(item),recipient=item.type==='hourglass'||portable?(action.target===undefined&&portable&&offer.targets.length===1?offer.targets[0]:offer.targets.find(q=>q.id===action.target)):null;
  if(item.type==='hourglass'&&!recipient)return bad('Choose an exhausted adjacent friendly civilian.');
  if(portable&&!recipient)return bad('Choose an owned city for the travelling forge.');
+ const pattern=item.type==='patternwheel'?(action.kind===undefined&&offer.targets.length===1?offer.targets[0]:offer.targets.find(q=>q.kind===action.kind)):null;
+ if(item.type==='patternwheel'&&!pattern)return bad('Choose a legal improvement for this tile.');
  const stats=gearStats(item);let detail='';
  if(item.type==='pulse'){
   const t=offer.targets.find(q=>q.id===action.target&&q.rival===action.rival);
@@ -1820,6 +1823,7 @@ case 'gear-use':{
  }else if(item.type==='compass'){hero.mp=movement(hero);detail='movement restored'}
  else{
   hero.mp--;
+  if(pattern){s.improvements[hero.tile]=pattern.kind;detail=pattern.name+' built'}
   if(item.type==='salve'){const gain=Math.min(stats.power,100-health(hero));hero.hp=health(hero)+gain;detail='+'+gain+' HP'}
   if(item.type==='lens'){const before=s.explored.length;reveal(s,hero.tile,stats.power);detail=(s.explored.length-before)+' hexes revealed'}
   if(item.type==='folio'){s.science+=stats.power;detail='+'+stats.power+' science'}

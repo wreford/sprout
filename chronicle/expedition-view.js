@@ -17,7 +17,7 @@ export function expeditionRoute(p,{hp,charges,max,legacy='',boon='',gear=null,al
   family:awaken?'Awaken '+p.family.name+' · '+p.family.effect+' · +1 charge restored':p.family.name+' collection · '+count(p.family.count+1,'relic')};
 }
 export function expeditionGearText(gear){
- return gear?join([gear.rarity+' '+gear.name,count(gear.size,'space'),gear.trait==='travelling-forge'?'+'+gear.power+' production in any owned city':'',gear.gemAward?'Chrono gem':'']):''
+ return gear?join([gear.rarity+' '+gear.name,count(gear.size,'space'),gear.trait==='travelling-forge'?'+'+gear.power+' production in any owned city':gear.buildsLand?'Build one land improvement without a builder':'',gear.gemAward?'Chrono gem':'']):''
 }
 export function expeditionScreenHtml({art,world,hp,charges,max,routes,tile,packAvailable=false}){
  return '<section class="dimension-content expedition-page" aria-label="Gate expedition">'+art+

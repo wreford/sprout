@@ -585,3 +585,5 @@ dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margi
 .pack-grid-piece.drag-origin{opacity:.35}
 .pack-grid-cell.drag-fit,.pack-grid-cell.drag-blocked{z-index:4;border:3px solid #9be6ad;background:#7acf8a44;box-shadow:inset 0 0 0 1px #213a21;pointer-events:none}
 .pack-grid-cell.drag-blocked{border-color:#ffac96;background:#c84f3f44;box-shadow:inset 0 0 0 1px #5a2118}
+
+.pack-art.pattern-wheel-art{background-image:url(art/pattern-wheel-v180.webp);background-size:contain;background-position:center}

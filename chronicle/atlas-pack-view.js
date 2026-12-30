@@ -7,7 +7,7 @@ const size=n=>n+' '+(n===1?'space':'spaces');
 const charges=n=>n+' '+(n===1?'charge':'charges');
 const ART_POS=Object.freeze({pulse:[0,0],salve:[50,0],lens:[100,0],folio:[0,50],forge:[50,50],compass:[100,50],ward:[0,100],gem:[50,100],pack:[100,100]});
 const CRAFT_ART=Object.freeze({seedvault:0,condenser:50,surgeon:100});
-const art=(type,rarity=null)=>{if(type==='hourglass')return '<span class="pack-art courier-hourglass-art" aria-hidden="true"></span>';if(type==='folio'&&rarity==='Legendary')return '<span class="pack-art legendary-folio-art" aria-hidden="true"></span>';if(Object.hasOwn(CRAFT_ART,type))return '<span class="pack-art crafted-gear-art" aria-hidden="true" style="--gear-x:'+CRAFT_ART[type]+'%;--gear-y:50%"></span>';const [x,y]=ART_POS[type];return '<span class="pack-art" aria-hidden="true" style="--gear-x:'+x+'%;--gear-y:'+y+'%"></span>'};
+const art=(type,rarity=null)=>{if(type==='patternwheel')return '<span class="pack-art pattern-wheel-art" aria-hidden="true"></span>';if(type==='hourglass')return '<span class="pack-art courier-hourglass-art" aria-hidden="true"></span>';if(type==='folio'&&rarity==='Legendary')return '<span class="pack-art legendary-folio-art" aria-hidden="true"></span>';if(Object.hasOwn(CRAFT_ART,type))return '<span class="pack-art crafted-gear-art" aria-hidden="true" style="--gear-x:'+CRAFT_ART[type]+'%;--gear-y:50%"></span>';const [x,y]=ART_POS[type];return '<span class="pack-art" aria-hidden="true" style="--gear-x:'+x+'%;--gear-y:'+y+'%"></span>'};
 const icon=item=>'<i aria-hidden="true" class="pack-icon '+e(gearStats(item).rarity.toLowerCase())+'">'+art(item.type,gearStats(item).rarity)+'</i>';
 // Compact proof attached to the original journey record, not a second bag.
 export function expeditionGearReceiptHtml(receipt){
@@ -167,8 +167,8 @@ function comboHintsHtml(s,item,offer){
  const hints=packComboHints(s,item.id);if(!hints.length)return '';
  return '<div class="pack-combo-hints">'+hints.map(h=>'<small class="pack-combo '+(h.adjacent?'linked':'unlinked')+'"><strong>'+e(h.name)+(h.adjacent?' · linked':'')+'</strong> · '+e(h.adjacent?('Edge touches '+GEAR[h.partner].name+' · '+(h.using&&offer.combo?.type===h.type?offer.combo.preview:h.detail)):'Place an edge beside '+GEAR[h.partner].name+' to link.')+'</small>').join('')+'</div>';
 }
-function inspector(G,s,item,moving){
- const g=gearStats(item),offer=gearOffer(G,s,item),enhance=socketOptions(s,item.id),active=!s.victory&&!moving,id=e(item.id);
+function inspector(G,s,item,moving,context){
+ const g=gearStats(item),offer=gearOffer(G,s,item,context),enhance=socketOptions(s,item.id),active=!s.victory&&!moving,id=e(item.id);
  return '<section class="pack-inspector" aria-label="Selected gear">'+icon(item)+'<div><small class="pack-rarity '+e(g.rarity.toLowerCase())+'">'+e(g.rarity)+' · '+size(g.size)+'</small><h3>'+e(g.name)+'</h3><div class="pack-charge-line"><strong>'+item.charges+'/'+g.max+'</strong> charges <span class="pack-charge-pips" aria-hidden="true">'+Array.from({length:g.max},(_,i)=>'<i class="'+(i<item.charges?'full':'')+'"></i>').join('')+'</span></div></div><div class="pack-inspector-detail"><p>'+e(g.detail)+'</p>' +enhancements(g)+(offer.ready&&offer.preview?'<small class="pack-preview">'+e(offer.preview)+(item.type==='surgeon'?' '+e(offer.targets.map(t=>t.name+' +'+t.gain).join(' · ')):'')+'</small>':'')+comboHintsHtml(s,item,offer)+(!offer.ready?'<small class="pack-unready">'+e(offer.reason)+'</small>':'')+'</div><div class="pack-primary-actions"><button data-do="gear-choose" data-key="'+id+'" '+(!active||!offer.ready?'disabled':'')+'>Use item</button><button data-do="gear-leave" data-key="'+id+'" '+(!active?'disabled':'')+'>Store</button>'+(enhance.length?'<button class="socket-button" data-do="gear-enhance" data-key="'+id+'" '+(!active?'disabled':'')+'>◆ Enhance</button>':'')+'</div></section>';
 }
 // Layout controls belong with the physical board, so rotating or moving
@@ -182,14 +182,14 @@ function lootRow(G,s,x,used){
  const g=gearStats(x),fits=canPack(s,x),compare=gearComparisons(s,x.id).length;
  return '<article class="pack-item pack-find">'+icon(x)+'<div><small class="pack-rarity '+e(g.rarity.toLowerCase())+'">'+e(g.rarity)+' · '+size(g.size)+' · '+charges(x.charges)+'</small><strong>'+e(g.name)+'</strong><small>'+e(g.detail)+'</small>'+enhancements(g)+'<small>'+e(x.source)+(x.gemAward?' · <b class="chrono-gem">◆ Chrono gem</b>':'')+'</small></div><div class="pack-actions"><button data-do="gear-take" data-key="'+e(x.id)+'" '+(!fits||s.victory?'disabled':'')+'>'+(fits?'Pack':'Full')+'</button>'+(compare&&!s.victory?'<button data-do="gear-compare" data-key="'+e(x.id)+'">Compare</button>':'')+'</div></article>';
 }
-export function backpackHtml(G,s,{selected='',moving=false}={}){
+export function backpackHtml(G,s,{selected='',moving=false,engine,map}={}){
  const items=packItems(s),loot=packLoot(s),used=slotsUsed(items),alive=s.units.some(u=>u.type==='traveler');
  if(!alive)return '<h2>Atlas’s backpack</h2><p>Atlas is not here to carry it.</p>';
  const item=items.find(x=>x.id===selected)||items[0],id=item?.id||'',placing=!!(moving&&id===selected&&!s.victory),layout=packLayout(s);
  return '<div class="pack-head">'+art('pack')+'<div><h2>Atlas’s backpack</h2><small>Six physical spaces</small></div><span class="badge gold">'+used+'/'+PACK_CAPACITY+'</span></div>'+
  packGridHtml(items,layout,{selected:id,moving:placing,draggable:!placing&&!s.victory,anchors:placing?packMoveOptions(s,id):[]})+
  '<div class="pack-board-controls"><small role="status">'+(placing?'Tap a highlighted square to place the item.':item?e(gearStats(item).name)+' selected · '+(s.victory?'Tap to inspect.':'Tap to inspect, slide sideways to move.'):'The pack is empty.')+'</small><div class="pack-position-actions">'+packPositionActions(s,item,placing,layout)+'<button data-do="pack-auto" '+(!items.length||s.victory?'disabled':'')+'>Auto-pack</button></div></div>'+
- (item?inspector(G,s,item,placing):'<p class="small-note">The pack is empty.</p>')+
+ (item?inspector(G,s,item,placing,{engine,map}):'<p class="small-note">The pack is empty.</p>')+
  '<div class="chrono-gem-row">'+art('gem')+'<b>Chrono gems</b><strong>'+chronoGems(s)+'</strong><small>Spend one to enhance a packed item once.</small></div><p class="small-note">Charges never refill when you jump.</p><div class="pack-shortcuts"><button data-do="sanctuary">Sanctuary · '+stashItems(s).length+'</button><button data-do="traveler-kit">Relics</button></div>'+
  '<details class="pack-loot-settings"><summary>Loot settings</summary><button class="choice" data-do="gear-auto-sell" data-on="'+(!autoSellDuplicates(s))+'" '+(s.victory?'disabled':'')+'><span>Auto-sell ordinary duplicates<small>New finds only · never rare, gem or enhanced gear</small></span><span>'+(autoSellDuplicates(s)?'ON':'OFF')+'</span></button></details>'+
  (loot.length?'<h3>Found in this world</h3><p class="small-note">Packing automatically finds room; other finds go to the sanctuary at your next jump.</p>'+loot.map(x=>lootRow(G,s,x,used)).join(''):'<p class="small-note">Explore ruins or venture through an ancient gate to find rare gear.</p>');
