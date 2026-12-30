@@ -2,6 +2,8 @@
 // Broad patches make neighbouring landscapes coherent; tiny seeded variations
 // avoid a repeated checkerboard or a different world after a reload.
 const dry=new Set(['nile','mesopotamia','sahel','anatolia','rift'])
+// Regional art only: this choice is not a saved game rule.
+export const regionalTerrainAtlas=region=>dry.has(region)?'terrain-ancient-river-v159.webp':null
 const tropical=new Set(['mekong','indus'])
 const cool=new Set(['great-lakes','baltic','andes','thames'])
 const mediterranean=new Set(['aegean','anatolia'])

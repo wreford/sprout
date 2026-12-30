@@ -595,7 +595,7 @@ export function newLanding(seed=824199,options=null){
  const config=options?scenarioSettings(options,REGIONS.map(r=>r.key)):null,arrival=arrivalForSeed(seed);
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -1604,7 +1604,7 @@ case 'opening-find':{
  if(founding.project&&availableProject(s,capital,founding.project,map))capital.project=founding.project;
  if(p.recruit){const recruit=unit(s,p.recruit,capital.tile,capital.id);if(founding.guard){recruit.fortified=true;recruit.standingFortify=true;recruit.mp=0}s.units.push(recruit)}
  let detail=findRewardText(p,PROJECTS);
- if(founding.project&&capital.project===founding.project)detail+=' · capital trains '+PROJECTS[founding.project].name;
+ if(founding.project&&capital.project===founding.project)detail+=' · capital '+(PROJECTS[founding.project].type==='unit'?'trains ':'builds ')+PROJECTS[founding.project].name;
  if(founding.guard)detail+=' · guard fortified';
  const encounter=ruin?.encounter?.started?ruin.encounter:null;
  if(encounter){
@@ -1814,7 +1814,7 @@ case 'rename-city':{
  // consequences, and old journals and branches retain their original names.
  return {state:sealDiplomacy(s),error:''};
 }
-case 'project':{if(!c||!selectProject(s,c,action.project,map))return bad('Project not available');break;}
+case 'project':{if(!c||!selectProject(s,c,action.project,map))return bad('Project not available');if(s.openingArtisans===2&&s.turn===1&&c===s.cities[0]&&pendingFinds(s).some(q=>q.kind==='council'))s.openingManualBuild=true;break;}
 case 'repeat-project':{
  if(!c)return bad('Choose a city');
  if(action.project===null){if(!repeatingProject(c))return bad('No repeating project');delete c.repeatProject;break}

@@ -53,6 +53,13 @@ export const OPENING_FINDS=Object.freeze({
   choice('Leave a prosperous land','A substantial gift to the treasury and granaries.',{gold:75,food:35})
  ])
 });
+// In the compact map notice, lead with the optional action, not a bare
+// story heading. The full illustrated title still appears on opening it.
+export const openingActionLabel=kind=>({
+ council:'Meet the council',caravan:'Meet the caravan',archive:'Investigate archive',workshop:'Investigate workshop',
+ observatory:'Investigate observatory',crossroads:'Plan the next chapter',horizon:'Explore new horizons',
+ exchange:'Meet the travellers',testament:'Choose a legacy'
+})[kind]||'Investigate discovery';
 const RUINS=['caravan','archive','workshop','observatory'];
 export const allFinds=s=>Array.isArray(s.fieldFinds)?s.fieldFinds:[];
 export const pendingFinds=s=>s.victory||!s.cities?.length?[]:allFinds(s).filter(q=>q.resolved===undefined&&Object.hasOwn(OPENING_FINDS,q.kind));
@@ -137,13 +144,14 @@ export function openingMilestones(s,projectTypes){
 // default builder project gets a different project; later claims never
 // overwrite work that the player has started.
 export function foundingChoice(s,q,p){
- if(s.openingAdventure!==1||q?.kind!=='council'||!p)return {};
- const c=s.cities[0],guard=p.recruit==='warrior';
- return {guard,...(p.recruit==='builder'&&s.turn===1&&c?.project==='builder'&&!c.production?{project:'warrior'}:{})};
+ if(s.openingAdventure!==1&&s.openingArtisans!==2||q?.kind!=='council'||!p)return {};
+ const c=s.cities[0],guard=p.recruit==='warrior',modern=s.openingArtisans===2;
+ const untouched=p.recruit==='builder'&&s.turn===1&&c?.project==='builder'&&!c.production&&(!modern||!s.openingManualBuild&&!c.queue?.length&&!c.repeatProject);
+ return {guard,...(untouched?{project:modern?'granary':'warrior'}:{})};
 }
 export function foundingChoiceText(s,q,p){
  const f=foundingChoice(s,q,p);
- return f.project?'Your new builder gets to work. The capital trains infantry next.':f.guard?'The new guard protects the capital until you wake it.':'';
+ return f.project==='granary'?'Your new builder gets to work. The capital builds a granary next.':f.project?'Your new builder gets to work. The capital trains infantry next.':f.guard?'The new guard protects the capital until you wake it.':s.openingArtisans===2&&q?.kind==='council'&&p?.recruit==='builder'?'Your current production order stays in place.':'';
 }
 export function findRewardText(p,projects){
  return [p.recruit&&projects[p.recruit].name+' joins',p.food&&'+'+p.food+' food',p.production&&'+'+p.production+' production',p.gold&&'+'+p.gold+' gold',p.science&&'+'+p.science+' science'].filter(Boolean).join(' · ')

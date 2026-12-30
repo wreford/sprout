@@ -14,13 +14,16 @@ const projectCategory={warrior:'military',archer:'military',cavalry:'military',s
 export function researchChoices(engine,technologies){
  return technologies.map(t=>({key:t.id,category:techCategory[t.id]||'science',priority:engine.runPolicy('research-priority',[t.tier,t.id==='irrigation'||t.id==='masonry']),order:{type:'research',tech:t.id}}))
 }
-export function productionChoices(engine,s,city,projects,{train=false,trainMilitary=false}={}){
+export function productionChoices(engine,s,city,projects,{train=false,trainMilitary=false,militaryAdvice=undefined}={}){
  const cityCount=s.cities.length,counts=new Map(),militaryTypes=['warrior','archer','cavalry',...ALL_ARM_KEYS];
  for(const k of [...s.cities.flatMap(c=>[c.project,...(c.queue||[])]),...s.units.map(u=>u.type)])if(k)counts.set(k,(counts.get(k)||0)+1);
  const planned=k=>counts.get(k)||0,war=s.rivals.some(r=>r.war),strength=militaryTypes.reduce((n,k)=>n+planned(k),0);
  return projects.flatMap(([key,p])=>{
    if(p.type==='unit'&&!train)return [];
-   if(militaryTypes.includes(key)&&(!trainMilitary||strength>=cityCount*Math.max(war?3:1,{drill:5,watch:2}[s.vows?.now?.kind]||0)))return [];
+   // The manual chooser may explicitly assess a particular city's coverage.
+   // Existing CPU, Watch, governor and saved automation callers keep the same
+   // empire-wide recruitment cap when this optional advice fact is absent.
+   if(militaryTypes.includes(key)&&(!trainMilitary||(militaryAdvice===undefined?strength>=cityCount*Math.max(war?3:1,{drill:5,watch:2}[s.vows?.now?.kind]||0):!militaryAdvice)))return [];
    // Bigger worlds have room for more cities before a ruler settles down.
    if(key==='settler'&&(cityCount>=sizeOf(s).cityGoal||planned('settler')>0))return [];
    if(key==='builder'&&planned('builder')>=Math.max(2,cityCount))return [];

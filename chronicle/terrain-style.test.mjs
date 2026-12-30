@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture} from './terrain-style.js'
+import {readFileSync} from 'node:fs'
+import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,regionalTerrainAtlas} from './terrain-style.js'
 const terrains=['grass','forest','hill','mountain','desert','tundra','water']
 test('new visual material sheet is deterministic, varied, regional and bounded',()=>{
  const variants=new Set(),features=new Set()
@@ -21,4 +22,15 @@ test('texture choice does not depend on time or UI; patch noise has local contin
  let delta=0,far=0,n=0
  for(let x=0;x<30;x++)for(let y=0;y<30;y++){const p=landscapeNoise(42,x,y).patch;delta+=Math.abs(p-landscapeNoise(42,x+1,y).patch);far+=Math.abs(p-landscapeNoise(42,x+12,y+12).patch);n++}
  assert(delta/n<far/n*.7)
+})
+
+test('dry river worlds select the new material sheet without changing other regions',()=>{
+ const path=new URL('art/terrain-ancient-river-v159.webp',import.meta.url);
+ for(const region of ['nile','mesopotamia','sahel','anatolia','rift'])assert.equal(regionalTerrainAtlas(region),'terrain-ancient-river-v159.webp');
+ for(const region of ['mekong','andes','baltic','aegean','great-lakes',undefined])assert.equal(regionalTerrainAtlas(region),null);
+ const bytes=readFileSync(path);
+ assert.equal(bytes.subarray(0,4).toString(),'RIFF');
+ assert.equal(bytes.subarray(8,12).toString(),'WEBP');
+ assert(bytes.length<250000);
+ assert.match(readFileSync(new URL('map-view.js',import.meta.url),'utf8'),/useRegionalTerrain\(s\.arrival\?\.region\)/)
 })

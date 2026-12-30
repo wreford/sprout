@@ -478,3 +478,8 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 .city-rename-form input{min-width:0;width:100%;min-height:44px;border:1px solid #88754e;border-radius:5px;background:#201c15;color:#f7e7c6;padding:9px;font:inherit}
 .city-rename-form .city-name-error{font-size:13px;color:#f3aa94;margin:0}
 .city-rename-form .city-name-error[hidden]{display:none}
+
+/* Advisor guidance belongs on the actual choice, never a second menu. */
+dialog .build-option.build-recommended{border-color:#c5a56b}
+dialog .build-option .build-advice{display:block;color:#f1d092!important;font-weight:650;margin-top:2px}
+dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margin-top:2px}
