@@ -138,7 +138,7 @@ test('gems, affixes and charges survive failure, save/reopen and restart; sanctu
 test('sanctuary is an illustrated read-only view of the actual stored collection, accessible from the pack',()=>{
  const s=settled(),item=packItems(s).find(x=>x.type==='salve'),n=go(s,{type:'gear-discard',key:item.id});
  const html=sanctuaryHtml(n);assert.match(html,/atlas-sanctuary-v107.webp/);assert.match(html,/Healing kit/);assert.match(html,/2 charges/);assert.match(html,/<b>1<\/b> stored/);assert.match(backpackHtml(G,n),/Sanctuary · 1/);
- assert(!html.includes('data-do="gear-take"'));assert.match(readFileSync(new URL('game.js',import.meta.url),'utf8'),/quick\('kit','Pack','atlas-pack'\)/);
+ assert(!html.includes('data-do="gear-take"'));assert.match(readFileSync(new URL('game.js',import.meta.url),'utf8'),/quick\('kit','Gear','atlas-pack'\)/);
 });
 const fixtureItem=(n,i)=>({id:'spatial-'+i,type:n===1?'salve':n===2?'pulse':'ward',source:'test',charges:1});
 test('every original legal six-space combination fits the physical 3×2 pack with no lost gear',()=>{

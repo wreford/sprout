@@ -1,3 +1,5 @@
+import {WEARABLES,EQUIPMENT_SLOTS,equipmentSlot,wearable,equipmentMode,equipmentFits,passiveStats,sumEquipment,passiveDescription} from './equipment.js';
+export {EQUIPMENT_SLOTS,equipmentSlot,wearable,equipmentMode,passiveDescription};
 // A pack holds six physical spaces, not an unlimited equipment ledger.
 // Loot is grounded in immutable, already-completed discoveries. Its claim
 // receipt lives in that world's snapshot; only chosen packed gear crosses.
@@ -7,6 +9,7 @@ import {relicFamily} from './dimensions.js?v=96-journeys';
 import {RUIN_ENCOUNTERS,ruinEncounterReceipt} from './ruin-encounters.js';
 export const PACK_WIDTH=3,PACK_HEIGHT=2,PACK_CAPACITY=PACK_WIDTH*PACK_HEIGHT;
 export const GEAR=Object.freeze({
+ ...WEARABLES,
  pulse:Object.freeze({name:'Emergency pulse',rarity:'Rare',size:2,max:2,power:60,icon:'✧',detail:'Deal 60 damage to a hostile unit within two hexes. No retaliation. One charge, all remaining moves.'}),
  salve:Object.freeze({name:'Healing kit',rarity:'Common',size:1,max:2,power:40,icon:'✚',detail:'Restore up to 40 Atlas HP. One charge and one move.'}),
  lens:Object.freeze({name:'Star lens',rarity:'Uncommon',size:1,max:2,power:4,icon:'◉',detail:'Reveal land within four hexes. One charge and one move.'}),
@@ -28,14 +31,16 @@ export const CHRONO_SOCKETS=Object.freeze({
 });
 const modifiers=Object.keys(CHRONO_SOCKETS);
 const potential=type=>!['compass','hourglass','patternwheel'].includes(type);
-const legalAffix=(type,mod)=>modifiers.includes(mod)&&(mod!=='compact'||GEAR[type]?.size>1)&&(mod!=='potent'||potential(type));
+const legalAffix=(type,mod)=>WEARABLES[type]?mod==='potent':modifiers.includes(mod)&&(mod!=='compact'||GEAR[type]?.size>1)&&(mod!=='potent'||potential(type));
 const affixOf=x=>legalAffix(x.type,x.affix)?x.affix:null;
 const socketOf=x=>legalAffix(x.type,x.socket)&&x.socket!==affixOf(x)?x.socket:null;
 // Each physical item has one optional native affix and one socket. Effects
 // are derived, not stored twice or independently changed by an imported save.
 export const travellingForge=x=>x?.type==='forge'&&['Rare','Legendary'].includes(x.rarity)&&x.trait==='travelling-forge'&&typeof x.id==='string'&&x.id.startsWith('loot:');
 export function gearStats(x){
- const g=GEAR[x.type],affix=affixOf(x),socket=socketOf(x),mods=[affix,socket],charged=mods.includes('charged'),compact=mods.includes('compact'),potent=mods.includes('potent');
+ const g=GEAR[x.type],affix=affixOf(x),socket=socketOf(x);
+ if(wearable(x)){const rarity=RARITIES.includes(x.rarity)&&RARITIES.indexOf(x.rarity)>=RARITIES.indexOf(g.rarity)?x.rarity:g.rarity,passive=passiveStats({...x,rarity,affix,socket});return {...g,rarity,affix,socket,max:1,size:1,power:passive[g.stat],ward:passive.defense,passive,detail:passiveDescription(passive)}}
+ const mods=[affix,socket],charged=mods.includes('charged'),compact=mods.includes('compact'),potent=mods.includes('potent');
  const max=g.max+Number(charged),size=Math.max(1,g.size-Number(compact)),power=(g.power||0)+(potent?({pulse:15,salve:15,lens:1,folio:10,forge:10,ward:15,seedvault:12,condenser:1,surgeon:10}[x.type]||0):0),ward=(g.ward||0)+(potent&&x.type==='ward'?8:0);
  const rarity=RARITIES.includes(x.rarity)&&RARITIES.indexOf(x.rarity)>=RARITIES.indexOf(g.rarity)?x.rarity:g.rarity;
  const portable=travellingForge(x),detail=({pulse:'Deal '+power+' damage to a hostile unit within two hexes. No retaliation. One charge, all remaining moves.',
@@ -117,7 +122,7 @@ export function fitPack(items,preferred={}){
  }
  return solve(true)||solve(false);
 }
-export function packLayout(s){return fitPack(packItems(s),s.backpack?.layout)||{}}
+export function packLayout(s){if(equipmentMode(s))return {};return fitPack(packItems(s),s.backpack?.layout)||{}}
 // A combination is a physical edge between occupied cells, not a stored
 // character buff. Rotation, moving, spending or storing a tool changes it
 // immediately. One support per active tool, regardless of duplicate copies.
@@ -130,6 +135,7 @@ export const PACK_COMBINATIONS=Object.freeze({
 });
 const touching=(a,b)=>a.some(i=>b.some(j=>Math.abs(i%PACK_WIDTH-j%PACK_WIDTH)+Math.abs(Math.floor(i/PACK_WIDTH)-Math.floor(j/PACK_WIDTH))===1));
 export function packCombos(s){
+ if(equipmentMode(s))return [];
  const items=packItems(s),layout=packLayout(s),out=[];
  for(const active of items){
   const rule=PACK_COMBINATIONS[active.type];if(!rule||(rule.version&&s[rule.version]!==1))continue;
@@ -141,6 +147,7 @@ export function packCombos(s){
  return out;
 }
 export function packComboHints(s,id){
+ if(equipmentMode(s))return [];
  const items=packItems(s),item=items.find(x=>x.id===id);if(!item)return [];
  const active=packCombos(s),out=active.filter(c=>c.active===id||c.support===id).map(c=>({...c,adjacent:true,partner:items.find(x=>x.id===(c.active===id?c.support:c.active))?.type,using:c.active===id}));
  // Show a useful placement suggestion only when the partner is actually
@@ -173,12 +180,12 @@ export function packMoveOptions(s,id,rot=null){
  const orientation=rot===null?layout[id].rot:rot;
  return positions(item).filter(p=>p.rot===orientation&&cellIndices(item,p).every(k=>!used.has(k)));
 }
-export function packMove(s,id,x,y){
+export function packMove(s,id,x,y){if(equipmentMode(s))return 'Equipment occupies named slots.';
  const items=packItems(s),layout=packLayout(s),p=packMoveOptions(s,id).find(q=>q.x===x&&q.y===y);
  if(!p)return 'Choose an open highlighted position.';
  store(s,items,claims(s),stashItems(s),chronoGems(s),{...layout,[id]:p});return '';
 }
-export function packRotate(s,id){
+export function packRotate(s,id){if(equipmentMode(s))return 'Equipment occupies named slots.';
  const items=packItems(s),item=items.find(x=>x.id===id),layout=packLayout(s);
  if(!item)return 'Choose an item in the backpack.';
  const here=layout[id],count=gearFootprint(item).rotations;
@@ -188,7 +195,7 @@ export function packRotate(s,id){
  options.sort((a,b)=>Math.abs(a.x-here.x)+Math.abs(a.y-here.y)-Math.abs(b.x-here.x)-Math.abs(b.y-here.y)||a.y-b.y||a.x-b.x);
  store(s,items,claims(s),stashItems(s),chronoGems(s),{...layout,[id]:options[0]});return '';
 }
-export function packAuto(s){
+export function packAuto(s){if(equipmentMode(s))return 'Equipment occupies named slots.';
  const items=packItems(s);if(!items.length)return 'The backpack is empty.';
  const layout=fitPack(items);if(!layout)return 'These items do not fit.';
  store(s,items,claims(s),stashItems(s),chronoGems(s),layout);return '';
@@ -203,9 +210,9 @@ function roll(id,salt){
  n^=n>>>16;n=Math.imul(n,0x45d9f3b)>>>0;n^=n>>>16;
  return (n>>>0)/4294967296;
 }
-function rolledLoot(id,type,source,gate,firstGate){
+function rolledLoot(id,type,source,gate,firstGate,noFold=false){
  const tier=roll(id,'quality'),base=RARITIES.indexOf(GEAR[type].rarity),rolled=gate?(tier<.12?0:tier<.40?1:tier<.86?2:3):(tier<.50?0:tier<.80?1:tier<.96?2:3);
- const rarityIndex=Math.max(base,rolled),rarity=RARITIES[rarityIndex],options=modifiers.filter(m=>legalAffix(type,m)),affix=roll(id,'affix-chance')<[0,.25,.55,1][rarityIndex]?options[Math.floor(roll(id,'affix-kind')*options.length)]:null;
+ const rarityIndex=Math.max(base,rolled),rarity=RARITIES[rarityIndex],options=modifiers.filter(m=>legalAffix(type,m)&&(!noFold||m!=='compact')),affix=roll(id,'affix-chance')<[0,.25,.55,1][rarityIndex]?options[Math.floor(roll(id,'affix-kind')*options.length)]:null;
  const x={id,type,source,rarity,...(affix?{affix}:{})};
  x.charges=gearStats(x).max;x.gemAward=!!(firstGate||roll(id,'gem')<(gate ? .36 : .15));return x;
 }
@@ -214,6 +221,7 @@ const lootTrait=(s,x)=>s.rareGear===1&&x?.type==='forge'&&['Rare','Legendary'].i
 const seed=s=>Number.isSafeInteger(s.seed)?s.seed:0;
 const make=(id,type,source)=>({id,type,charges:GEAR[type].max,source});
 export function firstPack(s){
+ if(equipmentMode(s))return [make('starter:'+seed(s)+':wayfinder-hat','wayfinder-hat','Original expedition')];
  return [make('starter:'+seed(s)+':pulse','pulse','Original expedition'),make('starter:'+seed(s)+':salve','salve','Original expedition')];
 }
 const claims=s=>Array.isArray(s.backpack?.claimed)?s.backpack.claimed:[];
@@ -223,9 +231,51 @@ const cleanItem=x=>{const g=gearStats(x);return {id:x.id,type:x.type,charges:x.c
 export function packItems(s){
  if(!s||!s.units?.some(u=>u.type==='traveler')&&!s.backpack&&!s.arrival)return [];
  const supplied=Array.isArray(s.backpack?.items)?s.backpack.items:firstPack(s),items=[],seen=new Set();
- let used=0;
- for(const x of supplied){if(!validItem(x)||seen.has(x.id)||used+gearStats(x).size>PACK_CAPACITY)continue;seen.add(x.id);used+=gearStats(x).size;items.push(cleanItem(x))}
+ let used=0;const slots=new Set();
+ for(const x of supplied){if(!validItem(x)||seen.has(x.id)||(equipmentMode(s)?slots.has(equipmentSlot(x)):used+gearStats(x).size>PACK_CAPACITY))continue;slots.add(equipmentSlot(x));seen.add(x.id);used+=gearStats(x).size;items.push(cleanItem(x))}
  return items;
+}
+export function equippedGear(s){return equipmentMode(s)?Object.fromEntries(packItems(s).map(x=>[equipmentSlot(x),x])):{}}
+export const equipmentBonuses=s=>sumEquipment(equipmentMode(s)?packItems(s):[]);
+function syncEquipment(s){
+ if(!equipmentMode(s))return;
+ const hero=s.units?.find(u=>u.type==='traveler');if(!hero)return;
+ const stats=equipmentBonuses(s);hero.equipment=stats;
+ // Removing boots clamps remaining moves; equipping never adds moves.
+ hero.mp=Math.min(hero.mp??0,3+stats.movement)
+}
+export function enableEquipment(s){
+ if(equipmentMode(s))return;
+ const old=packItems(s),stash=stashItems(s),chosen=[],slots=new Set();
+ for(const x of old){const slot=equipmentSlot(x);if(slots.has(slot))stash.push(x);else{chosen.push(x);slots.add(slot)}}
+ s.equipmentMode=1;
+ if(!slots.has('head'))chosen.push(firstPack(s)[0]);
+ store(s,chosen,claims(s),stash,chronoGems(s));
+}
+export function initEquipment(s){if(equipmentMode(s)){if(!s.backpack)store(s,firstPack(s));else syncEquipment(s)}}
+export function equipmentOffer(s,id){
+ if(!equipmentMode(s))return null;
+ const incoming=packLoot(s).find(x=>x.id===id)||stashItems(s).find(x=>x.id===id);if(!incoming)return null;
+ const slot=equipmentSlot(incoming),old=equippedGear(s)[slot]||null,items=packItems(s),next=[...items.filter(x=>x.id!==old?.id),incoming];
+ return {incoming,old,slot,before:sumEquipment(items),after:sumEquipment(next),next}
+}
+export function equipGear(s,id){
+ const q=equipmentOffer(s,id);if(!q)return 'Choose recovered or stored gear.';
+ const found=packLoot(s).find(x=>x.id===id),stash=stashItems(s).filter(x=>x.id!==id);
+ if(q.old)stash.push(q.old);
+ store(s,q.next,found?[...claims(s),id]:claims(s),stash,chronoGems(s)+Number(!!found?.gemAward));return ''
+}
+// Spectator policy only: a strictly better passive item, never automatic
+// spending, never swapping a limited-use relic or reducing another stat.
+export function bestEquipmentUpgrade(s){
+ if(!equipmentMode(s))return null;
+ const candidates=[...stashItems(s),...packLoot(s)].filter(wearable).map(x=>equipmentOffer(s,x.id)).filter(Boolean);
+ const score=q=>{const d=Object.keys(q.before).map(k=>q.after[k]-q.before[k]);if(d.some(n=>n<0))return 0;return 4*d[0]+3*d[1]+d[2]+3*d[3]};
+ const best=candidates.map(q=>({id:q.incoming.id,value:score(q)})).filter(q=>q.value>0).sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id))[0];return best?{type:'gear-equip',key:best.id}:null
+}
+export function keepGear(s,id){
+ const x=packLoot(s).find(x=>x.id===id);if(!x)return 'That discovery is no longer available.';
+ store(s,packItems(s),[...claims(s),id],[...stashItems(s),x],chronoGems(s)+Number(x.gemAward));return ''
 }
 export function stashItems(s){
  const items=[],seen=new Set(packItems(s).map(x=>x.id));
@@ -234,13 +284,16 @@ export function stashItems(s){
 }
 export const slotsUsed=items=>items.reduce((n,x)=>n+(Object.hasOwn(GEAR,x.type)?gearStats(x).size:0),0);
 const fieldGear=Object.freeze({caravan:'salve',archive:'folio',workshop:'forge',observatory:'lens',crossroads:'compass',horizon:'forge',exchange:'folio',testament:'ward'});
+const fieldWearable=Object.freeze({caravan:'trail-boots',archive:'scholar-brooch',workshop:'warden-gloves',observatory:'wayfinder-hat',crossroads:'trail-boots',horizon:'traveller-coat',exchange:'scholar-brooch',testament:'traveller-coat'});
+const gateWearables=['wayfinder-hat','trail-boots','warden-gloves','traveller-coat','scholar-brooch'];
+const fieldType=(s,q)=>s.wearableLoot===1?fieldWearable[q.kind]||fieldGear[q.kind]:fieldGear[q.kind];
 const expeditionGear=Object.freeze({guardian:'ward',artificer:'forge',scholar:'folio',wayfinder:'compass'});
 // A ruin has exactly one receipt. Searching changes its recovery quality, not
 // its ID; both preview and pack claim use this same seeded derivation.
 export function ruinLoot(s,q,deep=false){
  if(!q||typeof q.key!=='string'||!q.key.startsWith('ruin:')||!Object.hasOwn(fieldGear,q.kind))return null;
  const id='loot:'+seed(s)+':field:'+q.key;if(!validId(id))return null;
- const basic=rolledLoot(id,fieldGear[q.kind],'Field discovery',false,false);
+ const basic=rolledLoot(id,fieldType(s,q),'Field discovery',false,false);
  if(!deep)return lootTrait(s,basic);
  const options=modifiers.filter(m=>legalAffix(basic.type,m)),affix=basic.affix||options[Math.floor(roll(id,'deep-affix')*options.length)];
  const found={...basic,rarity:RARITIES[Math.max(2,RARITIES.indexOf(basic.rarity))],affix,gemAward:true};
@@ -251,9 +304,9 @@ export function ruinLoot(s,q,deep=false){
 // Existing ordinary and deeper-search receipts stay byte-for-byte unchanged.
 export function encounterLoot(s,q){
  const route=RUIN_ENCOUNTERS[q?.kind],basic=ruinLoot(s,q);if(!route||!basic)return null;
- const item=rolledLoot(basic.id,route.type,'Ruin encounter · '+route.title,true,false);
+ const item=rolledLoot(basic.id,s.wearableLoot===1?fieldType(s,q):route.type,'Ruin encounter · '+route.title,true,false);
  item.rarity=RARITIES[Math.max(2,RARITIES.indexOf(item.rarity))];
- item.affix=route.affix;item.gemAward=roll(item.id,'encounter-gem:'+route.id)<.22;item.charges=gearStats(item).max;
+ item.affix=s.wearableLoot===1?'potent':route.affix;item.gemAward=roll(item.id,'encounter-gem:'+route.id)<.22;item.charges=gearStats(item).max;
  return item;
 }
 
@@ -262,14 +315,14 @@ export function fieldLoot(s,q){
  if(!q||!q.key||!Object.hasOwn(fieldGear,q.kind))return null;
  const id='loot:'+seed(s)+':field:'+q.key;if(!validId(id))return null;
  const encounter=ruinEncounterReceipt(q);if(encounter&&(q.resolved??s.turn)>=encounter.ready)return encounterLoot(s,q);
- return ruinLoot(s,q,Number.isInteger(q.searchTurn)&&(q.resolved??s.turn)>q.searchTurn)||lootTrait(s,rolledLoot(id,fieldGear[q.kind],'Field discovery',false,false));
+ return ruinLoot(s,q,Number.isInteger(q.searchTurn)&&(q.resolved??s.turn)>q.searchTurn)||lootTrait(s,rolledLoot(id,fieldType(s,q),'Field discovery',false,false));
 }
-export function canPack(s,item){return !!item&&!!fitPack([...packItems(s),item],packLayout(s))}
+export function canPack(s,item){return !!item&&(equipmentMode(s)?!equippedGear(s)[equipmentSlot(item)]:!!fitPack([...packItems(s),item],packLayout(s)))}
 export const autoSellDuplicates=s=>s.backpack?.autoSellDuplicates===true;
 // Only NEW field finds can be considered. Packed gear, sanctuary gear,
 // gate artifacts, gems, enhanced items and rare/unique gear are never sold.
 export function duplicateQuote(s,item){
- if(!item||!item.id.startsWith('loot:'+seed(s)+':field:')||item.gemAward||item.pinned)return null;
+ if(!item||wearable(item)||!item.id.startsWith('loot:'+seed(s)+':field:')||item.gemAward||item.pinned)return null;
  const stats=gearStats(item);if(!['Common','Uncommon'].includes(stats.rarity)||stats.affix||stats.socket)return null;
  if([...claims(s),...packItems(s).map(x=>x.id),...stashItems(s).map(x=>x.id)].includes(item.id))return null;
  const other=[...packItems(s),...stashItems(s)].find(x=>x.id!==item.id&&x.type===item.type&&x.charges>=item.charges&&gearStats(x).power>=stats.power&&gearStats(x).ward>=stats.ward);
@@ -303,19 +356,22 @@ export function ownedGearComparisons(s,incoming){
  }).map(q=>({...q,facts:gearComparisonFacts(incoming,q.item),combos:linked.filter(c=>c.active===q.item.id||c.support===q.item.id).map(c=>c.name)}));
 }
 export function gearComparisons(s,id){
+ if(equipmentMode(s)){const q=equipmentOffer(s,id);return q?.old?[{old:q.old,incoming:q.incoming}]:[]}
  const incoming=packLoot(s).find(x=>x.id===id);if(!incoming)return [];
  const items=packItems(s);
  return items.filter(x=>(x.type===incoming.type||!canPack(s,incoming))&&fitPack([...items.filter(q=>q.id!==x.id),incoming],packLayout(s))).map(x=>({old:x,incoming}));
 }
 export function packReplace(s,id,oldId){
+ if(equipmentMode(s)){const q=equipmentOffer(s,id);return q?.old?.id===oldId?equipGear(s,id):'The equipped item changed.'}
  const pair=gearComparisons(s,id).find(q=>q.old.id===oldId);if(!pair)return 'Choose a packed item that makes room for the find.';
  store(s,[...packItems(s).filter(x=>x.id!==oldId),pair.incoming],[...claims(s),id],[...stashItems(s),pair.old],chronoGems(s)+Number(pair.incoming.gemAward));
  return '';
 }
 const gateLoot=(s,world,choice,artifact,firstGate)=>{
  const id='loot:'+seed(s)+':world:'+world;
+ if(validId(id)&&s.wearableLoot===1&&(firstGate||roll(id,'equipment-relic')>=.12)){const type=gateWearables[Math.floor(roll(id,'equipment-slot:'+choice)*gateWearables.length)];return rolledLoot(id,type,artifact||'Gate expedition',true,firstGate)}
  if(validId(id)&&s.patternGear===1&&world==='twain-court'&&choice===1)return {id,type:'patternwheel',source:artifact||'Gate expedition',rarity:'Rare',charges:1,gemAward:!!(firstGate||roll(id,'gem')<.36)};
- return validId(id)?lootTrait(s,rolledLoot(id,expeditionGear[relicFamily(world,choice)]||'lens',artifact||'Gate expedition',true,firstGate)):null;
+ return validId(id)?lootTrait(s,rolledLoot(id,expeditionGear[relicFamily(world,choice)]||'lens',artifact||'Gate expedition',true,firstGate,s.wearableLoot===1)):null;
 };
 // Gate loot is deterministic even before the crossing. The preview is not a
 // claim: ownership can only change after a successful expedition.
@@ -346,7 +402,7 @@ export function expeditionGearReceipts(s){
   const held=packed.get(id)||stored.get(id),pending=available.get(id),status=packed.has(id)?'packed':stored.has(id)?'sanctuary':pending?'unclaimed':claimed.has(id)?'claimed':null;
   if(!status)continue;
   const item=held||pending||gateLoot(s,q.world,q.choice,q.artifact,wasFirst);
-  if(item)out.set(q,{item,status});
+  if(item)out.set(q,{item,status,...(equipmentMode(s)?{equipment:true}:{})});
  }
  return out;
 }
@@ -410,13 +466,15 @@ export function buildSanctuary(s,key){
  return '';
 }
 function store(s,items,claimed=claims(s),stash=stashItems(s),gems=chronoGems(s),preferred=s.backpack?.layout){
- const layout=fitPack(items,preferred);if(!layout)throw Error('The pack has no legal arrangement.');
+ const layout=equipmentMode(s)?(equipmentFits(items)?{}:null):fitPack(items,preferred);if(!layout)throw Error('The gear has no legal arrangement.');
  const home=sanctuaryProgress(s,[...packItems(s),...stashItems(s),...items,...stash]),serials=craftSerials(s);
  s.backpack={version:1,items:items.map(cleanItem),stash:stash.map(cleanItem),claimed:[...new Set(claimed)].filter(validId),gems:Math.min(4096,Math.max(0,gems)),layout,...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{}),...(hasSanctuary(home)?{sanctuary:home}:{}),...(Object.keys(serials).length?{craftSerials:serials}:{})};
+ syncEquipment(s);
 }
 export function packTake(s,id){
  const items=packItems(s),loot=packLoot(s).find(x=>x.id===id);
  if(!loot)return 'That discovery is no longer available.';
+ if(equipmentMode(s))return canPack(s,loot)?equipGear(s,id):'That equipment slot is occupied. Compare and equip explicitly.';
  if(slotsUsed(items)+gearStats(loot).size>PACK_CAPACITY)return 'The pack is full. Leave or use an item first.';
  store(s,[...items,loot],[...claims(s),loot.id],stashItems(s),chronoGems(s)+Number(loot.gemAward));return '';
 }
@@ -427,7 +485,7 @@ export function packDiscard(s,id){
 // The reducer awards a single earned gem only after a real legendary route.
 export function packEarnGem(s){store(s,packItems(s),claims(s),stashItems(s),chronoGems(s)+1)}
 export function packSpend(s,id){
- const items=packItems(s),item=items.find(x=>x.id===id);if(!item)return false;
+ const items=packItems(s),item=items.find(x=>x.id===id);if(!item||wearable(item))return false;
  item.charges--;store(s,items.filter(x=>x.charges>0));return true;
 }
 // Socketing never fabricates a physical item or refills depleted charges.
@@ -436,7 +494,7 @@ export function packSpend(s,id){
 export function socketOptions(s,id){
  const item=packItems(s).find(x=>x.id===id);if(!item||!chronoGems(s)||s.victory||!s.units.some(u=>u.type==='traveler')||s.factionName)return [];
  const prev=socketOf(item);if(prev&&!canReforge(s))return [];
- return modifiers.filter(m=>legalAffix(item.type,m)&&m!==affixOf(item)&&m!==prev).map(key=>({key,...CHRONO_SOCKETS[key],stats:gearStats({...item,socket:key})}));
+ return modifiers.filter(m=>legalAffix(item.type,m)&&(!equipmentMode(s)||m!=='compact')&&m!==affixOf(item)&&m!==prev).map(key=>({key,...CHRONO_SOCKETS[key],stats:gearStats({...item,socket:key})}));
 }
 // A one-gem choice is quoted from the actual candidate, not the generic
 // modifier name. The same fitter used by store predicts space and links.
@@ -445,7 +503,7 @@ export function socketPreviewOptions(s,id){
  const before=packLayout(s),used=slotsUsed(items),links=packCombos(s),key=c=>c.type+':'+c.active;
  return socketOptions(s,id).flatMap(option=>{
   const changed={...item,socket:option.key},reforge=!!socketOf(item);
-  const incoming={...changed,charges:reforge?Math.min(item.charges,gearStats(changed).max):item.charges+Number(option.key==='charged')},next=items.map(x=>x.id===id?incoming:x),layout=fitPack(next,before);
+  const incoming={...changed,charges:reforge?Math.min(item.charges,gearStats(changed).max):item.charges+Number(option.key==='charged')},next=items.map(x=>x.id===id?incoming:x),layout=equipmentMode(s)?{}:fitPack(next,before);
   if(!layout)return [];
   const future=packCombos({...s,backpack:{...s.backpack,items:next,layout}}),oldKeys=new Set(links.map(key)),newKeys=new Set(future.map(key));
   return [{...option,item:incoming,reforge,facts:gearComparisonFacts(incoming,item),pack:[used,slotsUsed(next)],layout,
@@ -468,12 +526,12 @@ export function packTravelPlan(s,selected){
  const all=packTravelOptions(s),wanted=Array.isArray(selected)?new Set(selected):new Set(all.filter(x=>x.packed).map(x=>x.id));
  if([...wanted].some(id=>!all.some(x=>x.id===id)))return {error:'A chosen item is no longer available.'};
  const items=all.filter(x=>wanted.has(x.id)).map(cleanItem),stash=all.filter(x=>!wanted.has(x.id)).map(cleanItem),gems=chronoGems(s)+packLoot(s).filter(x=>x.gemAward).length;
- const layout=fitPack(items,packLayout(s));
- if(!layout)return {error:'Only six backpack spaces can cross the gate.'};
+ const layout=equipmentMode(s)?(equipmentFits(items)?{}:null):fitPack(items,packLayout(s));
+ if(!layout)return {error:equipmentMode(s)?'Only one item per equipment slot can cross.':'Only six backpack spaces can cross the gate.'};
  const home=sanctuaryProgress(s,[...items,...stash]),serials=craftSerials(s);
  return {items,stash,gems,layout,error:'',...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{}),...(hasSanctuary(home)?{sanctuary:home}:{}),...(Object.keys(serials).length?{craftSerials:serials}:{})};
 }
-export function installTravelPack(s,items,stash=[],gems=0,layout={},sell=false,home=null,serials=null){store(s,items,[],stash,gems,layout);if(sell)s.backpack.autoSellDuplicates=true;else delete s.backpack.autoSellDuplicates;if(home&&hasSanctuary(normalizeSanctuary(home)))s.backpack.sanctuary=normalizeSanctuary(home);const craft=cleanCraftSerials(serials);if(Object.keys(craft).length)s.backpack.craftSerials=craft}
+export function installTravelPack(s,items,stash=[],gems=0,layout={},sell=false,home=null,serials=null){if(equipmentMode(s)){const original=items,slots=new Set();items=[];stash=[...stash];for(const x of original){const k=equipmentSlot(x);if(slots.has(k))stash.push(x);else{slots.add(k);items.push(x)}}}store(s,items,[],stash,gems,layout);if(sell)s.backpack.autoSellDuplicates=true;else delete s.backpack.autoSellDuplicates;if(home&&hasSanctuary(normalizeSanctuary(home)))s.backpack.sanctuary=normalizeSanctuary(home);const craft=cleanCraftSerials(serials);if(Object.keys(craft).length)s.backpack.craftSerials=craft}
 // Read-only, same conditions in preview and reducer. A pulse never targets
 // cities, uncontacted enemies or civilians; it is a fictional emergency item.
 export function packTargets(G,s,hero){
@@ -482,6 +540,7 @@ export function packTargets(G,s,hero){
  return s.rivals.flatMap((r,j)=>!r.war?[]:(r.units||[]).filter(u=>G.isMilitary(u)&&G.health(u)>0&&seen.has(u.tile)&&distance(hero.tile,u.tile)<=2).map(u=>({rival:j,id:u.id,tile:u.tile,name:G.unitTitle(u),hp:G.health(u)})));
 }
 function baseGearOffer(G,s,gear,context){
+ if(wearable(gear))return {ready:false,reason:'Passive while equipped.'};
  const h=s.units.find(u=>u.type==='traveler');if(!h||s.victory||s.factionName)return {ready:false,reason:'Atlas must be present.'};
  if(gear.type==='compass')return {ready:h.mp<G.movement(h),reason:'Atlas already has full movement.'};
  if(!h.mp)return {ready:false,reason:'Atlas needs movement remaining.'};

@@ -12,12 +12,13 @@ import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,r
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
 import {MAP_CIVILIZATION_ART} from './map-civilization-art.js';
 import {MAP_EXPANSION_ART} from './map-expansion-art.js';
+import {ATLAS_OUTFIT_ART,atlasOutfitIndex} from './atlas-equipment-art.js';
 // Measured opaque lower-footprint bounds (bottom 13% of figure; alpha >=180).
 // Long props/clothing displace the full-art centre; anchor the feet instead.
 // Keep the original art and its full silhouette available to the hit solver.
 export const UNIT_GROUND_CONTACT=Object.freeze({4:{groundX:111.5,groundWidth:81},33:{groundX:79,groundWidth:86},35:{groundX:79,groundWidth:76},57:{groundX:98,groundWidth:54},58:{groundX:95.5,groundWidth:47},59:{groundX:91,groundWidth:46},60:{groundX:97,groundWidth:50},61:{groundX:96,groundWidth:46}});
 export const COMPANION_MAP_ART=Object.freeze({58:{i:0,x:66,y:12,w:59,h:168},59:{i:0,x:61,y:11,w:69,h:170}});
-const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART,56:{i:0,x:64,y:13,w:64,h:170},57:{i:0,x:65,y:11,w:61,h:170},...COMPANION_MAP_ART,60:{i:0,x:62,y:11,w:67,h:170},61:{i:0,x:64,y:9,w:63,h:174}};
+const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART,...ATLAS_OUTFIT_ART,56:{i:0,x:64,y:13,w:64,h:170},57:{i:0,x:65,y:11,w:61,h:170},...COMPANION_MAP_ART,60:{i:0,x:62,y:11,w:67,h:170},61:{i:0,x:64,y:9,w:63,h:174}};
 for(const [n,ground] of Object.entries(UNIT_GROUND_CONTACT))ALL_MAP_ART[n]={...ALL_MAP_ART[n],...ground};
 import {ARM_KEYS,EXPANDED_ARM_KEYS,ALL_ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {LEGACY_LEADERS,NEW_LEADERS,ADDED_LEADERS} from './leaders.js?v=96-journeys';
@@ -30,7 +31,7 @@ const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),...Obje
 const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map((k,i)=>[k,16+i]),...NEW_LEADERS.map((k,i)=>[k,36+i]),...ADDED_LEADERS.map((k,i)=>[k,52+i]),['amanirenas',56],['harald',60],['mamun',61]]));
 // A companion keeps the same identity when recruited, moved, or upgraded.
 const companionMapArt=Object.freeze({plateau:58,roc:59});
-export const unitMapArtIndex=u=>Object.hasOwn(companionMapArt,u.companion)?companionMapArt[u.companion]:Object.hasOwn(signatureArtIndex,u.variant)?signatureArtIndex[u.variant]:unitArtIndex[u.type];
+export const unitMapArtIndex=(u,state)=>atlasOutfitIndex(u,state)??(Object.hasOwn(companionMapArt,u.companion)?companionMapArt[u.companion]:Object.hasOwn(signatureArtIndex,u.variant)?signatureArtIndex[u.variant]:unitArtIndex[u.type]);
 const unitGlyph={...Object.fromEntries(ALL_ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒','field-physician':'✚'};
 const MINI_W=190,MINI_H=234;
 // Engraved dark-map palette: unknown terrain alone uses these cached ink
@@ -70,8 +71,10 @@ export function figureBounds(bytes,width,height,threshold=100){
  return x1<0?{x:0,y:0,w:width,h:height}:{x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}
 }
 export function figureLayout(bounds,size,mounted=false){
- const height=size*(mounted?1.05:.84),scale=height/Math.max(1,bounds.h);
- return {scale,height,left:-(bounds.groundX??(bounds.x+bounds.w/2))*scale,top:-(bounds.y+bounds.h)*scale}
+ const body=size*(mounted?1.05:.84),scale=body/Math.max(1,bounds.bodyHeight??bounds.h);
+ // A hat can extend above the existing head; never shrink Atlas's body to
+ // accommodate it. The same physical foot anchor applies to all outfits.
+ return {scale,height:bounds.bodyHeight?bounds.h*scale:body,left:-(bounds.groundX??(bounds.x+bounds.w/2))*scale,top:-(bounds.y+bounds.h)*scale}
 }
 // In the illustrated view the actual silhouette is the touch target, from
 // head to feet, rather than a tiny letter coin next to it.
@@ -507,7 +510,7 @@ export function mountMap(canvas,callbacks,mini){
    const tile=person.tile,[cx,cy]=pos(tile),seen=new Set(s.explored),peers=[...s.units,...s.rivals.flatMap(q=>(q.units||[]).filter(v=>seen.has(v.tile)))].filter(v=>v.tile===tile);
    const city=s.cities.some(c=>c.tile===tile)||s.rivals.some(q=>q.cities.some(c=>c.tile===tile))||cityStates(s).some(c=>c.tile===tile);
    const [ox,oy]=unitStackOffset(Math.max(0,peers.findIndex(v=>v.id===person.id)),Math.max(1,peers.length),city),r=view.r;
-   const f={u:person,x:cx+ox*r,y:cy+oy*r,size:unitMapSize(r,peers.length,city,true),rr:Math.max(9,r*(peers.length>1?.29:.34)),n:unitMapArtIndex(person),active:true,embarked:world.map[tile].terrain==='water'};
+   const f={u:person,x:cx+ox*r,y:cy+oy*r,size:unitMapSize(r,peers.length,city,true),rr:Math.max(9,r*(peers.length>1?.29:.34)),n:visualUnitIndex(person),active:true,embarked:world.map[tile].terrain==='water'};
    // The marked hex is part of the selection, so retain its outline too,
    // not only the body. Its extents match the 0.95r highlight in draw().
    const hx=r*.95*SQ/2+3,hy=r*.95*TILT+3,boxes=[...figureScreenBoxes(f,r,mode==='tactical'),{x:cx-hx,y:cy-hy,w:2*hx,h:2*hy}];
@@ -684,8 +687,10 @@ export function mountMap(canvas,callbacks,mini){
  unitSheet.onerror=()=>schedule();
  unitSheet.src='./art/map-units-v77.webp';
  let signatureSheet=null,expansionSheet=null,civilizationSheet=null,kushSheet=null,physicianSheet=null,norseSheet=null,courierSheet=null;
- const companionSheets=new Map();
+ const companionSheets=new Map(),outfitSheets=new Map();
+ function visualUnitIndex(u){const n=unitMapArtIndex(u,world.state);if(!ATLAS_OUTFIT_ART[n])return n;const sheet=spriteSheet(n);return sheet.complete&&sheet.naturalWidth?n:15}
  function spriteSheet(n){
+   if(ATLAS_OUTFIT_ART[n]){if(!outfitSheets.has(n)){const sheet=new Image();sheet.onload=()=>schedule();sheet.onerror=()=>schedule();sheet.src='./art/'+ATLAS_OUTFIT_ART[n].file;outfitSheets.set(n,sheet)}return outfitSheets.get(n)}
    if(n<36)return unitSheet;
    if(n===61){if(!courierSheet){courierSheet=new Image();courierSheet.onload=()=>schedule();courierSheet.onerror=()=>schedule();courierSheet.src='./art/baghdad-courier-map-v182.webp'}return courierSheet}
    if(n===60){if(!norseSheet){norseSheet=new Image();norseSheet.onload=()=>schedule();norseSheet.onerror=()=>schedule();norseSheet.src='./art/norse-surveyor-map-v170.webp'}return norseSheet}
@@ -1000,7 +1005,7 @@ export function mountMap(canvas,callbacks,mini){
  const crowded=peers.length>1,[ox,oy]=unitStackOffset(ix,peers.length,isCity);let x=cx+ox*r,y=cy+oy*r,rr=regional?Math.max(4,r*(crowded?.29:.34)):Math.max(9,r*(crowded?.29:.34)),size=unitMapSize(r,peers.length,isCity,active);
  const travel=friends.get(u.id)||rivals.get(u.id),traveling=!!travel;if(traveling){x=travel.x;y=travel.y}else if(!tactical&&battleFX.length){const [dx,dy]=battleLunge(u,tile,now,r);x+=dx;y+=dy}
  const embarked=world.map[travel?.tile??tile].terrain==='water';
- figures.push({u,active,x,y,cx,cy,rr,size,traveling,embarked,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!u.standingFortify&&!u.held&&!waiting.has(u.id),n:unitMapArtIndex(u)});
+ figures.push({u,active,x,y,cx,cy,rr,size,traveling,embarked,flip:traveling&&travel.flip,gait:traveling?travel.gait:0,ready:!!u.faction||!!u.mp&&!u.standingFortify&&!u.held&&!waiting.has(u.id),n:visualUnitIndex(u)});
  }}
  figures.sort((a,b)=>a.y-b.y||a.x-b.x);
  const figureBoxes=figures.flatMap(f=>figureScreenBoxes(f,r,tactical));

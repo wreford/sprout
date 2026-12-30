@@ -799,3 +799,6 @@ fieldwork-cover : [occupied | if (occupied) [8, 0]]
 -- Standing city production programs convert new output once, without
 -- borrowing from the stored construction bank or completing a project.
 production-program-yield : [rate | ((rate max 0) / 2) floor]
+
+-- A scholar's brooch aids the whole civilization once, not every city.
+equipment-science : [bonus | bonus max 0 min 4]

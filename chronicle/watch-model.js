@@ -1,3 +1,4 @@
+import {bestEquipmentUpgrade} from './atlas-pack.js';
 import {chooseRebuild,REBUILD_ART,REBUILD_ROUTES} from './rebuilding.js';
 import {otherTravellerOffer} from './other-traveller.js';
 import {companionPortrait} from './companion-portraits.js';
@@ -51,7 +52,7 @@ export function watchHeroOrder(engine,s,map,focus,stable=true){
 export function watchStyle(engine,s,map,focus){
  if(focus!=='science'||!s.cities.length||s.victory)return focus;
  const next=G.techCatalog(s).filter(t=>s.research?t.id===s.research:G.availableTech(s,t));if(!next.length)return 'balanced';
- const income=G.gateScience(s,engine)+s.cities.reduce((n,c)=>n+G.economy(engine,s,map,c).science,0);
+ const income=G.extraScience(s,engine)+s.cities.reduce((n,c)=>n+G.economy(engine,s,map,c).science,0);
  return s.science+income>=Math.min(...next.map(t=>G.researchQuote(engine,s,t).cost))?'balanced':focus
 }
 // Watch owns its own treasury. Spend on an occupied project only when it
@@ -197,6 +198,7 @@ export function watchStep(engine,initial,map,focus='balanced',{encounters=false,
  }
  const defended=adaptive&&defense?watchDefense(engine,s,map):{state:s,actions:[]};s=defended.state;
  if(adaptive&&!defended.actions.length){const order=watchInvestment(engine,s,map,style);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
+ {const order=bestEquipmentUpgrade(s);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
  const result=G.transition(engine,s,map,{type:'turn'});if(result.error)throw Error(result.error);if(result.battles)battles.push(...result.battles);
  return {state:result.state,events:collectWatchEvents(initial,result.state,map,battles),motions,rivalMotions:result.rivalMotions||[],battles}
 }

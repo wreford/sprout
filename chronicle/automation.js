@@ -217,7 +217,7 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO,r
 export const HORIZONS=[0,4,8,12]
 const horizonOf=settings=>HORIZONS.includes(settings.horizon)?settings.horizon:8
 function valueDevelopment(engine,s,map,focus,weights,unitValues,cache){
- let food=0,prod=0,science=G.gateScience(s,engine),gold=0;
+ let food=0,prod=0,science=G.extraScience(s,engine),gold=0;
  for(const e of G.forecastEconomies(engine,s,map,cache)){food+=e.food;prod+=e.prod;science+=e.science;gold+=e.gold}
  const pop=s.cities.reduce((n,c)=>n+c.pop,0),stock=s.cities.reduce((n,c)=>n+c.production,0);
  const wonders=s.cities.flatMap(c=>c.buildings).filter(p=>G.PROJECTS[p]?.type==='megaproject').length;

@@ -11,7 +11,7 @@ import {otherTravellerOffer} from './other-traveller.js';
 import {legendaryOffer} from './legendary-routes.js';
 import {worldLawYield} from './world-laws.js';
 import {claimCityEcho} from './city-echo.js';
-import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,travellingForge,packTake,packDiscard,packSpend,packEarnGem,packSocket,packMove,packRotate,packAuto,gearOffer,fieldLoot,expeditionLootPreview,sellNewDuplicate,setAutoSellDuplicates,packReplace,buildSanctuary,craftGear,restoreGear} from './atlas-pack.js?v=106-pack';
+import {GEAR,CHRONO_SOCKETS,gearStats,packItems,packLoot,travellingForge,packTake,packDiscard,packSpend,packEarnGem,packSocket,packMove,packRotate,packAuto,gearOffer,fieldLoot,expeditionLootPreview,sellNewDuplicate,setAutoSellDuplicates,packReplace,buildSanctuary,craftGear,restoreGear,equipmentMode,enableEquipment,initEquipment,equipGear,keepGear,equipmentBonuses} from './atlas-pack.js?v=106-pack';
 import {COURT_EXCHANGES,courtPartner,courtVisited,courtReward,courtReceipts} from './court-exchanges.js?v=109-courts';
 export {COURT_EXCHANGES,courtVisited,courtReceipts} from './court-exchanges.js?v=109-courts';
 import {romanYield,romanActive,chooseRomanPolicy,applyRomanPolicy,ROMAN_CHOICES} from './roman-crisis.js?v=104-rome';
@@ -341,6 +341,13 @@ export function gateScience(s,engine=null){
  const observatory=Number(s.cities.some(c=>c.buildings?.includes('observatory')));
  return engine?engine.runPolicy('gate-science',[count,observatory]):Math.min(4,count)*(1+observatory)
 }
+// Gear science is a small national passive, not per-city and not a gate.
+export function equipmentScience(s,engine=null){
+ if(!equipmentMode(s)||!s.cities.length||!s.units.some(u=>u.type==='traveler'&&health(u)>0))return 0;
+ const bonus=equipmentBonuses(s).science;
+ return engine?engine.runPolicy('equipment-science',bonus):Math.max(0,Math.min(4,bonus))
+}
+export const extraScience=(s,engine=null)=>gateScience(s,engine)+equipmentScience(s,engine);
 // A reachable doorway is a commitment, not an invitation to spend the last
 // movement point in the opposite direction. If its next edge needs a fresh
 // turn, report the wait separately from "no destination" (the scout fallback).
@@ -404,7 +411,7 @@ export function recoverEcho(engine,archive,tech,branch){
 // Legacy companions never gain it retroactively and the same movement reader
 // drives map range, automation, turn refill and carried companions.
 export const trailblazer=u=>u?.companion==='plateau'&&u.type==='scout'&&u.trailblazer===1&&!!u.mastered;
-export const movement=u=>(MILITARY[u.type]?.mp||(u.type==='scout'?3:2))+(unitVariant(u)?.mp||0)+Number(trailblazer(u))
+export const movement=u=>(MILITARY[u.type]?.mp||(u.type==='scout'?3:2))+(unitVariant(u)?.mp||0)+Number(trailblazer(u))+(u.type==='traveler'?Math.max(0,Math.min(1,u.equipment?.movement||0)):0)
 export const companionOf=u=>COMPANIONS[u?.companion]||null;
 const NO_COMPANION=Object.freeze([0,0,0,0]);
 // Rule books written before a companion existed don't know their name. Those read the
@@ -460,7 +467,7 @@ export function companionPerk(u,engine=null){
  const [sight,food,craft,defense]=companionStats(u,engine);
  return [trailblazer(u)?'+1 movement (Trailblazer)':'',sight?'+'+sight+' sight radius':'',food?'+'+food+' home food per improvement':'',craft?'+'+craft+' home production per improvement':'',defense?'+'+defense+' defence':'',giftText(u,engine)].filter(Boolean).join(' · ')
 }
-export const sightRadius=(u,engine=null)=>(u.type==='scout'?2:1)+Math.max(0,Math.min(3,companionStats(u,engine)[0]));
+export const sightRadius=(u,engine=null)=>(u.type==='scout'?2:1)+Math.max(0,Math.min(3,companionStats(u,engine)[0]))+(u.type==='traveler'?Math.max(0,Math.min(1,u.equipment?.sight||0)):0);
 export const unitTitle=u=>frontierType(u)?.name||companionOf(u)?.name||unitVariant(u)?.name||PROJECTS[u?.type]?.name||'Unit'
 export const projectTitle=(s,type)=>historicProjectTitle(s,type,PROJECTS[type]?.name||type)
 export const veteranXP=u=>Math.max(0,Math.min(12,Number(u?.xp)||0))
@@ -475,7 +482,7 @@ export const SPECIALTIES=Object.freeze({
 export const canSpecialize=u=>isMilitary(u)&&veteranXP(u)>=6&&!u.specialty;
 const NO_SPECIALTY=Object.freeze([0,0,0]);
 export const specialtyStats=(u,engine=null)=>u.specialty?(engine?engine.runPolicy('specialty-stats',u.specialty):SPECIALTIES[u.specialty]?.stats||NO_SPECIALTY):NO_SPECIALTY;
-export const combatStats=(u,engine=null)=>{const v=MILITARY[u?.type];if(!v)return frontierType(u);const q=unitVariant(u),rank=veteranRank(u,engine),[attack,defense]=specialtyStats(u,engine);return {...v,attack:v.attack+(q?.attack||0)+rank*3+attack,defense:v.defense+(q?.defense||0)+rank*2+defense+companionStats(u,engine)[3]}}
+export const combatStats=(u,engine=null)=>{const v=MILITARY[u?.type];if(!v)return frontierType(u);const q=unitVariant(u),rank=veteranRank(u,engine),[attack,defense]=specialtyStats(u,engine);return {...v,attack:v.attack+(q?.attack||0)+rank*3+attack,defense:v.defense+(q?.defense||0)+rank*2+defense+companionStats(u,engine)[3]+(u.type==='traveler'?Math.max(0,Math.min(20,u.equipment?.defense||0)):0)}}
 export const health=u=>u.hp??100
 export function upgradeOffer(engine,s,u){
  const target=UPGRADES[u?.type];if(!target)return null;const p=PROJECTS[target];
@@ -732,7 +739,7 @@ export function newLanding(seed=824199,options=null){
  if([3,4,5].includes(options?.rosterVersion))Object.assign(config,{rosterVersion:options.rosterVersion,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.pincerRules===1)s.pincerRules=1;if(options?.frontierEncounters===1)s.frontierEncounters=1;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.urbanSites===1)s.urbanSites=1;if(options?.riverNetworks===1)s.riverNetworks=1;if(options?.spacedGates===1)s.spacedGates=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.pincerRules===1)s.pincerRules=1;if(options?.frontierEncounters===1)s.frontierEncounters=1;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.urbanSites===1)s.urbanSites=1;if(options?.equipmentMode===1){s.equipmentMode=1;s.wearableLoot=1;}if(options?.riverNetworks===1)s.riverNetworks=1;if(options?.spacedGates===1)s.spacedGates=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -767,7 +774,7 @@ export function newLanding(seed=824199,options=null){
  if(!s.gateSites){const base=campaignMap(s.riverNetworks===1?{...s,riverNetworks:undefined}:s);s.gateSites=s.spacedGates===1?spacedGateLayout(s,base,geometryOf(s),originTile(s),(a,b)=>rnd(seed+a*331)-rnd(seed+b*331),config?.id==='gateway'):openingSiteLayout(s,base);}
  if(config?.cityStateDensity&&config.cityStateDensity!=='off'){s.cityStates=planCityStates(s,campaignMap(s.riverNetworks===1?{...s,riverNetworks:undefined}:s),geometryOf(s),rnd);s.cityStatePacts=[];}
  if(config&&config.id!=='gateway')s.campaign.gate=1;
- if(options?.culture===true)s.culture=initialCulture(true);if(options?.legendaryRoutes===1)s.legendaryRoutesVersion=1;if(options?.otherTraveller===1)s.otherTraveller={version:1,trust:0};const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);if(urbanSitesEnabled(s))persistUrbanSites(s,campaignMap(s));return sealDiplomacy(s)
+ if(options?.culture===true)s.culture=initialCulture(true);if(options?.legendaryRoutes===1)s.legendaryRoutesVersion=1;if(options?.otherTraveller===1)s.otherTraveller={version:1,trust:0};const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);if(urbanSitesEnabled(s))persistUrbanSites(s,campaignMap(s));initEquipment(s);return sealDiplomacy(s)
 }
 export function ensureHero(old){
  if(old.units.some(u=>u.type==='traveler')||old.heroIntroduced||old.landing)return old;
@@ -852,7 +859,7 @@ function removeUrbanBuilding(s,map,c,key){
 }
 const DEMOLITION_YIELDS=['food','prod','gold','science','culture'];
 function demolitionEconomy(engine,s,map){
- const snapshot=Object.isFrozen(s)?s:freeze(cloneState(s)),view=economyView(engine,snapshot,map),rows=snapshot.cities.map(c=>({id:c.id,...view.get(c)})),totals={food:0,prod:0,gold:0,science:gateScience(s,engine),culture:0};for(const r of rows)for(const k of DEMOLITION_YIELDS.slice(0,4))totals[k]+=r[k];
+ const snapshot=Object.isFrozen(s)?s:freeze(cloneState(s)),view=economyView(engine,snapshot,map),rows=snapshot.cities.map(c=>({id:c.id,...view.get(c)})),totals={food:0,prod:0,gold:0,science:extraScience(s,engine),culture:0};for(const r of rows)for(const k of DEMOLITION_YIELDS.slice(0,4))totals[k]+=r[k];
  if(s.culture)totals.culture=culturePerTurn(engine,s,rows.reduce((n,r)=>n+(r.program?.resource==='culture'?r.program.amount:0),0));return {view,rows,totals};
 }
 export function demolitionOffer(engine,s,map,cityId,key){
@@ -1584,7 +1591,7 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  else if(q.project&&availableProject(s,q,q.project,map)){let item=PROJECTS[q.project],site=urbanSitesEnabled(s)&&item.type!=='unit'?urbanConstructionOffer(s,map,q,q.project,'current').site:null,done=engine.run('production',[q.production,e.prod,projectCost(engine,s,q.project)]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {completeBuilding(s,q,q.project,map,!forecastCache,site);if(forecastCache)common=forecastFacts(s,forecastCache,supply,network)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(urbanSitesEnabled(s))persistUrbanSites(s,map,true,!!forecastCache||!!s.factionName);if(queuedProjects(q).length||repeatingProject(q))startQueued(s,q,map);}}
  else q.production+=e.prod;
  }
- economicInsights(engine,s);if(s.pavedRoads===1&&hasInsights(s)&&!s.techs.includes(PAVED_ROADS.id)&&!earnedInsight(s,PAVED_ROADS.id)){const road=network.routes.find(r=>r.kind==='road');if(road)insight(engine,s,PAVED_ROADS.id,road.tiles[0])}if(hasInsights(s)&&s.cities.length){const {adjacent}=geometryOf(s);for(const [tech,tile] of eraSparks(s,map,id=>s.techs.includes(id)||!!earnedInsight(s,id),c=>({near:adjacent(c.tile),own,links:network.counts[c.id]||0,military:isMilitary})))insight(engine,s,tech,tile)}s.science+=science+gateScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=techById(s.research),cost=researchQuote(engine,s,t).cost;if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
+ economicInsights(engine,s);if(s.pavedRoads===1&&hasInsights(s)&&!s.techs.includes(PAVED_ROADS.id)&&!earnedInsight(s,PAVED_ROADS.id)){const road=network.routes.find(r=>r.kind==='road');if(road)insight(engine,s,PAVED_ROADS.id,road.tiles[0])}if(hasInsights(s)&&s.cities.length){const {adjacent}=geometryOf(s);for(const [tech,tile] of eraSparks(s,map,id=>s.techs.includes(id)||!!earnedInsight(s,id),c=>({near:adjacent(c.tile),own,links:network.counts[c.id]||0,military:isMilitary})))insight(engine,s,tech,tile)}s.science+=science+extraScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=techById(s.research),cost=researchQuote(engine,s,t).cost;if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
  advanceCulture(engine,s,log,programCulture);if(urbanSitesEnabled(s))persistUrbanSites(s,map,urbanGrowth,true);
  if(!forecastCache&&s.rebuilding){const receipt=claimRebuild(engine,s);if(receipt)log(s,'Capital rebuilt · '+REBUILD_ROUTES[receipt.key].name+' · '+(receipt.gold?'+'+receipt.gold+' gold':'+'+receipt.science+' science')+'.')}
  for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);u.fortified=!!u.standingFortify;u.rallied=false;delete u.rallyStrength;}u.mp=movement(u)}
@@ -1789,7 +1796,8 @@ function claimOpeningFind(s,before,map,q,p,ruin,action,automatic=false){
  log(s,OPENING_FINDS[q.kind].title+': '+p.name+' · '+detail+'.');
  const loot=fieldLoot(s,s.fieldFinds.find(v=>v.key===q.key));
  if(loot&&s.units.some(u=>u.type==='traveler')){
-  if(action.loot==='pack'){const why=packTake(s,loot.id);if(!why)log(s,GEAR[loot.type].name+' packed for the journey.');else log(s,GEAR[loot.type].name+' recovered · stored for later.');}
+  if(equipmentMode(s)){const why=action.loot==='pack'?equipGear(s,loot.id):keepGear(s,loot.id);if(!why)log(s,gearStats(loot).name+(action.loot==='pack'?' equipped.':' stored in Sanctuary.'));}
+  else if(action.loot==='pack'){const why=packTake(s,loot.id);if(!why)log(s,GEAR[loot.type].name+' packed for the journey.');else log(s,GEAR[loot.type].name+' recovered · stored for later.');}
   else if(action.loot!=='keep'){const gold=sellNewDuplicate(s,loot.id);if(gold)log(s,GEAR[loot.type].name+' duplicate sold for '+gold+' gold.');}
  }
 }
@@ -1936,12 +1944,22 @@ case 'expedition':{
   s.relicMoments=[...(s.relicMoments||[]),{family:pick.family.id,world:g.world.id,turn:s.turn}];
   log(s,pick.family.name+' resonance awakened. '+pick.family.effect+'; one charge restored.')
  }
- if(gear){const why=packTake(s,gear.id);log(s,gearStats(gear).name+(why?' recovered · available in Pack for later.':' packed for the journey.'))}
+ if(equipmentMode(s)){const recovered=packLoot(s).find(x=>x.id==='loot:'+s.seed+':world:'+g.world.id);if(recovered){const why=action.loot==='pack'?equipGear(s,recovered.id):keepGear(s,recovered.id);if(!why)log(s,gearStats(recovered).name+(action.loot==='pack'?' equipped.':' stored in Sanctuary.'))}}else if(gear){const why=packTake(s,gear.id);log(s,gearStats(gear).name+(why?' recovered · available in Pack for later.':' packed for the journey.'))}
  break;
 }
 case 'sanctuary-restore':{const result=restoreGear(s,action.key);if(result.error)return bad(result.error);log(s,GEAR[result.item.type].name+' restored by one charge · one Chrono gem spent.');return {state:sealDiplomacy(s),error:''};}
 case 'sanctuary-craft':{const result=craftGear(s,action.key);if(result.error)return bad(result.error);log(s,GEAR[result.item.type].name+' crafted · '+(result.stored?'stored in the sanctuary.':'packed.'));return {state:sealDiplomacy(s),error:''};}
 case 'sanctuary-build':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=buildSanctuary(s,action.key);if(why)return bad(why);log(s,'Sanctuary facility built. It will support the next jump.');return {state:sealDiplomacy(s),error:''};}
+case 'equipment-start':{
+ if(s.factionName||!s.units.some(u=>u.type==='traveler'))return bad('Atlas must be present.');
+ if(equipmentMode(s))return bad('Atlas already wears equipment.');
+ enableEquipment(s);log(s,'Atlas now wears equipment. Unworn gear stays safe in Sanctuary.');break;
+}
+case 'gear-equip':case 'gear-keep':{
+ if(s.factionName||!s.units.some(u=>u.type==='traveler')||!equipmentMode(s))return bad('Atlas must be present.');
+ const why=action.type==='gear-equip'?equipGear(s,action.key):keepGear(s,action.key);
+ if(why)return bad(why);log(s,action.type==='gear-equip'?'Equipment changed.':'Gear stored in Sanctuary.');break;
+}
 case 'gear-auto-sell':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=setAutoSellDuplicates(s,action.on);if(why)return bad(why);break;}
 case 'gear-replace':{if(!s.units.some(u=>u.type==='traveler')||s.factionName)return bad('Atlas must be present.');const why=packReplace(s,action.key,action.old);if(why)return bad(why);log(s,'Gear swapped. Previous item stored in the sanctuary.');break;}
 case 'gear-take':case 'gear-discard':{

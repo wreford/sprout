@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.93',
+ version:'1.94',
  cards:Object.freeze([
+  {kind:'Wearable equipment',title:'Dress Atlas for the journey',detail:'Five wearable slots and one rare active relic replace the backpack puzzle.',art:'art/atlas-equipment-v194.webp',layout:'landscape'},
+  {kind:'Rogue progression',title:'Power that stays with Atlas',detail:'Gear gives real passive combat, sight, movement and science benefits. Compare before equipping.',art:'art/atlas-equipment-v194.webp',layout:'landscape'},
+  {kind:'Hero artwork',title:'Atlas wears her discoveries',detail:'Equipped hats and coats change Atlas’s actual map outfit; her size and ground anchor stay fixed.',art:'art/atlas-outfit-hat-coat-v194.webp',layout:'square'},
   {kind:'Map refinement',title:'The landscape comes first',detail:'Yield survey is temporary; tap land for details. Leave the map or end the turn to clear it.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Interface refinement',title:'Dark lacquer and brass',detail:'Near-black surfaces, restrained brass and readable, translucent map controls.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
   {kind:'A clearer beginning',title:'Choose your starting bonus',detail:'Build, defend or research. See the exact reward and make one choice to found your city.',art:'art/atlas-library-v49.webp',layout:'landscape'},

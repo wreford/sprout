@@ -17,13 +17,13 @@ export function expeditionRoute(p,{hp,charges,max,legacy='',boon='',gear=null,al
   family:awaken?'Awaken '+p.family.name+' · '+p.family.effect+' · +1 charge restored':p.family.name+' collection · '+count(p.family.count+1,'relic')};
 }
 export function expeditionGearText(gear){
- return gear?join([gear.rarity+' '+gear.name,count(gear.size,'space'),gear.trait==='travelling-forge'?'+'+gear.power+' production in any owned city':gear.buildsLand?'Build one land improvement without a builder':'',gear.gemAward?'Chrono gem':'']):''
+ return gear?join([gear.rarity+' '+gear.name,gear.equipment?(gear.slot+' · '+gear.detail+(gear.replaces?' · replaces '+gear.replaces:'')):count(gear.size,'space'),gear.trait==='travelling-forge'?'+'+gear.power+' production in any owned city':gear.buildsLand?'Build one land improvement without a builder':'',gear.gemAward?'Chrono gem':'']):''
 }
-export function expeditionScreenHtml({art,world,hp,charges,max,routes,tile,packAvailable=false}){
+export function expeditionScreenHtml({art,world,hp,charges,max,routes,tile,packAvailable=false,equipment=false}){
  return '<section class="dimension-content expedition-page" aria-label="Gate expedition">'+art+
   '<header class="expedition-head"><small>BEYOND THE GATE</small><h2>'+escape(world.name)+'</h2></header>'+
   '<div class="expedition-status" aria-label="Atlas expedition status"><span><b>'+escape(hp)+'/100</b> HP</span><span><b>'+escape(charges)+'/'+escape(max)+'</b> charges</span><small>One path · uses all moves</small></div>'+
-  (packAvailable?'<label class="expedition-pack-choice"><input type="checkbox" id="expedition-pack-now"><span>Pack gear if it fits <small>Otherwise saved for later</small></span></label>':'')+
+  (packAvailable?'<label class="expedition-pack-choice"><input type="checkbox" id="expedition-pack-now"><span>'+(equipment?'Equip recovered gear <small>Replaced item goes to Sanctuary</small>':'Pack gear if it fits <small>Otherwise saved for later</small>')+'</span></label>':'')+
   '<div class="expedition-paths">'+routes.map((r,i)=>'<button class="choice dimension-choice expedition-path'+(r.legendary?' legendary-path':'')+'" data-do="expedition-choose" data-id="'+escape(tile)+'" data-choice="'+(r.choice??i)+'" '+(r.legendary?'data-legendary="1" ':'')+(r.locked?'disabled':'')+'>'+
    '<span class="expedition-path-head"><strong>'+escape(r.title)+'</strong><small>'+escape(r.cost)+'</small></span>'+
    '<small class="expedition-artifact">Artifact: '+escape(r.artifact)+'</small>'+
@@ -38,7 +38,7 @@ export function expeditionScreenHtml({art,world,hp,charges,max,routes,tile,packA
 // after the reducer, and the actual remaining health/charge. No extra dialog.
 export function expeditionReceiptText({record,gear=null,packed=false,available=false,stashed=false,family='',gemsGained=0,hp,charges}){
  if(!record)return '';
- const receipt=gear?gear.rarity+' '+gear.name+(packed?' packed':stashed?' stored':available?' saved for later':' recovered'):'';
+ const receipt=gear?gear.rarity+' '+gear.name+(packed?(gear.equipment?' equipped':' packed'):stashed?' stored':available?' saved for later':' recovered'):'';
  return join([(record.legendary?'Legendary · ':'')+'Recovered '+record.artifact,receipt,family?family+' awakened':'',gemsGained?'+'+count(gemsGained,'Chrono gem'):'',hp+' HP · '+count(charges,'charge')+' left'])
 }
 
