@@ -50,9 +50,13 @@ test('quiet summary preserves new danger and groups routine changes once without
   q.cities[0].pop++;q.cities[0].buildings.push('granary');q.units.push({id:9000,type:'warrior',tile:c.tile,home:c.id,mp:2,hp:100});q.fieldFinds=[{key:'ruin:5',kind:'archive',tile:5,turn:s.turn,searchTurn:s.turn}];log(q,c.name+' grew to '+q.cities[0].pop+' population.');log(q,c.name+' finished Granary.');
  });
  const steps=[{type:'move',unit:123},{type:'improve',unit:124}],oldLog=JSON.stringify(q.log),summary=turnSummary(s,q,{steps});
- assert.equal(summary.text,'Turn '+q.turn+' · 1 cache ready · 1 city grew · 1 building finished · 1 unit recruited · 2 auto orders');assert.equal(JSON.stringify(q.log),oldLog);
+ assert.equal(summary.text,'Turn '+q.turn+' · 1 cache ready');assert.equal(JSON.stringify(q.log),oldLog);
  q.rivals[0].war=true;const danger=turnSummary(s,q,{steps});assert.equal(danger.kind,'threat');assert.match(danger.text,/declares war on you/);assert.match(danger.text,/cache ready/);
- assert.equal(turnSummary(s,next(s,()=>{})).text,'','nothing new, no routine toast');
+ assert.equal(turnSummary(s,next(s,()=>{}),{steps}).text,'','no routine auto toast');
+ const boring=next(s,r=>{r.cities[0].pop++;log(r,r.cities[0].name+' grew to '+r.cities[0].pop+' population.');log(r,'Ancient gate awakened: +4 science and up to 2 relic charges.');log(r,'Astronomy inspired · 96 science saved.')});
+ assert.equal(turnSummary(s,boring,{steps}).text,'');assert.match(boring.log[0].text,/Astronomy inspired/);
+ const rare=next(s,r=>{log(r,'Relic discovered: Lost compass.');log(r,'A trade opens near your settlement.')});assert.match(turnSummary(s,rare,{steps}).text,/Relic discovered/);assert.doesNotMatch(turnSummary(s,rare,{steps}).text,/auto orders/);
+
  const automated=turnSummary(s,s,{steps,paused:true},true);assert.match(automated.text,/Automation paused · 2 auto orders/);
  const recruited=q.units.at(-1);const gone=next(q,r=>{r.units=r.units.filter(u=>u.id!==recruited.id)});
  assert.deepEqual(turnChanges(q,gone),['1 unit lost']);assert.deepEqual(turnChanges(q,gone,[{type:'settle',unit:recruited.id}]),[]);

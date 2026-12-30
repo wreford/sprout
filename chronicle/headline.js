@@ -3,7 +3,7 @@ import {ruinEncounterReceipt} from './ruin-encounters.js';
 // player between two snapshots, never from whatever happened to be logged last,
 // so it reads the same whether the turn was played in a worker or on the page.
 // Everything else stays in the Chronicle history.
-import {unitTitle,JOURNEY_NEWS,gateName,standingFortified} from './game-model.js?v=99-harvest';
+import {unitTitle,JOURNEY_NEWS,gateName,standingFortified,PROJECTS} from './game-model.js?v=99-harvest';
 import {completedDiscoveries} from './breakthrough-view.js?v=99-harvest';
 import {cityThreats,newAlarms} from './turn-review.js?v=99-harvest';
 const listed=names=>names.length<2?names.join(''):names.slice(0,-1).join(', ')+' and '+names.at(-1);
@@ -48,6 +48,24 @@ export function turnChanges(before,after,steps=[]){
 export function turnSummary(before,after,result={},automationOnly=false){
  const headline=turnHeadline(before,after),steps=result.steps||[],changes=turnChanges(before,after,steps);
  const sameTurn=before.turn===after.turn;
+ if(!automationOnly){
+  // The map is not a turn report. Retain danger, real breakthroughs, the
+  // next expedition decision, new cities, caches and unit loss. Ordinary
+  // growth, recruits, improvements, inspirations and auto counts belong in
+  // the journal. Inspect all same-turn receipts so a trivial late event
+  // cannot cover an earlier meaningful one.
+  const notable=/^(Golden age ·|Civic completed:|Relic discovered:|A discovery awaits|Legendary expedition:|Beyond the gate:|A letter from Elias Vale|Capital rebuilt ·|Evidence:|A vow |Errand done|Temporal echo:)|(?: finished elsewhere\.| stopped repeat production:| skipped unavailable | removed from the queue;| declares war| captured | captures | attacks | gate restored ·| signs a friendship compact\.)/i;
+  const oldCities=new Map(before.cities.map(c=>[c.id,c])),wonders=[];
+  for(const c of after.cities){const prior=new Set(oldCities.get(c.id)?.buildings||[]);for(const k of c.buildings||[])if(!prior.has(k)&&PROJECTS[k]?.once)wonders.push(PROJECTS[k].name)}
+  const recent=after.log.filter(l=>l.turn===after.turn&&(!sameTurn||!before.log.some(x=>x.turn===l.turn&&x.text===l.text)));
+  const important=changes.filter(x=>/ (?:units? lost|caches? ready|new cit(?:y|ies))$/.test(x));
+  const major=headline.kind!=='news'&&headline.kind!=='plain'?headline.text:
+   (wonders.length?wonders.join(', ')+' completed.':recent.find(l=>notable.test(l.text))?.text||'');
+  if(!major&&!important.length)return {kind:headline.kind,text:''};
+  let text=major||'Turn '+after.turn;
+  for(const line of important)if(text.length+line.length+3<=125)text+=' · '+line;
+  return {kind:headline.kind,text};
+ }
  // Manual Run automation may leave the headline's newest log unchanged.
  // Never repeat the old headline or a log entry we just aggregated.
  const routine=headline.kind==='news'&&changes.length&&/(?: grew to \d+ population\.| finished .+\.)$/.test(headline.text)&&!headline.text.includes(' elsewhere');
