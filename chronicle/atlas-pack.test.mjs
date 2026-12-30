@@ -201,7 +201,10 @@ test('mobile inventory markup has six addressable touch cells, one item inspecto
  const html=backpackHtml(G,s,{selected:pulse.id});
  assert.equal((html.match(/class="pack-grid-cell/g)||[]).length,6);assert.match(html,/3 columns and 2 rows/);
  assert.equal((html.match(/class="pack-inspector"/g)||[]).length,1);assert.match(html,/Emergency pulse/);assert.match(html,/data-do="pack-auto"/);assert.match(html,/data-do="pack-select"/);assert.match(html,/data-do="pack-rotate"/);
- const moving=backpackHtml(G,s,{selected:pulse.id,moving:true});assert.match(moving,/Tap a highlighted square/);
+ const board=html.slice(html.indexOf('class="pack-board-controls"'),html.indexOf('class="pack-inspector"'));
+ for(const action of ['pack-move-mode','pack-rotate','pack-auto']){assert(board.includes('data-do="'+action+'"'));assert.equal(html.split('data-do="'+action+'"').length,2)}
+ assert.match(board,/Emergency pulse selected/);
+ const moving=backpackHtml(G,s,{selected:pulse.id,moving:true});assert.match(moving,/Tap a highlighted square/);assert.match(moving,/data-do="pack-rotate"[^>]*disabled/);
  assert.equal((moving.match(/data-do="pack-place"/g)||[]).length,packMoveOptions(s,pulse.id).length);
  assert.doesNotMatch(moving,/data-do="pack-select"/);
  const gate=packTravelGridHtml(s,[pulse.id]);assert.match(gate,/2 of 6 spaces used/);assert.doesNotMatch(gate,/data-do="pack-/);

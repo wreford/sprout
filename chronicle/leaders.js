@@ -22,7 +22,8 @@ export const LEADERS=Object.freeze({
  sixsky:{name:'Lady Six Sky',civilization:'Maya',capital:'Naranjo',years:'late 7th–early 8th century',focus:'industry',trait:'Stelae of Sa’aal',ability:'+2 science with a Monument; +1 production in cities of population 3+',bio:'Ix Wak Jalam Chan arrived at Sa’aal in 682 and governed as regent, asserting her authority through monuments and alliances.',unit:{base:'warrior',name:'Naranjo sentinel',desc:'+4 defense and +1 movement',defense:4,mp:1},source:'https://www.metmuseum.org/es/perspectives/maya-stelae-great-hall'},
  askia:{name:'Askia Muhammad',civilization:'Songhai',capital:'Gao',years:'late 15th–early 16th century',focus:'commerce',trait:'Salt, gold and learning',ability:'+2 gold with a Market; +1 gold per active treaty up to 3; +1 science with both a Library and Market',bio:'Gao became the capital of the Songhai Empire, enriched by trans-Saharan exchange in salt and gold; its ruler built the Tomb of Askia in 1495.',unit:{base:'scout',name:'Gao caravan pathfinder',desc:'+2 movement',mp:2},source:'https://whc.unesco.org/en/list/1139/'},
  jadwiga:{name:'Jadwiga',civilization:'Poland',capital:'Kraków',years:'late 14th century',focus:'science',trait:'The Kraków academy',ability:'+1 science with a Library; +2 science with an Academy; +1 gold in cities of population 4+ during peace',bio:'Left part of her estate to help restore the University of Kraków, renewed in 1400 after her death.',unit:{base:'scout',name:'Kraków scholar-courier',desc:'+3 movement',mp:3},source:'https://en.uj.edu.pl/en-GB/about-university/history'},
- amanirenas:{name:'Amanirenas',civilization:'Kush',capital:'Meroë',years:'late 1st century BCE',focus:'commerce',trait:'Caravan crossroads',ability:'+1 gold per city; +1 gold per adjacent dune (up to +2 more); +1 production with a Market',bio:'The Kushite queen defended her kingdom against Roman expansion. Meroë stood at the meeting of Nile and caravan trade routes.',unit:{base:'archer',name:'Nubian archer',desc:'+5 defense and +1 movement',defense:5,mp:1},source:'https://www.britishmuseum.org/sites/default/files/2024-04/African_Kingdoms_Timeline.pdf'}
+ amanirenas:{name:'Amanirenas',civilization:'Kush',capital:'Meroë',years:'late 1st century BCE',focus:'commerce',trait:'Caravan crossroads',ability:'+1 gold per city; +1 gold per adjacent dune (up to +2 more); +1 production with a Market',bio:'The Kushite queen defended her kingdom against Roman expansion. Meroë stood at the meeting of Nile and caravan trade routes.',unit:{base:'archer',name:'Nubian archer',desc:'+5 defense and +1 movement',defense:5,mp:1},source:'https://www.britishmuseum.org/sites/default/files/2024-04/African_Kingdoms_Timeline.pdf'},
+ harald:{name:'Harald Bluetooth',civilization:'Denmark',capital:'Jelling',years:'10th century CE',focus:'commerce',trait:'Ports of the North',ability:'+1 production with a Harbor; +2 gold per connected domestic sea lane in a city, up to +4',bio:'United the Danish kingdom, commissioned bridges and strengthened Hedeby, a major trading port.',unit:{base:'scout',name:'Norse surveyor',desc:'+1 movement',mp:1},source:'https://en.natmus.dk/historical-knowledge/denmark/prehistoric-period-until-1050-ad/the-viking-age/expeditions-and-raids/trade-in-the-viking-period/'}
 
 
 });
@@ -30,21 +31,23 @@ export const EXTRA_LEADERS=Object.freeze(['wu','suleiman','nzinga','kamehameha']
 export const NEW_LEADERS=Object.freeze(['tokugawa','saladin','ahuizotl','eleanor']);
 export const ADDED_LEADERS=Object.freeze(['jayavarman','sixsky','askia','jadwiga']);
 export const V3_LEADERS=Object.freeze(['amanirenas']);
-export const rulerInRoster=(s,key)=>!V3_LEADERS.includes(key)||s?.scenario?.rosterVersion===3;
-export const ORIGINAL_LEADERS=Object.freeze(Object.keys(LEADERS).filter(k=>!EXTRA_LEADERS.includes(k)&&!NEW_LEADERS.includes(k)&&!ADDED_LEADERS.includes(k)&&!V3_LEADERS.includes(k)));
+export const V4_LEADERS=Object.freeze(['harald']);
+export const rulerInRoster=(s,key)=>V4_LEADERS.includes(key)?s?.scenario?.rosterVersion===4:!V3_LEADERS.includes(key)||[3,4].includes(s?.scenario?.rosterVersion);
+export const ORIGINAL_LEADERS=Object.freeze(Object.keys(LEADERS).filter(k=>!EXTRA_LEADERS.includes(k)&&!NEW_LEADERS.includes(k)&&!ADDED_LEADERS.includes(k)&&!V3_LEADERS.includes(k)&&!V4_LEADERS.includes(k)));
 export const LEGACY_LEADERS=Object.freeze([...ORIGINAL_LEADERS,...EXTRA_LEADERS]);
-export function portraitAtlas(key){if(V3_LEADERS.includes(key))return {file:'amanirenas-v164.webp',index:0,rows:1,standalone:true};const added=ADDED_LEADERS.includes(key),fresh=NEW_LEADERS.includes(key),extra=EXTRA_LEADERS.includes(key),keys=added?ADDED_LEADERS:fresh?NEW_LEADERS:extra?EXTRA_LEADERS:ORIGINAL_LEADERS,index=keys.indexOf(key);return index<0?null:{file:added?'historical-leaders-v148.webp':fresh?'historical-leaders-v96.webp':extra?'historic-leaders-v42.webp':'historical-leaders-v21.webp',index,rows:keys.length/2}}
-export function signatureAtlas(key){if(V3_LEADERS.includes(key))return {file:'kushite-archer-v164.webp',index:0,rows:1,standalone:true};const a=portraitAtlas(key);return a?{...a,file:ADDED_LEADERS.includes(key)?'signature-units-v148.webp':NEW_LEADERS.includes(key)?'signature-units-v96.webp':EXTRA_LEADERS.includes(key)?'signature-units-v42.webp':'signature-units-v22.webp'}:null}
+export function portraitAtlas(key){if(V4_LEADERS.includes(key))return {file:'harald-v170.webp',index:0,rows:1,standalone:true};if(V3_LEADERS.includes(key))return {file:'amanirenas-v164.webp',index:0,rows:1,standalone:true};const added=ADDED_LEADERS.includes(key),fresh=NEW_LEADERS.includes(key),extra=EXTRA_LEADERS.includes(key),keys=added?ADDED_LEADERS:fresh?NEW_LEADERS:extra?EXTRA_LEADERS:ORIGINAL_LEADERS,index=keys.indexOf(key);return index<0?null:{file:added?'historical-leaders-v148.webp':fresh?'historical-leaders-v96.webp':extra?'historic-leaders-v42.webp':'historical-leaders-v21.webp',index,rows:keys.length/2}}
+export function signatureAtlas(key){if(V4_LEADERS.includes(key))return {file:'norse-surveyor-card-v170.webp',index:0,rows:1,standalone:true};if(V3_LEADERS.includes(key))return {file:'kushite-archer-v164.webp',index:0,rows:1,standalone:true};const a=portraitAtlas(key);return a?{...a,file:ADDED_LEADERS.includes(key)?'signature-units-v148.webp':NEW_LEADERS.includes(key)?'signature-units-v96.webp':EXTRA_LEADERS.includes(key)?'signature-units-v42.webp':'signature-units-v22.webp'}:null}
 export function historicalRoster(seed,expanded,rnd,version=1){
- const keys=expanded?[...LEGACY_LEADERS,...NEW_LEADERS,...([2,3].includes(version)?ADDED_LEADERS:[]),...(version===3?V3_LEADERS:[])]:LEGACY_LEADERS;
+ const keys=expanded?[...LEGACY_LEADERS,...NEW_LEADERS,...([2,3,4].includes(version)?ADDED_LEADERS:[]),...([3,4].includes(version)?V3_LEADERS:[]),...(version===4?V4_LEADERS:[])]:LEGACY_LEADERS;
  return keys.map((key,i)=>({key,order:rnd(seed+i*1019)})).sort((a,b)=>a.order-b.order).map(x=>x.key)
 }
 export const leader=s=>LEADERS[s?.leaderId]||null
 export const signature=(s,type)=>leader(s)?.unit.base===type?s.leaderId:null
 export const unitVariant=u=>LEADERS[u?.variant]?.unit||null
 export const projectTitle=(s,type,fallback)=>signature(s,type)?leader(s).unit.name:fallback
-export function leaderYields(engine,s,map,c,adjacent){
+export function leaderYields(engine,s,map,c,adjacent,network){
  if(!leader(s))return [0,0,0,0];
+ if(s.leaderId==='harald')return engine.runPolicy('denmark-leader-yield',[network?.seaCounts?.[c.id]||0,c.buildings.includes('harbor')]);
  const neighbours=adjacent(c.tile),count=terrain=>neighbours.filter(k=>map[k].terrain===terrain).length;
  // A new word (not extra keys in the old word) lets legacy saved rule books
  // use the current fallback only for these four civilizations.

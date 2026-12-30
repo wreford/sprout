@@ -4,15 +4,16 @@ export const EVENT_DURATION=Object.freeze({awaken:860,return:760,restore:880,loo
 export function mapEventEffects(before,after,action){
  if(!before||!after)return []
  const effects=[]
- if(action==='attune-gate'){
+ if(action==='attune-gate'||action==='turn'){
   const known=new Set(before.attunedGates??[])
   for(const tile of after.attunedGates??[])if(!known.has(tile))effects.push({kind:'awaken',tile})
  }
  if(action==='expedition'){
-  const known=new Set((before.expeditions??[]).map(e=>e.world))
-  for(const e of after.expeditions??[])if(!known.has(e.world)&&Number.isInteger(e.tile))effects.push({kind:'return',tile:e.tile})
+  const receipt=e=>[e.world,e.tile,e.turn,e.choice,e.artifact].join(':');
+  const known=new Set((before.expeditions??[]).map(receipt))
+  for(const e of after.expeditions??[])if(!known.has(receipt(e))&&Number.isInteger(e.tile))effects.push({kind:'return',tile:e.tile})
  }
- if(action==='restore-gate'){
+ if(action==='restore-gate'||action==='turn'){
   const known=new Set(before.restoredGates??[])
   for(const tile of after.restoredGates??[])if(!known.has(tile))effects.push({kind:'restore',tile})
  }
@@ -35,6 +36,16 @@ export function mapEventFrame(kind,elapsed){
  const duration=EVENT_DURATION[kind];if(!duration||elapsed<0||elapsed>=duration)return null
  const t=elapsed/duration,fade=Math.sin(Math.PI*t),ease=1-(1-t)**2
  return {t,fade,ease,duration}
+}
+
+// Original, short aperture cues. Awaken expands; returning closes inward.
+// Reduced motion uses a fixed, softly outlined gate, not particles or a fade.
+export const GATE_EVENT_KINDS=Object.freeze(['awaken','return','restore']);
+export function gateEventFrame(kind,elapsed,still=false){
+ const q=mapEventFrame(kind,elapsed);if(!q||!GATE_EVENT_KINDS.includes(kind))return null;
+ const color=kind==='return'?'255,213,137':kind==='restore'?'177,220,255':'147,252,234';
+ const t=still ? .5 : q.t,ease=still ? .75 : q.ease,fade=still ? .82 : q.fade;
+ return {...q,t,ease,fade,color,still,ring:kind==='return'?1.02-.64*ease:.36+.65*ease,aperture:kind==='return'?1-.36*ease:.55+.45*ease};
 }
 
 // Only actual research gains create unlock feedback, and only rules-legal

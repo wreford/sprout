@@ -207,7 +207,7 @@ function valueDevelopment(engine,s,map,focus,weights,unitValues,cache){
  return engine.runPolicy('development-value',[pop,food,prod,science,gold,s.gold,s.science,stock,s.techs.length,wonders,units,weights[1],weights[2],weights[3],weights[5],weights[6]])
 }
 function researchProspect(engine,s,tech,weights){
- const unlocks=Object.values(G.PROJECTS).filter(p=>p.req===tech&&(!p.fieldCare||s.fieldCare===1)),counts=k=>unlocks.filter(p=>p.type===k).length;
+ const unlocks=Object.values(G.PROJECTS).filter(p=>p.req===tech&&(!p.fieldCare||s.fieldCare===1)&&(!p.mountainPass||s.mountainPass===1)),counts=k=>unlocks.filter(p=>p.type===k).length;
  return engine.runPolicy('research-prospect',[tech,counts('megaproject'),counts('building'),counts('unit'),G.techCatalog(s).filter(t=>t.req===tech).length,s.cities.length,s.units.filter(u=>u.type==='scout').length,weights[1],weights[2],weights[5],weights[6]])
 }
 // The forecast keeps territory static; a settler must nevertheless have
@@ -289,7 +289,7 @@ const committedProject=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingP
 function cityDevelopment(engine,s,map,c,settings,cache=new Map()){
  const assigned=rebuildProject(G,s,map,c);
  const list=Object.entries(G.PROJECTS).filter(([k])=>G.availableProject(s,c,k,map)&&(!assigned||k===assigned));
- const plan=chooseDevelopment(engine,s,map,productionChoices(engine,s,c,list,{...settings,careNeed:G.fieldPhysicianDemand(s,map,c)}),settings,cache);
+ const plan=chooseDevelopment(engine,s,map,productionChoices(engine,s,c,list,{...settings,careNeed:G.fieldPhysicianDemand(s,map,c),passNeed:list.some(([k])=>k==='mountain-pass')?G.mountainPassPlan(s,map,c):null}),settings,cache);
  if(assigned&&plan.choice)plan.choice={...plan.choice,rebuilding:true};
  return plan
 }

@@ -77,6 +77,7 @@ strategy-weight : [focus category |
 strategy-priority : [focus category priority | priority + (strategy-weight [focus, category])]
 -- Paving is attractive only where the real road graph can link more cities.
 paved-roads-priority : [new-links | (new-links min 2) * 22]
+mountain-pass-priority : [new-links | 48 + ((new-links min 2) * 20)]
 research-priority : [tier early | 20 - (tier * 2) + (if early [3, 0])]
 production-priority : [kind key war pop cities settlers builders |
   base : (kind match ["megaproject", 22, "building", 20, any, 7])
@@ -664,6 +665,11 @@ heritage-leader-yield : [leader treaties war pop library monument market hospice
 -- Kush's crossroads reward dry land and a real market; both human and CPU economies read this word.
 kush-leader-yield : [dunes market |
   [0, if market [1, 0], 1 + (dunes min 2), 0]
+]
+
+-- Denmark rewards the actual connected domestic sea lanes, capped per port.
+denmark-leader-yield : [sea-links harbor |
+  [0, if harbor [1, 0], if harbor [(sea-links min 2) * 2, 0], 0]
 ]
 
 -- Noncombat field care uses bounded abstract game values, shared by rivals.

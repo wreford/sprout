@@ -147,10 +147,10 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 .pack-grid.placing .pack-grid-piece{opacity:.55}
 .pack-grid-cell.legal-anchor{z-index:4;color:#f9e0a1;border:2px solid #f7d88c;background:#87662b28;box-shadow:inset 0 0 0 2px #29200b}
 .pack-grid-cell.legal-anchor::after{content:'+';font-size:28px;font-weight:800;text-shadow:0 1px 4px #0b0a07}
-.pack-board-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.pack-board-controls{display:grid;gap:5px;margin-bottom:10px}
 .pack-board-controls small{font-size:13px;color:#d8c9ac;line-height:1.3}
 .pack-board-controls button,.pack-position-actions button{min-height:44px;border:1px solid #ad976b;background:#272116;color:#eddbb5;border-radius:6px;font-weight:700;padding:7px 12px;touch-action:manipulation}
-.pack-board-controls button{white-space:nowrap}
+.pack-board-controls .pack-position-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.pack-board-controls .pack-position-actions button{min-width:0;white-space:normal;padding:6px 4px;font-size:13px}
 .pack-inspector{display:grid;grid-template-columns:72px minmax(0,1fr);gap:9px 12px;background:linear-gradient(145deg,#272115,#16140f);border:1px solid #9b8359;border-radius:8px;padding:11px;margin:0 0 12px}
 .pack-inspector>.pack-icon{width:72px;height:72px}
 .pack-inspector h3{margin:4px 0 6px;font-size:19px;line-height:1.15}

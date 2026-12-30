@@ -1,7 +1,12 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.69',
+ version:'1.70',
  cards:Object.freeze([
+  {kind:'New civilization',title:'Harald of Denmark',detail:'Connected sea lanes earn capped gold; harbors gain production. Norse surveyors move farther.',art:'art/harald-v170.webp',layout:'portrait'},
+  {kind:'New mountain infrastructure',title:'A road through the mountains',detail:'Build a fixed Mountain Pass to connect otherwise separated markets on real explored land.',art:'art/mountain-pass-card-v170.webp',layout:'square'},
+  {kind:'New backpack combination',title:'Guardian aid',detail:'Place the Healing kit beside the Guardian charm for a temporary ward on a real heal.',art:'art/atlas-gear-v107.webp',layout:'landscape'},
+  {kind:'Backpack usability',title:'Arrange without scrolling',detail:'Move, Rotate and Auto-pack sit beside the spatial board on short phone screens.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
+  {kind:'Living gate visuals',title:'The gate opens, then closes',detail:'Real awakenings and returns have distinct quiet visuals, including automatic travel.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
   {kind:'Less unnecessary attention',title:'Ready really means ready',detail:'Standing orders stay quiet; arrived settlers are ready even with movement spent.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},
   {kind:'Original companion artwork',title:'Recognize your companions',detail:'Mara and Idris have distinct map figures and illustrated encyclopedia details.',art:'art/mara-card-v169.webp',layout:'square'},
   {kind:'New discovery',title:'Paved roads',detail:'Link market towns up to eight hexes apart, with actual roads and trade income.',art:'art/tech-paved-roads-v169.webp',layout:'square'},

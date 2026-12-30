@@ -8,7 +8,7 @@ import {councilRows,councilGridHtml} from './council-view.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),safe=x=>String(x).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;'),cardArt=k=>'<i data-art="'+safe(k)+'"></i>';
 function settled(version=2){
  const l=G.newLanding(824201,{id:'random',region:'nile',rivals:2,culture:true,rosterVersion:version}),map=G.campaignMap(l),r=G.transition(E,l,map,{type:'settle',unit:l.units.find(u=>u.type==='settler').id});
- assert.equal(r.error,'');return {s:r.state,map,roster:Object.entries(G.LEADERS).filter(([k])=>rulerInRoster(r.state,k)&&(!ADDED_LEADERS.includes(k)||[2,3].includes(r.state.scenario?.rosterVersion)||r.state.leaderId===k||r.state.rivals.some(v=>v.leaderId===k)))};
+ assert.equal(r.error,'');return {s:r.state,map,roster:Object.entries(G.LEADERS).filter(([k])=>rulerInRoster(r.state,k)&&(!ADDED_LEADERS.includes(k)||[2,3,4].includes(r.state.scenario?.rosterVersion)||r.state.leaderId===k||r.state.rivals.some(v=>v.leaderId===k)))};
 }
 test('the compact council has exactly one portrait per real ruler and does not mutate the game while browsing',()=>{
  const {s,roster}=settled(),before=JSON.stringify(s),opts={G,state:s,roster,filter:'all',selection:null,safe,cardArt};
@@ -34,4 +34,9 @@ test('version three council has the twenty-first ruler and real invitation, with
  assert.equal((html.match(/data-do="council-profile"/g)||[]).length,21);
  assert.equal(G.transition(E,s,map,{type:'choose-patron',key:'amanirenas'}).state.leaderId,'amanirenas');
  for(const version of [1,2]){const old=settled(version);assert(!old.roster.some(([k])=>k==='amanirenas'));assert(!G.patronAvailable(old.s,'amanirenas'))}
+});
+
+test('version four council adds Denmark without dropping the prior ruler',()=>{
+ const {s,roster}=settled(4),opts={G,state:s,roster,filter:'all',selection:'harald',safe,cardArt};
+ const rows=councilRows(opts),html=councilGridHtml(opts);assert.equal(rows.displayed.length,22);assert(rows.rows.some(x=>x.key==='amanirenas'));assert.equal(rows.selected?.key,'harald');assert.match(html,/Ports of the North/);assert.match(html,/Norse surveyor/);
 });

@@ -1,5 +1,5 @@
 import {shorelineWavelets,waterGlints,createWaterLayer} from './map-atmosphere.js?v=96-journeys';
-import {EVENT_DURATION,mapEventFrame} from './map-events.js?v=92-culture';
+import {EVENT_DURATION,mapEventFrame,gateEventFrame,GATE_EVENT_KINDS} from './map-events.js?v=92-culture';
 import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,regionalTerrainAtlas} from './terrain-style.js?v=99-harvest';
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
 import {MAP_CIVILIZATION_ART} from './map-civilization-art.js';
@@ -7,9 +7,9 @@ import {MAP_EXPANSION_ART} from './map-expansion-art.js';
 // Measured opaque lower-footprint bounds (bottom 13% of figure; alpha >=180).
 // Long props/clothing displace the full-art centre; anchor the feet instead.
 // Keep the original art and its full silhouette available to the hit solver.
-export const UNIT_GROUND_CONTACT=Object.freeze({4:{groundX:111.5,groundWidth:81},33:{groundX:79,groundWidth:86},35:{groundX:79,groundWidth:76},57:{groundX:98,groundWidth:54},58:{groundX:95.5,groundWidth:47},59:{groundX:91,groundWidth:46}});
+export const UNIT_GROUND_CONTACT=Object.freeze({4:{groundX:111.5,groundWidth:81},33:{groundX:79,groundWidth:86},35:{groundX:79,groundWidth:76},57:{groundX:98,groundWidth:54},58:{groundX:95.5,groundWidth:47},59:{groundX:91,groundWidth:46},60:{groundX:97,groundWidth:50}});
 export const COMPANION_MAP_ART=Object.freeze({58:{i:0,x:66,y:12,w:59,h:168},59:{i:0,x:61,y:11,w:69,h:170}});
-const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART,56:{i:0,x:64,y:13,w:64,h:170},57:{i:0,x:65,y:11,w:61,h:170},...COMPANION_MAP_ART};
+const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART,56:{i:0,x:64,y:13,w:64,h:170},57:{i:0,x:65,y:11,w:61,h:170},...COMPANION_MAP_ART,60:{i:0,x:62,y:11,w:67,h:170}};
 for(const [n,ground] of Object.entries(UNIT_GROUND_CONTACT))ALL_MAP_ART[n]={...ALL_MAP_ART[n],...ground};
 import {ARM_KEYS,EXPANDED_ARM_KEYS,ALL_ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {LEGACY_LEADERS,NEW_LEADERS,ADDED_LEADERS} from './leaders.js?v=96-journeys';
@@ -19,7 +19,7 @@ import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,orig
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),...Object.fromEntries(EXPANDED_ARM_KEYS.map((k,i)=>[k,i+40])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,'field-physician':57};
 // Old signature IDs remain 16–27; advanced units stay 28–35.
-const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map((k,i)=>[k,16+i]),...NEW_LEADERS.map((k,i)=>[k,36+i]),...ADDED_LEADERS.map((k,i)=>[k,52+i]),['amanirenas',56]]));
+const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map((k,i)=>[k,16+i]),...NEW_LEADERS.map((k,i)=>[k,36+i]),...ADDED_LEADERS.map((k,i)=>[k,52+i]),['amanirenas',56],['harald',60]]));
 // A companion keeps the same identity when recruited, moved, or upgraded.
 const companionMapArt=Object.freeze({plateau:58,roc:59});
 export const unitMapArtIndex=u=>Object.hasOwn(companionMapArt,u.companion)?companionMapArt[u.companion]:Object.hasOwn(signatureArtIndex,u.variant)?signatureArtIndex[u.variant]:unitArtIndex[u.type];
@@ -304,7 +304,7 @@ export function mountMap(canvas,callbacks,mini){
  let maritimeArt=new Image(),maritimeRequested=false;maritimeArt.onload=()=>schedule();
  function maritime(i,x,y,size){if(!maritimeRequested){maritimeRequested=true;maritimeArt.src='./art/map-maritime-v61.webp'}if(!maritimeArt.complete||!maritimeArt.naturalWidth)return false;const n=maritimeArt.naturalWidth/2;ctx.drawImage(maritimeArt,(i%2)*n,Math.floor(i/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],yieldTargets=[],reachable=new Set(),settlementHint=null,waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas);let motion=null,work=null,battleFX=[],eventFX=[],friendMotion=new Map(),rivalMotion=new Map();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas);let motion=null,work=null,battleFX=[],eventFX=[],eventExpiryTimer=null,friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  const yieldCache=createTileYieldCache(callbacks.tileYields);
  const resourceArt=new Image();let resourceRequested=false;resourceArt.onload=()=>schedule();
@@ -340,6 +340,12 @@ export function mountMap(canvas,callbacks,mini){
   const sw=naturalArt.naturalWidth/4,sh=naturalArt.naturalHeight/4,size=r*feature.scale
   ctx.drawImage(naturalArt,(feature.i%4)*sw,Math.floor(feature.i/4)*sh,sw,sh,x+r*feature.x-size/2,y+r*feature.y-size*.78,size,size)
   return true
+ }
+ let passArt=null;
+ function mountainPassProp(x,y,r){
+  if(!passArt){passArt=new Image();passArt.onload=()=>schedule();passArt.onerror=()=>schedule();passArt.src='./art/mountain-pass-map-v170.webp'}
+  if(!passArt.complete||!passArt.naturalWidth)return false;
+  const size=r*1.75;ctx.drawImage(passArt,x-size/2,y-size*.72,size,size);return true
  }
  function prop(n,x,y,size,alpha=1){if(!scenery.complete||!scenery.naturalWidth)return false;const sw=scenery.naturalWidth/4,sh=scenery.naturalHeight/3;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(scenery,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size*.78,size,size);ctx.restore();return true}
  function unitOffset(s,id,tile){
@@ -401,11 +407,20 @@ export function mountMap(canvas,callbacks,mini){
   schedule()
  }
  function animateBattles(events){if(reduced.matches)return;const start=performance.now();for(const e of events)if(world.seen.has(e.from)&&world.seen.has(e.to)){battleFX.push({...e,start,duration:700})}if(battleFX.length)schedule()}
- function animateEvents(events){
-  if(reduced.matches||!world||!events?.length)return
-  const start=performance.now()
-  const visible=events.filter(e=>world.seen.has(e.tile)&&EVENT_DURATION[e.kind]).map(e=>({...e,start,duration:EVENT_DURATION[e.kind]}))
-  eventFX=[...eventFX,...visible].slice(-3);if(eventFX.length)schedule()
+ function animateEvents(events,{afterTravel=false}={}){
+  if(!world||!events?.length)return;
+  const now=performance.now(),still=reduced.matches,hero=world.state.units.find(u=>u.type==='traveler');
+  const travel=afterTravel&&hero?(motion?.id===hero.id?motion:friendMotion.get(hero.id)):null;
+  const visible=events.filter(e=>world.seen.has(e.tile)&&EVENT_DURATION[e.kind]&&(!still||GATE_EVENT_KINDS.includes(e.kind))).map(e=>{
+   const gate=GATE_EVENT_KINDS.includes(e.kind),start=gate&&travel?Math.max(now,travel.start+travel.duration):now;
+   return {...e,start,duration:EVENT_DURATION[e.kind],still:still&&gate}
+  });
+  eventFX=[...eventFX,...visible].slice(-3);if(!eventFX.length)return;
+  if(eventExpiryTimer!==null)clearTimeout(eventExpiryTimer);
+  // A reduced-motion marker gets one paint and one expiry paint, no RAF loop.
+  const expires=Math.max(...eventFX.map(e=>e.start+e.duration));
+  eventExpiryTimer=setTimeout(()=>{eventExpiryTimer=null;schedule()},Math.max(1,expires-now+20));
+  schedule()
  }
  function animateWork(tile){if(!reduced.matches){work={tile,start:performance.now(),duration:850};schedule()}}
  function animateRivals(traces,before=world.state){
@@ -414,14 +429,14 @@ export function mountMap(canvas,callbacks,mini){
   for(const [id,tiles] of routes)rivalMotion.set(id,{id,tiles,offset:unitOffset(before,id,tiles[0]),start,duration:Math.min(1100,Math.max(350,(tiles.length-1)*220))});
   if(rivalMotion.size)schedule()
  }
- function clearMotion(){waterLayer.hide();motion=null;work=null;battleFX=[];eventFX=[];friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
+ function clearMotion(){waterLayer.hide();motion=null;work=null;battleFX=[];eventFX=[];if(eventExpiryTimer!==null){clearTimeout(eventExpiryTimer);eventExpiryTimer=null;}friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
  function friendlyPosition(m,t){
   const f=t*t*(3-2*t),z=t*(m.tiles.length-1),i=Math.floor(z),p=pos(m.tiles[i]),q=pos(m.tiles[i+1]),v=z-i;
   const end=unitOffset(world.state,m.id,m.tiles.at(-1)),sx=m.offset[0]+(end[0]-m.offset[0])*f,sy=m.offset[1]+(end[1]-m.offset[1])*f;
   return {x:p[0]+(q[0]-p[0])*v+sx*view.r,y:p[1]+(q[1]-p[1])*v+sy*view.r-Math.abs(Math.sin(z*Math.PI*5))*view.r*.06,flip:q[0]<p[0],gait:Math.sin(z*Math.PI*8)*.025,tile:m.tiles[i+(v>=.5?1:0)]}
  }
  function frameMotion(){
-  const now=performance.now(),friends=new Map(),rivals=new Map();battleFX=battleFX.filter(e=>now-e.start<e.duration);if(battleFX.length)schedule();eventFX=eventFX.filter(e=>now-e.start<e.duration);if(eventFX.length)schedule();
+  const now=performance.now(),friends=new Map(),rivals=new Map();battleFX=battleFX.filter(e=>now-e.start<e.duration);if(battleFX.length)schedule();eventFX=eventFX.filter(e=>now-e.start<e.duration);if(!reduced.matches&&eventFX.some(e=>!e.still))schedule();
   if(motion){const t=Math.min(1,(now-motion.start)/motion.duration),f=t*t*(3-2*t);
    if(motion.follow){view.x=motion.fromX+(motion.toX-motion.fromX)*f;view.y=motion.fromY+(motion.toY-motion.fromY)*f}
    if(t>=1)motion=null;else{friends.set(motion.id,friendlyPosition(motion,t));schedule()}
@@ -446,10 +461,11 @@ export function mountMap(canvas,callbacks,mini){
  unitSheet.onload=()=>schedule();
  unitSheet.onerror=()=>schedule();
  unitSheet.src='./art/map-units-v77.webp';
- let signatureSheet=null,expansionSheet=null,civilizationSheet=null,kushSheet=null,physicianSheet=null;
+ let signatureSheet=null,expansionSheet=null,civilizationSheet=null,kushSheet=null,physicianSheet=null,norseSheet=null;
  const companionSheets=new Map();
  function spriteSheet(n){
    if(n<36)return unitSheet;
+   if(n===60){if(!norseSheet){norseSheet=new Image();norseSheet.onload=()=>schedule();norseSheet.onerror=()=>schedule();norseSheet.src='./art/norse-surveyor-map-v170.webp'}return norseSheet}
    if(n===58||n===59){if(!companionSheets.has(n)){const sheet=new Image();sheet.onload=()=>schedule();sheet.onerror=()=>schedule();sheet.src='./art/'+(n===58?'mara':'idris')+'-map-v169.webp';companionSheets.set(n,sheet)}return companionSheets.get(n)}
    if(n===57){if(!physicianSheet){physicianSheet=new Image();physicianSheet.onload=()=>schedule();physicianSheet.onerror=()=>schedule();physicianSheet.src='./art/field-physician-v167.webp'}return physicianSheet}
    if(n===56){if(!kushSheet){kushSheet=new Image();kushSheet.onload=()=>schedule();kushSheet.onerror=()=>schedule();kushSheet.src='./art/kushite-archer-v164.webp'}return kushSheet}
@@ -578,13 +594,14 @@ export function mountMap(canvas,callbacks,mini){
  if(!known)continue;
  }
  // Terrain features are original alpha sprites, depth-sorted by row, not painted into repeated square tiles.
- const cityTiles=new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities),...cityStates(world.state)].map(c=>c.tile));
+ const cityTiles=new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities),...cityStates(world.state)].map(c=>c.tile)),passTiles=world.state.mountainPass===1?new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities)].filter(c=>c.buildings.includes('mountain-pass')).map(c=>c.passTile)):null;
  for(const k of onScreen(2)){if(!seen.has(k))continue;let [x,y]=pos(k);if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue;
    const t=world.map[k],imp=world.state.improvements[k],n=rnd(k*117+9),o=rnd(k*31+8),occupied=cityTiles.has(k);
-   if(tactical){if(!occupied&&!imp)tacticalMark(t,x,y,r);if(imp&&!occupied)label({farm:'F',mine:'M',trade:'T',timber:'L'}[imp],x,y,Math.max(9,r*.24),'#f4e8bf')}
+   if(tactical){if(t.terrain==='mountain'&&passTiles?.has(k))label('⌒',x,y,Math.max(10,r*.5),'#e7d6a5');else if(!occupied&&!imp)tacticalMark(t,x,y,r);if(imp&&!occupied)label({farm:'F',mine:'M',trade:'T',timber:'L'}[imp],x,y,Math.max(9,r*.24),'#f4e8bf')}
    else if(occupied&&imp){const progress=work?.tile===k?build:1;landProp(imp,t,x+r*.53,y+r*.32,r*.73,.25+.75*progress)}
    if(!tactical&&!occupied){
      if(imp){const progress=work?.tile===k?build:1;landProp(imp,t,x,y+r*.25,r*(1.26+.18*progress),.25+.75*progress)}
+     else if(t.terrain==='mountain'&&passTiles?.has(k)&&mountainPassProp(x,y,r)){}
      else if(naturalProp(terrainFeature(landscape(k)),x,y,r)){}
      else if(t.terrain==='mountain')prop(0,x,y+r*.28,r*1.94);
      else if(t.terrain==='hill')prop(1,x,y+r*.29,r*1.66);
@@ -605,17 +622,26 @@ export function mountMap(canvas,callbacks,mini){
  if(eventFX.length){const now=performance.now();for(const event of eventFX){
   const q=mapEventFrame(event.kind,now-event.start);if(!q)continue
   const [x,y]=pos(event.tile);if(x<-r||x>w+r||y<-r||y>h+r)continue
-  const gate=['awaken','return','restore'].includes(event.kind),loot=event.kind==='loot',research=event.kind==='research',color=gate?'126,242,228':research?'165,214,250':'248,214,136',a=q.fade
-  ctx.save();ctx.lineWidth=Math.max(1.2,r*.035)
+  const gate=gateEventFrame(event.kind,now-event.start,event.still||reduced.matches),loot=event.kind==='loot',research=event.kind==='research';
+  if(gate){
+   // An aperture is drawn at the actual ruin footprint, beneath figures and
+   // labels. The same gate color/shape remains briefly still when reduced.
+   const color=gate.color,a=gate.fade,cx=x+r*.16,cy=y-r*.21,rx=Math.max(8,r*.35)*gate.aperture,ry=Math.max(12,r*.54)*gate.aperture;
+   ctx.save();ctx.lineWidth=Math.max(1.4,r*.045);
+   const glow=ctx.createRadialGradient(cx,cy,0,cx,cy,r*.79);glow.addColorStop(0,'rgba('+color+','+(a*.22)+')');glow.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=glow;ctx.fillRect(cx-r,cy-r,2*r,2*r);
+   // A dark keyline makes the bright portal readable against pale sand.
+   ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,2*Math.PI);ctx.strokeStyle='rgba(11,24,25,'+a+')';ctx.lineWidth=Math.max(3,r*.10);ctx.stroke();
+   ctx.strokeStyle='rgba('+color+','+a+')';ctx.lineWidth=Math.max(1.5,r*.046);ctx.stroke();
+   ctx.beginPath();ctx.ellipse(cx,y+r*.15,r*gate.ring,r*gate.ring*.43,0,0,2*Math.PI);ctx.strokeStyle='rgba('+color+','+(a*.65)+')';ctx.stroke();
+   // Six small masonry-like ticks, stationary in reduced-motion mode.
+   for(let i=0;i<6;i++){const d=i*Math.PI/3+(gate.still?0:gate.ease*.30),px=cx+Math.cos(d)*rx,py=cy+Math.sin(d)*ry,z=Math.max(1.5,r*.055);ctx.fillStyle='rgba('+color+','+(a*.92)+')';ctx.beginPath();ctx.moveTo(px,py-z);ctx.lineTo(px+z,py);ctx.lineTo(px,py+z);ctx.lineTo(px-z,py);ctx.closePath();ctx.fill()}
+   ctx.restore();continue
+  }
+  const color=research?'165,214,250':'248,214,136',a=q.fade;
+  ctx.save();ctx.lineWidth=Math.max(1.2,r*.035);
   for(let j=0;j<2;j++){const z=r*(.26+q.ease*.78-j*.10);ctx.beginPath();ctx.ellipse(x,y+r*.09,z,z*.55,0,0,2*Math.PI);ctx.strokeStyle='rgba('+color+','+(a*(j?.34:.88))+')';ctx.stroke()}
   if(loot||research){
-   // Short collectible/research sparks under the unit layer; the map remains
-   // immediately interactive and reduced motion suppresses the whole effect.
    for(let i=0;i<5;i++){const angle=i*2*Math.PI/5+q.ease*.24,dist=r*(.14+q.ease*.55),px=x+Math.cos(angle)*dist,py=y+Math.sin(angle)*dist*.4-r*q.ease*.40,size=Math.max(1.2,r*.04*(1-q.t*.45));ctx.fillStyle='rgba('+color+','+(a*.88)+')';ctx.beginPath();ctx.moveTo(px,py-size);ctx.lineTo(px+size,py);ctx.lineTo(px,py+size);ctx.lineTo(px-size,py);ctx.closePath();ctx.fill()}
-  }
-  if(gate){
-   const glow=ctx.createRadialGradient(x,y-r*.2,0,x,y-r*.2,r*.80);glow.addColorStop(0,'rgba('+color+','+(a*.20)+')');glow.addColorStop(1,'rgba('+color+',0)');ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,2*r,2*r)
-   for(let i=0;i<8;i++){const angle=i*Math.PI/4+q.ease*.7,dist=r*(.16+q.ease*.74),px=x+Math.cos(angle)*dist,py=y+Math.sin(angle)*dist*.55-r*(.02+q.ease*.28);ctx.fillStyle='rgba('+color+','+(a*.88)+')';ctx.beginPath();ctx.arc(px,py,Math.max(1,r*.032*(1-q.t*.5)),0,Math.PI*2);ctx.fill()}
   }
   ctx.restore()
  }}

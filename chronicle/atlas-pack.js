@@ -124,12 +124,13 @@ export const PACK_COMBINATIONS=Object.freeze({
  seedvault:Object.freeze({name:'Garden workshop',support:'forge',detail:'Plant seeds and add 8 capital production.'}),
  lens:Object.freeze({name:'Aether survey',support:'condenser',detail:'Survey new land and recover 1 missing relic charge.'}),
  folio:Object.freeze({name:'Travelling scholar',support:'compass',detail:'Study without spending Atlas’s movement.'}),
+ salve:Object.freeze({name:'Guardian aid',support:'ward',detail:'A real heal grants at least 8 ward through the enemy turn; stronger protection stays.',version:'guardianAid'}),
 });
 const touching=(a,b)=>a.some(i=>b.some(j=>Math.abs(i%PACK_WIDTH-j%PACK_WIDTH)+Math.abs(Math.floor(i/PACK_WIDTH)-Math.floor(j/PACK_WIDTH))===1));
 export function packCombos(s){
  const items=packItems(s),layout=packLayout(s),out=[];
  for(const active of items){
-  const rule=PACK_COMBINATIONS[active.type];if(!rule)continue;
+  const rule=PACK_COMBINATIONS[active.type];if(!rule||(rule.version&&s[rule.version]!==1))continue;
   const occupied=cellIndices(active,placement(layout,active.id));if(!occupied)continue;
   const supports=items.filter(x=>x.type===rule.support).sort((a,b)=>a.id.localeCompare(b.id));
   const support=supports.find(x=>touching(occupied,cellIndices(x,placement(layout,x.id))||[]));
@@ -143,6 +144,7 @@ export function packComboHints(s,id){
  // Show a useful placement suggestion only when the partner is actually
  // packed; no extra menu listing nonexistent equipment.
  for(const [type,rule] of Object.entries(PACK_COMBINATIONS)){
+  if(rule.version&&s[rule.version]!==1)continue;
   const using=type===item.type;if(!using&&rule.support!==item.type)continue;
   const partner=using?rule.support:type;
   if(items.some(x=>x.type===partner)&&!out.some(x=>x.type===type))out.push({type,name:rule.name,detail:rule.detail,adjacent:false,partner,using});
@@ -156,6 +158,7 @@ function comboEffect(G,s,gear){
  if(c.type==='seedvault')return {...c,production:8,preview:'+8 capital production'};
  if(c.type==='lens'){const t=G.travelerStatus(s),charge=Math.max(0,Math.min(1,t.max-t.charge));return {...c,charge,preview:charge?'+1 relic charge':'Relic charges already full.'}}
  if(c.type==='folio')return {...c,refund:1,preview:'Keep this move'};
+ if(c.type==='salve'){const old=Math.max(0,Number(h.warded)||0),ward=Math.max(8,old);return {...c,ward,preview:ward>old?'Ward '+old+' → '+ward+' through the enemy turn':'Keep existing '+old+' ward through the enemy turn'}}
  return null;
 }
 export function packGridCells(items,layout){

@@ -1,3 +1,4 @@
+import {rulerInRoster} from './leaders.js'
 import test from 'node:test';import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import * as G from './game-model.js';import {createEngine} from './engine.js';
@@ -10,7 +11,7 @@ import {beginSaga,advanceSaga,openSagaChapter} from './saga-engine.js';
 const source=readFileSync(new URL('game.sp',import.meta.url),'utf8'),E=await createEngine(source);
 const ids=['jayavarman','sixsky','askia','jadwiga'],go=(s,map,a)=>{const r=G.transition(E,s,map,a);assert.equal(r.error,'',a.type);return r.state};
 test('twenty real civilizations; exact original twelve- and sixteen-roster profiles remain unchanged',()=>{
- assert.deepEqual(ADDED_LEADERS,ids);assert.equal(Object.keys(G.LEADERS).filter(k=>k!=='amanirenas').length,20);assert.equal(LEGACY_LEADERS.length,12);assert.equal(NEW_LEADERS.length,4);
+ assert.deepEqual(ADDED_LEADERS,ids);assert.equal(Object.keys(G.LEADERS).filter(k=>rulerInRoster(null,k)).length,20);assert.equal(LEGACY_LEADERS.length,12);assert.equal(NEW_LEADERS.length,4);
  const seen=new Set();for(let seed=824199;seed<824205;seed++){
   const old=historicalRoster(seed,true,G.rnd),legacy=historicalRoster(seed,false,G.rnd),modern=historicalRoster(seed,true,G.rnd,2);
   assert.equal(old.length,16);assert.deepEqual(old,modern.filter(k=>!ids.includes(k)));assert.equal(legacy.length,12);assert.deepEqual(legacy,old.filter(k=>LEGACY_LEADERS.includes(k)));assert.equal(modern.length,20);

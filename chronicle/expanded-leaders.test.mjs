@@ -1,3 +1,4 @@
+import {rulerInRoster} from './leaders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -15,9 +16,9 @@ const fixture=()=>{
  return {s,c,map}
 }
 test('twenty unique peoples; the original sixteen-roster profile and deterministic current-game CPU rosters; legacy starts still map twelve old leaders',()=>{
- assert.deepEqual(NEW_LEADERS,ids);assert.equal(LEGACY_LEADERS.length,12);assert.equal(Object.keys(G.LEADERS).filter(k=>k!=='amanirenas').length,20)
- assert.equal(new Set(Object.entries(G.LEADERS).filter(([k])=>k!=='amanirenas').map(([,l])=>l.civilization)).size,20)
- assert.equal(new Set(Object.entries(G.LEADERS).filter(([k])=>k!=='amanirenas').map(([,l])=>l.unit.name)).size,20)
+ assert.deepEqual(NEW_LEADERS,ids);assert.equal(LEGACY_LEADERS.length,12);assert.equal(Object.keys(G.LEADERS).filter(k=>rulerInRoster(null,k)).length,20)
+ assert.equal(new Set(Object.entries(G.LEADERS).filter(([k])=>rulerInRoster(null,k)).map(([,l])=>l.civilization)).size,20)
+ assert.equal(new Set(Object.entries(G.LEADERS).filter(([k])=>rulerInRoster(null,k)).map(([,l])=>l.unit.name)).size,20)
  const seen=new Set()
  for(let i=1;i<=5;i++){
   const seed=824200+i,settings={id:'sandbox',size:'grand',culture:true},a=G.newLanding(seed,settings)

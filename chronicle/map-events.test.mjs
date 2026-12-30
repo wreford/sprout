@@ -45,3 +45,29 @@ test('real technology unlock differences include only eligible choices, without 
  assert.match(js,/rememberUnlocks\(old,state\)/);assert.match(js,/rememberUnlocks\(old,out.state\)/)
  assert.match(css,/@media\(prefers-reduced-motion:no-preference\)\{\s*\.new-unlock-glow\{animation:chrono-new-unlock 950ms ease-out 1\}/)
 })
+
+import {gateEventFrame} from './map-events.js'
+import {endTurn} from './turn-flow.js'
+import {atlasJourneyAction} from './atlas-journey.js'
+test('standing Atlas actually awakens a gate during endTurn and receives one visual receipt; manual return receives its own cue',async()=>{
+ const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),l=G.newLanding(824201,{id:'random',size:'compact',pace:'marathon',victory:'sandbox',rivals:1}),map=G.campaignMap(l),hero=s=>s.units.find(u=>u.type==='traveler'),go=(s,a)=>{const r=G.transition(E,s,map,a);assert.equal(r.error,'');return r.state};
+ let s=go(l,{type:'settle',unit:l.units.find(u=>u.type==='settler').id}),tile=G.knownGates(s,map)[0].tile;
+ s=go(s,{type:'journey',unit:hero(s).id,tile,mode:'expedition'});
+ let cues=[];
+ for(let i=0;i<15&&!s.attunedGates?.includes(tile);i++){const old=s,r=endTurn(E,s,map);assert.equal(r.error,'');s=r.state;cues.push(...mapEventEffects(old,s,'turn').filter(e=>e.kind==='awaken'))}
+ assert.deepEqual(cues,[{kind:'awaken',tile}]);assert.deepEqual(mapEventEffects(s,s,'turn'),[]);
+ const saved=JSON.parse(JSON.stringify(s));assert.deepEqual(mapEventEffects(saved,saved,'turn'),[]);
+ for(let i=0;i<4&&!G.expeditionOptions(s,map).length;i++)s=go(s,{type:'turn'});
+ const g=G.expeditionOptions(s,map).find(q=>q.tile===tile);assert(g);const choice=[0,1,2].find(i=>{const p=G.expeditionChoice(E,s,g.world,i,tile);return p?.affordable&&G.health(hero(s))>p.hp&&!p.requiresCity});assert.notEqual(choice,undefined);
+ const next=go(s,{type:'expedition',tile,choice});assert.deepEqual(mapEventEffects(s,next,'expedition').filter(e=>e.kind==='return'),[{kind:'return',tile}]);assert.deepEqual(mapEventEffects(next,next,'expedition'),[]);
+});
+test('apertures are finite and distinct, with stationary non-fading reduced-motion geometry',()=>{
+ const a=gateEventFrame('awaken',100),b=gateEventFrame('awaken',600),r=gateEventFrame('return',100),r2=gateEventFrame('return',600);
+ assert(b.ring>a.ring&&b.aperture>a.aperture);assert(r2.ring<r.ring&&r2.aperture<r.aperture);assert.notEqual(a.color,r.color);assert.notEqual(a.color,gateEventFrame('restore',100).color);
+ for(const kind of ['awaken','return','restore']){const early=gateEventFrame(kind,0,true),late=gateEventFrame(kind,EVENT_DURATION[kind]-1,true);for(const key of ['t','fade','ease','ring','aperture','color'])assert.equal(early[key],late[key]);assert.equal(gateEventFrame(kind,EVENT_DURATION[kind],true),null);}
+ assert.equal(gateEventFrame('research',100,true),null);
+ const map=readFileSync(new URL('map-view.js',import.meta.url),'utf8'),game=readFileSync(new URL('game.js',import.meta.url),'utf8');
+ assert.match(map,/eventFX\.some\(e=>!e.still\)/);assert.match(map,/travel.start\+travel.duration/);assert.match(map,/eventExpiryTimer=setTimeout/);
+ const turn=game.slice(game.indexOf('function finishTurn('),game.indexOf('let resourceSelection'));
+ assert(turn.indexOf('animateFriendlies')<turn.indexOf('animateEvents'));assert.match(turn,/afterTravel:true/);
+});
