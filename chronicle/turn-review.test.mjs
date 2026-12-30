@@ -93,3 +93,40 @@ test('Sprout treasury milestones double, respect legacy source, and need an actu
  assert.equal(goldReminder(E,s,map,100),null);s.gold=199;assert.equal(goldReminder(E,s,map,100),null);s.gold=200;assert.equal(goldReminder(E,s,map,100).level,200);
  assert.equal(goldReminder(E,s,map,0,false),null);s.cities[0].project=null;assert.deepEqual(goldOptions(E,s,map),[]);assert.equal(goldReminder(E,s,map),null);
 });
+
+import {guardRecommendation} from './turn-review.js'
+test('the last already selected ordinary infantry can be explicitly stationed, and remains quiet after save/restore',()=>{
+ let s=quietFixture(),u={id:996,type:'warrior',tile:s.cities[0].tile,mp:2,hp:100,home:s.cities[0].id};s.units=[u];
+ const selected={kind:'unit',id:u.id},pending=pendingOrders(s,DEFAULT_REMINDERS,new Set(),map),before=JSON.stringify(s);
+ assert.deepEqual(nextOrder(pending,selected),selected);
+ assert.deepEqual(guardRecommendation(s,map,pending,selected,selected),{kind:'guard',id:u.id,city:s.cities[0].id});
+ assert.equal(JSON.stringify(s),before,'preview is read-only; selecting infantry never guards it');
+ assert.equal(guardRecommendation(s,map,pending,null,selected),null,'first tap selects');
+ const committed=G.transition(E,s,map,{type:'fortify',unit:u.id});assert.equal(committed.error,'');assert.equal(committed.state.units[0].tile,u.tile);
+ assert(G.standingFortified(committed.state.units[0]));assert.equal(committed.state.units[0].mp,0);
+ s=JSON.parse(JSON.stringify(committed.state));
+ for(let i=0;i<2;i++){const out=G.transition(E,s,map,{type:'turn'});assert.equal(out.error,'');s=out.state;assert(G.standingFortified(s.units[0]));assert(!pendingOrders(s).units.some(v=>v.id===u.id))}
+ const wake=G.transition(E,s,map,{type:'wake',unit:u.id});assert.equal(wake.error,'');assert(unitNeedsOrder(wake.state,wake.state.units[0]));
+});
+test('guard shortcut never takes priority over tactical choices, veteran/companion orders or actual movement',()=>{
+ const s=quietFixture(),city=s.cities[0],u={id:997,type:'warrior',tile:city.tile,mp:2,hp:100,home:city.id};s.units=[u];
+ const current={kind:'unit',id:u.id},quote=(v,edit=()=>{},pEdit=()=>{})=>{const t=G.clone(s);t.units=[{...u,...v}];edit(t);const p=pendingOrders(t,DEFAULT_REMINDERS,new Set(),map);pEdit(p);return guardRecommendation(t,map,p,current,nextOrder(p,current))};
+ assert(quote({}));for(const v of [{type:'archer'},{type:'traveler'},{companion:'roc'},{variant:'qin'},{hp:99},{mp:1},{xp:3},{autoOrder:true},{held:true},{fortified:true,standingFortify:true},{journey:{on:true}},{settlementTarget:10}])assert.equal(quote(v),null,JSON.stringify(v));
+ const far=map.find(t=>G.geometryOf(s).distance(t.i,city.tile)>2&&G.owners(s)[t.i]!==0).i;
+ assert.equal(quote({tile:far}),null);
+ assert.equal(quote({},t=>{t.rivals[0].war=true;t.rivals[0].defeated=false}),null,'no recommendation during war');
+ assert.equal(quote({},t=>{t.units.push({id:999,type:'archer',tile:city.tile,mp:2,hp:100})}),null,'cycles to another ready unit');
+ assert.equal(quote({},()=>{},p=>p.threats=[{id:city.id}]),null);
+});
+
+test('repeat infantry orders are explicit: guard commits only by tap; tactical and review paths merely open choices',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('game.js',import.meta.url),'utf8'),start=src.indexOf('async function nextAction('),end=src.indexOf('document.addEventListener',start);
+ const unit={id:12,type:'warrior',mp:2},actions=[],dialogs=[];
+ let q={kind:'guard',id:unit.id};
+ const scope={switching:false,snapshotPreview:null,thinking:null,autoRunning:false,state:{},map:[],mapView:{isAnimating:()=>false},pendingOrders:()=>({threats:[]}),reminders:{},reviewWaits:()=>new Set(),queuedAction:()=>q,act:a=>actions.push([a.type,a.unit]),getUnit:()=>unit,combatMenu:u=>dialogs.push(['attack',u.id]),reviewTurn:flag=>dialogs.push(['review',flag]),render:()=>{}};
+ const next=runInNewContext(src.slice(start,end)+';nextAction',scope);
+ await next(false);assert.deepEqual(actions,[]);await next();assert.deepEqual(actions,[['fortify',12]]);
+ q={kind:'attack-preview',id:12};await next();q={kind:'review-orders',id:12};await next();
+ assert.deepEqual(dialogs,[['attack',12],['review',true]]);assert.equal(actions.length,1);
+});

@@ -5,7 +5,7 @@ const size=n=>n+' '+(n===1?'space':'spaces');
 const charges=n=>n+' '+(n===1?'charge':'charges');
 const ART_POS=Object.freeze({pulse:[0,0],salve:[50,0],lens:[100,0],folio:[0,50],forge:[50,50],compass:[100,50],ward:[0,100],gem:[50,100],pack:[100,100]});
 const CRAFT_ART=Object.freeze({seedvault:0,condenser:50,surgeon:100});
-const art=(type,rarity=null)=>{if(type==='folio'&&rarity==='Legendary')return '<span class="pack-art legendary-folio-art" aria-hidden="true"></span>';if(Object.hasOwn(CRAFT_ART,type))return '<span class="pack-art crafted-gear-art" aria-hidden="true" style="--gear-x:'+CRAFT_ART[type]+'%;--gear-y:50%"></span>';const [x,y]=ART_POS[type];return '<span class="pack-art" aria-hidden="true" style="--gear-x:'+x+'%;--gear-y:'+y+'%"></span>'};
+const art=(type,rarity=null)=>{if(type==='hourglass')return '<span class="pack-art courier-hourglass-art" aria-hidden="true"></span>';if(type==='folio'&&rarity==='Legendary')return '<span class="pack-art legendary-folio-art" aria-hidden="true"></span>';if(Object.hasOwn(CRAFT_ART,type))return '<span class="pack-art crafted-gear-art" aria-hidden="true" style="--gear-x:'+CRAFT_ART[type]+'%;--gear-y:50%"></span>';const [x,y]=ART_POS[type];return '<span class="pack-art" aria-hidden="true" style="--gear-x:'+x+'%;--gear-y:'+y+'%"></span>'};
 const icon=item=>'<i aria-hidden="true" class="pack-icon '+e(gearStats(item).rarity.toLowerCase())+'">'+art(item.type,gearStats(item).rarity)+'</i>';
 // Compact proof attached to the original journey record, not a second bag.
 export function expeditionGearReceiptHtml(receipt){
@@ -135,6 +135,12 @@ export function pulseTargetHtml(G,s,key){
  const o=gearOffer(G,s,x);if(!o.ready)return '';
  return '<h2>Emergency pulse</h2><p>One of '+charges(x.charges)+' remaining. Spend all Atlas’s movement. Choose a hostile unit:</p>'+o.targets.map(t=>'<button class="choice" data-do="gear-target" data-key="'+e(key)+'" data-rival="'+t.rival+'" data-id="'+t.id+'"><span>'+e(t.name)+'<small>'+t.hp+' → '+Math.max(0,t.hp-gearStats(x).power)+' HP</small></span><span>Use ›</span></button>').join('')+'<button class="choice" data-do="atlas-pack">Back to backpack</button>';
 }
+export function courierTargetHtml(G,s,key){
+ const x=packItems(s).find(x=>x.id===key);if(x?.type!=='hourglass')return '';
+ const o=gearOffer(G,s,x);if(!o.ready)return '';
+ const {xy}=G.geometryOf(s);
+ return '<h2>Courier’s hourglass</h2><p>One charge and one Atlas move. Choose an exhausted adjacent civilian:</p>'+o.targets.map(t=>{const tile=xy(t.tile);return '<button class="choice" data-do="courier-target" data-key="'+e(key)+'" data-id="'+t.id+'"><span>'+e(t.name)+'<small>'+t.before+' → '+(t.before+t.gain)+' / '+t.max+' moves · Hex '+(tile[0]+1)+', '+(tile[1]+1)+'</small></span><span>Use ›</span></button>'}).join('')+'<button class="choice" data-do="atlas-pack">Back to backpack</button>';
+}
 export function socketMenuHtml(s,id){
  const x=packItems(s).find(x=>x.id===id),options=socketOptions(s,id);if(!x||!options.length)return '';
  const g=gearStats(x);
@@ -148,7 +154,7 @@ export function crossingGearSelection(s,chosen=null){
  const options=packTravelOptions(s),selected=Array.isArray(chosen)?chosen:options.filter(x=>x.packed).map(x=>x.id),plan=packTravelPlan(s,selected),wanted=new Set(selected);
  const fits=new Set(selected),packed=options.filter(x=>wanted.has(x.id)),layout=packLayout(s);
  if(!plan.error)for(const x of options)if(!wanted.has(x.id)&&fitPack([...packed,x],layout))fits.add(x.id);
- return {used:slotsUsed(packed),carrying:packed.length,stored:options.length-packed.length,fits,valid:!plan.error}
+ return {used:slotsUsed(packed),carrying:packed.length,stored:options.length-packed.length,fits,valid:!plan.error,error:plan.error||''}
 }
 export function packTravelHtml(s,{escaped=false}={}){
  const options=packTravelOptions(s),initial=crossingGearSelection(s),stored=new Set(stashItems(s).map(x=>x.id));

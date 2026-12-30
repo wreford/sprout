@@ -1,7 +1,11 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.65',
+ version:'1.66',
  cards:Object.freeze([
+  {kind:'New workshop gear',title:'Courier’s hourglass',detail:'Restore an adjacent exhausted civilian’s movement. Two spaces, two charges; craft at Supply house.',art:'art/courier-hourglass-v166.webp',layout:'square'},
+  {kind:'Living map',title:'A gem merchant takes shape',detail:'Actual trading posts on gems use distinct original market artwork, without hiding the resource.',art:'art/gem-trading-post-v166.webp',layout:'square'},
+  {kind:'Fewer interruptions',title:'Guard here',detail:'Assign quiet home infantry to guard with one tap, instead of cycling back to itself.',art:'art/atlas-rally-v65.webp',layout:'landscape'},
+  {kind:'Interface refinement',title:'A gateway within reach',detail:'Your crossing confirmation and exact pack capacity stay visible while you scroll the whole loadout.',art:'art/home-farther-v165.webp',layout:'portrait'},
   {kind:'New Atlas paintings',title:'Two visions of the future',detail:'Two new Atlas paintings for the home gallery and earned expedition journal.',art:'art/home-porcelain-v165.webp',layout:'portrait'},
   {kind:'Literary quest',title:'A museum for everyone',detail:'Bring back the Porcelain catalogue, then optionally publish it at a real library for culture.',art:'art/home-porcelain-v165.webp',layout:'portrait'},
   {kind:'Crossing refinement',title:'Know what travels',detail:'See actual gear effects, remaining charges, origins and what stays behind, before opening the gate.',art:'art/gear-legendary-folio-v163.webp',layout:'square'},

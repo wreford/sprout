@@ -16,6 +16,7 @@ export const GEAR=Object.freeze({
  seedvault:Object.freeze({name:'Seed vault',rarity:'Uncommon',size:1,max:1,power:24,icon:'✿',detail:'Add 24 food to the capital. One charge and one move.'}),
  condenser:Object.freeze({name:'Aether condenser',rarity:'Rare',size:2,max:1,power:2,icon:'◇',detail:'Restore up to 2 relic charges. One charge and one move.'}),
  surgeon:Object.freeze({name:'Field surgeon’s chest',rarity:'Rare',size:3,max:1,power:30,icon:'✚',detail:'Heal up to 30 HP each for three wounded friendly soldiers within two hexes. Excludes Atlas. One charge and one move.'}),
+ hourglass:Object.freeze({name:'Courier’s hourglass',rarity:'Rare',size:2,max:2,power:2,icon:'⌛',detail:'Restore up to 2 movement to one exhausted adjacent friendly scout, builder or settler. One charge and one Atlas move.'}),
  ward:Object.freeze({name:'Guardian charm',rarity:'Legendary',size:3,max:1,power:30,ward:24,icon:'◇',detail:'Protect Atlas through the next turn and restore 30 HP. One charge and one move.'}),
 });
 const RARITIES=Object.freeze(['Common','Uncommon','Rare','Legendary']);
@@ -25,7 +26,7 @@ export const CHRONO_SOCKETS=Object.freeze({
  potent:Object.freeze({name:'Echo gem',detail:'Strengthens the item’s effect'}),
 });
 const modifiers=Object.keys(CHRONO_SOCKETS);
-const potential=type=>type!=='compass';
+const potential=type=>!['compass','hourglass'].includes(type);
 const legalAffix=(type,mod)=>modifiers.includes(mod)&&(mod!=='compact'||GEAR[type]?.size>1)&&(mod!=='potent'||potential(type));
 const affixOf=x=>legalAffix(x.type,x.affix)?x.affix:null;
 const socketOf=x=>legalAffix(x.type,x.socket)&&x.socket!==affixOf(x)?x.socket:null;
@@ -280,7 +281,7 @@ export function sellNewDuplicate(s,id){
 // A preview compares the exact prospective item against real owned copies.
 // Packed copies are most relevant to the immediate space decision; sanctuary
 // copies are also shown rather than pretending a duplicate is new to Atlas.
-const effectLabel=Object.freeze({pulse:'Damage',salve:'Healing HP',lens:'Survey radius',folio:'Science',forge:'Production',seedvault:'Food',condenser:'Relic charges',surgeon:'HP per soldier',ward:'Healing HP'});
+const effectLabel=Object.freeze({pulse:'Damage',salve:'Healing HP',lens:'Survey radius',folio:'Science',forge:'Production',seedvault:'Food',condenser:'Relic charges',surgeon:'HP per soldier',hourglass:'Movement restored',ward:'Healing HP'});
 export function gearComparisonFacts(incoming,owned){
  if(!incoming||!owned||incoming.type!==owned.type)return null;
  const a=gearStats(owned),b=gearStats(incoming),effect=effectLabel[incoming.type];
@@ -346,6 +347,7 @@ export const CRAFT_RECIPES=Object.freeze({
  seedvault:Object.freeze({cost:1,facility:'supply'}),
  condenser:Object.freeze({cost:2,facility:'observatory'}),
  surgeon:Object.freeze({cost:2,trophy:'craft'}),
+ hourglass:Object.freeze({cost:2,facility:'supply'}),
 });
 function cleanCraftSerials(raw){
  return Object.fromEntries(Object.keys(CRAFT_RECIPES).filter(k=>Number.isSafeInteger(raw?.[k])&&raw[k]>0).map(k=>[k,raw[k]]))
@@ -465,6 +467,10 @@ function baseGearOffer(G,s,gear){
  if(gear.type==='surgeon'){
   const geo=G.geometryOf(s),power=gearStats(gear).power,targets=s.units.filter(u=>u.id!==h.id&&u.type!=='traveler'&&G.isMilitary(u)&&G.health(u)>0&&G.health(u)<100&&geo.distance(u.tile,h.tile)<=2).sort((a,b)=>G.health(a)-G.health(b)||geo.distance(a.tile,h.tile)-geo.distance(b.tile,h.tile)||a.id-b.id).slice(0,3).map(u=>({id:u.id,gain:Math.min(power,100-G.health(u)),name:G.unitTitle(u)}));
   const total=targets.reduce((n,u)=>n+u.gain,0);return {ready:targets.length>0,reason:'No wounded friendly military units within two hexes.',targets,preview:'Heal '+targets.length+' '+(targets.length===1?'unit':'units')+' · '+total+' HP total.'};
+ }
+ if(gear.type==='hourglass'){
+  const geo=G.geometryOf(s),power=gearStats(gear).power,targets=s.units.filter(u=>['scout','builder','settler'].includes(u.type)&&!G.isMilitary(u)&&u.mp===0&&!u.held&&geo.distance(u.tile,h.tile)===1).sort((a,b)=>a.id-b.id).map(u=>({id:u.id,name:G.unitTitle(u),tile:u.tile,before:u.mp,max:G.movement(u),gain:Math.min(power,G.movement(u)-u.mp)})).filter(t=>t.gain>0);
+  return {ready:targets.length>0,reason:'No exhausted adjacent scout, builder or settler.',targets,preview:targets.length===1?targets[0].name+' · '+targets[0].before+' → '+(targets[0].before+targets[0].gain)+' / '+targets[0].max+' moves.':'Choose one exhausted civilian · up to +'+power+' moves.'};
  }
  if(gear.type==='ward')return {ready:!h.warded,reason:'Atlas is already warded.'};
  return {ready:false,reason:'Unknown item.'};

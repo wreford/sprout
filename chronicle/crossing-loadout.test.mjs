@@ -19,7 +19,7 @@ test('manifest enables exactly the legal selection including held, stash and new
  const {s,a,salve,pulse}=fixture(),options=P.packTravelOptions(s),newFind=options.find(x=>x.gemAward),want=[salve.id,pulse.id,newFind.id];
  const p=crossingGearSelection(s,want),plan=P.packTravelPlan(s,want);assert(p.valid);assert.equal(p.used,P.slotsUsed(plan.items));assert.equal(p.carrying,3);assert.equal(p.stored,options.length-3);
  for(const x of options)assert.equal(p.fits.has(x.id),want.includes(x.id)||!P.packTravelPlan(s,[...want,x.id]).error);
- const all=options.map(x=>x.id);assert(!crossingGearSelection(s,all).valid);assert(!crossingGearSelection(s,['missing']).valid);
+ const all=options.map(x=>x.id);assert.equal(crossingGearSelection(s,all).error,'Only six backpack spaces can cross the gate.');assert.equal(crossingGearSelection(s,['missing']).error,'A chosen item is no longer available.');assert.equal(p.error,'');
  const out=advanceSaga(G,E,a,{gear:want,jump:'steady'});assert.equal(out.error,'');const n=G.current(out.archive);assert.deepEqual(P.packItems(n),plan.items);assert.deepEqual(P.stashItems(n),plan.stash);assert.deepEqual(n.backpack.layout,plan.layout);assert.equal(P.packItems(n).find(x=>x.id===salve.id).charges,1);
  assert.deepEqual(G.current(readSave(saveText(out.archive))).backpack,n.backpack);
  const old=G.clone(s);delete old.backpack;assert.equal(crossingGearSelection(old).used,3);

@@ -488,6 +488,7 @@ dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margi
 .loot-owned-compare{margin:7px 0;border-left:2px solid #a28d65;background:#201d17;padding:6px 9px;color:#d7ccb6;min-width:0}.loot-compare-row{display:block;line-height:1.35;overflow-wrap:anywhere}.loot-compare-row small{display:block;font-size:12px;line-height:1.35}.loot-compare-row small:first-child{color:#c8b487}.loot-owned-compare details{margin-top:4px}.loot-owned-compare summary{cursor:pointer;font-size:12px;color:#c8b487;padding:4px 0}.loot-owned-compare details .loot-compare-row{margin-top:5px}
 
 /* Legendary folios use their own detailed transparent illustration; ordinary loot keeps the shared sheet. */
+.pack-art.courier-hourglass-art{background-image:url(art/courier-hourglass-v166.webp);background-size:contain;background-position:center}
 .pack-art.legendary-folio-art{background-image:url(art/gear-legendary-folio-v163.webp);background-size:contain;background-position:center}
 
 /* The actual gear receipt sits under its expedition artifact. */

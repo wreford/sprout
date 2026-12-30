@@ -1730,6 +1730,8 @@ case 'gear-use':{
  if(!item)return bad('That item is not in the pack.');
  const offer=gearOffer({geometryOf,knownTiles,isMilitary,health,unitTitle,movement,travelerStatus},s,item);
  if(!offer.ready)return bad(offer.reason);
+ const recipient=item.type==='hourglass'?offer.targets.find(q=>q.id===action.target):null;
+ if(item.type==='hourglass'&&!recipient)return bad('Choose an exhausted adjacent friendly civilian.');
  const stats=gearStats(item);let detail='';
  if(item.type==='pulse'){
   const t=offer.targets.find(q=>q.id===action.target&&q.rival===action.rival);
@@ -1747,6 +1749,7 @@ case 'gear-use':{
   if(item.type==='forge'){s.cities[0].production+=stats.power;detail='+'+stats.power+' capital production'}
   if(item.type==='seedvault'){s.cities[0].food+=stats.power;detail='+'+stats.power+' capital food'}
   if(item.type==='condenser'){const t=travelerStatus(s);s.traveler={anchor:t.anchor?.id??null,charge:t.charge+offer.gain,max:t.max,used:t.used};detail='+'+offer.gain+' relic charges'}
+  if(item.type==='hourglass'){const target=s.units.find(q=>q.id===recipient.id);target.mp=Math.min(movement(target),target.mp+recipient.gain);detail=unitTitle(target)+' +'+recipient.gain+' movement'}
   if(item.type==='surgeon'){for(const target of offer.targets){const u=s.units.find(q=>q.id===target.id);u.hp=health(u)+target.gain}detail='+'+offer.targets.reduce((n,u)=>n+u.gain,0)+' HP across '+offer.targets.length+' friendly units'}
   if(item.type==='ward'){hero.warded=stats.ward;const gain=Math.min(stats.power,100-health(hero));hero.hp=health(hero)+gain;detail='warded · +'+gain+' HP'}
  }

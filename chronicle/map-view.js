@@ -7,7 +7,7 @@ import {MAP_EXPANSION_ART} from './map-expansion-art.js';
 const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART,56:{i:0,x:64,y:13,w:64,h:170}};
 import {ARM_KEYS,EXPANDED_ARM_KEYS,ALL_ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {LEGACY_LEADERS,NEW_LEADERS,ADDED_LEADERS} from './leaders.js?v=96-journeys';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,cityGrowthLayout,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,cityGrowthLayout,gemTradingPostArt,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
 import {UNIT_MARKERS} from './map-symbols.js?v=92-culture';
 import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork} from './game-model.js?v=99-harvest';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
@@ -310,7 +310,14 @@ export function mountMap(canvas,callbacks,mini){
 
  reduced.addEventListener?.('change',()=>{waterLayer.hide();schedule()});
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
+ let gemTradingPost=null;
  function landProp(kind,tile,x,y,size,alpha=1){
+  // The 256-square alpha asset has bottom bounds at 199px, matching the
+  // existing .78 ground anchor. Draw under units and final resource markers.
+  if(gemTradingPostArt(kind,tile)&&x+size*.4375>0&&x-size*.4375<w&&y+size*(199/256-.78)>0&&y+size*(43/256-.78)<h){
+   if(!gemTradingPost){gemTradingPost=new Image();gemTradingPost.onload=()=>schedule();gemTradingPost.src='./art/gem-trading-post-v166.webp'}
+   if(gemTradingPost.complete&&gemTradingPost.naturalWidth){ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(gemTradingPost,x-size/2,y-size*.78,size,size);ctx.restore();return true}
+  }
   const n=landUseArt(kind,tile,world.state.arrival?.region);
   if(n>=0){if(!landArtRequested){landArtRequested=true;landArt.src='./art/map-land-use-v57.webp'}
    if(landArt.complete&&landArt.naturalWidth){const cw=landArt.naturalWidth/3,ch=landArt.naturalHeight/2;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(landArt,(n%3)*cw,Math.floor(n/3)*ch,cw,ch,x-size/2,y-size*.78,size,size);ctx.restore();return true}

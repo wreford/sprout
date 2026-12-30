@@ -19,3 +19,12 @@
 .parallel-status{margin:9px 0;padding:10px;background:#172029;border:1px solid #7b6746;border-radius:5px;color:#e6d1a0}.parallel-status p{margin:4px 0;font-size:12px;color:#c3cad0;line-height:1.4}.parallel-status h3{margin:8px 0 3px;font:600 18px Georgia,serif}
 
 .parallel-lore summary{cursor:pointer;color:#e8d3a0;font-weight:650;margin:6px 0 2px}.parallel-feature{min-height:150px;aspect-ratio:2.2}.parallel-feature .saga-overlay{padding-top:22px}.parallel-feature .saga-overlay p{font-size:12px}.jump-banner{max-height:180px;overflow:hidden;border:1px solid #806b48;border-radius:6px}.jump-banner img{width:100%;height:180px;object-fit:cover;object-position:center 45%}.duration-choice{margin:5px 0}.duration-choice small{display:block;font-size:11px;line-height:1.4;margin-top:3px}.jump-duration{display:grid;gap:4px;margin-bottom:7px;color:#d8c89d;font-size:12px}.jump-duration select{width:100%;padding:8px;background:#0e151d;color:#e8d9b5;border:1px solid #74623e;border-radius:4px}.jump-route{padding:7px 4px}.jump-route.shelter strong{color:#9bd5b4}.jump-route.peril strong{color:#e7b29d}.jump-route.steady strong{color:#ebd6a0}@media(min-width:750px){.parallel-feature{height:190px;aspect-ratio:auto}}@media(max-width:749px){.parallel-feature{min-height:142px}.parallel-feature .saga-overlay h3{font-size:20px}}
+
+/* A long crossing manifest scrolls independently of its one confirmation. */
+dialog#dialog.crossing-modal[open]{display:flex;flex-direction:column;max-height:86dvh;overflow:hidden}
+dialog#dialog.crossing-modal #dialog-content{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+#crossing-footer{flex:0 0 auto;min-width:0;border-top:1px solid #776546;padding-top:7px;margin-top:5px}
+#crossing-footer-quote{display:block;color:#c9dbce;font-size:12px;line-height:1.25;text-align:center;margin-bottom:5px;overflow-wrap:anywhere}
+#crossing-footer-quote[data-ready="false"]{color:#efb99c}
+.crossing-footer-actions{display:grid;grid-template-columns:minmax(66px,.33fr) minmax(0,1fr);align-items:stretch;gap:7px}
+dialog#dialog.crossing-modal #crossing-footer .close,dialog#dialog.crossing-modal #crossing-footer .saga-action{margin:0;min-height:44px;min-width:0;width:100%;padding:7px 8px;white-space:normal}

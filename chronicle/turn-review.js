@@ -1,4 +1,4 @@
-import {availableProject,availableTech,techCatalog,geometryOf,isMilitary,standingFortified,enemyNear,quietJourney,quietSettlementRoute,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice,growthEstimate} from './game-model.js?v=99-harvest'
+import {availableProject,availableTech,techCatalog,geometryOf,isMilitary,standingFortified,enemyNear,quietJourney,quietSettlementRoute,journeying,PROJECTS,upgradeOffer,travelerStatus,economy,projectEstimate,projectCost,rushPrice,growthEstimate,owners,combatTargets,health,movement,companionOf,unitVariant,veteranXP} from './game-model.js?v=99-harvest'
 export const DEFAULT_REMINDERS=Object.freeze({units:true,cities:true,research:true,threats:true,gold:true})
 export function cityThreats(state){
  const {distance}=geometryOf(state),seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
@@ -41,6 +41,20 @@ export function nextOrder(pending,current=null){
  if(!orders.length)return {kind:'turn'}
  const i=orders.findIndex(o=>o.kind===current?.kind&&o.id===current?.id)
  return orders[(i+1)%orders.length]
+}
+
+// Once the same idle infantry is the last order, give the player one clear
+// defensive choice instead of selecting it indefinitely. The recommendation
+// never moves a unit, spends a turn or changes the standing order itself.
+export function guardRecommendation(state,map,pending,current,next){
+ if(!state||state.landing||state.victory||pending.threats?.length||next?.kind!=='unit'||current?.kind!=='unit'||next.id!==current.id)return null;
+ const u=pending.units.find(v=>v.id===next.id);
+ if(!u||u.type!=='warrior'||companionOf(u)||unitVariant(u)||veteranXP(u)||u.autoOrder===true||u.held||u.fortified||standingFortified(u)||u.mp!==movement(u)||health(u)!==100||u.journey?.on||u.settlementTarget!=null)return null;
+ if(!map?.[u.tile]||owners(state)[u.tile]!==0||enemyNear(state,u)||combatTargets(state,u).length)return null;
+ // Peace only: never shortcut a tactical decision even on the far side of a war.
+ if(state.rivals.some(r=>r.war&&!r.defeated))return null;
+ const {distance}=geometryOf(state),city=state.cities.find(c=>distance(c.tile,u.tile)<=1);
+ return city?{kind:'guard',id:u.id,city:city.id}:null
 }
 
 // The map's automatic move mode never spends movement on an unhighlighted

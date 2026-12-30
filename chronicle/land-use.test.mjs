@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {createEngine} from './engine.js'
 import * as G from './game-model.js'
 import {unitOrder,automationReadiness,DEFAULT_AUTO} from './automation.js'
-import {landUseArt} from './map-options.js'
+import {landUseArt,gemTradingPostArt} from './map-options.js'
 import {resourceBadgeSlot,badgeInHex} from './map-view.js'
 const src=readFileSync(new URL('game.sp',import.meta.url),'utf8'),E=await createEngine(src);
 function fixture(){
@@ -76,4 +76,16 @@ test('actual builder choice dialog contains legal choices, specific benefits, re
  const source=readFileSync(new URL('game.js',import.meta.url),'utf8'),start=source.indexOf('function improvementDisplay('),end=source.indexOf('function dimensionArt(',start);
  const scope={state:s,unitId:903,engine:E,map,G,landUseArt,safe:x=>String(x),dialog:v=>{html=v}};const build=runInNewContext(source.slice(start,end)+';buildOptions',scope);
  build();assert.match(html,/Farm/);assert.match(html,/Timber camp/);assert.match(html,/Trading post/);assert.match(html,/\+2 production/);assert.match(html,/data-kind="timber"/);assert.match(html,/map-land-use-v57.webp/);assert(!html.includes('data-kind="mine"'));
+});
+
+test('gem post art requires a real trade improvement and preserves alternate trade scenery',()=>{
+ const s=G.clone(G.newWorld(824201)),map=G.makeMap(s.seed);s.cities[0].pop=12;
+ const t=map.find(t=>t.resource==='gems'&&G.owners(s)[t.i]===0);assert(t);
+ s.techs=['currency'];s.explored=map.map(x=>x.i);s.units=[{id:9901,type:'builder',tile:t.i,mp:2}];
+ assert(!gemTradingPostArt(s.improvements[t.i],t));assert(!gemTradingPostArt('mine',t));
+ const q=G.transition(E,s,map,{type:'improve',unit:9901,kind:'trade'});assert.equal(q.error,'');
+ assert.equal(q.state.improvements[t.i],'trade');assert(G.resourceConnected(q.state,map,t.i));assert(gemTradingPostArt(q.state.improvements[t.i],t));
+ assert.equal(s.improvements[t.i],undefined);
+ for(const resource of ['','grain','ore','fish'])assert(!gemTradingPostArt('trade',{resource}));
+ assert.equal(readFileSync(new URL('art/gem-trading-post-v166.webp',import.meta.url)).subarray(8,12).toString(),'WEBP');
 });
