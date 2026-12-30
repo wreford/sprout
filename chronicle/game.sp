@@ -27,6 +27,11 @@ travel : [terrain road sailing | if (road) [1, terrain match ["water", if (saili
 
 research-cost : [tier | tier * 8 + 8]
 
+-- Riverbanks still need actual farms; shallow channels remain passable.
+river-farm-yield : [food prod gold | [food + 1, prod, gold]]
+river-ford-cost : [cost | cost max 2]
+
+
 -- Deliberate economy v1: coordination costs grow by 25% per city beyond two,
 -- capped after twelve cities. Complex disciplines add up to 75% to the base
 -- price (not to coordination), so the ancient opening remains unchanged.

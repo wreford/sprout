@@ -14,12 +14,12 @@ test('actual known site state, deterministic biome variant, visited or restored 
  const map=[{site:true,terrain:'forest'},{site:true,terrain:'desert'},{site:false},{site:true,terrain:'grass'}],state={attunedGates:[]};
  const nodes=revealedGatePlaces({visible:[0,1,2,3],seen:new Set([0,2,3]),map,state,pos:k=>[k*100,0],r:40,w:100,h:100,adjacent:()=>[1,2]});
  assert.equal(nodes.length,1);assert.equal(nodes[0].tile,0);assert.deepEqual(nodes[0].clip,[[0,0],[200,0]]);
- assert.equal(nodes[0].size,68);assert.equal(nodes[0].cx,nodes[0].x);assert(gateApertureHit(nodes[0],nodes[0].cx,nodes[0].cy));assert(!gateApertureHit(nodes[0],nodes[0].x+nodes[0].r,nodes[0].y));assert.equal(nodes[0].art,'gate-forest-v188.webp');
+ assert.equal(nodes[0].size,43.2);assert.equal(nodes[0].cx,nodes[0].x);assert(gateApertureHit(nodes[0],nodes[0].cx,nodes[0].cy));assert(!gateApertureHit(nodes[0],nodes[0].x+nodes[0].r,nodes[0].y));assert.equal(nodes[0].art,'gate-forest-v188.webp');
 });
 test('only visible unspent gates animate; sample capped and nearby actual overlays masked',()=>{
- const places=Array.from({length:30},(_,tile)=>({...gatePlaceGeometry(150+tile,130,30),tile,status:tile===0?'visited':tile===1?'waiting':'awakened',clip:[[150+tile,130]]}));
+ const places=Array.from({length:30},(_,tile)=>({...gatePlaceGeometry(150+tile,130,30),tile,status:tile===0?'visited':tile===1?'waiting':tile===2?'dormant':'awakened',clip:[[150+tile,130]]}));
  const obstacles=[{x:145,y:125,w:20,h:30},{x:500,y:500,w:10,h:10}],sample=gateLightSample(places,obstacles,30,320,568);
- assert.equal(sample.nodes.length,MAX_LIT_GATES);assert(!sample.nodes.some(p=>p.tile<=1));assert.deepEqual(sample.clear,[obstacles[0]]);
+ assert.equal(sample.nodes.length,MAX_LIT_GATES);assert(!sample.nodes.some(p=>p.tile<=2));assert.deepEqual(sample.clear,[obstacles[0]]);
  assert.equal(gateLightSample(places,obstacles,15,320,568),null);
  let paints=0,masks=0,plays=0,pauses=0,insertions=0,animates=0;
  const ctx=new Proxy({clearRect(){paints++},fillRect(){if(ctx.globalCompositeOperation==='destination-out')masks++},save(){},restore(){ctx.globalCompositeOperation='source-over'},createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});

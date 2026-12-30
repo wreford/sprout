@@ -21,6 +21,7 @@ export function watchHeroOrder(engine,s,map,focus,stable=true){
  const hero=s.units.find(u=>u.type==='traveler');if(!hero)return null;
  const trade=otherTravellerOffer(s,map);if(trade?.useful&&trade.affordable&&!trade.used&&s.science-trade.cost>=20&&(trade.target!==null||s.traveler.charge<=2))return {type:'other-traveller-trade'};
  if(!hero.mp)return null;
+ const encounter=s.frontierEncounters===1&&G.combatTargets(s,hero).filter(t=>t.kind==='hostile').map(t=>({t,v:G.attackPreview(s,map,hero,t,engine)})).filter(({v})=>v.remainingHP>=50&&v.damage>=v.counter*1.2).sort((a,b)=>b.v.damage-b.v.counter-a.v.damage+a.v.counter||a.t.id-b.t.id)[0];if(encounter)return {type:'attack',unit:hero.id,rival:-1,target:encounter.t.id,kind:'hostile'};
  const command=G.heroCommandOrder(engine,s,map,focus);if(command)return command;
  const call=G.vowVisitPlan(engine,s,map,{commitRoute:stable});if(call&&(stable||call.order))return call.order;
  const routes=G.expeditionOptions(s,map);
@@ -271,7 +272,8 @@ export function collectWatchEvents(before,after,map,battles=[]){
   if(r.war&&!old.war)add('rival',r.name+' declares war','The two civilizations are now at war.',r.cities[0]?.tile??capital,85,{leader:r.leaderId})
   for(const c of r.cities)if(!oldCities.has(c.id)&&!captured.has(c.id))add('rival',r.name+' founds '+c.name,r.cities.length+' cities.',c.tile,68,{leader:r.leaderId})
  }
- if(battles.length&&!captured.size){const b=battles.at(-1);add('battle',b.attacker&&b.defender?b.attacker+' attacks '+b.defender:'Clash of civilizations',(b.attackerFaction&&b.defenderFaction?b.attackerFaction+' vs '+b.defenderFaction+' · ':'')+b.damage+' damage · '+b.counter+' counterattack.'+(b.command?.rally?' Rally +'+b.command.rally+'.':'')+(b.command?.ward?' Ward +'+b.command.ward+'.':'')+(b.command?.enemyWard?' Defender ward +'+b.command.enemyWard+'.':''),b.to,79)}
+ const visibleBattles=after.frontierEncounters===1?battles.filter(b=>b.presentation?.defenderKind!=='hostile'||after.explored.includes(b.to)&&after.explored.includes(b.from)):battles;
+ if(visibleBattles.length&&!captured.size){const b=visibleBattles.at(-1);add('battle',b.attacker&&b.defender?b.attacker+' attacks '+b.defender:'Clash of civilizations',(b.attackerFaction&&b.defenderFaction?b.attackerFaction+' vs '+b.defenderFaction+' · ':'')+b.damage+' damage · '+b.counter+' counterattack.'+(b.command?.rally?' Rally +'+b.command.rally+'.':'')+(b.command?.ward?' Ward +'+b.command.ward+'.':'')+(b.command?.enemyWard?' Defender ward +'+b.command.enemyWard+'.':''),b.to,79)}
  if(!events.length&&after.turn%3===0)add('survey','The world at turn '+after.turn,after.cities.length+' cities · '+after.techs.length+' discoveries · '+after.score+' prestige.',capital,30)
  const marathon=G.paceKey(after)==='marathon';return events.filter(e=>!marathon||e.priority>=85).sort((a,b)=>b.priority-a.priority||a.tile-b.tile||a.title.localeCompare(b.title)).slice(0,marathon?1:2)
 }

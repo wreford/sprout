@@ -921,10 +921,10 @@ dialog#dialog:not(.programming-workspace) .menu-tabs,dialog#dialog .production-t
 /* A compact map key, not another control. Shape and color both identify yields. */
 #yield-legend{position:absolute;top:calc(var(--chrome-bottom, 120px) + 5px);left:7px;z-index:1;display:flex;align-items:center;gap:9px;padding:4px 6px;border:1px solid #675b43;border-radius:4px;background:#171712e8;color:#f5eed9;font-size:11px;font-weight:650;line-height:1;pointer-events:none;white-space:nowrap}
 #yield-legend span{display:flex;align-items:center;gap:4px}
-#yield-legend i{display:inline-block;width:7px;height:7px;box-shadow:0 0 0 1px #121610}
-#yield-legend .yield-food{background:#a9c69b;border-radius:50%}
-#yield-legend .yield-production{background:#d4ae88;border-radius:1px}
-#yield-legend .yield-gold{background:#e4c879;transform:rotate(45deg);width:6px;height:6px;margin-inline:1px}
+#yield-legend i{display:inline-block;width:8px;height:8px}
+#yield-legend .yield-food{background:#c5ed91;border-radius:100% 0 100% 0}
+#yield-legend .yield-production{background:#ebb18a;clip-path:polygon(0 0,100% 0,100% 35%,58% 35%,27% 100%,8% 82%,37% 35%,0 35%)}
+#yield-legend .yield-gold{border:1.5px solid #f6d67b;border-radius:50%;box-sizing:border-box}
 #app:not([data-screen=orders]) #yield-legend{display:none}
 @media(max-width:759px){#app[data-screen=orders] #map-info{top:calc(var(--chrome-bottom) + 27px)}}
 
@@ -1158,7 +1158,7 @@ dialog .battle-setup-card{grid-template-columns:minmax(0,1fr) auto;gap:6px;paddi
 #next[data-kind=battle-move]{background:radial-gradient(circle at 35% 25%,#c9f0d4,#83a692 76%);border-color:#d3ffe1}
 /* The clipped frame remains still. Overscan exceeds the idle camera's ±2px
    movement, without scaling art or changing the local hit-test transform. */
-.map-scene{position:absolute;inset:-3px;pointer-events:none}
+.map-scene{position:absolute;inset:0;pointer-events:none}
 .map-scene #map{pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.map-scene{inset:0;transform:none!important}}
 

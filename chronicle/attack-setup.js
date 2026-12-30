@@ -11,12 +11,12 @@ function direction(geo,from,to){
 }
 const qStr=(u,tile,cost,t,v)=>[u.id,tile,cost,t.rival,t.kind,t.id,v.damage,v.counter,v.remainingHP,v.targetHP].join(':');
 export function attackSetups(engine,s,map,u,targetTile=null){
- if(!u||!G.isMilitary(u)||!Number.isInteger(u.mp)||u.mp<2||s.victory||G.tacticalRules(s)!==2||!s.rivals.some(r=>r.war&&!r.defeated))return [];
+ if(!u||!G.isMilitary(u)||!Number.isInteger(u.mp)||u.mp<2||s.victory||G.tacticalRules(s)!==2||!s.rivals.some(r=>r.war&&!r.defeated)&&!G.frontierVisible(s).length)return [];
  const maxCost=Math.min(MAX_SETUP_MOVEMENT,u.mp-1),geo=G.geometryOf(s),seen=G.knownTiles(s),range=G.MILITARY[u.type].range;
  // A cheap local gate means ordinary map inspection doesn't forecast every
  // quiet unit. Only actual charted hostile pieces qualify; never scout ahead.
  const near=s.rivals.some(r=>r.war&&!r.defeated&&[...(r.units||[]),...(r.cities||[])].some(v=>seen.has(v.tile)&&(targetTile===null||targetTile===v.tile)&&geo.distance(u.tile,v.tile)<=maxCost+range));
- if(!near)return [];
+ if(!near&&!G.frontierVisible(s,seen).some(v=>(targetTile===null||targetTile===v.tile)&&geo.distance(u.tile,v.tile)<=maxCost+range))return [];
  const direct=new Map(G.combatTargets(s,u).filter(t=>targetTile===null||t.tile===targetTile).map(t=>[key(t),G.attackPreview(s,map,u,t,engine)]));
  const plan=G.travelPlan(engine,s,map,u.tile,{knownOnly:true,maxCost}),rows=[];
  for(const [tile,cost] of plan.dist){

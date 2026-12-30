@@ -8,3 +8,8 @@ test('target visuals correspond to exact known faction, kind and ID, never unrel
  assert.equal(combatTargetMarks(targets,targets[3],seen).keys.size,0);
  const approach={rival:0,kind:'unit',id:7,tile:42};assert.deepEqual([...combatTargetMarks([],approach,seen).keys],['1:unit:7']);
 });
+test('neutral encounter silhouettes do not collide with player and foreign unit identifiers',()=>{
+ const wolf={rival:-1,kind:'hostile',id:7,tile:42};
+ assert.deepEqual([...combatTargetMarks([wolf],wolf,seen).keys],['0:hostile:7']);
+ assert.equal(combatTargetMarks([wolf],wolf,new Set()).keys.size,0);
+});

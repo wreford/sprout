@@ -41,12 +41,12 @@ test('real gate art loads only at a visible known site, falls back while pending
   draws.length=0;labels.length=0;order.length=0;view.draw();assert(uses().length>0);assert(!fallback());const a=uses()[0];
   assert.equal(a.length,5);assert.equal(a[3],a[4]);assert(!labels.some(l=>l[0]==='✧'));assert(colors.some(v=>v.includes('245,194,106')));
   const first=draws.findIndex(d=>d[0].includes('ancient-gate-map-v182'));assert(draws.slice(first+1).some(d=>d[0].includes('map-resources-v109')));const gateIndex=order.findIndex(x=>String(x).includes('ancient-gate-map-v182'));assert(order.slice(0,gateIndex).includes('#ffe069'),'selection outline is behind the raised monument');
-  draws.length=0;labels.length=0;colors.length=0;view.update(after,map,tile,null);assert.equal(count(),1);assert.deepEqual(uses()[0],a);assert(!labels.some(l=>l[0]==='✦'));assert(colors.some(v=>v.includes('87,242,225')));
+  draws.length=0;labels.length=0;colors.length=0;view.update(after,map,tile,null);assert.equal(count(),1);assert(uses()[0][3]>a[3],'awakened monument has greater visual presence');assert(!labels.some(l=>l[0]==='✦'));assert(colors.some(v=>v.includes('87,242,225')));
   // Actual pointer dispatch: the centered opening is inspect-only even
   // with Atlas moving. A nearby halo remains ordinary tile movement.
   const hero=before.units.find(u=>u.type==='traveler'),geo=G.geometryOf(before),neighbor=geo.adjacent(tile).find(k=>before.explored.includes(k)&&k!==hero.tile&&!map[k].resource&&!map[k].site&&!before.units.some(u=>u.tile===k)&&!before.cities.some(c=>c.tile===k));assert.notEqual(neighbor,undefined);
   view.update(before,map,tile,hero.id,new Map([[tile,1],[neighbor,1]]));view.center(tile);draws.length=0;view.draw();
-  const [,left,top,extent]=uses()[0],r=extent/1.7,cx=left+132*extent/256,cy=top+80*extent/256;
+  const [,left,top,extent]=uses()[0],r=extent/1.08,cx=left+132*extent/256,cy=top+80*extent/256;
   assert(Math.abs(cx-box.width/2)<.001);
   const tap=(x,y)=>{const e={button:0,pointerId:1,pointerType:'touch',clientX:x,clientY:y};on.pointerdown(e);on.pointerup(e)};
   tap(cx,cy);assert.deepEqual(hits.at(-1),['gate',tile]);

@@ -73,3 +73,15 @@ test('the playable camera stays local on phone, desktop and oversized screen',as
   assert(w<Math.sqrt(3)*15*r&&h<19*1.2*r,'cannot fit the smallest entire world');
  }
 });
+
+test('regional zoom reaches several times the local area, still bounded by actual geography',async()=>{
+ const {localMapMinRadius,regionalMapMinRadius,regionalDetail}=await import('./map-view.js');
+ const large={w:106,h:66},compact={w:15,h:19};
+ for(const [w,h] of [[393,852],[1440,900],[2560,1440],[3840,2160]]){
+  const r=regionalMapMinRadius(w,h,large),battle=localMapMinRadius(w,h);
+  assert(r<battle*.58);assert(regionalDetail(r,w,h));assert(!regionalDetail(battle,w,h));
+  assert(w/(Math.sqrt(3)*r)<=36.0001);assert(h/(1.2*r)<=34.0001);
+  const c=regionalMapMinRadius(w,h,compact);
+  assert(w<Math.sqrt(3)*15*c||h<19*1.2*c);
+ }
+});

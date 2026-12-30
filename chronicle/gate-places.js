@@ -28,9 +28,9 @@ const GEOMETRY=Object.freeze({
  'gate-forest-v188.webp':[320,314,160,141,52,61],
  'ruin-chronolith-v188.webp':[320,314,160,196,42,34]
 });
-export function gatePlaceGeometry(x,y,r,art='ancient-gate-map-v182.webp'){
+export function gatePlaceGeometry(x,y,r,art='ancient-gate-map-v182.webp',status='awakened'){
  const [pixels,base,apertureX,apertureY,halfW,halfH]=GEOMETRY[art]||GEOMETRY['ancient-gate-map-v182.webp'];
- const size=r*1.70,scale=size/pixels,left=x-apertureX*scale,top=y+r*.34-base*scale;
+ const size=r*(status==='dormant'?1.08:status==='visited'?1.0:1.70),scale=size/pixels,left=x-apertureX*scale,top=y+r*.34-base*scale;
  return {x,y,r,size,left,top,cx:left+apertureX*scale,cy:top+apertureY*scale,rx:halfW*scale,ry:halfH*scale};
 }
 export function revealedGatePlaces({visible,seen,map,state,pos,r,w,h,adjacent}){
@@ -39,7 +39,7 @@ export function revealedGatePlaces({visible,seen,map,state,pos,r,w,h,adjacent}){
   if(!seen.has(tile)||!map[tile]?.site)continue;
   const [x,y]=pos(tile);if(x+r*1.7<0||x-r*1.7>w||y+r*1.7<0||y-r*1.7>h)continue;
   const status=gatePlaceState(state,tile),art=gatePlaceArt(map[tile].terrain,status),clip=[tile,...adjacent(tile).filter(k=>seen.has(k))].map(pos);
-  out.push({...gatePlaceGeometry(x,y,r,art),tile,status,art,clip})
+  out.push({...gatePlaceGeometry(x,y,r,art,status),tile,status,art,clip})
  }
  return out;
 }
@@ -50,9 +50,9 @@ function hex(ctx,x,y,r){
 function region(ctx,p){ctx.beginPath();for(const [x,y] of p.clip)hex(ctx,x,y,p.r+.1);ctx.clip()}
 export function paintGateGround(ctx,p,{ambient=false}={}){
  if(p.r<GATE_MIN_RADIUS)return;
- const {x,y,r,status}=p,color=palettes[status],muted=status==='visited'||status==='waiting';
+ const {x,y,r,status}=p,color=palettes[status],quiet=status==='dormant'||status==='visited',muted=quiet||status==='waiting';
  ctx.save();region(ctx,p);
- const gx=x,gy=y+r*.25,rad=r*1.45;
+ const gx=x,gy=y+r*.25,rad=r*(quiet?.72:1.45);
  const grad=ctx.createRadialGradient(gx,gy,0,gx,gy,rad);
  grad.addColorStop(0,'rgba('+color+','+(muted?.08:ambient?.16:.22)+')');
  grad.addColorStop(.48,'rgba('+color+','+(muted?.035:ambient?.09:.09)+')');
@@ -88,7 +88,7 @@ export function paintGateAperture(ctx,p,{ambient=false}={}){
 export function gateApertureHit(p,x,y){return !!p&&((x-p.cx)/p.rx)**2+((y-p.cy)/p.ry)**2<=1}
 export function gateLightSample(places,obstacles,r,w,h){
  if(r<GATE_MIN_RADIUS)return null;
- const nodes=places.filter(p=>p.status!=='visited'&&p.status!=='waiting'&&p.x+r*.9>=0&&p.x-r*.9<=w&&p.y+r*.9>=0&&p.y-r*.9<=h).sort((a,b)=>Math.hypot(a.x-w/2,a.y-h/2)-Math.hypot(b.x-w/2,b.y-h/2)||a.tile-b.tile).slice(0,MAX_LIT_GATES);
+ const nodes=places.filter(p=>p.status!=='visited'&&p.status!=='dormant'&&p.status!=='waiting'&&p.x+r*.9>=0&&p.x-r*.9<=w&&p.y+r*.9>=0&&p.y-r*.9<=h).sort((a,b)=>Math.hypot(a.x-w/2,a.y-h/2)-Math.hypot(b.x-w/2,b.y-h/2)||a.tile-b.tile).slice(0,MAX_LIT_GATES);
  if(!nodes.length)return null;
  const clear=obstacles.filter(o=>nodes.some(p=>o.x+o.w>p.x-r*1.7&&o.x<p.x+r*1.7&&o.y+o.h>p.y-r*1.7&&o.y<p.y+r*1.7));
  return {nodes,clear}

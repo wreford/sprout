@@ -1,12 +1,17 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.89',
+ version:'1.90',
  cards:Object.freeze([
+  {kind:'Regional strategy',title:'See the land beyond',detail:'Zoom much farther out. The same detailed landscape, cities and units remain visible.',art:'art/world-grand-v69.webp',layout:'landscape'},
+  {kind:'New terrain',title:'Rivers with real banks',detail:'Rivers have real banks. Fords slow movement, bridges improve travel and farms gain food.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
+  {kind:'New encounters',title:'The wild frontier',detail:'Wolves, boars and small raider bands guard local ground. Earn a one-time reward by clearing them.',art:'art/frontier-wolves-v190.webp',layout:'square'},
+  {kind:'Gate geography',title:'Rare places, real discoveries',detail:'New worlds have fewer distant gateways. One near home, and a handful worth exploring for.',art:'art/gate-forest-v188.webp',layout:'square'},
+  {kind:'Map refinement',title:'Read the land',detail:'Clear yield shapes and exact numbers avoid units. Sharp vector labels on high-density screens.',art:'art/city-workshop-map-v189.webp',layout:'square'},
   {kind:'City districts',title:'Every building has a place',detail:'New worlds reserve real sites. Tap a building to see its effects or remove it deliberately.',art:'art/city-market-map-v189.webp',layout:'square'},
   {kind:'City districts',title:'Make room to grow',detail:'Remove an ordinary building with a loss preview, no refund, and same-turn undo.',art:'art/city-library-map-v189.webp',layout:'square'},
   {kind:'Tactical combat',title:'Flank your enemy',detail:'New worlds reward opposite melee positions. The target pulses instead of wearing a ring.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Visual refinement',title:'A clearer living landscape',detail:'Cool shadows, distinct green land and blue water. Standing units keep their size.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
-  {kind:'Atmosphere',title:'A gentle living camera',detail:'A tiny idle drift keeps the local landscape alive and stops while you give orders.',art:'art/gate-forest-v188.webp',layout:'square'},
+  {kind:'Atmosphere',title:'A steady map',detail:'The ground stays fixed at rest. Independent atmosphere can animate without shifting hexes.',art:'art/gate-forest-v188.webp',layout:'square'},
   {kind:'Living cities',title:'Cities grow beyond one hex',detail:'Actual buildings and housing spread across eligible land, with tall original architecture.',art:'art/city-library-map-v189.webp',layout:'square'},
   {kind:'Map landmarks',title:'Gates come alive',detail:'Centered animated gates have distinct stonework, ready states and direct tile inspection.',art:'art/gate-forest-v188.webp',layout:'square'},
   {kind:'Tactical combat',title:'Choose a better position',detail:'Tap an enemy, compare the real exchange and reposition on the map before attacking.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as G from './game-model.js';
 import {createEngine} from './engine.js';
-import {mountMap,resourceArtCell,resourceArtGeometry,resourceBadgeSlot,preciseResourceHit,hexEdge,createTileYieldCache,yieldPipRow,yieldPipSlot,yieldReadableScale,YIELD_PIP_COLORS,YIELD_PIP_SHAPES,drawYieldPip} from './map-view.js';
+import {mountMap,resourceArtCell,resourceArtGeometry,resourceBadgeSlot,preciseResourceHit,hexEdge,createTileYieldCache,yieldNumberRow,yieldNumberSlot,yieldReadableScale,YIELD_COLORS,YIELD_SHAPES,drawYieldMark} from './map-view.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
 const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y));
 const inside=(cx,cy,r,b)=>[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]].every(([x,y])=>Array.from({length:6},(_,j)=>hexEdge(cx,cy,r,j)).every(([ax,ay,bx,by])=>((bx-ax)*(y-ay)-(by-ay)*(x-ax))*((bx-ax)*(cy-ay)-(by-ay)*(cx-ax))>=-1e-7));
@@ -37,30 +37,26 @@ test('map cache invokes actual G.yields once per seen tile, resets state/map/rul
  cache.update(changed,map,E.source);assert.deepEqual(cache.get(k),G.yields(E,changed,map,k));assert.equal(calls,seen.length+2);
  const other=map.slice();cache.update(changed,other,E.source);cache.get(k);assert.equal(calls,seen.length+3);
 });
-test('one coloured dot per positive ordinary tile yield; overflow/custom values retain exact numbers',()=>{
- assert.equal(new Set(YIELD_PIP_COLORS).size,3);assert.deepEqual(YIELD_PIP_SHAPES,['circle','square','diamond']);
- const simple=yieldPipRow([3,2,1],40);
- assert.deepEqual([0,1,2].map(k=>simple.dots.filter(d=>d.kind===k).length),[3,2,1]);assert.equal(simple.labels.length,0);
- const zeros=yieldPipRow([0,0,0],40);assert.equal(zeros.width,0);assert.equal(zeros.dots.length,0);
- const long=yieldPipRow([10,2.5,-1],40);
- assert.deepEqual(long.labels.map(x=>[x.kind,x.text]),[[0,'10'],[1,'2.5'],[2,'-1']]);assert.equal(long.dots.length,3);
- const compact=yieldPipRow([3,2,1],40,true);assert.deepEqual(compact.labels.map(x=>x.text),['3','2']);
+test('one recognizable mark and exact numeric amount for each nonzero yield',()=>{
+ assert.equal(new Set(YIELD_COLORS).size,3);assert.deepEqual(YIELD_SHAPES,['leaf','hammer','coin']);
+ const simple=yieldNumberRow([3,2,1],40);assert.deepEqual(simple.entries.map(e=>[e.kind,e.text]),[[0,'3'],[1,'2'],[2,'1']]);
+ assert.equal(yieldNumberRow([0,0,0],40).width,0);assert.deepEqual(yieldNumberRow([10,2.5,-1],40).entries.map(e=>e.text),['10','2.5','-1']);
  const s=G.newWorld(824199),map=G.campaignMap(s);
- for(const k of s.explored){const actual=G.yields(E,s,map,k),r=yieldPipRow(actual,40);for(let i=0;i<3;i++){const label=r.labels.find(l=>l.kind===i);assert.equal(label?Number(label.text):r.dots.filter(d=>d.kind===i).length,actual[i])}}
+ for(const k of s.explored){const actual=G.yields(E,s,map,k),r=yieldNumberRow(actual,40);for(let i=0;i<3;i++){assert.equal(Number(r.entries.find(e=>e.kind===i)?.text??0),actual[i])}}
 });
 test('portrait scale hides low-zoom clutter but selected tile yields remain readable; labels stay inside and avoid artwork',()=>{
- assert(!yieldReadableScale(15));assert(!yieldReadableScale(22));assert(yieldReadableScale(22,false,true));assert(yieldReadableScale(26,true));assert(yieldReadableScale(30));
+ assert(!yieldReadableScale(15));assert(!yieldReadableScale(22));assert(!yieldReadableScale(22,false,true));assert(yieldReadableScale(26,false,true));assert(yieldReadableScale(30,true));assert(yieldReadableScale(32));
  for(const r of [22,30,40,60,78]){
   const cx=193,cy=300,res={x:cx-13,y:cy+r*.3-10,w:26,h:20,resource:true};
-  const slot=yieldPipSlot(cx,cy,r,[3,2,1],[res]);if(r===22&&!slot){assert(yieldPipSlot(cx,cy,r,[1,1,0],[]));}else{assert(slot);assert(inside(cx,cy,r,slot));assert.equal(overlap(slot,res),0);}
-  const crowded=yieldPipSlot(cx,cy,r,[5,3,2],[{x:cx-r,y:cy-r,w:2*r,h:2*r}]);assert.equal(crowded,null,'omit yields rather than cover any occupied silhouette');
+  const slot=yieldNumberSlot(cx,cy,r,[3,2,1],[res]);if(r<=40&&!slot){assert(yieldNumberSlot(cx,cy,r,[1,0,0],[]));}else{assert(slot);assert(inside(cx,cy,r,slot));assert.equal(overlap(slot,res),0);}
+  const crowded=yieldNumberSlot(cx,cy,r,[5,3,2],[{x:cx-r,y:cy-r,w:2*r,h:2*r}]);assert.equal(crowded,null,'omit yields rather than cover any occupied silhouette');
  }
- assert.equal(yieldPipSlot(0,0,40,[0,0,0]),null);
+ assert.equal(yieldNumberSlot(0,0,40,[0,0,0]),null);
 });
-test('actual map pointer events inspect food pips, preserve resource taps and preview/move through artwork',async()=>{
+test('actual map pointer events inspect food quantities, preserve resource taps and preview/move through artwork',async()=>{
  const calls=[],draws=[],fillColors=[],paintOrder=[],pips=[],orders=[],routes=[],contexts=[],on={};let picked=null;
  const ctx=new Proxy({
-  fillStyle:'',arc(x,y){if(this.fillStyle===YIELD_PIP_COLORS[0])pips.push({x,y})},fill(){fillColors.push(this.fillStyle);if(YIELD_PIP_COLORS.includes(this.fillStyle))paintOrder.push('yield')},fillText(text){paintOrder.push('text:'+text)},drawImage(img,...args){if(img?.src?.includes('map-resources-v109'))draws.push(args)},
+  fillStyle:'',arc(){},fill(){},fillText(text,x,y){paintOrder.push('text:'+text);if(YIELD_COLORS.includes(this.fillStyle)){paintOrder.push('yield');fillColors.push([this.fillStyle,text]);if(this.fillStyle===YIELD_COLORS[0])pips.push({x:x+2,y})}},drawImage(img,...args){if(img?.src?.includes('map-resources-v109'))draws.push(args)},
   measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})
  },{get:(o,k)=>k in o?o[k]:()=>{}});
  const overlay=new Proxy({measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
@@ -74,13 +70,13 @@ test('actual map pointer events inspect food pips, preserve resource taps and pr
   const s=G.clone(G.newWorld()),unit={...s.units[0],id:99,type:'scout'},known=G.id(5,9),hidden=G.id(6,9),map=G.makeMap(s.seed).map(t=>({...t,terrain:'grass',resource:t.i===known?'grain':t.i===hidden?'fish':null,site:false}));
   // Grass/no-resource must be represented by the exact empty string used by game rules.
   for(const t of map)if(!t.resource)t.resource='';
-  s.explored=[known];s.rivals=[];s.units=[];
+  s.explored=[known];s.rivals=[];s.cities=[];s.units=[];
   const view=mountMap(canvas,{resource:k=>picked=k,yield:k=>orders.push(['yield',k]),select:k=>orders.push(['move',k]),context:t=>contexts.push(t),route:k=>{routes.push(k);return [hidden,k]},tileYields:(snapshot,tiles,k)=>{calls.push(k);return G.yields(E,snapshot,tiles,k)},yieldVersion:()=>E.source},null);
-  view.update(s,map,-1,null);view.center(known);draws.length=0;fillColors.length=0;pips.length=0;view.draw();
+  view.update(s,map,-1,null);view.center(known);view.zoom(1.45);draws.length=0;fillColors.length=0;pips.length=0;view.draw();
   assert.equal(view.getMode(),'landscape');assert.deepEqual(calls,[],'normal landscape performs no yield rule reads');assert.equal(draws.length,1,'resources remain visible');assert.equal(pips.length,0);
   view.setMode('yields');draws.length=0;fillColors.length=0;pips.length=0;view.draw();
   assert.deepEqual(calls,[known]);assert.equal(draws.length,1);assert.deepEqual(draws[0].slice(0,4),[0,0,256,256]);
-  const expected=G.yields(E,s,map,known);assert.deepEqual(YIELD_PIP_COLORS.map(c=>fillColors.filter(x=>x===c).length),expected);
+  const expected=G.yields(E,s,map,known);assert.deepEqual(YIELD_COLORS.map(c=>Number(fillColors.find(x=>x[0]===c)?.[1]??0)),expected);
   const [, , , , x,y,w,h]=draws[0],event={button:0,pointerId:1,pointerType:'touch',clientX:x+w/2,clientY:y+h/2};
   on.pointerdown(event);on.pointerup(event);assert.equal(picked,known);
   assert(pips.length>0);const food={...event,clientX:pips[0].x,clientY:pips[0].y};
@@ -106,8 +102,8 @@ test('actual map pointer events inspect food pips, preserve resource taps and pr
   const occupied=G.clone(s);occupied.units=[{...unit,tile:known}];occupied.explored=[known,hidden];
   view.update(occupied,map,known,unit.id);view.center(known);paintOrder.length=0;view.draw();
   const figure=paintOrder.indexOf('text:⌖'),lastYield=paintOrder.lastIndexOf('yield');
-  assert(figure>=0,'unit fallback rendered');assert(lastYield>=0,'nearby visible yields rendered');assert(lastYield<figure,'all yield ground pips precede the unit drawing');
-  view.setMode('landscape');paintOrder.length=0;view.draw();assert(!paintOrder.includes('yield'),'switching back removes all pips');
+  assert(figure>=0,'unit fallback rendered');assert(lastYield>=0,'nearby visible yields rendered');assert(lastYield<figure,'all yield ground quantities precede the unit drawing');
+  view.setMode('landscape');paintOrder.length=0;view.draw();assert(!paintOrder.includes('yield'),'switching back removes all quantities');
   view.setMode('tactical');paintOrder.length=0;view.draw();assert(!paintOrder.includes('yield'),'tactical movement view also stays clear');
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
@@ -115,10 +111,11 @@ test('actual map pointer events inspect food pips, preserve resource taps and pr
 test('legend labels and shapes agree with the renderer and remain discoverable without opening the map key',()=>{
  const html=readFileSync(new URL('index.html',import.meta.url),'utf8'),css=readFileSync(new URL('style.css',import.meta.url),'utf8');
  assert.match(html,/id="yield-legend" hidden[^>]*>.*Food.*Production.*Gold/);assert.match(html,/id="yield-toggle"[^>]*aria-pressed="false"/);assert.match(css,/#yield-legend\{position:absolute;top:calc\(var\(--chrome-bottom, 120px\) \+ 5px\)/,'legend is below the measured mast/HUD/tabs, not on the absolute canvas origin');
- for(const [name,color] of ['food','production','gold'].map((n,k)=>[n,YIELD_PIP_COLORS[k]]))assert(css.includes(`.yield-${name}{background:${color}`));
- const strokes=[];const ctx=new Proxy({fillStyle:'',fill(){strokes.push(this.fillStyle)},arc(){strokes.push('circle')},rect(){strokes.push('square')},moveTo(){strokes.push('diamond')}},{get:(o,k)=>k in o?o[k]:()=>{}});
- for(let i=0;i<3;i++)drawYieldPip(ctx,i,10,10,2);
- assert.deepEqual(strokes,['circle',YIELD_PIP_COLORS[0],'square',YIELD_PIP_COLORS[1],'diamond',YIELD_PIP_COLORS[2]]);
+ assert.match(html,/green leaf food, copper hammer production, gold coin gold/);
+ for(const [name,color] of ['food','production','gold'].map((n,k)=>[n,YIELD_COLORS[k]]))assert(css.match(new RegExp('\\.yield-'+name+'\\{[^}]*'+color)));
+ const marks=[];const ctx=new Proxy({fillStyle:'',strokeStyle:'',fill(){marks.push(this.fillStyle)},stroke(){marks.push(this.strokeStyle)},arc(){marks.push('coin')},quadraticCurveTo(){marks.push('leaf')},lineTo(){marks.push('hammer')}},{get:(o,k)=>k in o?o[k]:()=>{}});
+ for(let i=0;i<3;i++)drawYieldMark(ctx,i,10,10,8);
+ assert(marks.includes('leaf'));assert(marks.includes('hammer'));assert(marks.includes('coin'));for(const color of YIELD_COLORS)assert(marks.includes(color));
 });
 
 test('yield inspection reuses named game yields without new persistent chrome and keeps context orders',()=>{
@@ -136,4 +133,13 @@ test('exact labelled selected tile and city income strips replace the always-on 
  assert.match(js,/yieldStrip\(\[e.food,e.prod,e.gold,e.science\],true\)/);
  assert.match(js,/\$\('yield-legend'\).hidden=mapMode!=='yields'/);
  assert.match(js,/case 'toggle-yields':case 'map-style'/);
+});
+
+test('native-density vector labels use the same exact slot positions, shapes and quantities',async()=>{
+ const {yieldVectorRow}=await import('./map-view.js');
+ const slot=yieldNumberSlot(120,150,44,[3,2,0],[]);
+ assert(slot);const markup=yieldVectorRow(slot),numbers=[...markup.matchAll(/<text x="([^"]+)" y="([^"]+)"[^>]*>([^<]+)<\/text>/g)];
+ assert.deepEqual(numbers.map(x=>x[3]),slot.row.entries.map(e=>e.text));
+ assert.deepEqual(numbers.map(x=>Number(x[1])),slot.row.entries.map(e=>slot.cx-slot.row.width/2+e.textX));
+ assert(numbers.every(x=>Number(x[2])===slot.cy));assert(!markup.includes('<circle'));assert(markup.includes(YIELD_COLORS[0])&&markup.includes(YIELD_COLORS[1]));
 });
