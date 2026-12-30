@@ -323,6 +323,24 @@ export function packLoot(s){
  let firstGate=true;for(const q of s.expeditions||[])if(q.world&&Number.isInteger(q.choice)){const item=gateLoot(s,q.world,q.choice,q.artifact,firstGate);if(item&&!seen.has(item.id)){seen.add(item.id);out.push(item)}firstGate=false}
  return out;
 }
+// Reading a completed expedition never awards gear. Owned items and pending
+// finds are authoritative; only an actual claim ID permits a historic seed roll
+// for a missing item. Unknown/imported records with no evidence get no receipt.
+export function expeditionGearReceipts(s){
+ const packed=new Map(packItems(s).map(item=>[item.id,item])),stored=new Map(stashItems(s).map(item=>[item.id,item])),available=new Map(packLoot(s).map(item=>[item.id,item])),claimed=new Set(claims(s)),seen=new Set(),out=new Map();
+ let firstGate=true;
+ for(const q of s.expeditions||[]){
+  if(!q.world||!Number.isInteger(q.choice))continue;
+  const id='loot:'+seed(s)+':world:'+q.world,wasFirst=firstGate;firstGate=false;
+  if(seen.has(id))continue;seen.add(id);
+  if(!validId(id)||!relicFamily(q.world,q.choice))continue;
+  const held=packed.get(id)||stored.get(id),pending=available.get(id),status=packed.has(id)?'packed':stored.has(id)?'sanctuary':pending?'unclaimed':claimed.has(id)?'claimed':null;
+  if(!status)continue;
+  const item=held||pending||gateLoot(s,q.world,q.choice,q.artifact,wasFirst);
+  if(item)out.set(q,{item,status});
+ }
+ return out;
+}
 export const sanctuaryOf=s=>sanctuaryProgress(s,[...packItems(s),...stashItems(s)]);
 export const CRAFT_RECIPES=Object.freeze({
  seedvault:Object.freeze({cost:1,facility:'supply'}),

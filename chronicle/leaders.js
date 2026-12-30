@@ -21,18 +21,22 @@ export const LEADERS=Object.freeze({
  jayavarman:{name:'Jayavarman VII',civilization:'Khmer',capital:'Angkor Thom',years:'c.1181–1218',focus:'growth',trait:'Roads of care',ability:'+1 food per city; +2 food with a Hospice; +1 production with Waterworks',bio:'Built Angkor Thom and supported hospitals throughout the Khmer realm.',unit:{base:'builder',name:'Angkor road engineer',desc:'+2 movement',mp:2},source:'https://www.metmuseum.org/art/collection/search/39100'},
  sixsky:{name:'Lady Six Sky',civilization:'Maya',capital:'Naranjo',years:'late 7th–early 8th century',focus:'industry',trait:'Stelae of Sa’aal',ability:'+2 science with a Monument; +1 production in cities of population 3+',bio:'Ix Wak Jalam Chan arrived at Sa’aal in 682 and governed as regent, asserting her authority through monuments and alliances.',unit:{base:'warrior',name:'Naranjo sentinel',desc:'+4 defense and +1 movement',defense:4,mp:1},source:'https://www.metmuseum.org/es/perspectives/maya-stelae-great-hall'},
  askia:{name:'Askia Muhammad',civilization:'Songhai',capital:'Gao',years:'late 15th–early 16th century',focus:'commerce',trait:'Salt, gold and learning',ability:'+2 gold with a Market; +1 gold per active treaty up to 3; +1 science with both a Library and Market',bio:'Gao became the capital of the Songhai Empire, enriched by trans-Saharan exchange in salt and gold; its ruler built the Tomb of Askia in 1495.',unit:{base:'scout',name:'Gao caravan pathfinder',desc:'+2 movement',mp:2},source:'https://whc.unesco.org/en/list/1139/'},
- jadwiga:{name:'Jadwiga',civilization:'Poland',capital:'Kraków',years:'late 14th century',focus:'science',trait:'The Kraków academy',ability:'+1 science with a Library; +2 science with an Academy; +1 gold in cities of population 4+ during peace',bio:'Left part of her estate to help restore the University of Kraków, renewed in 1400 after her death.',unit:{base:'scout',name:'Kraków scholar-courier',desc:'+3 movement',mp:3},source:'https://en.uj.edu.pl/en-GB/about-university/history'}
+ jadwiga:{name:'Jadwiga',civilization:'Poland',capital:'Kraków',years:'late 14th century',focus:'science',trait:'The Kraków academy',ability:'+1 science with a Library; +2 science with an Academy; +1 gold in cities of population 4+ during peace',bio:'Left part of her estate to help restore the University of Kraków, renewed in 1400 after her death.',unit:{base:'scout',name:'Kraków scholar-courier',desc:'+3 movement',mp:3},source:'https://en.uj.edu.pl/en-GB/about-university/history'},
+ amanirenas:{name:'Amanirenas',civilization:'Kush',capital:'Meroë',years:'late 1st century BCE',focus:'commerce',trait:'Caravan crossroads',ability:'+1 gold per city; +1 gold per adjacent dune (up to +2 more); +1 production with a Market',bio:'The Kushite queen defended her kingdom against Roman expansion. Meroë stood at the meeting of Nile and caravan trade routes.',unit:{base:'archer',name:'Nubian archer',desc:'+5 defense and +1 movement',defense:5,mp:1},source:'https://www.britishmuseum.org/sites/default/files/2024-04/African_Kingdoms_Timeline.pdf'}
+
 
 });
 export const EXTRA_LEADERS=Object.freeze(['wu','suleiman','nzinga','kamehameha']);
 export const NEW_LEADERS=Object.freeze(['tokugawa','saladin','ahuizotl','eleanor']);
 export const ADDED_LEADERS=Object.freeze(['jayavarman','sixsky','askia','jadwiga']);
-export const ORIGINAL_LEADERS=Object.freeze(Object.keys(LEADERS).filter(k=>!EXTRA_LEADERS.includes(k)&&!NEW_LEADERS.includes(k)&&!ADDED_LEADERS.includes(k)));
+export const V3_LEADERS=Object.freeze(['amanirenas']);
+export const rulerInRoster=(s,key)=>!V3_LEADERS.includes(key)||s?.scenario?.rosterVersion===3;
+export const ORIGINAL_LEADERS=Object.freeze(Object.keys(LEADERS).filter(k=>!EXTRA_LEADERS.includes(k)&&!NEW_LEADERS.includes(k)&&!ADDED_LEADERS.includes(k)&&!V3_LEADERS.includes(k)));
 export const LEGACY_LEADERS=Object.freeze([...ORIGINAL_LEADERS,...EXTRA_LEADERS]);
-export function portraitAtlas(key){const added=ADDED_LEADERS.includes(key),fresh=NEW_LEADERS.includes(key),extra=EXTRA_LEADERS.includes(key),keys=added?ADDED_LEADERS:fresh?NEW_LEADERS:extra?EXTRA_LEADERS:ORIGINAL_LEADERS,index=keys.indexOf(key);return index<0?null:{file:added?'historical-leaders-v148.webp':fresh?'historical-leaders-v96.webp':extra?'historic-leaders-v42.webp':'historical-leaders-v21.webp',index,rows:keys.length/2}}
-export function signatureAtlas(key){const a=portraitAtlas(key);return a?{...a,file:ADDED_LEADERS.includes(key)?'signature-units-v148.webp':NEW_LEADERS.includes(key)?'signature-units-v96.webp':EXTRA_LEADERS.includes(key)?'signature-units-v42.webp':'signature-units-v22.webp'}:null}
+export function portraitAtlas(key){if(V3_LEADERS.includes(key))return {file:'amanirenas-v164.webp',index:0,rows:1,standalone:true};const added=ADDED_LEADERS.includes(key),fresh=NEW_LEADERS.includes(key),extra=EXTRA_LEADERS.includes(key),keys=added?ADDED_LEADERS:fresh?NEW_LEADERS:extra?EXTRA_LEADERS:ORIGINAL_LEADERS,index=keys.indexOf(key);return index<0?null:{file:added?'historical-leaders-v148.webp':fresh?'historical-leaders-v96.webp':extra?'historic-leaders-v42.webp':'historical-leaders-v21.webp',index,rows:keys.length/2}}
+export function signatureAtlas(key){if(V3_LEADERS.includes(key))return {file:'kushite-archer-v164.webp',index:0,rows:1,standalone:true};const a=portraitAtlas(key);return a?{...a,file:ADDED_LEADERS.includes(key)?'signature-units-v148.webp':NEW_LEADERS.includes(key)?'signature-units-v96.webp':EXTRA_LEADERS.includes(key)?'signature-units-v42.webp':'signature-units-v22.webp'}:null}
 export function historicalRoster(seed,expanded,rnd,version=1){
- const keys=expanded?[...LEGACY_LEADERS,...NEW_LEADERS,...(version===2?ADDED_LEADERS:[])]:LEGACY_LEADERS;
+ const keys=expanded?[...LEGACY_LEADERS,...NEW_LEADERS,...([2,3].includes(version)?ADDED_LEADERS:[]),...(version===3?V3_LEADERS:[])]:LEGACY_LEADERS;
  return keys.map((key,i)=>({key,order:rnd(seed+i*1019)})).sort((a,b)=>a.order-b.order).map(x=>x.key)
 }
 export const leader=s=>LEADERS[s?.leaderId]||null
@@ -45,6 +49,7 @@ export function leaderYields(engine,s,map,c,adjacent){
  // A new word (not extra keys in the old word) lets legacy saved rule books
  // use the current fallback only for these four civilizations.
  const added=ADDED_LEADERS.includes(s.leaderId),expanded=added||NEW_LEADERS.includes(s.leaderId),treaties=expanded?s.rivals.filter(r=>r.treaty&&!r.war&&!r.defeated&&!r.unavailable).length:s.rivals.filter(r=>r.treaty).length;
+ if(s.leaderId==='amanirenas')return engine.runPolicy('kush-leader-yield',[count('desert'),c.buildings.includes('market')]);
  if(added)return engine.runPolicy('heritage-leader-yield',[s.leaderId,treaties,s.rivals.some(r=>r.war&&!r.defeated),c.pop,c.buildings.includes('library'),c.buildings.includes('monument'),c.buildings.includes('market'),c.buildings.includes('hospice'),c.buildings.includes('waterworks'),c.buildings.includes('academy')]);
  return engine.runPolicy(expanded?'expanded-leader-yield':'leader-yield',[s.leaderId,treaties,s.rivals.some(r=>r.war&&(!expanded||!r.defeated)),c.pop,count('hill'),count('water'),c.buildings.includes('library'),c.buildings.includes('monument')])
 }

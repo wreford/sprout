@@ -7,6 +7,12 @@ const ART_POS=Object.freeze({pulse:[0,0],salve:[50,0],lens:[100,0],folio:[0,50],
 const CRAFT_ART=Object.freeze({seedvault:0,condenser:50,surgeon:100});
 const art=(type,rarity=null)=>{if(type==='folio'&&rarity==='Legendary')return '<span class="pack-art legendary-folio-art" aria-hidden="true"></span>';if(Object.hasOwn(CRAFT_ART,type))return '<span class="pack-art crafted-gear-art" aria-hidden="true" style="--gear-x:'+CRAFT_ART[type]+'%;--gear-y:50%"></span>';const [x,y]=ART_POS[type];return '<span class="pack-art" aria-hidden="true" style="--gear-x:'+x+'%;--gear-y:'+y+'%"></span>'};
 const icon=item=>'<i aria-hidden="true" class="pack-icon '+e(gearStats(item).rarity.toLowerCase())+'">'+art(item.type,gearStats(item).rarity)+'</i>';
+// Compact proof attached to the original journey record, not a second bag.
+export function expeditionGearReceiptHtml(receipt){
+ if(!receipt)return '';
+ const {item,status}=receipt,g=gearStats(item),held=status==='packed'||status==='sanctuary',where=status==='packed'?'Packed':status==='sanctuary'?'Sanctuary':status==='unclaimed'?'Saved for later':'Claimed · no longer held here';
+ return '<div class="expedition-gear-receipt" aria-label="Gear receipt">'+icon(item)+'<span><strong>'+e(g.rarity+' '+g.name)+'</strong><small>'+e(where)+(held||status==='unclaimed'?' · '+item.charges+'/'+g.max+' charges':'')+'</small></span></div>';
+}
 // Reuse the exact item sprite and real derived statistics from the bag.
 export function encounterArtHtml(d,small=false){
  if(!d)return '';

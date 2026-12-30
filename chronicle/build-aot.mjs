@@ -5,6 +5,7 @@ const read=readFileSync(new URL('game.sp',import.meta.url),'utf8')
 const trace=C.traceAot()
 const e=await createEngine(read,{cache:false,aot:false})
 const fixtures=[
+ ...[0,1,2,6].flatMap(n=>[false,true].map(m=>['kush-leader-yield',[n,m]])),
  ...['jayavarman','sixsky','askia','jadwiga'].flatMap(k=>[[k,3,false,4,true,true,true,true,true,true],[k,0,true,1,false,false,false,false,false,false]].map(a=>['heritage-leader-yield',a])),
  ...['lanes','avenues','none'].map(k=>['rebuild-prize',k]),['rebuild-choice-value',[25,0,2,'commerce']],['rebuild-choice-value',[0,25,2,'science']],
  ...['maps','market','scholars'].flatMap(k=>[0,1,2].map(v=>['court-exchange-reward',[k,v]])),['court-exchange-value',[8,0,0,'commerce']],['court-exchange-value',[0,8,0,'science']],

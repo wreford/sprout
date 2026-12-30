@@ -489,3 +489,10 @@ dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margi
 
 /* Legendary folios use their own detailed transparent illustration; ordinary loot keeps the shared sheet. */
 .pack-art.legendary-folio-art{background-image:url(art/gear-legendary-folio-v163.webp);background-size:contain;background-position:center}
+
+/* The actual gear receipt sits under its expedition artifact. */
+.expedition-gear-receipt{display:flex;align-items:center;gap:8px;margin-top:7px;padding-top:7px;border-top:1px solid #ffffff19;min-width:0}
+.expedition-gear-receipt>.pack-icon{width:34px;height:34px;flex:none}
+.expedition-gear-receipt>span{min-width:0;display:grid;gap:3px;overflow-wrap:anywhere}
+.expedition-gear-receipt strong{font-size:12px;line-height:1.25;color:#e3d7b7}
+.expedition-gear-receipt small{font-size:11px;line-height:1.25;color:#b7c5c6}

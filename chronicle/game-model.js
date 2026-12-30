@@ -35,7 +35,7 @@ import {errandText,errandOffer,advanceErrands} from './expedition-errands.js?v=9
 import {classicErrandPick} from './classic-errands.js';
 export {errandText};
 export {DIMENSIONS,gatewayWorldCount,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,ADDED_LEADERS,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
+import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,ADDED_LEADERS,rulerInRoster,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
 export {LEADERS,leader,unitVariant};
 import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=92-culture';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
@@ -604,10 +604,12 @@ export function newWorld(seed=824199,world=null){const [start,...homes]=world?.s
 export const originTile=s=>s.cities[0]?.tile??s.units.find(u=>u.type==='settler')?.tile??s.units[0]?.tile??s.world?.starts[0]??id(7,9)
 // A legacy full roster had no spare patrons. Keep its original exception;
 // a sixteen-ruler roster always has at least four independent patrons.
-export const patronAvailable=(s,key)=>Object.hasOwn(LEADERS,key)&&(!ADDED_LEADERS.includes(key)||!s.scenario||s.scenario.rosterVersion===2)&&(!s.rivals.some(r=>r.leaderId===key)||!s.scenario?.expandedRoster&&s.rivals.filter(r=>r.leaderId).length>=LEGACY_LEADERS.length);
+export const patronAvailable=(s,key)=>Object.hasOwn(LEADERS,key)&&rulerInRoster(s,key)&&(!ADDED_LEADERS.includes(key)||!s.scenario||[2,3].includes(s.scenario.rosterVersion))&&(!s.rivals.some(r=>r.leaderId===key)||!s.scenario?.expandedRoster&&s.rivals.filter(r=>r.leaderId).length>=LEGACY_LEADERS.length);
 export function newLanding(seed=824199,options=null){
  // Historical rulers pulled into the same age by the fictional gateway.
  const config=options?scenarioSettings(options,REGIONS.map(r=>r.key)):null,arrival=arrivalForSeed(seed);
+ // Scenario normalization intentionally stays untouched; fresh v3 worlds persist the roster marker here.
+ if(options?.rosterVersion===3)Object.assign(config,{rosterVersion:3,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
  const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};

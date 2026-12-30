@@ -659,6 +659,11 @@ heritage-leader-yield : [leader treaties war pop library monument market hospice
   ]
 ]
 
+-- Kush's crossroads reward dry land and a real market; both human and CPU economies read this word.
+kush-leader-yield : [dunes market |
+  [0, if market [1, 0], 1 + (dunes min 2), 0]
+]
+
 -- The Year Without a Summer: real production adjustment, shared by all
 -- civilizations, with reserve infrastructure or an actual provision treaty.
 harvest-food : [food choice granary market provision |

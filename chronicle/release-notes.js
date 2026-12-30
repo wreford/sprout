@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.63',
+ version:'1.64',
  cards:Object.freeze([
+  {kind:'New civilization',title:'Amanirenas of Kush',detail:'Desert trade rewards good settlement choices; mobile Nubian archers excel at defense.',art:'art/amanirenas-v164.webp',layout:'portrait'},
+  {kind:'Journal refinement',title:'Where did that loot go?',detail:'See recovered gear, its real location and remaining charges in each gate record.',art:'art/gear-legendary-folio-v163.webp',layout:'square'},
   {kind:'Fewer interruptions',title:'Let guards stand guard',detail:'Fortified units stop asking for orders. Real city danger remains visible.',art:'art/atlas-rally-v65.webp',layout:'landscape'},
   {kind:'Original legendary gear art',title:'A scholar’s treasured folio',detail:'Legendary folios have a new handcrafted portrait, in loot, pack and crossing.',art:'art/gear-legendary-folio-v163.webp',layout:'square'},
   {kind:'Settlement guidance',title:'A good place to settle',detail:'See a useful site and let your settler travel there. You decide when to found.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},
