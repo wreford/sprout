@@ -9,6 +9,7 @@ export const RESEARCH_INSIGHTS=Object.freeze({
  sailing:'Discover open water or found a coastal city',
  writing:'Visit an ancient ruin',
  currency:'Found a second city',
+ 'paved-roads':'Link two cities by a market road',
  bronze:'Build a mine on an ore deposit',
  metallurgy:'Complete a Workshop',
  mathematics:'Complete a Library',
@@ -29,7 +30,7 @@ export const RESEARCH_INSIGHTS=Object.freeze({
 });
 // Chronological narration uses completed-action text rather than instructions.
 export const INSIGHT_EVIDENCE=Object.freeze({
- irrigation:'A farm was built',masonry:'A mine was built',pottery:'A city reached population 2',sailing:'Open water or a coastal settlement discovered',writing:'An ancient ruin was visited',currency:'A second city was founded',bronze:'An ore deposit was mined',metallurgy:'A Workshop was completed',mathematics:'A Library was completed',navigation:'A Harbor was completed',architecture:'Three ordinary buildings completed',astronomy:'Astronomical knowledge uncovered',medicine:'A city reached population 4',sanitation:'A city reached population 5',banking:'A treaty was established',steam:'Two Workshops were completed',steel:'A Foundry was completed',iron:'A Spearman joined the army',machinery:'A Foundry was completed',chivalry:'Cavalry joined the army',printing:'An Academy was completed',radio:'A Printing House was completed',
+ irrigation:'A farm was built',masonry:'A mine was built',pottery:'A city reached population 2',sailing:'Open water or a coastal settlement discovered',writing:'An ancient ruin was visited',currency:'A second city was founded','paved-roads':'Two cities were linked by a market road',bronze:'An ore deposit was mined',metallurgy:'A Workshop was completed',mathematics:'A Library was completed',navigation:'A Harbor was completed',architecture:'Three ordinary buildings completed',astronomy:'Astronomical knowledge uncovered',medicine:'A city reached population 4',sanitation:'A city reached population 5',banking:'A treaty was established',steam:'Two Workshops were completed',steel:'A Foundry was completed',iron:'A Spearman joined the army',machinery:'A Foundry was completed',chivalry:'Cavalry joined the army',printing:'An Academy was completed',radio:'A Printing House was completed',
  ...ERA_EVIDENCE
 });
 export const hasInsights=s=>s?.researchInsights!==undefined;

@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {createEngine} from './engine.js';import * as G from './game-model.js';
+import {citySelectionFacts,citySelectionHtml} from './city-selection.js';
 import {atlasJourneyStatus,atlasJourneyAction,atlasJourneyCard,atlasCompactJourney,atlasGatesMenu,gatesLabel,atlasNextAction} from './atlas-journey.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
 function setup(){
@@ -86,7 +87,14 @@ test('the main Atlas button describes the actual action and respects manual paus
 
 test('selecting an automatic unit does not show unrelated manual movement highlights',()=>{const js=readFileSync(new URL('game.js',import.meta.url),'utf8');assert.match(js,/function manualMoveReady\(u\)\{return !!u\?\.mp&&!G\.resting\(u\)&&!isAutoUnit\(u\)&&!G\.quietJourney\(state,u\)&&u.journey\?\.why!=='enter'\}/)});
 
-test('city selection is a city summary, not a misleading production-unit portrait',()=>{const js=readFileSync(new URL('game.js',import.meta.url),'utf8'),row=js.split('\n').find(l=>l.includes('selection-line city-selection'));assert(row);assert.match(row,/Training /);assert.match(row,/Building /);assert.doesNotMatch(row,/thumb\(c\.project|cycle-unit/)});
+test('city selection is a city summary, not a misleading production-unit portrait',()=>{
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8'),row=js.split('\n').find(l=>l.includes('return citySelectionHtml(facts'));assert(row);assert.doesNotMatch(row,/thumb\(c\.project|cycle-unit/);
+ const {s,map}=setup(),out=G.transition(E,s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});assert.equal(out.error,'');
+ const q=G.clone(out.state),c=q.cities[0];q.techs=G.TECHS.map(t=>t.id);
+ for(const [project,verb] of [['builder','Training'],['granary','Building']]){
+  c.project=project;const f=citySelectionFacts(E,q,map,c,G.economy(E,q,map,c)),html=citySelectionHtml(f,{yieldHtml:'',governorHtml:''});assert(f.hasProject);assert.equal(f.verb,verb);assert.match(html,/selection-line city-selection/);assert(html.includes('Production: '+verb+' '));assert.doesNotMatch(html,/<img|cycle-unit/);
+ }
+});
 
 
 test('a gate with its own main action does not duplicate the button in Atlas’s inspector',()=>{const {s,map,hero,site}=setup();hero.tile=site;const view=atlasCompactJourney(E,s,map,site,{suppressStep:true});assert.match(view,/Ancient ruins/);assert.doesNotMatch(view,/data-do="atlas-gate-step"/);assert.match(view,/data-do="atlas-gates"/)});

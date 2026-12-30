@@ -540,3 +540,32 @@ dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margi
 .treasury-reserve summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--gold)}
 .treasury-reserve summary::after{content:'›';margin-left:auto}
 .treasury-reserve[open] summary::after{content:'⌄'}
+
+/* An enhancement is a single choice, with its actual before/after quote. */
+.socket-current{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:center;gap:8px;padding:8px;border:1px solid #706243;border-radius:5px;background:#17150f}
+.socket-current div{min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.socket-current strong{font-size:13px;color:#e9d3a7}
+.socket-current small{font-size:12px;color:#bfc8c4;line-height:1.25}
+.socket-choice{margin:6px 0;min-height:60px;align-items:center;text-align:left}
+.socket-choice>span:first-child{min-width:0;overflow-wrap:anywhere}
+.socket-choice .socket-change{font-weight:700;color:#e8c883}
+.socket-choice .socket-link{color:#a6d6b3}.socket-choice .socket-unlink{color:#eab49a}
+
+@media(max-width:359px){
+ .socket-choice{margin:4px 0;padding:7px 9px}
+ .socket-current{padding:6px;gap:6px}
+ .socket-current div{gap:2px}
+}
+/* In a selected map city, current work is its production button. Its meter
+   occupies the button's existing bottom edge, not a separate inspector row. */
+#app[data-screen=orders] .city-quick-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(64px,28%);align-items:stretch}
+#app[data-screen=orders] .city-project-action{position:relative;display:flex;flex-direction:row;justify-content:space-between;text-align:left;min-width:0;white-space:normal;overflow:hidden;padding:5px 7px;gap:3px}
+.city-project-copy{display:grid;min-width:0;gap:2px;text-align:left;overflow-wrap:anywhere}
+.city-project-copy strong{font-size:12px;line-height:1.12}
+.city-project-copy small{font-size:10px;font-weight:500;line-height:1.15;color:inherit}
+.city-project-arrow{font-size:18px;line-height:1;flex:none}
+.city-project-action[style]::after{content:'';position:absolute;bottom:0;left:0;height:2px;width:var(--city-build-pct);background:#dfbc72;pointer-events:none}
+#app[data-screen=orders] .city-quick-actions>[data-do=city-governor]{min-width:0;white-space:normal}
+
+.city-project-meta{display:flex;flex-wrap:wrap;gap:1px 3px}
+.city-project-meta .city-project-queue{white-space:nowrap}

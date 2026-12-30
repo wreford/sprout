@@ -2,7 +2,7 @@ import {EXPANDED_TECH_ART,expandedWorkPicture} from './era-looks.js?v=99-harvest
 import {EXPANDED_ARM_TECHS} from './military.js?v=92-culture';
 // How the research screen words its forecast, shortens long unlock lists and
 // finds the painted thumbnails. No game rules live here.
-export const TECH_ART=Object.freeze({irrigation:'tech-irrigation-v69.webp',masonry:'tech-masonry-v69.webp',sailing:'tech-seafaring-v69.webp',pottery:'tech-pottery-v69.webp',
+export const TECH_ART=Object.freeze({'paved-roads':'tech-paved-roads-v169.webp',irrigation:'tech-irrigation-v69.webp',masonry:'tech-masonry-v69.webp',sailing:'tech-seafaring-v69.webp',pottery:'tech-pottery-v69.webp',
  writing:'tech-writing-v94.webp',currency:'tech-currency-v94.webp',metallurgy:'tech-metallurgy-v94.webp',navigation:'tech-navigation-v94.webp',printing:'tech-printing-v94.webp',sanitation:'tech-sanitation-v94.webp',steam:'tech-steam-v94.webp',electricity:'tech-electricity-v94.webp',radio:'tech-radio-v94.webp'});
 // The drawn symbol stays underneath, so a missing painting leaves the symbol.
 // The browser fetches a painting only once the card holding it is on show.

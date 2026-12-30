@@ -1,7 +1,7 @@
 import {sanctuaryScene} from './sanctuary.js';
 import {DIMENSIONS} from './dimensions.js?v=96-journeys';
 import {OPENING_FINDS} from './opening.js?v=92-culture';
-import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,packItems,packLoot,stashItems,packTravelOptions,packTravelPlan,expeditionGearReceipts,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES,CRAFT_RECIPES,craftOffer,restorationOffers,packComboHints,ownedGearComparisons,gearComparisonFacts} from './atlas-pack.js?v=106-pack';
+import {PACK_CAPACITY,PACK_WIDTH,PACK_HEIGHT,GEAR,CHRONO_SOCKETS,gearFootprint,packLayout,fitPack,packGridCells,packMoveOptions,gearStats,chronoGems,socketOptions,socketPreviewOptions,packItems,packLoot,stashItems,packTravelOptions,packTravelPlan,expeditionGearReceipts,slotsUsed,gearOffer,fieldLoot,canPack,duplicateQuote,autoSellDuplicates,gearComparisons,sanctuaryOf,FACILITIES,TROPHIES,CRAFT_RECIPES,craftOffer,restorationOffers,packComboHints,ownedGearComparisons,gearComparisonFacts} from './atlas-pack.js?v=106-pack';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const size=n=>n+' '+(n===1?'space':'spaces');
 const charges=n=>n+' '+(n===1?'charge':'charges');
@@ -144,10 +144,15 @@ export function courierTargetHtml(G,s,key){
  return '<h2>Courier’s hourglass</h2><p>One charge and one Atlas move. Choose an exhausted adjacent civilian:</p>'+o.targets.map(t=>{const tile=xy(t.tile);return '<button class="choice" data-do="courier-target" data-key="'+e(key)+'" data-id="'+t.id+'"><span>'+e(t.name)+'<small>'+t.before+' → '+(t.before+t.gain)+' / '+t.max+' moves · Hex '+(tile[0]+1)+', '+(tile[1]+1)+'</small></span><span>Use ›</span></button>'}).join('')+'<button class="choice" data-do="atlas-pack">Back to backpack</button>';
 }
 export function socketMenuHtml(s,id){
- const x=packItems(s).find(x=>x.id===id),options=socketOptions(s,id);if(!x||!options.length)return '';
- const g=gearStats(x);
- const effect=(o)=>o.key==='charged'?charges(x.charges+1)+' instead of '+charges(x.charges):o.key==='compact'?size(o.stats.size)+' instead of '+size(g.size):o.stats.detail;
- return '<h2>Enhance '+e(g.name)+'</h2><p>◆ '+chronoGems(s)+' Chrono gems. Spend one on a single permanent enhancement to this item. Its charges remain limited.</p>'+options.map(o=>'<button class="choice" data-do="gear-socket" data-key="'+e(id)+'" data-socket="'+e(o.key)+'"><span><strong>'+e(o.name)+'</strong><small>'+e(effect(o))+'</small></span><span>◆ 1</span></button>').join('')+'<button class="choice" data-do="atlas-pack">Back to backpack</button>';
+ const x=packItems(s).find(x=>x.id===id),options=socketPreviewOptions(s,id);if(!x||!options.length)return '';
+ const g=gearStats(x),gems=chronoGems(s),facts=gearComparisonFacts(x,x),currentEffect=facts.effect?[facts.effect.label+' '+facts.effect.values[0],facts.ward?'Ward '+facts.ward[0]:''].filter(Boolean).join(' · '):g.detail,arrow=(a,b)=>a===b?String(a):a+' → '+b;
+ const option=o=>{
+  const f=o.facts,charge=arrow(f.charges[0]+'/'+f.max[0],f.charges[1]+'/'+f.max[1]),pack=arrow(o.pack[0]+'/6',o.pack[1]+'/6'),spaces=arrow(...f.spaces);
+  const effect=f.effect&&f.effect.values[0]!==f.effect.values[1]?f.effect.label+' '+arrow(...f.effect.values):'',ward=f.ward&&f.ward[0]!==f.ward[1]?'Ward '+arrow(...f.ward):'',changes=[effect,ward].filter(Boolean).join(' · ');
+  return '<button class="choice socket-choice" data-do="gear-socket" data-key="'+e(id)+'" data-socket="'+e(o.key)+'"><span><strong>'+e(o.name)+'</strong><small class="socket-change">'+e(o.key==='charged'?'Charges '+charge:o.key==='compact'?'Item spaces '+spaces+' · Pack '+pack:changes)+'</small><small>'+e(o.key==='charged'?'Pack stays '+pack+' · Effect unchanged':o.key==='compact'?'Charges stay '+charge+' · Effect unchanged':'Charges stay '+charge+' · Pack stays '+pack)+'</small>'+
+  (o.linked.length?'<small class="socket-link">Links '+e(o.linked.join(' · '))+'</small>':'')+(o.unlinked.length?'<small class="socket-unlink">Unlinks '+e(o.unlinked.join(' · '))+' · rearrange later</small>':'')+(o.retained.length?'<small class="socket-link">Keeps '+e(o.retained.join(' · '))+'</small>':'')+(o.rearranged?'<small>Pack layout adjusts to fit.</small>':'')+'</span><span>◆ 1</span></button>'
+ };
+ return '<h2>Enhance '+e(g.name)+'</h2><div class="socket-current">'+icon(x)+'<div><strong>'+e(g.rarity+' · '+x.charges+'/'+g.max+' charges · '+size(g.size))+'</strong><small>'+e(currentEffect)+'</small><small>'+e(g.affix?'Native '+CHRONO_SOCKETS[g.affix].name+' retained.':'No native affix.')+'</small></div></div><p class="small-note">◆ '+gems+' gems · '+(gems-1)+' after spending · one permanent socket.</p>'+options.map(option).join('')+'<button class="choice" data-do="atlas-pack">Back to backpack</button>';
 }
 // Render and enable exactly the same six-space physical choices as the
 // crossing reducer. A player can compare the actual charges and enhanced

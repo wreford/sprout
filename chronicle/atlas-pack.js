@@ -426,6 +426,20 @@ export function socketOptions(s,id){
  const item=packItems(s).find(x=>x.id===id);if(!item||!chronoGems(s)||socketOf(item)||s.victory||!s.units.some(u=>u.type==='traveler'))return [];
  return modifiers.filter(m=>legalAffix(item.type,m)&&m!==affixOf(item)).map(key=>({key,...CHRONO_SOCKETS[key],stats:gearStats({...item,socket:key})}));
 }
+// A one-gem choice is quoted from the actual candidate, not the generic
+// modifier name. The same fitter used by store predicts space and links.
+export function socketPreviewOptions(s,id){
+ const items=packItems(s),item=items.find(x=>x.id===id);if(!item)return [];
+ const before=packLayout(s),used=slotsUsed(items),links=packCombos(s),key=c=>c.type+':'+c.active;
+ return socketOptions(s,id).flatMap(option=>{
+  const incoming={...item,socket:option.key,charges:item.charges+Number(option.key==='charged')},next=items.map(x=>x.id===id?incoming:x),layout=fitPack(next,before);
+  if(!layout)return [];
+  const future=packCombos({...s,backpack:{...s.backpack,items:next,layout}}),oldKeys=new Set(links.map(key)),newKeys=new Set(future.map(key));
+  return [{...option,item:incoming,facts:gearComparisonFacts(incoming,item),pack:[used,slotsUsed(next)],layout,
+   linked:future.filter(c=>!oldKeys.has(key(c))).map(c=>c.name),unlinked:links.filter(c=>!newKeys.has(key(c))).map(c=>c.name),retained:future.filter(c=>oldKeys.has(key(c))&&(c.active===id||c.support===id)).map(c=>c.name),
+   rearranged:items.some(x=>{const a=before[x.id],b=layout[x.id];return a&&b&&(a.x!==b.x||a.y!==b.y||a.rot!==b.rot)})}]
+ })
+}
 export function packSocket(s,id,key){
  const item=packItems(s).find(x=>x.id===id),option=socketOptions(s,id).find(o=>o.key===key);
  if(!item||!option)return 'Choose one compatible enhancement and have a Chrono gem.';

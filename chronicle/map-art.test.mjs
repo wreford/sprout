@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js'
-import {figureLayout,figureHitRect,unitMapArtIndex,figureScreenBoxes,UNIT_GROUND_CONTACT} from './map-view.js'
+import {figureLayout,figureHitRect,unitMapArtIndex,figureScreenBoxes,UNIT_GROUND_CONTACT,COMPANION_MAP_ART} from './map-view.js'
 test('every base, signature and advanced unit has a unique nonempty map art cell',()=>{
  const keys=[4,5,6,7,12,13,14,15,...Array.from({length:24},(_,i)=>i+16)]
  assert.equal(Object.keys(MAP_ART).length,keys.length)
@@ -37,7 +37,7 @@ test('full figure hit target includes head and feet at every scale, including mo
 
 test('measured boot contact fixes asymmetric original sprites while mirrored art and hit targets agree',()=>{
  for(const [n,ground] of Object.entries(UNIT_GROUND_CONTACT)){
-  const b={...(MAP_ART[n]||{x:65,y:11,w:61,h:170}),...ground};
+  const b={...(MAP_ART[n]||COMPANION_MAP_ART[n]||{x:65,y:11,w:61,h:170}),...ground};
   for(const size of [26,51,78,100]){
    const l=figureLayout(b,size),x=177,y=226;
    assert(Math.abs(l.left+ground.groundX*l.scale)<1e-10);
@@ -55,4 +55,16 @@ test('measured boot contact fixes asymmetric original sprites while mirrored art
   }
  }
  assert.equal(unitMapArtIndex({type:'field-physician'}),57);
+});
+
+test('only the actual named companions use their original dedicated map art irrespective of rank',()=>{
+ assert.equal(unitMapArtIndex({type:'scout',companion:'plateau'}),58);
+ assert.equal(unitMapArtIndex({type:'warrior',companion:'roc'}),59);
+ assert.equal(unitMapArtIndex({type:'spearman',companion:'roc',mastered:true}),59);
+ assert.equal(unitMapArtIndex({type:'scout'}),4);assert.equal(unitMapArtIndex({type:'warrior'}),12);
+ assert.equal(unitMapArtIndex({type:'scout',companion:'other'}),4);
+ for(const [i,file] of [[58,'mara'],[59,'idris']]){
+  const b=COMPANION_MAP_ART[i];assert(b.x>=0&&b.y>=0&&b.x+b.w<=192&&b.y+b.h<=192);
+  assert.equal(readFileSync(new URL('art/'+file+'-map-v169.webp',import.meta.url)).subarray(8,12).toString(),'WEBP');
+ }
 });

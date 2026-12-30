@@ -103,7 +103,7 @@ test('gem reward comes from actual gate, collected once on claim or crossing; sp
  const plan=packTravelPlan(before,[]);assert.equal(plan.gems,1);assert.equal(plan.stash.length,3);
  let n=go(before,{type:'gear-take',key:loot.id},map);assert.equal(chronoGems(n),1);
  assert(step(n,{type:'gear-take',key:loot.id},map).error);assert.equal(packTravelPlan(n,[]).gems,1);
- const pulse=packItems(n).find(x=>x.type==='pulse');assert(socketOptions(n,pulse.id).find(x=>x.key==='charged'));assert.match(socketMenuHtml(n,pulse.id),/3 charges instead of 2 charges/);
+ const pulse=packItems(n).find(x=>x.type==='pulse');assert(socketOptions(n,pulse.id).find(x=>x.key==='charged'));assert.match(socketMenuHtml(n,pulse.id),/Charges 2\/2 → 3\/3/);
  const charged=go(n,{type:'gear-socket',key:pulse.id,socket:'charged'},map);assert.equal(chronoGems(charged),0);
  const upgraded=packItems(charged).find(x=>x.id===pulse.id);assert.equal(upgraded.charges,3);assert.equal(gearStats(upgraded).max,3);assert.equal(upgraded.socket,'charged');assert.equal(packItems(n).find(x=>x.id===pulse.id).charges,2);
  assert(step(charged,{type:'gear-socket',key:pulse.id,socket:'compact'},map).error);

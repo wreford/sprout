@@ -1,4 +1,4 @@
-import {companionPortrait,portraitPosition} from './companion-portraits.js';
+import {companionPortrait,portraitPosition,companionFigureCard} from './companion-portraits.js';
 // A reference catalog, not a second roster or rules table. The live rules supply
 // costs, unlocks, movement, combat and variants; the browser never commits orders.
 import {UPGRADES,ARMS,EXPANDED_ARM_KEYS,armyKeys} from './military.js?v=92-culture'
@@ -8,6 +8,8 @@ const role={warrior:'Melee',archer:'Ranged',cavalry:'Mounted',scout:'Civilian',b
 const filters=[['all','All'],['army','Combat'],['civilian','Civilian'],['signature','Unique'],['companion','Companions'],['owned','Owned']]
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 export const unitArt=(row,large=false)=>{
+ const companionCard=large&&companionFigureCard(row.companion);
+ if(companionCard)return '<img class="codex-portrait" src="art/'+companionCard+'" alt="" loading="lazy" decoding="async">';
  if(row.type==='field-physician')return '<img class="codex-portrait" src="art/field-physician-card-v167.webp" alt="" loading="lazy" decoding="async">';
  if(row.variant){const a=signatureAtlas(row.variant);if(a)return a.standalone?'<img class="codex-portrait" src="art/'+a.file+'" alt="" loading="lazy" decoding="async">':atlas(a.file.replace(/\.webp$/,''),a.index,2,a.rows)}
  if(row.companion){const p=companionPortrait(row.companion,row.art);if(p){const {size,position}=portraitPosition(p);return '<span aria-hidden="true" class="codex-figure" style="background-image:url(art/'+p.file+');--size:'+size+';--position:'+position+'"></span>'}}

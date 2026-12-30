@@ -5,6 +5,7 @@ const read=readFileSync(new URL('game.sp',import.meta.url),'utf8')
 const trace=C.traceAot()
 const e=await createEngine(read,{cache:false,aot:false})
 const fixtures=[
+ ...[0,1,2,4].map(n=>['paved-roads-priority',n]),
  ...[20,95,100].map(h=>['field-care-recovery',h]),...[[1,24],[3,80]].map(a=>['field-care-priority',a]),
  ...[0,1,2,6].flatMap(n=>[false,true].map(m=>['kush-leader-yield',[n,m]])),
  ...['jayavarman','sixsky','askia','jadwiga'].flatMap(k=>[[k,3,false,4,true,true,true,true,true,true],[k,0,true,1,false,false,false,false,false,false]].map(a=>['heritage-leader-yield',a])),

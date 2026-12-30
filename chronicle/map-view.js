@@ -7,8 +7,9 @@ import {MAP_EXPANSION_ART} from './map-expansion-art.js';
 // Measured opaque lower-footprint bounds (bottom 13% of figure; alpha >=180).
 // Long props/clothing displace the full-art centre; anchor the feet instead.
 // Keep the original art and its full silhouette available to the hit solver.
-export const UNIT_GROUND_CONTACT=Object.freeze({4:{groundX:111.5,groundWidth:81},33:{groundX:79,groundWidth:86},35:{groundX:79,groundWidth:76},57:{groundX:98,groundWidth:54}});
-const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART,56:{i:0,x:64,y:13,w:64,h:170},57:{i:0,x:65,y:11,w:61,h:170}};
+export const UNIT_GROUND_CONTACT=Object.freeze({4:{groundX:111.5,groundWidth:81},33:{groundX:79,groundWidth:86},35:{groundX:79,groundWidth:76},57:{groundX:98,groundWidth:54},58:{groundX:95.5,groundWidth:47},59:{groundX:91,groundWidth:46}});
+export const COMPANION_MAP_ART=Object.freeze({58:{i:0,x:66,y:12,w:59,h:168},59:{i:0,x:61,y:11,w:69,h:170}});
+const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART,56:{i:0,x:64,y:13,w:64,h:170},57:{i:0,x:65,y:11,w:61,h:170},...COMPANION_MAP_ART};
 for(const [n,ground] of Object.entries(UNIT_GROUND_CONTACT))ALL_MAP_ART[n]={...ALL_MAP_ART[n],...ground};
 import {ARM_KEYS,EXPANDED_ARM_KEYS,ALL_ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {LEGACY_LEADERS,NEW_LEADERS,ADDED_LEADERS} from './leaders.js?v=96-journeys';
@@ -19,7 +20,9 @@ const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),...Object.fromEntries(EXPANDED_ARM_KEYS.map((k,i)=>[k,i+40])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6,'field-physician':57};
 // Old signature IDs remain 16–27; advanced units stay 28–35.
 const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map((k,i)=>[k,16+i]),...NEW_LEADERS.map((k,i)=>[k,36+i]),...ADDED_LEADERS.map((k,i)=>[k,52+i]),['amanirenas',56]]));
-export const unitMapArtIndex=u=>Object.hasOwn(signatureArtIndex,u.variant)?signatureArtIndex[u.variant]:unitArtIndex[u.type];
+// A companion keeps the same identity when recruited, moved, or upgraded.
+const companionMapArt=Object.freeze({plateau:58,roc:59});
+export const unitMapArtIndex=u=>Object.hasOwn(companionMapArt,u.companion)?companionMapArt[u.companion]:Object.hasOwn(signatureArtIndex,u.variant)?signatureArtIndex[u.variant]:unitArtIndex[u.type];
 const unitGlyph={...Object.fromEntries(ALL_ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒','field-physician':'✚'};
 const MINI_W=190,MINI_H=234;
 // Engraved dark-map palette: unknown terrain alone uses these cached ink
@@ -444,8 +447,10 @@ export function mountMap(canvas,callbacks,mini){
  unitSheet.onerror=()=>schedule();
  unitSheet.src='./art/map-units-v77.webp';
  let signatureSheet=null,expansionSheet=null,civilizationSheet=null,kushSheet=null,physicianSheet=null;
+ const companionSheets=new Map();
  function spriteSheet(n){
    if(n<36)return unitSheet;
+   if(n===58||n===59){if(!companionSheets.has(n)){const sheet=new Image();sheet.onload=()=>schedule();sheet.onerror=()=>schedule();sheet.src='./art/'+(n===58?'mara':'idris')+'-map-v169.webp';companionSheets.set(n,sheet)}return companionSheets.get(n)}
    if(n===57){if(!physicianSheet){physicianSheet=new Image();physicianSheet.onload=()=>schedule();physicianSheet.onerror=()=>schedule();physicianSheet.src='./art/field-physician-v167.webp'}return physicianSheet}
    if(n===56){if(!kushSheet){kushSheet=new Image();kushSheet.onload=()=>schedule();kushSheet.onerror=()=>schedule();kushSheet.src='./art/kushite-archer-v164.webp'}return kushSheet}
    if(n>=52){if(!civilizationSheet){civilizationSheet=new Image();civilizationSheet.onload=()=>schedule();civilizationSheet.onerror=()=>schedule();civilizationSheet.src='./art/map-signatures-v148.webp'}return civilizationSheet}
@@ -474,7 +479,7 @@ export function mountMap(canvas,callbacks,mini){
    if(!Number.isFinite(side)||side<=0)return false;
    ctx.save();ctx.translate(x,y);if(gait)ctx.rotate(gait);if(flip)ctx.scale(-1,1);
    // Spent figures stay opaque. The inspector and next-action control show readiness.
-   const i=n>=40?cell.i:n>=36?cell.i-28:cell.i;if(n===56||n===57)ctx.drawImage(sheet,0,0,sheet.naturalWidth,sheet.naturalHeight,b.left,b.top,side,side);else ctx.drawImage(sheet,(i%4)*MAP_ART_SIZE,Math.floor(i/4)*MAP_ART_SIZE,MAP_ART_SIZE,MAP_ART_SIZE,b.left,b.top,side,side);
+   const i=n>=40?cell.i:n>=36?cell.i-28:cell.i;if(n>=56)ctx.drawImage(sheet,0,0,sheet.naturalWidth,sheet.naturalHeight,b.left,b.top,side,side);else ctx.drawImage(sheet,(i%4)*MAP_ART_SIZE,Math.floor(i/4)*MAP_ART_SIZE,MAP_ART_SIZE,MAP_ART_SIZE,b.left,b.top,side,side);
    ctx.restore();return true
  }
  const fogTiles=[];

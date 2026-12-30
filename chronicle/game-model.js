@@ -87,8 +87,13 @@ export const TECHS=[
 ];
 const ARMED_TECHS=Object.freeze([...TECHS,...EXPANDED_ARM_TECHS]);
 const WORK_TECHS=Object.freeze([...TECHS,...EXPANDED_WORK_TECHS]);
-export const ALL_TECHS=Object.freeze([...ARMED_TECHS,...EXPANDED_WORK_TECHS]);
-export const techCatalog=s=>s?.expandedWorks===1?(s?.expandedArms===1?ALL_TECHS:WORK_TECHS):s?.expandedArms===1?ARMED_TECHS:TECHS;
+const LEGACY_ALL_TECHS=Object.freeze([...ARMED_TECHS,...EXPANDED_WORK_TECHS]);
+// Historically inspired Roman paved roads (Met Roman Art educational
+// resource, Trade and Transport). A real route range, never a flat yield.
+export const PAVED_ROADS=Object.freeze({id:'paved-roads',era:'classical',name:'Paved roads',desc:'Market roads reach up to 8 hexes instead of 6, on explored friendly land. Railways still reach 9.',tier:4,req:'currency',also:'architecture',icon:'△',pavedRoads:true});
+export const ALL_TECHS=Object.freeze([...LEGACY_ALL_TECHS,PAVED_ROADS]);
+const PAVED_TECH_CATALOG=new Map([TECHS,ARMED_TECHS,WORK_TECHS,LEGACY_ALL_TECHS].map(tree=>[tree,Object.freeze([...tree,PAVED_ROADS])]));
+export const techCatalog=s=>{const tree=s?.expandedWorks===1?(s?.expandedArms===1?LEGACY_ALL_TECHS:WORK_TECHS):s?.expandedArms===1?ARMED_TECHS:TECHS;return s?.pavedRoads===1?PAVED_TECH_CATALOG.get(tree):tree};
 export const techById=id=>ALL_TECHS.find(t=>t.id===id);
 export const ERAS=Object.freeze([
  {id:'foundations',name:'Foundations'},
@@ -619,7 +624,7 @@ export function newLanding(seed=824199,options=null){
  if(options?.rosterVersion===3)Object.assign(config,{rosterVersion:3,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -663,7 +668,7 @@ export function ensureHero(old){
 // Some discoveries need two others. `missingTechs` names what is still ahead.
 export const techNeeds=t=>[t?.req,t?.also].filter(Boolean);
 export const missingTechs=(s,t)=>techNeeds(t).filter(id=>!s.techs.includes(id));
-const techInWorld=(s,t)=>!!t&&(!t.expandedArms||s.expandedArms===1)&&(!t.expandedWorks||s.expandedWorks===1);
+const techInWorld=(s,t)=>!!t&&(!t.expandedArms||s.expandedArms===1)&&(!t.expandedWorks||s.expandedWorks===1)&&(!t.pavedRoads||s.pavedRoads===1);
 export const availableTech=(s,t)=>techInWorld(s,t)&&!s.techs.includes(t.id)&&!missingTechs(s,t).length;
 // A research plan is a prerequisite-ordered list, stored in immutable snapshots.
 export const queuedResearch=s=>Array.isArray(s?.researchQueue)?s.researchQueue:[];
@@ -905,6 +910,7 @@ export function supplyNetwork(engine,s,map,own=owners(s)){
  const stocks=resourceStocks(s,map,own),{imports,exports}=supplyAccess(stocks,partners);
  return supplyRule(engine,s,imports,exports,partners.length)
 }
+export const marketRoadLimit=s=>s?.pavedRoads===1&&s.techs.includes(PAVED_ROADS.id)?8:6;
 // Domestic routes are derived from the current immutable geography and actual
 // infrastructure. A minimum spanning forest avoids earning gold on redundant
 // triangular routes. Pathfinding uses only known, owned, passable land.
@@ -914,7 +920,7 @@ export function domesticNetwork(s,map,own=owners(s)){
  const {n:N,distance,adjacent}=geometryOf(s);
  if(cities.length<2||(!railway&&!cities.some(market)&&cities.filter(port).length<2))return {routes,counts,railway};
  const known=knownTiles(s),legal=k=>own[k]===0&&known.has(k)&&!['water','mountain'].includes(map[k]?.terrain);
- const limit=railway?9:6,candidates=[];
+ const limit=railway?9:marketRoadLimit(s),candidates=[];
  for(let i=0;i<cities.length-1;i++){
   const a=cities[i];if(!legal(a.tile)||!cities.slice(i+1).some(b=>(railway||market(a)||market(b))&&distance(a.tile,b.tile)<=limit&&legal(b.tile)))continue;
   const d=new Int16Array(N).fill(-1),prev=new Int16Array(N).fill(-1),queue=[a.tile];d[a.tile]=0;
@@ -947,6 +953,13 @@ export function domesticNetwork(s,map,own=owners(s)){
  // The shortest working sea lane, even where a road already joins the same cities.
  const lane=candidates.find(r=>r.kind==='sea');
  return {routes,counts,railway,...(lane?{lane}:{}),...(Object.keys(seaCounts).length?{seaCounts}:{})};
+}
+// Quote the extra actual connected links for the research adviser; no
+// candidate is simulated unless the current world can actually use the tech.
+export function pavedRoadOpportunity(s,map){
+ if(!availableTech(s,PAVED_ROADS)||s.cities.length<2||s.cities.some(c=>c.buildings.includes('railway'))||!s.cities.some(c=>c.buildings.includes('market')))return 0;
+ const own=owners(s),before=domesticNetwork(s,map,own),after=domesticNetwork({...s,techs:[...s.techs,PAVED_ROADS.id]},map,own);
+ return Math.max(0,after.routes.length-before.routes.length);
 }
 export function domesticBonus(engine,network,c){
  const n=network.counts[c.id]||0,sea=network.seaCounts?.[c.id]||0,land=n-sea;
@@ -1370,7 +1383,7 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  if(q.project&&availableProject(s,q,q.project,map)){let item=PROJECTS[q.project],done=engine.run('production',[q.production,e.prod,projectCost(engine,s,q.project)]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {q.buildings.push(q.project);if(item.once)finishEraWork(s,item);if(forecastCache)common=forecastFacts(s,forecastCache,supply,network);else recordChapter(s,q,q.project)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(queuedProjects(q).length||repeatingProject(q))startQueued(s,q,map);}}
  else q.production+=e.prod;
  }
- economicInsights(engine,s);if(hasInsights(s)&&s.cities.length){const {adjacent}=geometryOf(s);for(const [tech,tile] of eraSparks(s,map,id=>s.techs.includes(id)||!!earnedInsight(s,id),c=>({near:adjacent(c.tile),own,links:network.counts[c.id]||0,military:isMilitary})))insight(engine,s,tech,tile)}s.science+=science+gateScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=techById(s.research),cost=researchQuote(engine,s,t).cost;if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
+ economicInsights(engine,s);if(s.pavedRoads===1&&hasInsights(s)&&!s.techs.includes(PAVED_ROADS.id)&&!earnedInsight(s,PAVED_ROADS.id)){const road=network.routes.find(r=>r.kind==='road');if(road)insight(engine,s,PAVED_ROADS.id,road.tiles[0])}if(hasInsights(s)&&s.cities.length){const {adjacent}=geometryOf(s);for(const [tech,tile] of eraSparks(s,map,id=>s.techs.includes(id)||!!earnedInsight(s,id),c=>({near:adjacent(c.tile),own,links:network.counts[c.id]||0,military:isMilitary})))insight(engine,s,tech,tile)}s.science+=science+gateScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=techById(s.research),cost=researchQuote(engine,s,t).cost;if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
  advanceCulture(engine,s,log);
  if(!forecastCache&&s.rebuilding){const receipt=claimRebuild(engine,s);if(receipt)log(s,'Capital rebuilt · '+REBUILD_ROUTES[receipt.key].name+' · '+(receipt.gold?'+'+receipt.gold+' gold':'+'+receipt.science+' science')+'.')}
  for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);u.fortified=!!u.standingFortify;u.rallied=false;delete u.rallyStrength;}u.mp=movement(u)}
@@ -1413,7 +1426,7 @@ export function forecastLinks(engine,s,map,cache){
  let own=border===null?undefined:cache.get(border);if(!own){own=owners(s);if(border!==null)cache.set(border,own)}
  const at=number(own)+':'+number(s.improvements)+':';
  const trade=at+'t'+s.techs.includes('navigation');let supply=cache.get(trade);if(supply===undefined)cache.set(trade,supply=supplyNetwork(engine,s,map,own));
- const links=at+'n'+JSON.stringify(s.cities.map(c=>[c.id,LINK_BUILDINGS.map(k=>+c.buildings.includes(k))]));let network=cache.get(links);if(!network)cache.set(links,network=domesticNetwork(s,map,own));
+ const links=at+'n'+JSON.stringify(s.cities.map(c=>[c.id,LINK_BUILDINGS.map(k=>+c.buildings.includes(k))]))+(s.pavedRoads===1?':roads:'+marketRoadLimit(s):'');let network=cache.get(links);if(!network)cache.set(links,network=domesticNetwork(s,map,own));
  return {own,supply,network}
 }
 const LINK_BUILDINGS=['market','harbor','lighthouse','railway'];
@@ -1480,7 +1493,7 @@ function migrateRival(s,j){
 }
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
- return {...r,...(s.fieldCare===1?{fieldCare:1}:{}),...(s.worldLaw?{worldLaw:s.worldLaw}:{}),directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
+ return {...r,...(s.pavedRoads===1?{pavedRoads:1}:{}),...(s.fieldCare===1?{fieldCare:1}:{}),...(s.worldLaw?{worldLaw:s.worldLaw}:{}),directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
  factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:playerFactionName(s),leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
 }
 // Rivals at war with each other: what one turn's fighting did to the others.

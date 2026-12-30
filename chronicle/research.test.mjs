@@ -1,9 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {existsSync,statSync} from 'node:fs';
 import * as G from './game-model.js?v=91-scouts-20261228';
 import {TECH_ART,techPicture,atCurrentRate,rateNote,unlockLine,techRequirements,unmetRequirements,discoveryUnlocks} from './research-view.js?v=91-scouts-20261228';
-test('opening and nine historical discoveries have paintings; other discoveries keep symbols',()=>{
- assert.deepEqual(Object.keys(TECH_ART).sort(),['irrigation','masonry','sailing','pottery','writing','currency','metallurgy','navigation','printing','sanitation','steam','electricity','radio'].sort());
- assert(Object.keys(TECH_ART).every(id=>G.TECHS.some(t=>t.id===id)));
+test('opening and illustrated historical discoveries have paintings; other discoveries keep symbols',()=>{
+ assert.deepEqual(Object.keys(TECH_ART).sort(),['irrigation','masonry','sailing','pottery','writing','currency','metallurgy','navigation','printing','sanitation','steam','electricity','radio','paved-roads'].sort());
+ assert(Object.keys(TECH_ART).every(id=>G.techCatalog({pavedRoads:1}).some(t=>t.id===id)));
+ assert(!G.techCatalog({}).some(t=>t.id==='paved-roads'));
  for(const [id,file] of Object.entries(TECH_ART)){const at=new URL('./art/'+file,import.meta.url);assert(existsSync(at),file);assert(statSync(at).size<100000);const html=techPicture(id,'<svg/>');assert(html.includes(file));assert(html.indexOf('<svg/>')<html.indexOf(file),'the symbol stays beneath')}
  for(const t of G.TECHS)if(!TECH_ART[t.id])assert.equal(techPicture(t.id,'<svg/>'),'<span class="tech-icon"><svg/></span>');
  assert(!techPicture('constructor','<svg/>').includes('art/'));

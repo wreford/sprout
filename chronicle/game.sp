@@ -75,6 +75,8 @@ strategy-weight : [focus category |
   if (index = 0) [0, weights index]
 ]
 strategy-priority : [focus category priority | priority + (strategy-weight [focus, category])]
+-- Paving is attractive only where the real road graph can link more cities.
+paved-roads-priority : [new-links | (new-links min 2) * 22]
 research-priority : [tier early | 20 - (tier * 2) + (if early [3, 0])]
 production-priority : [kind key war pop cities settlers builders |
   base : (kind match ["megaproject", 22, "building", 20, any, 7])

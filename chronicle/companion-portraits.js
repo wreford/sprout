@@ -16,3 +16,6 @@ export function companionPortraitStyle(id,index){
  const {size,position}=portraitPosition(p);
  return 'background-image:url(art/'+p.file+');background-size:'+size+';background-position:'+position;
 }
+
+// Larger encyclopedia detail only; keep established portrait heads in roster and scenes.
+export function companionFigureCard(id){return id==='plateau'?'mara-card-v169.webp':id==='roc'?'idris-card-v169.webp':null}

@@ -1,7 +1,12 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.68',
+ version:'1.69',
  cards:Object.freeze([
+  {kind:'Less unnecessary attention',title:'Ready really means ready',detail:'Standing orders stay quiet; arrived settlers are ready even with movement spent.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},
+  {kind:'Original companion artwork',title:'Recognize your companions',detail:'Mara and Idris have distinct map figures and illustrated encyclopedia details.',art:'art/mara-card-v169.webp',layout:'square'},
+  {kind:'New discovery',title:'Paved roads',detail:'Link market towns up to eight hexes apart, with actual roads and trade income.',art:'art/tech-paved-roads-v169.webp',layout:'square'},
+  {kind:'Better gear decisions',title:'Before spending a gem',detail:'Compare exact power, charges, capacity and whether an enhancement breaks a gear link.',art:'art/atlas-crafted-gear-v121.webp',layout:'landscape'},
+  {kind:'City interface refinement',title:'What are we building?',detail:'The production button shows real project progress, turns and queue. No duplicate row.',art:'art/atlas-domestic-commerce-v60.webp',layout:'landscape'},
   {kind:'Companion mastery',title:'Mara the trailblazer',detail:'Chart 30 new hexes to earn a permanent fourth move for Mara on later journeys.',art:'art/world-plateau-v119.webp',layout:'landscape'},
   {kind:'A more useful treasury',title:'Spend for a reason',detail:'Rank real purchases by benefit, cost and remaining gold. Your reserve stays protected.',art:'art/atlas-domestic-commerce-v60.webp',layout:'landscape'},
   {kind:'A quieter interface',title:'Game and Settings',detail:'The menu has two clear sections. Unusual tools are one optional disclosure away.',art:'art/home-farther-v165.webp',layout:'portrait'},

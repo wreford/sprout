@@ -241,7 +241,7 @@ export function diplomaticOpportunity(engine,s,map,city,focus='balanced'){
 export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map()){
  const focus=settings.focus||'balanced',horizon=horizonOf(settings);
  const eligible=choices.flatMap(c=>{
-  if(c.order.type==='research'){const t=G.techCatalog(s).find(t=>t.id===c.order.tech),quote=G.researchQuote(engine,s,t);return quote.saving?[{...c,priority:c.priority+engine.runPolicy('research-insight-priority',quote.saving),insight:quote.saving}]:[c]}
+  if(c.order.type==='research'){const t=G.techCatalog(s).find(t=>t.id===c.order.tech),quote=G.researchQuote(engine,s,t),routeCount=t.id==='paved-roads'?G.pavedRoadOpportunity(s,map):0,priority=c.priority+(quote.saving?engine.runPolicy('research-insight-priority',quote.saving):0)+(routeCount?engine.runPolicy('paved-roads-priority',routeCount):0);return quote.saving||routeCount?[{...c,priority,...(quote.saving?{insight:quote.saving}:{})}]:[c]}
   if(c.order.type!=='project')return [c];
   const city=s.cities.find(q=>q.id===c.order.city),key=c.order.project;
   if(key==='settler'){const site=settlementOpportunity(engine,s,map,city,focus);return site?[{...c,priority:c.priority+site.value,site}]:[]}

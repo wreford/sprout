@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import * as G from './game-model.js';import {createEngine} from './engine.js';
 import {DEFAULT_AUTO,automationAssigned,automationEnabled,standingUnitOverrides,planAutomation} from './automation.js';
+import {citySelectionFacts} from './city-selection.js';
 import {endTurn} from './turn-flow.js';import {saveText,readSave} from './world-saves.js';import {cityGrowthLabel,pendingOrders} from './turn-review.js';import {turnHeadline,turnSummary,turnChanges} from './headline.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
 function fixture(pace='standard'){let s=G.newLanding(824201,{id:'sandbox',pace,victory:'sandbox',rivals:1}),map=G.campaignMap(s);s=go(s,map,{type:'settle',unit:s.units.find(u=>u.type==='settler').id});return {s,map}}
@@ -20,7 +21,7 @@ test('city growth label uses actual Sprout pace and food, not a duplicate formul
  assert.equal(cityGrowthLabel(E,s,{...c,pop:12},20),'Max population');
  assert.equal(cityGrowthLabel(E,s,{...c,pop:5,food:0},0),'Growth stalled');
  assert.equal(cityGrowthLabel(E,s,{...c,pop:11,food:0},23,5),'Growth 5+ turns');
- const js=readFileSync(new URL('game.js',import.meta.url),'utf8');assert.match(js,/if\(c\)\{let p=.*cityGrowthLabel\(engine,state,c,e.food\)/);assert.match(js,/else if\(c\)\{const p=.*cityGrowthLabel\(engine,state,c,e.food\)/);
+ const js=readFileSync(new URL('game.js',import.meta.url),'utf8');assert.match(js,/if\(c\)\{const e=cityEconomy\(c\),facts=citySelectionFacts\(engine,state,map,c,e\)/);assert.match(js,/else if\(c\)\{const p=.*cityGrowthLabel\(engine,state,c,e.food\)/);assert.equal(citySelectionFacts(E,s,map,c,e).growth,expected);assert.equal(citySelectionFacts(E,slow,G.campaignMap(slow),slowCity,{...G.economy(E,slow,G.campaignMap(slow),slowCity),food:3}).growth,'Growth ~27 turns');
 });
 
 test('explicit Auto/manual is portable, immutable, pauses correctly and applies after two actual turns',()=>{
