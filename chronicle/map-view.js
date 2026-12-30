@@ -2,17 +2,18 @@ import {shorelineWavelets,waterGlints,createWaterLayer} from './map-atmosphere.j
 import {EVENT_DURATION,mapEventFrame} from './map-events.js?v=92-culture';
 import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost} from './terrain-style.js?v=99-harvest';
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
+import {MAP_CIVILIZATION_ART} from './map-civilization-art.js';
 import {MAP_EXPANSION_ART} from './map-expansion-art.js';
-const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART};
+const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART};
 import {ARM_KEYS,EXPANDED_ARM_KEYS,ALL_ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
-import {LEGACY_LEADERS,NEW_LEADERS} from './leaders.js?v=96-journeys';
+import {LEGACY_LEADERS,NEW_LEADERS,ADDED_LEADERS} from './leaders.js?v=96-journeys';
 import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,cityGrowthLayout,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
 import {UNIT_MARKERS} from './map-symbols.js?v=92-culture';
 import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork} from './game-model.js?v=99-harvest';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
 const unitArtIndex={...Object.fromEntries(ARM_KEYS.map((k,i)=>[k,i+28])),...Object.fromEntries(EXPANDED_ARM_KEYS.map((k,i)=>[k,i+40])),traveler:15,warrior:12,archer:13,cavalry:14,scout:4,settler:5,builder:6};
 // Old signature IDs remain 16–27; advanced units stay 28–35.
-const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map((k,i)=>[k,16+i]),...NEW_LEADERS.map((k,i)=>[k,36+i])]));
+const signatureArtIndex=Object.freeze(Object.fromEntries([...LEGACY_LEADERS.map((k,i)=>[k,16+i]),...NEW_LEADERS.map((k,i)=>[k,36+i]),...ADDED_LEADERS.map((k,i)=>[k,52+i])]));
 export const unitMapArtIndex=u=>Object.hasOwn(signatureArtIndex,u.variant)?signatureArtIndex[u.variant]:unitArtIndex[u.type];
 const unitGlyph={...Object.fromEntries(ALL_ARM_KEYS.map(k=>[k,ARM_MARKERS[k][0]])),traveler:"✧",warrior:'⚔',archer:'➶',cavalry:'♞',scout:'⌖',settler:'⚑',builder:'⚒'};
 const MINI_W=190,MINI_H=234;
@@ -374,9 +375,10 @@ export function mountMap(canvas,callbacks,mini){
  unitSheet.onload=()=>schedule();
  unitSheet.onerror=()=>schedule();
  unitSheet.src='./art/map-units-v77.webp';
- let signatureSheet=null,expansionSheet=null;
+ let signatureSheet=null,expansionSheet=null,civilizationSheet=null;
  function spriteSheet(n){
    if(n<36)return unitSheet;
+   if(n>=52){if(!civilizationSheet){civilizationSheet=new Image();civilizationSheet.onload=()=>schedule();civilizationSheet.onerror=()=>schedule();civilizationSheet.src='./art/map-signatures-v148.webp'}return civilizationSheet}
    if(n>=40){if(!expansionSheet){expansionSheet=new Image();expansionSheet.onload=()=>schedule();expansionSheet.onerror=()=>schedule();expansionSheet.src='./art/map-arms-expansion-v133.webp'}return expansionSheet}
    // Don't download the added art until a new signature actually enters view.
    if(!signatureSheet){signatureSheet=new Image();signatureSheet.onload=()=>schedule();signatureSheet.onerror=()=>schedule();signatureSheet.src='./art/map-signatures-v96.webp'}

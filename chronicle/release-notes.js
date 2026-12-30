@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.46',
+ version:'1.48',
  cards:Object.freeze([
+  {kind:'New civilizations',title:'Four more rulers from history',detail:'Khmer, Maya, Songhai and Poland bring real new traits, signature units and original paintings.',art:'art/historical-leaders-v148.webp',layout:'figures'},
   {kind:'Interface refinement',title:'Clearer choices beyond the gate',detail:'Compare real rewards, gear and risk at a glance. Stories and collection notes stay optional.',art:'art/atlas-lunar-legend-v143.webp',layout:'landscape'},
   {kind:'Historical turning point',title:'London Reimagined',detail:'Choose a rebuilding plan in 1666. Complete two real works for resources and a legacy across worlds.',art:'art/london-rebuilding-v145.webp',layout:'landscape'},
   {kind:'The other traveller',title:'Letters from Elias Vale',detail:'Exchange charts after a gate expedition; earned trust makes later exchanges cheaper on new Earths.',art:'art/atlas-elias-vale-v144.webp',layout:'landscape'},

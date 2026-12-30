@@ -12,7 +12,7 @@ import {sceneRecipe} from './watch-model.js?v=99-harvest';
 const $=id=>document.getElementById(id),canvas=$('watch-map');
 const view=mountMap(canvas,{select:k=>view.center(k),unit:()=>{},city:()=>{}},null);
 const params=new URLSearchParams(location.search);
-let scenario=G.scenarioSettings({openingPace:1,expandedArms:1,expandedWorks:1,id:params.get('scenario')||'random',pace:params.get('pace')==='standard'?'standard':'marathon',...Object.fromEntries(['size','region','era','difficulty','rivals','victory','turnLimit','pantheonStrength','cityStateDensity','cityStateStrength','parallel'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))},G.REGIONS.map(r=>r.key));
+let scenario=G.scenarioSettings({openingPace:1,rosterVersion:2,expandedArms:1,expandedWorks:1,id:params.get('scenario')||'random',pace:'marathon',...Object.fromEntries(['size','region','era','difficulty','rivals','victory','turnLimit','pantheonStrength','cityStateDensity','cityStateStrength','parallel'].filter(k=>params.has(k)).map(k=>[k,params.get(k)]))},G.REGIONS.map(r=>r.key));
 const seedValue=x=>{const n=Number(x);return x!==null&&String(x).trim()!==''&&Number.isInteger(n)&&n>=0&&n<2147483647?n:null};
 let voiceSeen=new Set(),voiceTurn=-Infinity;let worker=null,state=null,map=null,playing=true,busy=false,timer=null,sceneTimer=null,animationTimer=null,sequence=0,queue=[],latest=null,seed=0,introIndex=-1;
 const speed=()=>Number($('watch-speed').value)||1,randomSeed=()=>Math.floor(Math.random()*2147483647);
@@ -40,7 +40,7 @@ function showScene(event){
 }
 function intro(){
  const panel=$('watch-scene'),art=$('scene-image');
- const places={nile:['nile'],andes:['andes'],aegean:['aegean'],anatolia:['aegean','valley'],indus:['valley'],mesopotamia:['valley'],mekong:['forest','valley'],'yellow-river':['valley','forest'],'great-lakes':['forest','winter'],thames:['valley','forest'],baltic:['forest','winter'],rift:['valley'],sahel:['valley']};
+ const places={nile:['nile'],andes:['andes'],aegean:['aegean'],anatolia:['aegean','valley'],indus:['valley'],mesopotamia:['valley'],mekong:['forest','valley'],'yellow-river':['valley','forest'],'great-lakes':['forest','winter'],peten:['forest','valley'],vistula:['forest','valley'],thames:['valley','forest'],baltic:['forest','winter'],rift:['valley'],sahel:['valley']};
  const choices=(state.romanCrisis?['roman-crossroads']:state.harvestCrisis?['failed-summer']:(places[state.arrival.region]||['valley'])).map(id=>HOME_SCENES.findIndex(s=>s.id===id));const fresh=choices.filter(i=>i!==introIndex);const eligible=fresh.length?fresh:choices;introIndex=eligible[Math.floor(Math.random()*eligible.length)];
  const scene=HOME_SCENES[introIndex];panel.classList.add('watch-intro');panel.dataset.variant='intro';
  art.style.backgroundImage='url("art/'+scene.file+'")';art.style.backgroundSize='cover';art.style.backgroundPosition='center';
@@ -79,7 +79,7 @@ function start(nextSeed){
  const token=++sequence;worker=new Worker(new URL('./watch-worker.js?v=99-harvest',import.meta.url),{type:'module'});
  worker.onmessage=({data})=>{if(token!==sequence)return;if(data.type==='frame')displayFrame(data);else{busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent=data.message||'Unable to watch this world.';updateControls()}};
  worker.onerror=e=>{if(token!==sequence)return;busy=false;playing=false;$('watch-loading').hidden=false;$('watch-loading').textContent='Unable to load the watch engine. Try New world.';updateControls()};
- scenario={...scenario,pace:$('watch-pace').value,culture:true,tacticalRules:2,legendaryRoutes:1,otherTraveller:1,worldLaws:1};worker.postMessage({type:'start',seed,story:$('watch-story').checked,scenario})
+ scenario={...scenario,culture:true,tacticalRules:2,legendaryRoutes:1,otherTraveller:1,worldLaws:1,rosterVersion:2};worker.postMessage({type:'start',seed,story:false,scenario})
 }
 function step(){if(busy||!state||state.victory)return;clearTimers();$('watch-scene').hidden=true;queue=[];busy=true;updateControls();worker.postMessage({type:'step',focus:$('watch-focus').value,encounters:params.get('encounters')!=='0'})}
 $('watch-play').onclick=()=>{playing=!playing;updateControls();if(playing){if(!$('watch-scene').hidden)sceneClock();else schedule(turnDelay())}else{clearTimers()}};
@@ -94,6 +94,6 @@ $('watch-routes').onchange=()=>view.setRoutes($('watch-routes').checked);$('watc
 $('watch-center').onclick=()=>{if(state)view.center(G.originTile(state))};$('watch-zoom-in').onclick=()=>view.zoom(1.22);$('watch-zoom-out').onclick=()=>view.zoom(.82);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimers()}else if(playing&&!busy){if($('watch-scene').hidden)schedule(turnDelay());else sceneClock()}});
 window.addEventListener('pagehide',()=>{clearTimers();clearTimeout(animationTimer);worker?.terminate()});
-$('watch-pace').value=scenario.pace;const initialFocus=params.get('focus');if([...$('watch-focus').options].some(o=>o.value===initialFocus))$('watch-focus').value=initialFocus;
-$('watch-story').checked=params.get('story')==='1';$('watch-routes').checked=params.get('routes')==='1';view.setRoutes($('watch-routes').checked);
+const initialFocus=params.get('focus');if([...$('watch-focus').options].some(o=>o.value===initialFocus))$('watch-focus').value=initialFocus;
+$('watch-routes').checked=params.get('routes')==='1';view.setRoutes($('watch-routes').checked);
 start(seedValue(params.get('seed'))??randomSeed());

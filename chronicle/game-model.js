@@ -32,7 +32,7 @@ import {DIMENSIONS,gatewayWorldCount,dimensionFor,nextGatewayWorld,dimensionImag
 import {errandText,errandOffer,advanceErrands} from './expedition-errands.js?v=99-harvest';
 export {errandText};
 export {DIMENSIONS,gatewayWorldCount,dimensionFor,dimensionImage,expeditionLegacy,LEGACY_LABELS,RELIC_FAMILIES,relicCollections,COMPANIONS};
-import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
+import {LEADERS,leader,signature,unitVariant,leaderYields,historicalRoster,LEGACY_LEADERS,ADDED_LEADERS,projectTitle as historicProjectTitle} from './leaders.js?v=96-journeys';
 export {LEADERS,leader,unitVariant};
 import {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote,markInsight} from './knowledge.js?v=92-culture';
 export {RESEARCH_INSIGHTS,INSIGHT_EVIDENCE,hasInsights,earnedInsight,researchQuote};
@@ -192,7 +192,9 @@ export const REGIONS=Object.freeze([
  {key:'mesopotamia',name:'Mesopotamian plains',w:[.43,.07,.15,.29,.01,.05],coast:.25},
  {key:'baltic',name:'Baltic woodlands',w:[.27,.43,.15,.01,.11,.03],coast:.6},
  {key:'italy',name:'Italian peninsula',w:[.37,.26,.25,.03,.01,.08],coast:.75,authored:true},
- {key:'thames',name:'Thames valley',w:[.46,.32,.14,.01,.04,.03],coast:.66,authored:true}
+ {key:'thames',name:'Thames valley',w:[.46,.32,.14,.01,.04,.03],coast:.66,authored:true},
+ {key:'peten',name:'Petén lowlands',w:[.30,.50,.14,.01,.02,.03],coast:.40,authored:true},
+ {key:'vistula',name:'Vistula basin',w:[.42,.36,.14,.01,.04,.03],coast:.55,authored:true}
 ]);
 export function arrivalForSeed(seed){const randomRegions=REGIONS.filter(r=>!r.authored),region=randomRegions[Math.floor(rnd(seed+17237)*randomRegions.length)];let year=Math.floor(-6200+rnd(seed+729349)*7650);if(year===0)year=-1;return {region:region.key,name:region.name,year}}
 export const ARRIVAL_STORIES=Object.freeze({
@@ -201,6 +203,8 @@ export const ARRIVAL_STORIES=Object.freeze({
  mesopotamia:{art:0,title:'Between the rivers',text:'Clay, water and fertile plains offer a fragile start.',goal:'farm',objective:'Establish a farm within your borders.'},
  andes:{art:1,title:'Above the clouds',text:'Cold ridges frame the valleys. Stone will shape this new settlement.',goal:'mine',objective:'Build a mine within your borders.'},
  aegean:{art:2,title:'Beyond the coast',text:'Across the glittering water, other shores wait.',goal:'coast',objective:'Find open water and establish a city.'},
+ peten:{art:5,title:'Cities in the green',text:'Deep forest shelters the foundations of a new city.',goal:'explore',objective:'Reveal at least 55 hexes.'},
+ vistula:{art:3,title:'The river of scholars',text:'A fertile valley and wooded roads await new settlements.',goal:'farm',objective:'Establish a farm within your borders.'},
  thames:{art:3,title:'After the fire',text:'A new city rises along the Thames. What will you preserve?',goal:'trade',objective:'Establish a trading post or a trade agreement.'},
  italy:{art:2,title:'The old road',text:'Stone roads still connect the towns of the western empire.',goal:'trade',objective:'Establish a trading post or a trade agreement.'},
  anatolia:{art:2,title:'Roads of stone',text:'Ridges and open plains invite a settlement at an ancient crossroads.',goal:'mine',objective:'Build a mine within your borders.'},
@@ -583,11 +587,11 @@ export function newWorld(seed=824199,world=null){const [start,...homes]=world?.s
 export const originTile=s=>s.cities[0]?.tile??s.units.find(u=>u.type==='settler')?.tile??s.units[0]?.tile??s.world?.starts[0]??id(7,9)
 // A legacy full roster had no spare patrons. Keep its original exception;
 // a sixteen-ruler roster always has at least four independent patrons.
-export const patronAvailable=(s,key)=>Object.hasOwn(LEADERS,key)&&(!s.rivals.some(r=>r.leaderId===key)||!s.scenario?.expandedRoster&&s.rivals.filter(r=>r.leaderId).length>=LEGACY_LEADERS.length);
+export const patronAvailable=(s,key)=>Object.hasOwn(LEADERS,key)&&(!ADDED_LEADERS.includes(key)||!s.scenario||s.scenario.rosterVersion===2)&&(!s.rivals.some(r=>r.leaderId===key)||!s.scenario?.expandedRoster&&s.rivals.filter(r=>r.leaderId).length>=LEGACY_LEADERS.length);
 export function newLanding(seed=824199,options=null){
  // Historical rulers pulled into the same age by the fictional gateway.
  const config=options?scenarioSettings(options,REGIONS.map(r=>r.key)):null,arrival=arrivalForSeed(seed);
- const roster=historicalRoster(seed,!!config?.expandedRoster,rnd);
+ const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
  const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);

@@ -1,9 +1,9 @@
 // The small unit, building and ruler pictures are cut from sheets of two columns.
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {NEW_LEADERS,EXTRA_LEADERS} from './leaders.js';import {ARM_KEYS,EXPANDED_ARM_KEYS} from './military.js';
+import {NEW_LEADERS,EXTRA_LEADERS,ADDED_LEADERS} from './leaders.js';import {ARM_KEYS,EXPANDED_ARM_KEYS} from './military.js';
 import {EXPANDED_WORK_ART,expandedWorkPicture} from './era-looks.js';
 const source=readFileSync(new URL('game.js',import.meta.url),'utf8'),line=start=>source.split('\n').find(l=>l.startsWith(start));
-const {cardArt,cardGroups}=new Function('ARM_KEYS','EXPANDED_ARM_KEYS','NEW_LEADERS','EXTRA_LEADERS','EXPANDED_WORK_ART','expandedWorkPicture',[line('const cardGroups='),line('const cardSources='),line('function cardArt('),'return {cardArt,cardGroups}'].join('\n'))(ARM_KEYS,EXPANDED_ARM_KEYS,NEW_LEADERS,EXTRA_LEADERS,EXPANDED_WORK_ART,expandedWorkPicture);
+const {cardArt,cardGroups}=new Function('ARM_KEYS','EXPANDED_ARM_KEYS','NEW_LEADERS','EXTRA_LEADERS','ADDED_LEADERS','EXPANDED_WORK_ART','expandedWorkPicture',[line('const cardGroups='),line('const cardSources='),line('function cardArt('),'return {cardArt,cardGroups}'].join('\n'))(ARM_KEYS,EXPANDED_ARM_KEYS,NEW_LEADERS,EXTRA_LEADERS,ADDED_LEADERS,EXPANDED_WORK_ART,expandedWorkPicture);
 test('every picture card shows one whole cell of its sheet, also when a group has an odd number of cards',()=>{
  let seen=0;
  for(const [group,keys] of Object.entries(cardGroups))for(const [i,key] of keys.entries()){

@@ -14,10 +14,10 @@ const fixture=()=>{
  s.techs=['irrigation','masonry','currency','writing'];c.buildings=['library','monument'];c.pop=4;
  return {s,c,map}
 }
-test('sixteen unique peoples and deterministic current-game CPU rosters; legacy starts still map twelve old leaders',()=>{
- assert.deepEqual(NEW_LEADERS,ids);assert.equal(LEGACY_LEADERS.length,12);assert.equal(Object.keys(G.LEADERS).length,16)
- assert.equal(new Set(Object.values(G.LEADERS).map(l=>l.civilization)).size,16)
- assert.equal(new Set(Object.values(G.LEADERS).map(l=>l.unit.name)).size,16)
+test('twenty unique peoples; the original sixteen-roster profile and deterministic current-game CPU rosters; legacy starts still map twelve old leaders',()=>{
+ assert.deepEqual(NEW_LEADERS,ids);assert.equal(LEGACY_LEADERS.length,12);assert.equal(Object.keys(G.LEADERS).length,20)
+ assert.equal(new Set(Object.values(G.LEADERS).map(l=>l.civilization)).size,20)
+ assert.equal(new Set(Object.values(G.LEADERS).map(l=>l.unit.name)).size,20)
  const seen=new Set()
  for(let i=1;i<=5;i++){
   const seed=824200+i,settings={id:'sandbox',size:'grand',culture:true},a=G.newLanding(seed,settings)

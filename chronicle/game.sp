@@ -647,6 +647,18 @@ expanded-leader-yield : [leader treaties war pop hills water library monument |
   ]
 ]
 
+-- The additional four civilizations use real city buildings and treaties.
+-- A separate word keeps earlier authored rule books and roster results exact.
+heritage-leader-yield : [leader treaties war pop library monument market hospice waterworks academy |
+  leader match [
+    "jayavarman", [1 + (if hospice [2, 0]), if waterworks [1, 0], 0, 0],
+    "sixsky", [0, if (pop >= 3) [1, 0], 0, if monument [2, 0]],
+    "askia", [0, 0, (if market [2, 0]) + (treaties min 3), if market [if library [1, 0], 0]],
+    "jadwiga", [0, 0, if war [0, if (pop >= 4) [1, 0]], (if library [1, 0]) + (if academy [2, 0])],
+    any, [0, 0, 0, 0]
+  ]
+]
+
 -- The Year Without a Summer: real production adjustment, shared by all
 -- civilizations, with reserve infrastructure or an actual provision treaty.
 harvest-food : [food choice granary market provision |
