@@ -122,7 +122,23 @@ function spendingAllowed(s,u,cost,settings,legacyReserve=0){
  const budget=budgetFor(settings);if(!budget||s.factionName)return s.gold>=cost+legacyReserve;
  const h=homeCity(s,u);return !!h&&spendPermission(s,h.id,cost,budget)
 }
-export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){const geo=G.geometryOf(s);
+// A nearby peaceful patrol may recall itself for its next ordinary city
+// upgrade. No spending or special move path: both orders use the existing
+// reducer and quote. Never recall a manual, resting, wounded or named unit.
+export function peacefulRefitOrder(engine,s,map,u,settings,reachable,own,seen,quote,claims=null){
+ if(s.peacefulRefit!==1||!settings.military||!settings.trainMilitary||u.autoOrder===false||G.resting(u)||!u.mp||u.variant||u.companion||G.health(u)!==100||s.rivals.some(r=>r.war&&!r.defeated)||!quote||quote.atCity||!Number.isSafeInteger(quote.cost)||quote.cost<0||own[u.tile]!==0)return null;
+ const home=s.cities.find(c=>c.id===u.home);
+ if(!home||own[home.tile]!==0||!seen.has(home.tile)||!reachable.has(home.tile)||claims?.has(home.id)||!spendingAllowed(s,u,quote.cost,settings,20))return null;
+ // A column awaiting its own next refit keeps the slot. Do not pile every
+ // patrol into a city or wake its standing garrison. At most one new column
+ // can return to each home during this planner pass.
+ if(s.units.some(v=>v.id!==u.id&&v.tile===home.tile&&G.isMilitary(v)&&v.type!=='traveler'&&v.autoOrder!==false&&!G.resting(v)&&!v.variant&&!v.companion&&G.upgradeOffer(engine,s,v)))return null;
+ const route=G.travelPlan(engine,s,map,u.tile,{to:home.tile,maxCost:u.mp,knownOnly:true}).route(home.tile);
+ if(!route?.length||!route.every(k=>seen.has(k)&&own[k]===0&&dry(map[k].terrain)))return null;
+ claims?.add(home.id);
+ return {type:'move',unit:u.id,tile:home.tile,knownOnly:true}
+}
+export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO,refitClaims=null){const geo=G.geometryOf(s);
  if(!u.mp||G.resting(u))return null;const reachable=knownReachable(engine,s,map,u),own=G.owners(s),seen=G.knownTiles(s);let full=null;const plan=()=>full??=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
  if(G.isMilitary(u)){
   if(settings.trainMilitary&&G.canSpecialize(u)){const key=Object.keys(G.SPECIALTIES)[engine.runPolicy('specialty-choice',[focus,G.MILITARY[u.type].range>1,G.health(u)<65])-1];if(key)return {type:'specialize',unit:u.id,key}}
@@ -136,7 +152,8 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
    const enemies=s.rivals.flatMap(r=>r.war?[...(r.units||[]),...r.cities].filter(t=>seen.has(t.tile)):[]).sort((a,b)=>(geo.distance(u.tile,a.tile)*5-cityThreatBonus(a))-(geo.distance(u.tile,b.tile)*5-cityThreatBonus(b))||a.id-b.id)
    for(const target of enemies){const positions=geo.around(target.tile,G.MILITARY[u.type].range).filter(k=>k!==target.tile&&seen.has(k)&&dry(map[k].terrain)&&!s.rivals.some(r=>r.war&&(r.units||[]).some(v=>v.tile===k))).sort((a,b)=>geo.distance(u.tile,a)-geo.distance(u.tile,b)||a-b);const order=towardKnown(engine,s,map,u,reachable,positions,plan);if(order)return order}
   }
-  const upgrade=G.upgradeOffer(engine,s,u);if(settings.trainMilitary&&upgrade?.ready&&!u.variant&&spendingAllowed(s,u,upgrade.cost,settings,20))return {type:'upgrade-unit',unit:u.id};
+  const upgrade=G.upgradeOffer(engine,s,u);if(settings.trainMilitary&&upgrade?.ready&&!u.variant&&!(s.peacefulRefit===1&&u.companion)&&spendingAllowed(s,u,upgrade.cost,settings,20))return {type:'upgrade-unit',unit:u.id};
+  const refit=peacefulRefitOrder(engine,s,map,u,settings,reachable,own,seen,upgrade,refitClaims);if(refit)return refit;
   if(settings.patrol){
    const home=homeCity(s,u);if(home){const guard=[...seen].filter(k=>own[k]===0&&dry(map[k].terrain)&&geo.distance(k,home.tile)<=(s.vows?.now?.kind==='watch'&&!s.units.some(v=>v.id!==u.id&&G.isMilitary(v)&&v.type!=='traveler'&&v.tile===home.tile)?0:2)&&!s.units.some(v=>v.id!==u.id&&G.isMilitary(v)&&!(v.type==='traveler'&&s.vows?.now?.kind==='watch')&&v.tile===k)).sort((a,b)=>Number(b===home.tile)-Number(a===home.tile)||geo.distance(a,home.tile)-geo.distance(b,home.tile)||a-b);if(!guard.includes(u.tile)){const order=towardKnown(engine,s,map,u,reachable,guard,plan);if(order)return order}}
    return {type:'fortify',unit:u.id,standing:false}
@@ -356,10 +373,11 @@ export function planAutomation(engine,initial,map,settings=DEFAULT_AUTO,waiting=
  const cache=new Map();
  if(settings.research&&!state.research)attempt(chooseDevelopment(engine,state,map,researchChoices(engine,G.techCatalog(state).filter(t=>G.availableTech(state,t))),settings,cache).choice?.order)
  for(const original of [...state.cities]){if(steps.length>=limit)break;const local=citySettings(settings,original);if(!local.production)continue;attempt(districtOrder(engine,state,map,original,local));const c=state.cities.find(q=>q.id===original.id);if(committedProject(state,c,map))continue;const candidate=cityDevelopment(engine,state,map,c,local,cache);if(settings.advisorCity===c.id)development=candidate;attempt(candidate.choice?.order)}
+ const refitClaims=state.peacefulRefit===1?new Set():null;
  for(const original of [...state.units]){
    if(steps.length>=limit)break;
    if(settings.advisorCity!==undefined&&homeCity(state,original)?.id!==settings.advisorCity||waiting.has(original.id)||!automationEnabled(settings,original,overrides,state))continue
-   for(let i=0;i<4&&steps.length<limit;i++){const u=state.units.find(v=>v.id===original.id);if(!u||u.mp<1)break;if(!attempt(unitOrder(engine,state,map,u,citySettings(settings,homeCity(state,u)).focus,rank,citySettings(settings,homeCity(state,u))))){if(settings.idleWait)idle.push(u.id);break}}
+   for(let i=0;i<4&&steps.length<limit;i++){const u=state.units.find(v=>v.id===original.id);if(!u||u.mp<1)break;if(!attempt(unitOrder(engine,state,map,u,citySettings(settings,homeCity(state,u)).focus,rank,citySettings(settings,homeCity(state,u)),refitClaims))){if(settings.idleWait)idle.push(u.id);break}}
  }
  if(settings.allowTrade&&defenseFirst){treaties();compacts(false)}
  return {state,steps,counts,idle,motions,battles,...(settings.advisorCity!==undefined?{development,defenseFirst}:{})}

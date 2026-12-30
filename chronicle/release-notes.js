@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.78',
+ version:'1.79',
  cards:Object.freeze([
+  {kind:'Military automation',title:'A useful peacetime patrol',detail:'Delegated troops can return home for affordable upgrades. Held garrisons stay where you left them.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Performance',title:'Faster travel over known land',detail:'Explored land no longer needs to be rebuilt for every movement through it.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
   {kind:'New discovery and map artwork',title:'Frontier forts',detail:'Research Field engineering. Build defensive cover on empty owned land instead of an economic tile.',art:'art/frontier-fort-map-v178.webp',layout:'square'},
   {kind:'Atlas’s journal',title:'Lessons brought home',detail:'Seven worlds have distinct arrival thoughts and reflections when their quests are completed.',art:'art/home-twain-v175.webp',layout:'portrait'},
