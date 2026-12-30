@@ -11,6 +11,7 @@ export function expeditionRoute(p,{hp,charges,max,legacy='',boon='',gear=null,al
  const healthCost=p.hp?'−'+p.hp+' HP':'';
  return {title:p.name,detail:p.detail,artifact:p.artifact,locked,gear,awaken,
   cost:count(p.charge,'charge')+(p.affordable?' → '+chargeAfter+' left':'')+(p.price?' · '+p.price+' gold':''),
+  healthRelevant:!!(p.hp||p.heal),legendaryCost:p.legendary?.item?'Spend 1 '+p.legendary.gear+' charge':p.legendary?.companion?p.legendary.companion+' assists':'',
   health:locked&&hp<=p.hp?'−'+p.hp+' HP':join([healthCost,hpAfter+' HP after']),
   rewards:join([p.science?'+'+p.science+' science':'',p.gold?'+'+p.gold+' gold':'',legacy?legacy+'/turn in capital':'',boon,p.legendary?.gem?'+1 Chrono gem':'']),
   family:awaken?'Awaken '+p.family.name+' · '+p.family.effect+' · +1 charge restored':p.family.name+' collection · '+count(p.family.count+1,'relic')};
@@ -22,15 +23,16 @@ export function expeditionScreenHtml({art,world,hp,charges,max,routes,tile,packA
  return '<section class="dimension-content expedition-page" aria-label="Gate expedition">'+art+
   '<header class="expedition-head"><small>BEYOND THE GATE</small><h2>'+escape(world.name)+'</h2></header>'+
   '<div class="expedition-status" aria-label="Atlas expedition status"><span><b>'+escape(hp)+'/100</b> HP</span><span><b>'+escape(charges)+'/'+escape(max)+'</b> charges</span><small>One path · uses all moves</small></div>'+
-  (packAvailable?'<label class="expedition-pack-choice"><input type="checkbox" id="expedition-pack-now"><span>Pack recovered gear if it fits<small>Otherwise available later</small></span></label>':'')+
+  (packAvailable?'<label class="expedition-pack-choice"><input type="checkbox" id="expedition-pack-now"><span>Pack gear if it fits <small>Otherwise saved for later</small></span></label>':'')+
   '<div class="expedition-paths">'+routes.map((r,i)=>'<button class="choice dimension-choice expedition-path'+(r.legendary?' legendary-path':'')+'" data-do="expedition-choose" data-id="'+escape(tile)+'" data-choice="'+(r.choice??i)+'" '+(r.legendary?'data-legendary="1" ':'')+(r.locked?'disabled':'')+'>'+
    '<span class="expedition-path-head"><strong>'+escape(r.title)+'</strong><small>'+escape(r.cost)+'</small></span>'+
-   '<small class="expedition-artifact"><b>Artifact: '+escape(r.artifact)+'</b> <span class="expedition-detail">· '+escape(r.detail)+'</span></small>'+
-   '<small class="expedition-rewards">'+escape(r.rewards||'Artifact reward')+' · <span class="expedition-health">'+escape(r.health)+'</span></small>'+
-   '<small class="expedition-gear">'+(r.gear?'Gear: '+escape(expeditionGearText(r.gear)):'')+(!r.awaken?(r.gear?' · ':'')+'<span class="expedition-family">'+escape(r.family)+'</span>':'')+'</small>'+
+   '<small class="expedition-artifact">Artifact: '+escape(r.artifact)+'</small>'+
+   '<small class="expedition-rewards">'+escape(r.rewards||'Artifact reward')+(r.healthRelevant!==false?' · <span class="expedition-health">'+escape(r.health)+'</span>':'')+'</small>'+
+   '<small class="expedition-gear">'+(r.gear?'Gear: '+escape(expeditionGearText(r.gear)):'')+'</small>'+
+   (r.legendaryCost?'<small class="expedition-special-cost">'+escape(r.legendaryCost)+'</small>':'')+
    (r.awaken?'<small class="expedition-family awake">'+escape(r.family)+'</small>':'')+
    (r.locked?'<small class="expedition-locked">Locked: '+escape(r.locked)+'</small>':'')+'</button>').join('')+'</div>'+
-  '<details class="expedition-lore"><summary>World notes · '+escape(world.source)+'</summary><p>'+escape(world.text)+'</p><small class="expedition-source">Inspired by <a href="'+escape(world.url)+'" target="_blank" rel="noopener">'+escape(world.source)+'</a>.</small></details></section>'
+  '<details class="expedition-lore"><summary>Route stories &amp; world notes</summary><dl class="expedition-stories">'+routes.map(r=>'<dt>'+escape(r.title)+'</dt><dd>'+escape(r.detail)+(r.awaken?'':' · '+escape(r.family))+'</dd>').join('')+'</dl><p>'+escape(world.text)+'</p><small class="expedition-source">Inspired by <a href="'+escape(world.url)+'" target="_blank" rel="noopener">'+escape(world.source)+'</a>.</small></details></section>'
 }
 // A successful return uses the actual recorded artifact, gear disposition
 // after the reducer, and the actual remaining health/charge. No extra dialog.

@@ -996,3 +996,20 @@ dialog#dialog .expedition-lore .expedition-field-note h3{font-size:14px;line-hei
 /* The first decision must fit a portrait viewport without a bottom action being hidden. */
 .opening-art.founding-art{aspect-ratio:3/1;max-height:145px;margin-bottom:6px;object-position:center 47%}.founding-copy h2{margin:3px 0}.founding-copy>p{margin:4px 0 9px;line-height:1.3}.founding-copy .opening-choice{min-height:52px;padding-block:8px;margin-block:6px}.founding-copy .opening-choice small{line-height:1.2}
 @media(max-width:759px){.opening-art.founding-art{max-height:110px}.founding-copy .opening-choice{min-height:48px;padding-block:7px}}
+
+
+/* Keep every reward and charge decision in the card. Story/family context
+   is still one disclosure away, without a second confirmation step. */
+dialog#dialog .expedition-head>small{display:none}
+dialog#dialog .expedition-head h2{font-size:20px;margin:0 0 5px}
+dialog#dialog .expedition-status{padding:5px 7px;margin-bottom:4px}
+dialog#dialog .expedition-pack-choice{min-height:36px;margin-bottom:4px;padding:2px 5px}
+dialog#dialog .expedition-pack-choice small{display:inline;margin-left:4px;font-size:10px}
+dialog#dialog .choice.expedition-path{gap:2px;margin-bottom:5px;padding:7px 8px}
+dialog#dialog .choice.expedition-path .expedition-artifact{font-size:11px;font-weight:600}
+dialog#dialog .choice.expedition-path .expedition-special-cost{color:#e7c77b;font-weight:700}
+dialog#dialog .expedition-stories{margin:6px 0 10px;font-size:12px;line-height:1.35}
+dialog#dialog .expedition-stories dt{font-weight:650;color:#e9d5a8;margin-top:8px}
+dialog#dialog .expedition-stories dd{margin:2px 0;color:#c7bba5}
+@media(max-height:740px){dialog#dialog .expedition-page .dimension-art{max-height:104px}}
+dialog#dialog .choice.expedition-path.legendary-path{border-color:#bfa46b;background:linear-gradient(120deg,#302416,#18201e);box-shadow:inset 0 0 0 1px #bfa46b44}

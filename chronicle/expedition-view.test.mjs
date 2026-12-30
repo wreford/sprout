@@ -109,3 +109,14 @@ test('actual support enhancer puts Atlas notes inside the optional post-choice l
   assert.equal(added.length,1);assert.equal(added[0].where,'legacy');assert.equal(added[0].el.tag,'details');assert.match(added[0].el.innerHTML,/<summary>Atlas’s notes<\/summary>/);
  }finally{for(const [k,v] of Object.entries(old))v?Object.defineProperty(globalThis,k,v):delete globalThis[k]}
 });
+
+test('compact route cards keep real prices, risk, rewards and legendary equipment costs; story and collection detail stay optional',()=>{
+ const w=G.DIMENSIONS.find(q=>q.id==='selenite'),{s,site}=fixture(w);s.legendaryRoutesVersion=1;s.backpack={version:1,items:[{id:'qa-forge',type:'forge',charges:2,source:'QA fixture'}],stash:[],claimed:[],gems:0};
+ const p=G.expeditionChoice(E,s,w,1,site,true),t=G.travelerStatus(s),h=s.units.find(u=>u.type==='traveler');assert(p?.legendary);
+ const q=expeditionRoute(p,{hp:G.health(h),charges:t.charge,max:t.max,legacy:p.legacy?G.LEGACY_LABELS[p.legacy]:'',boon:G.expeditionBoonText(p,false,E),alreadyAwakened:false});
+ const ordinary=route(s,w,0,site);
+ const html=expeditionScreenHtml({art:'',world:w,hp:G.health(h),charges:t.charge,max:t.max,routes:[ordinary,{...q,choice:1,legendary:true}],tile:site});
+ const [cards,lore]=html.split('<details class="expedition-lore">');
+ assert(cards.includes('Spend 1 Artificer’s tools charge'));assert(cards.includes('+1 Chrono gem'));assert(cards.includes('+12 capital production'));assert(cards.includes(ordinary.health));assert(cards.includes(q.cost));assert(!cards.includes('expedition-detail'));
+ assert(lore.includes('Reconstruct a working model'));assert(lore.includes('collection'));assert(!cards.includes('collection'));assert.equal((cards.match(/data-do="expedition-choose"/g)||[]).length,2);
+});
