@@ -1,0 +1,147 @@
+/* A research card remains compact and readable, but the picture is big enough
+   to distinguish the discovery without reading a small symbol. */
+.tech-card{grid-template-columns:56px minmax(0,1fr) 68px;gap:10px;align-items:start}
+.tech-icon{width:56px;height:56px;align-self:start}
+.tech-art{width:100%;height:100%;object-fit:cover}
+.tech-cost{white-space:normal;align-self:center}
+.tech-card.locked,.tech-card.known,.tech-entry.locked,.tech-entry.known{opacity:1}
+.tech-card.locked,.tech-card.known,.tech-entry.locked,.tech-entry.known{border-color:#35414a;background:#101820}
+.tech-card.locked .tech-icon,.tech-card.known .tech-icon{opacity:.78}
+.tech-copy strong{font-size:16px}
+.tech-entry .tech-card{background:none}
+.tech-copy>small{font-size:11px}
+.research-active{grid-template-columns:76px minmax(0,1fr);align-items:start;gap:12px}
+.research-active .tech-icon{width:76px;height:76px}
+.research-active .active-tech-desc{font-size:12px;color:#e0e6df}
+.active-tech-unlocks{font-size:11px;color:#d1c29a}
+.active-tech-unlocks p{margin:4px 0 0;font-size:11px}
+@media(max-width:359px){.tech-card{grid-template-columns:42px minmax(0,1fr) 57px;gap:7px}.tech-icon{width:42px;height:42px}.research-active{grid-template-columns:56px minmax(0,1fr)}.research-active .tech-icon{width:56px;height:56px}}
+
+/* Portrait-first discovery selector. Science stock and income stay in the HUD;
+   no repeat economy tiles, era cards, or secondary mode bar on this page. */
+.research-selector{width:100%;max-width:700px;margin:0 auto}
+.research-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 5px;min-height:44px}
+#app .research-selector .research-toolbar h2{margin:0;min-width:0;font-size:23px;line-height:1.1}
+#app .research-selector .research-planner{
+ white-space:nowrap;min-height:44px;min-width:76px;flex:none;padding:5px 7px;
+ color:#e4c891;background:#211b12;border:1px solid #776448;border-radius:5px;font-size:12px;
+}
+#app .research-selector .research-switch-note{color:#c5b99f;margin:6px 0 5px;font-size:12px}
+.research-selector .compact-tech-list{display:grid;gap:5px;margin:0}
+.research-selector .compact-tech-entry{
+ position:relative;min-width:0;background:#191610;border:1px solid #67563d;border-radius:5px;margin:5px 0;
+}
+.research-selector .compact-tech-list .compact-tech-entry{margin:0}
+.research-selector .compact-tech-entry:has(.recommended-tech){border-color:#9d8051}
+#app .research-selector .compact-tech-entry .tech-card{
+ width:100%;min-height:65px;margin:0;padding:7px;display:grid;
+ grid-template-columns:46px minmax(0,1fr) 58px;gap:7px;align-items:center;
+ border:0;border-radius:4px;background:transparent;color:#eee4d0;text-align:left;white-space:normal;
+}
+#app .research-selector .compact-tech-entry.has-info .tech-card{width:calc(100% - 44px)}
+#app .research-selector .compact-tech-entry .tech-card.available:is(:hover,:focus-visible){background:#2b2116;outline-color:#d6b77e;outline-offset:-2px}
+.research-selector .tech-card .tech-icon,.compact-research-active .tech-icon{
+ width:46px;height:46px;align-self:center;border-color:#8b7349;background:#282015;
+}
+.research-selector .tech-card .tech-icon svg{width:24px;height:24px}
+.research-selector .tech-copy{display:grid;gap:2px;min-width:0}
+.research-selector .tech-copy strong{font-size:15px;line-height:1.1;color:#f0dba8;overflow-wrap:anywhere}
+#app .research-selector .tech-copy>span{font-weight:500;font-size:11.5px;line-height:1.3;color:#ddd1b9;overflow-wrap:anywhere}
+.research-selector .tech-copy>small{font-weight:500;line-height:1.2;font-size:10px;color:#d5bd89}
+.research-selector .tech-copy .tech-suggested{font-weight:650;font-size:10px;color:#e0bd7c}
+.research-selector .tech-cost{
+ align-self:center;text-align:right;color:#c1dce0;font-size:13px;font-weight:750;white-space:normal;line-height:1.15;
+}
+.research-selector .tech-cost small{display:block;color:#c5b99f;font-size:10px;margin-top:4px;line-height:1.15}
+.research-selector .tech-cost .tech-saved{color:#e6c98d;font-weight:650}
+.research-selector .tech-cost svg{width:12px;height:12px;vertical-align:-2px}
+.research-selector .compact-tech-entry .tech-card.locked,.research-selector .compact-tech-entry .tech-card.known{opacity:.72}
+.research-selector .compact-tech-info>summary{
+ position:absolute;right:0;top:0;display:grid;place-items:center;min-width:44px;min-height:64px;
+ padding:0;list-style:none;cursor:pointer;color:#c2aa7b;font-size:17px;line-height:1;
+ border-left:1px solid #4b3e2b;border-radius:0 4px 0 0;
+}
+.research-selector .compact-tech-info>summary::-webkit-details-marker{display:none}
+.research-selector .compact-tech-info>summary:focus-visible{outline:2px solid #f1d59e;outline-offset:-2px}
+.research-selector .compact-tech-info[open]>summary{background:#2a2116;color:#f1d59e}
+.research-selector .compact-tech-info>div{padding:6px 9px;border-top:1px solid #50412c}
+#app .research-selector .compact-tech-info p{color:#c5b99f;margin:3px 0;font-size:12px;line-height:1.4}
+.research-selector .compact-tech-info strong{color:#e1c791}
+.compact-research-active{
+ display:grid;grid-template-columns:38px minmax(0,1fr) minmax(67px,auto);gap:7px;align-items:center;
+ border-bottom:1px solid #66543b;padding:5px 0 8px;margin:0 0 6px;min-height:54px;
+}
+.compact-research-active .tech-icon{width:38px;height:38px}
+.compact-research-active>div{display:grid;gap:3px;min-width:0}
+.compact-research-active>div>small{font-size:10px;color:#c5b99f;line-height:1.1}
+.compact-research-active>div>strong{font:700 15px/1.2 Georgia,serif;color:#e8ce98;overflow-wrap:anywhere}
+.compact-research-active .progress{margin:0;height:4px}
+.compact-research-eta{text-align:right;display:grid;gap:3px;max-width:116px}
+.compact-research-eta b{font-size:13px;color:#c1dce0;line-height:1.1}
+.compact-research-eta small{font-size:10px;color:#c5b99f;line-height:1.2}
+#app .research-selector .research-no-choices{color:#c5b99f;font-size:13px;padding:7px 0;margin:3px 0}
+#app .research-selector .research-section-title{font-size:14px;margin:10px 0 5px}
+#app .research-selector .research-plan{background:#191610;border-color:#776448}
+#app .research-selector .planned-head button{min-height:44px}
+#app .research-selector .planned-row{grid-template-columns:18px minmax(0,1fr) 44px}
+#app .research-selector .planned-row button{min-height:44px;min-width:44px}
+.research-era-lines{display:grid;gap:5px;padding:3px 0}
+.research-era-lines>div{display:grid;grid-template-columns:minmax(75px,1fr) 2fr auto;gap:9px;align-items:center;color:#d6c5a5}
+.research-era-lines .era-track{grid-column:auto;height:4px;background:#403425}
+.research-era-lines b,.research-era-lines small{font-size:11px}
+.research-selector .tech-group>summary{min-height:44px}
+#app .research-selector .research-context p{font-size:12px;margin:4px 0}
+@media(max-width:359px){
+ #app .research-selector .research-toolbar h2{font-size:21px}
+ #app .research-selector .compact-tech-entry .tech-card{grid-template-columns:39px minmax(0,1fr) 54px;padding:6px;gap:5px}
+ .research-selector .tech-card .tech-icon{width:39px;height:39px}
+ .research-selector .tech-copy strong{font-size:14px}
+ #app .research-selector .tech-copy>span{font-size:11px}
+ .research-selector .tech-cost{font-size:12px}
+ .compact-research-active{grid-template-columns:34px minmax(0,1fr) auto;gap:6px}
+ .compact-research-active .tech-icon{width:34px;height:34px}
+}
+
+/* The open selector already performs this exact action; reserve no footer for it.
+   Every other queued action, planner navigation, and special state retain the normal control. */
+#app[data-screen=research]:has(#next[data-redundant=true]) #turn-control{display:none}
+#app[data-screen=research]:has(#next[data-redundant=true]) .inspector{bottom:0}
+
+/* Atlas's observatory chart. A small, navigable graph uses genuine prerequisite
+   edges. No giant horizontal canvas, decorative fake connections or tiny taps. */
+.discovery-chart{margin:5px 0 9px;padding:9px 8px;border:1px solid #785f35;border-radius:8px;background:radial-gradient(ellipse at 50% 34%,#33291a 0,#181612 53%,#10100f 100%)}
+.discovery-chart-head{display:grid;grid-template-columns:1fr minmax(0,1.5fr);align-items:center;gap:8px;border-bottom:1px solid #bca27332;padding-bottom:7px;font-size:12px;color:#cbbb9e}
+.discovery-chart-head select{background:#1d1911;color:#e9d3a6;border:1px solid #806844;border-radius:5px;padding:8px 5px;min-height:44px;min-width:0;font:inherit;width:100%}
+.discovery-diagram{position:relative;padding:7px 0 5px;isolation:isolate}
+#app .discovery-caption{font-size:10px;text-align:center;letter-spacing:.12em;text-transform:uppercase;color:#c2a977;margin:3px 0}
+.discovery-nodes{display:grid;grid-template-columns:repeat(var(--node-count),minmax(0,1fr));gap:0;justify-items:center}
+#app .discovery-node{min-width:0;width:100%;max-width:150px;min-height:80px;display:flex;align-items:center;flex-direction:column;justify-content:flex-start;gap:3px;padding:4px 1px;border:0;background:none;font:inherit;color:#d8c9ad;text-align:center;white-space:normal}
+.discovery-node .discovery-medallion{--rim:#69604e;width:52px;height:60px;display:grid;place-items:center;clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);background:linear-gradient(145deg,#766c52,var(--rim),#3d3526);padding:3px}
+.discovery-node .tech-icon{width:100%;height:100%;border:0;border-radius:0;clip-path:inherit;background:#141717;color:#c5b28b}
+.discovery-node .tech-icon svg{width:31px;height:31px}
+.discovery-node .tech-art{object-fit:cover}
+.discovery-node.known .discovery-medallion{--rim:#bf9855;background:linear-gradient(145deg,#f2d997,#9a7540,#e5c478)}
+.discovery-node.active .discovery-medallion,.discovery-node.chosen .discovery-medallion{--rim:#e5c37a;background:linear-gradient(150deg,#fff2ba,#b17c36,#e9c67b);filter:drop-shadow(0 0 7px #bd8c45)}
+.discovery-node.available .discovery-medallion{--rim:#9c8556}
+.discovery-node.locked .tech-icon{filter:grayscale(.85);opacity:.8}
+.discovery-node.planned .discovery-medallion{--rim:#7ca9a4}
+.discovery-node.chosen .discovery-medallion{width:70px;height:80px}
+.discovery-node strong{font:650 12px/1.15 Georgia,serif;overflow-wrap:anywhere;color:#e4d5b6}
+.discovery-node.chosen strong{font-size:16px;color:#f2d8a2}
+.discovery-node small{font-size:10px;line-height:1.1;color:#ada28b}
+.discovery-node.known small,.discovery-node.available small{color:#d9bf81}
+.discovery-node.active small,.discovery-node.planned small{color:#a3d1cc}
+.discovery-extra{font-size:9px;line-height:1.1;color:#b4a68d;overflow-wrap:anywhere}
+#app .discovery-node:focus-visible{outline:1px solid #f1d898;outline-offset:-2px;border-radius:5px}
+.discovery-links{display:block;width:100%;height:22px;overflow:visible}
+.discovery-links path{fill:none;stroke:#7c6a49;stroke-width:.6;vector-effect:non-scaling-stroke}
+.discovery-links path.earned{stroke:#d7b26c;stroke-width:1.5}
+.discovery-detail{border-top:1px solid #bca27340;padding-top:7px}
+#app .discovery-detail p{margin:3px 0;color:#e2d5bb;font-size:12px;line-height:1.4}
+.discovery-cost{display:flex;align-items:center;flex-wrap:wrap;gap:5px;color:#c0dadd;font-weight:650;font-size:13px;margin:6px 0}
+.discovery-cost small{font-size:11px;color:#c9bc9f;font-weight:400}
+#app .discovery-detail .discovery-needs,#app .discovery-detail .discovery-route{color:#dbbd85}
+#app .discovery-commit{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:46px;margin-top:8px;gap:10px;padding:8px 11px;font-size:14px}
+.discovery-commit span{font-size:11px;white-space:nowrap}
+.discovery-receipt{display:block;margin-top:7px;font-size:12px;color:#c7b28a}
+@media(max-width:360px){.discovery-node .discovery-medallion{width:45px;height:52px}.discovery-node strong{font-size:11px}.discovery-chart{padding:7px 5px}}
