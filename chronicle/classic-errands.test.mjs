@@ -8,7 +8,7 @@ import {ERRANDS,errandText,errandReward} from './expedition-errands.js';
 import {expeditionRoute,expeditionScreenHtml} from './expedition-view.js';
 import {projectErrandLabel} from './production-view.js';
 import {watchStart,collectWatchEvents,sceneRecipe} from './watch-model.js';
-import {snapshotThoughts} from './atlas-dialogue.js';
+import {snapshotThoughts,journalThoughts} from './atlas-dialogue.js';
 import {beginSaga,advanceSaga,sagaProgress} from './saga-engine.js';
 import {saveText,readSave} from './world-saves.js';
 const src=readFileSync(new URL('game.sp',import.meta.url),'utf8'),E=await createEngine(src);
@@ -139,4 +139,13 @@ test('new original Atlantis painting is shared by the actual gate, story journal
  const bytes=readFileSync(new URL('art/'+art.file,import.meta.url));assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.toString('ascii',8,12),'WEBP');
  const event=collectWatchEvents(f.s,next,f.map).find(q=>q.kind==='dimension');assert(event);assert.deepEqual(sceneRecipe(event,next).art,art);
  assert.equal(snapshotThoughts(next,G).find(q=>q.key==='world:atlantis').art,art.file);
+});
+
+test('Atlas writes one original journal reflection only when a classic lesson is actually completed',()=>{
+ const f=fixture('atlantis'),before=enter(f,0);assert(!snapshotThoughts(before,G).some(q=>q.key==='errand:atlantis'));
+ const deed=actualDeed(before,f.map,'build'),done=go(deed.prepared,f.map,deed.action),note=snapshotThoughts(done,G).find(q=>q.key==='errand:atlantis');
+ assert.equal(note.turn,errand(done).turn);assert.match(note.text,/drawing has become a building/);assert.equal(note.art,'world-atlantis-v161.webp');
+ const base=G.newArchive(f.s.seed,true),a=G.commit(base,before,true),b=G.commit(a,done,true),c=G.commit(b,go(done,f.map,{type:'turn'}),true);
+ assert.equal(journalThoughts(c,G).filter(q=>q.key==='errand:atlantis').length,1);assert(!journalThoughts(G.fork(c,0,0),G).some(q=>q.key==='errand:atlantis'));
+ const old=edit(done,q=>delete q.classicErrands);assert(!snapshotThoughts(old,G).some(q=>q.key==='errand:atlantis'));
 });

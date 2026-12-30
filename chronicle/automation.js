@@ -15,10 +15,7 @@ export function knownReachable(engine,s,map,u){
 export function exactVisibleRoute(engine,s,map,u,tile){
  const route=G.travelPlan(engine,s,map,u.tile,{to:tile,knownOnly:true}).route(tile);return route?.length?route:null
 }
-function legalSettle(s,map,tile,own=G.owners(s)){
- if(!dry(map[tile].terrain)||own[tile]>0||!G.cityStateSettlementClear(s,tile,G.geometryOf(s)))return false;
- const {distance}=G.geometryOf(s),far=c=>distance(c.tile,tile)>=3;return s.cities.every(far)&&s.rivals.every(r=>r.cities.every(far))
-}
+const legalSettle=(s,map,tile,own=G.owners(s))=>!G.settlementReason(s,map,tile,own);
 export function homeCity(s,u){const geo=G.geometryOf(s);return s.cities.find(c=>c.id===u.home)||s.cities.slice().sort((a,b)=>geo.distance(a.tile,u.tile)-geo.distance(b.tile,u.tile)||a.id-b.id)[0]}
 export function citySettings(settings,city){
  const entry=settings.cityGovernors?.[city?.id];
@@ -92,6 +89,35 @@ function rankedSite(engine,s,map,k,seen,rank,supply,focus='balanced'){const geo=
  const total=[0,0,0];for(const n of area)if(seen.has(n)){const t=map[n],y=engine.run('tile-yield',[t.terrain,t.resource,'',0]);for(let j=0;j<3;j++)total[j]+=y[j]}
  return engine.run('settlement-value',[...total,0])+extra
 }
+// Player guidance uses the same actual CPU site quality and known route.
+// No decision is made until the player issues the explicit route action.
+const settlementHints=new WeakMap();
+export function settlementRecommendation(engine,s,map,u,focus='balanced'){
+ if(!u||u.type!=='settler'||s.landing||s.victory)return null;
+ if(!Number.isInteger(u.settlementTarget)&&!G.settlementReason(s,map,u.tile))return null;
+ const key=u.id+':'+focus,cache=Object.isFrozen(s)?settlementHints.get(s):null;
+ if(cache?.map===map&&cache.engine===engine&&cache.source===engine.source&&cache.values.has(key))return cache.values.get(key);
+ const geo=G.geometryOf(s),seen=G.knownTiles(s),own=G.owners(s),supply=settlementSupplyPlanner(engine,s,map,seen,own),scores=new Map();
+ const site=k=>{if(!scores.has(k))scores.set(k,rankedSite(engine,s,map,k,seen,null,supply(k),focus));return scores.get(k)};
+ const danger=new Set(s.rivals.flatMap(r=>r.war&&!r.defeated?(r.units||[]).filter(q=>G.isMilitary(q)&&seen.has(q.tile)).flatMap(q=>geo.around(q.tile,2)):[]));
+ const legal=k=>seen.has(k)&&legalSettle(s,map,k,own)&&!danger.has(k),safeRoute=route=>route?.length&&!danger.has(u.tile)&&!route.some(k=>danger.has(k));
+ const plan=G.travelPlan(engine,s,map,u.tile,{knownOnly:true,maxEdge:G.movement(u)});
+ const finish=(tile,route,traveling=false)=>{const costReader=G.travelCostReader(engine,s,map),area=geo.around(tile,1),total=[0,0,0];for(const k of area)if(seen.has(k)){const t=map[k],y=engine.run('tile-yield',[t.terrain,t.resource,'',0]);for(let j=0;j<3;j++)total[j]+=y[j]}
+  let at=u.tile,cost=0;for(const k of route){cost+=costReader(at,k);at=k}
+  return {tile,route,cost,food:total[0],production:total[1],coastal:area.some(k=>seen.has(k)&&map[k].terrain==='water'),resources:supply(tile).resources,traveling,canGo:route.length>0&&u.mp>=costReader(u.tile,route[0])&&!G.resting(u)};
+ };
+ let result=null;
+ if(Number.isInteger(u.settlementTarget)&&u.settlementTarget!==u.tile){
+  const tile=u.settlementTarget,route=legal(tile)?plan.route(tile):null;
+  result=safeRoute(route)?finish(tile,route,true):{tile,traveling:true,blocked:true};
+ }else if(!legalSettle(s,map,u.tile,own)&&!G.enemyNear(s,u)){
+  const nearby=[...knownReachable(engine,s,map,u)].filter(([k])=>legal(k)).map(([k,cost])=>({key:String(k).padStart(3,'0'),category:'expansion',priority:site(k)-cost,tile:k}));
+  const local=rankOrders(engine,nearby,focus).map(q=>q.tile);
+  const used=new Set();for(const candidates of [local,nearestFirst(geo,u.tile,seen,legal,(a,b)=>site(b)-site(a))]){for(const tile of candidates){if(used.has(tile))continue;used.add(tile);const route=plan.route(tile);if(safeRoute(route)){result=finish(tile,route);break}}if(result)break}
+ }
+ if(Object.isFrozen(s)){const c=cache?.map===map&&cache.engine===engine&&cache.source===engine.source?cache:{map,engine,source:engine.source,values:new Map()};c.values.set(key,result);settlementHints.set(s,c)}
+ return result
+}
 function spendingAllowed(s,u,cost,settings,legacyReserve=0){
  const budget=budgetFor(settings);if(!budget||s.factionName)return s.gold>=cost+legacyReserve;
  const h=homeCity(s,u);return !!h&&spendPermission(s,h.id,cost,budget)
@@ -153,6 +179,9 @@ export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO){
   return towardKnown(engine,s,map,u,reachable,distant,plan)
  }
  if(u.type==='settler'){
+  // An explicit route is not a delegated founding order, even if a stale
+  // automation preference is supplied by a caller.
+  if(Number.isInteger(u.settlementTarget)||u.settlementArrived===true)return null;
   const supply=settlementSupplyPlanner(engine,s,map,seen,own),siteScores=new Map(),site=k=>{if(!siteScores.has(k))siteScores.set(k,rankedSite(engine,s,map,k,seen,rank,supply(k),focus));return siteScores.get(k)};
   const here=legalSettle(s,map,u.tile,own)?site(u.tile):null;
   const choices=[...reachable].filter(([k])=>legalSettle(s,map,k,own)).map(([k,cost])=>({key:String(k).padStart(3,'0'),category:'expansion',priority:site(k)-cost,order:{type:'move',unit:u.id,tile:k,knownOnly:true}}))

@@ -26,6 +26,23 @@ export function travelToGate(engine,s,map){
  }
  return {state,motions}
 }
+// Explicitly chosen settlement travel is independent of Auto governors.
+// Travel stops at the site: only the player may found this city.
+export function travelSettlers(engine,s,map){
+ const motions=[];let state=s;
+ for(const id of s.units.filter(u=>u.type==='settler'&&Number.isInteger(u.settlementTarget)).map(u=>u.id)){
+  const u=state.units.find(q=>q.id===id);if(!u||G.resting(u)||state.victory)continue;
+  const tile=u.settlementTarget;let reason='',route=null;
+  if(u.tile===tile)reason='arrived';
+  else if(!G.knownTiles(state).has(tile)||G.settlementReason(state,map,tile))reason='blocked';
+  else if(G.enemyNear(state,u))reason='danger';
+  else {route=G.travelPlan(engine,state,map,u.tile,{to:tile,knownOnly:true,maxEdge:G.movement(u)}).route(tile);if(!route?.length)reason='blocked';else if(G.settlementDanger(state,[u.tile,...route]))reason='danger'}
+  if(reason){const out=G.transition(engine,state,map,{type:'settlement-stop',unit:id,reason});if(!out.error)state=out.state;continue}
+  if(!u.mp||G.travelCostReader(engine,state,map)(u.tile,route[0])>u.mp)continue;
+  const out=G.transition(engine,state,map,{type:'move',unit:id,tile,knownOnly:true,settlementRoute:true});if(!out.error){state=out.state;if(out.motion)motions.push(out.motion)}
+ }
+ return {state,motions}
+}
 // `auto` is null when automatic orders are off, else {settings,overrides,skip}.
 // `skip` lists units the player has ordered or set aside for this turn only.
 export function automaticOrders(engine,s,map,auto,skip=auto?.skip){
@@ -33,10 +50,10 @@ export function automaticOrders(engine,s,map,auto,skip=auto?.skip){
  return planAutomation(engine,s,map,auto.settings,new Set(skip||[]),auto.overrides||{},ORDER_LIMIT)
 }
 export function endTurn(engine,s,map,auto=null,{fresh=true}={}){
- s=G.directDiplomacyState(s);const setOff=travelToGate(engine,s,map),first=automaticOrders(engine,setOff.state,map,fresh?auto:null);
+ s=G.directDiplomacyState(s);const setOff=travelToGate(engine,s,map),settlers=travelSettlers(engine,setOff.state,map),first=automaticOrders(engine,settlers.state,map,fresh?auto:null);
  // An automatic attack can end the era before the turn does.
- if(first.state!==s&&first.state.victory)return {error:'',closing:first.state,state:first.state,ended:true,steps:first.steps,motions:[...setOff.motions,...first.motions],battles:first.battles,rivalMotions:[]};
+ if(first.state!==s&&first.state.victory)return {error:'',closing:first.state,state:first.state,ended:true,steps:first.steps,motions:[...setOff.motions,...settlers.motions,...first.motions],battles:first.battles,rivalMotions:[]};
  const out=G.transition(engine,first.state,map,{type:'turn'});if(out.error)return {error:out.error};
- const onward=travelToGate(engine,out.state,map),next=automaticOrders(engine,onward.state,map,auto,[]);
- return {error:'',closing:first.state,state:next.state,ended:false,steps:[...first.steps,...next.steps],motions:[...setOff.motions,...first.motions,...onward.motions,...next.motions],battles:[...first.battles,...(out.battles||[]),...next.battles],rivalMotions:out.rivalMotions||[]}
+ const onward=travelToGate(engine,out.state,map),settlersNext=travelSettlers(engine,onward.state,map),next=automaticOrders(engine,settlersNext.state,map,auto,[]);
+ return {error:'',closing:first.state,state:next.state,ended:false,steps:[...first.steps,...next.steps],motions:[...setOff.motions,...settlers.motions,...first.motions,...onward.motions,...settlersNext.motions,...next.motions],battles:[...first.battles,...(out.battles||[]),...next.battles],rivalMotions:out.rivalMotions||[]}
 }

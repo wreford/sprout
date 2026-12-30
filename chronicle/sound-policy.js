@@ -1,14 +1,16 @@
 // Sound follows actual actions/state deltas, not every render or AI order.
 export const SCORE_TRACKS=Object.freeze({journey:'./audio/theme.mp3?v=19',quiet:'./audio/quiet-v83.mp3',unwritten:'./audio/unwritten-v120.mp3',doorway:'./audio/doorway-stars-v152.mp3',river:'./audio/river-keeps-time-v160.mp3'});
 export const SCORE_MODES=Object.freeze(['cycle','journey','quiet','unwritten','doorway','river']);
-export const AUDIO_DEFAULTS=Object.freeze({music:true,sfx:true,musicVolume:.38,sfxVolume:.55,musicTrack:'cycle',turnChime:false});
+export const AUDIO_DEFAULTS=Object.freeze({music:true,sfx:true,muted:false,musicVolume:.38,sfxVolume:.55,musicTrack:'cycle',turnChime:false});
 export function normalizeAudio(raw={}){
  const x={...AUDIO_DEFAULTS};if(!raw||typeof raw!=='object')return x;
- for(const k of ['music','sfx','turnChime'])if(typeof raw[k]==='boolean')x[k]=raw[k];
+ for(const k of ['music','sfx','muted','turnChime'])if(typeof raw[k]==='boolean')x[k]=raw[k];
  for(const k of ['musicVolume','sfxVolume'])if(Number.isFinite(raw[k]))x[k]=Math.min(1,Math.max(0,raw[k]));
  if(SCORE_MODES.includes(raw.musicTrack))x.musicTrack=raw.musicTrack;
  return x;
 }
+export const musicEnabled=a=>a.music&&!a.muted;
+export const effectsEnabled=a=>a.sfx&&!a.muted;
 export function nextScore(mode,current,ended=false){
  if(Object.hasOwn(SCORE_TRACKS,mode))return mode;
  const rotation=Object.keys(SCORE_TRACKS),index=rotation.indexOf(current);

@@ -485,6 +485,20 @@ export const journeying=u=>u?.type==='traveler'&&!!u.journey?.on;
 // On her way and in no danger: she needs no order this turn.
 export const quietJourney=(s,u)=>journeying(u)&&!resting(u)&&!enemyNear(s,u);
 export const fortifiedThreat=(s,u)=>standingFortified(u)&&enemyNear(s,u);
+// Exact founding law shared with the CPU and the selected settler's preview.
+export function settlementReason(s,map,tile,own=null){
+ if(!Number.isInteger(tile)||!map[tile]||['water','mountain'].includes(map[tile].terrain))return 'Choose dry land';
+ const geo=geometryOf(s);
+ if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>geo.distance(q.tile,tile)<3))return 'Settle at least 3 hexes from other cities';
+ if(!cityStateSettlementClear(s,tile,geo))return 'Settle at least 3 hexes from an independent city';
+ if((own||owners(s))[tile]>0)return 'This land belongs to a rival';
+ return '';
+}
+export function settlementDanger(s,tiles){
+ const seen=knownTiles(s),geo=geometryOf(s),hostile=s.rivals.flatMap(r=>r.war&&!r.defeated?(r.units||[]).filter(u=>isMilitary(u)&&seen.has(u.tile)).map(u=>u.tile):[]);
+ return hostile.some(t=>tiles.some(k=>geo.distance(k,t)<=2));
+}
+export function quietSettlementRoute(s,u){return u?.type==='settler'&&Number.isInteger(u.settlementTarget)&&u.settlementTarget!==u.tile&&!resting(u)&&!enemyNear(s,u)}
 export function enemyNear(s,u){
  const {distance}=geometryOf(s),seen=new Set(s.explored);
  return s.rivals.some(r=>r.war&&!r.defeated&&(r.units||[]).some(v=>isMilitary(v)&&seen.has(v.tile)&&distance(u.tile,v.tile)<=2))
@@ -1589,7 +1603,23 @@ case 'upgrade-throne':{const b=society(s);if(!s.cities.length||b.throne>=throneL
 case 'vow':{const sworn=Number.isInteger(action.size)?swearVow(engine,s,vowRoom(s,map),action.kind,action.size):null;if(!sworn)return bad('Choose one vow you can still keep. One at a time, and not one of your last two so soon');log(s,playerFactionName(s)+' vows: '+vowText(sworn.kind,sworn.need)+' by turn '+sworn.by+'.');break;}
 case 'vow-give':{const now=activeVow(s),r=s.rivals[action.rival];if(now?.kind!=='hand'||!vowPartners(s).includes(action.rival)||!Number.isInteger(action.gold)||action.gold<1||action.gold>now.need-now.done||action.gold>s.gold)return bad('Give up to what you promised, to a civilization you have met and are not fighting');s.gold-=action.gold;r.gold=(r.gold||0)+action.gold;log(s,action.gold+' gold given to '+r.name+'.');break;}
 case 'assign-home':{if(!u||!c)return bad('Select a unit and home city');u.home=c.id;break;}
-case 'move':{if(!u)return bad('Select a unit first');u.fortified=false;delete u.standingFortify;let p=action.knownOnly?travelPlan(engine,old,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,old,map,u.tile,action.tile);if(!p||!p.length)return bad('No passable route');let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length,travel=travelCostReader(engine,old,map);for(const k of p){let cost=travel(u.tile,k);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;if(discoverFind(s,k,rnd(s.seed+k*71)))log(s,'A discovery awaits your decision.');const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}}if(!n)return bad('Not enough movement this turn');companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
+case 'settlement-stop':{
+ if(u?.type!=='settler'||!Number.isInteger(u.settlementTarget))return bad('No settlement journey to stop');
+ delete u.settlementTarget;
+ if(action.reason==='danger')log(s,'Settler stopped · danger on the route.');
+ else if(action.reason==='blocked')log(s,'Settler stopped · choose another site.');
+ return {state:sealDiplomacy(s),error:''};
+}
+case 'move':{if(!u)return bad('Select a unit first');const standing=action.settlementRoute===true;
+ if(standing){
+  if(u.type!=='settler'||s.factionName||s.landing||resting(u)||!knownTiles(s).has(action.tile))return bad('Choose a visible settlement site');
+  const why=settlementReason(s,map,action.tile);if(why)return bad(why);
+ }else if(u.type==='settler'){delete u.settlementTarget;delete u.settlementArrived}
+ u.fortified=false;delete u.standingFortify;
+ let p=standing?travelPlan(engine,old,map,u.tile,{to:action.tile,knownOnly:true,maxEdge:movement(u)}).route(action.tile):action.knownOnly?travelPlan(engine,old,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,old,map,u.tile,action.tile);
+ if(!p||!p.length)return bad('No passable route');
+ if(standing){if(settlementDanger(s,[u.tile,...p]))return bad('Danger on the settlement route');u.settlementTarget=action.tile;delete u.settlementArrived;u.autoOrder=false;}
+ let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length,travel=travelCostReader(engine,old,map);for(const k of p){let cost=travel(u.tile,k);if(cost>u.mp)break;u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;if(discoverFind(s,k,rnd(s.seed+k*71)))log(s,'A discovery awaits your decision.');const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}if(standing&&enemyNear(s,u)){delete u.settlementTarget;log(s,'Settler stopped · danger on the route.');break}}if(!n)return bad('Not enough movement this turn');if(standing&&u.tile===action.tile){delete u.settlementTarget;u.settlementArrived=true}companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
 case 'ruin-search':{const why=beginRuinSearch(s,action.key);if(why)return bad(why);log(s,'Atlas searches the deeper chamber. The cache will be ready next turn.');break;}
 case 'ruin-encounter':{
  const why=beginRuinEncounter(s,action.key);if(why)return bad(why);
@@ -1755,7 +1785,7 @@ case 'upgrade-unit':{
 case 'unit-auto':{
  if(s.factionName||!u||u.type==='traveler'||!['scout','builder','settler'].includes(u.type)&&!isMilitary(u)||typeof action.enabled!=='boolean')return bad('Choose a unit and an automation preference');
  u.autoOrder=action.enabled;
- if(action.enabled){delete u.held;if(standingFortified(u)){delete u.standingFortify;u.fortified=false}}
+ if(action.enabled){if(u.type==='settler'){delete u.settlementTarget;delete u.settlementArrived}delete u.held;if(standingFortified(u)){delete u.standingFortify;u.fortified=false}}
  return {state:sealDiplomacy(s),error:''};
 }
 case 'unit-auto-clear':{
@@ -1803,7 +1833,7 @@ case 'attack':{
  }else target.hp=1;
  }
  break;}
-case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>distance(q.tile,u.tile)<3))return bad('Settle at least 3 hexes from other cities');if(!cityStateSettlementClear(s,u.tile,geometryOf(s)))return bad('Settle at least 3 hexes from an independent city');if(owners(s)[u.tile]>0)return bad('This land belongs to a rival');let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){grantParallelCapital(s,founded);s.openingTechBase=s.techs.length;addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units){q.home=founded.id;if(s.openingAdventure===1&&q.type==='traveler')q.journey={gate:null,on:true,mode:'expedition'};}}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
+case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');const why=settlementReason(s,map,u.tile);if(why)return bad(why);let founded=city(s,u.tile);s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){grantParallelCapital(s,founded);s.openingTechBase=s.techs.length;addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units){q.home=founded.id;if(s.openingAdventure===1&&q.type==='traveler')q.journey={gate:null,on:true,mode:'expedition'};}}reveal(s,founded.tile,3);log(s,founded.name+' founded.');break;}
 case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');
  const [,food,craft]=companionStats(u,engine),home=s.cities.find(c=>c.id===u.home)||s.cities[0];
  if(home&&(food||craft)){home.food+=food;home.production+=craft;log(s,unitTitle(u)+' shares knowledge with '+home.name+' · '+companionPerk(u,engine)+'.')}companionAdvance(engine,s,u,'improve',1);break;}

@@ -1,4 +1,4 @@
-import {AUDIO_DEFAULTS,normalizeAudio,nextScore,SCORE_TRACKS,SCORE_MODES} from './sound-policy.js?v=92-culture';
+import {AUDIO_DEFAULTS,normalizeAudio,nextScore,SCORE_TRACKS,SCORE_MODES,musicEnabled,effectsEnabled} from './sound-policy.js?v=92-culture';
 import {gameStorageKey} from './game-storage.js?v=96-journeys';
 // Original, dependency-free game audio. Nothing is fetched except the local score.
 // Music starts only on a user gesture, and pauses while the page is hidden.
@@ -12,7 +12,7 @@ if(track){track.loop=false;track.preload='none';track.volume=settings.musicVolum
  const next=nextScore(settings.musicTrack,currentTrack,true);setTrack(next,true);startMusic()
 })}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(settings))}catch{}}
-function updateButton(){let el=document.getElementById('sound');if(!el)return;let on=settings.music||settings.sfx;el.setAttribute('aria-label',on?'Sound settings':'Sound off · settings');el.classList.toggle('silent',!on);el.title=on?'Sound settings':'Sound off'}
+function updateButton(){let el=document.getElementById('sound');if(!el)return;let on=musicEnabled(settings)||effectsEnabled(settings);el.setAttribute('aria-label',on?'Sound settings':settings.muted?'Muted · sound settings':'Sound off · settings');el.classList.toggle('silent',!on);el.title=on?'Sound settings':settings.muted?'Muted':'Sound off'}
 function setTrack(key,restart=false){
  if(!track)return;
  if(currentTrack!==key){currentTrack=key;playGeneration++;playPending=false;track.src=SCORE_TRACKS[key]}
@@ -20,7 +20,7 @@ function setTrack(key,restart=false){
 }
 function startMusic(){
  if(!track)return;
- if(!opened||!settings.music||document.hidden){playGeneration++;playPending=false;track.pause();return}
+ if(!opened||!musicEnabled(settings)||document.hidden){playGeneration++;playPending=false;track.pause();return}
  setTrack(nextScore(settings.musicTrack,currentTrack));track.volume=settings.musicVolume;
  if(!track.paused||playPending)return;
  playPending=true;const generation=++playGeneration;
@@ -28,14 +28,14 @@ function startMusic(){
 }
 function unlock(){
  opened=true;
- if(settings.sfx&&!context){let A=window.AudioContext||window.webkitAudioContext;if(A)try{context=new A;master=context.createGain();master.gain.value=settings.sfxVolume*.45;master.connect(context.destination)}catch{}}
- if(settings.sfx&&context?.state==='suspended')context.resume().catch(()=>{});
+ if(effectsEnabled(settings)&&!context){let A=window.AudioContext||window.webkitAudioContext;if(A)try{context=new A;master=context.createGain();master.gain.value=settings.sfxVolume*.45;master.connect(context.destination)}catch{}}
+ if(effectsEnabled(settings)&&context?.state==='suspended')context.resume().catch(()=>{});
  startMusic();ready=true;
 }
 // Safari can deny the first gesture or suspend after switching apps. A
 // subsequent genuine gesture retries without rewinding an already playing track.
 for(const type of ['pointerdown','keydown'])document.addEventListener(type,()=>{
- if(!opened||settings.music&&track?.paused||settings.sfx&&(!context||context.state==='suspended'))unlock()
+ if(!opened||musicEnabled(settings)&&track?.paused||effectsEnabled(settings)&&(!context||context.state==='suspended'))unlock()
 },{capture:true});
 function suspend(){playGeneration++;playPending=false;track?.pause();if(context?.state==='running')context.suspend().catch(()=>{})}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else if(opened)unlock()});
@@ -45,7 +45,7 @@ function tone(f,d=.14,v=.25,delay=0,type='sine',end=f){if(!context||!master||con
 function chime(midi,delay=0,amp=.16,d=.45){let f=440*2**((midi-69)/12);tone(f,d,amp,delay);tone(f*2.01,d*.67,amp*.16,delay);tone(f*3.49,d*.35,amp*.07,delay)}
 function noise(d=.09,v=.10,delay=0,band=650){if(!context||!master||context.state!=='running')return;let b=context.createBuffer(1,Math.ceil(context.sampleRate*d),context.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/a.length,3);let n=context.createBufferSource(),f=context.createBiquadFilter(),g=context.createGain(),t=context.currentTime+delay;n.buffer=b;f.type='bandpass';f.frequency.value=band;f.Q.value=.7;g.gain.value=v;n.connect(f);f.connect(g);g.connect(master);n.start(t)}
 export function playSound(event){
- if(!event||!settings.sfx||!ready||document.hidden||context?.state!=='running')return;
+ if(!event||!effectsEnabled(settings)||!ready||document.hidden||context?.state!=='running')return;
  const now=context.currentTime,cooldown=event==='select'?.12:event==='turn'?.65:.18;
  if(now-(lastCue.get(event)??-Infinity)<cooldown)return;lastCue.set(event,now);
  switch(event){
@@ -85,9 +85,11 @@ export function changeAudio(k,value){
  const v=k.endsWith('Volume')?Number(value):k==='musicTrack'?value:!!value;
  if(k.endsWith('Volume')&&!Number.isFinite(v)||k==='musicTrack'&&!SCORE_MODES.includes(v))return;
  settings=normalizeAudio({...settings,[k]:v});save();
- if(master)master.gain.value=settings.sfxVolume*.45;
+ if(master)master.gain.value=effectsEnabled(settings)?settings.sfxVolume*.45:0;
  if(track)track.volume=settings.musicVolume;
+ // Muting cuts the master bus while already-scheduled short effects
+ // expire silently. Disabling effects themselves can suspend the engine.
  if(!settings.sfx&&context?.state==='running')context.suspend().catch(()=>{});
- unlock();updateButton();if(k==='sfx'&&settings.sfx)playSound('select');
+ unlock();updateButton();if(k==='sfx'&&effectsEnabled(settings))playSound('select');
 }
 export function setupAudio(){updateButton()}

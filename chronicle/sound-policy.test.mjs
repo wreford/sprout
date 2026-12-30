@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,statSync,readFileSync} from 'node:fs';
-import {normalizeAudio,SCORE_TRACKS,nextScore,actionCue,turnCue,sceneCue} from './sound-policy.js';
+import {normalizeAudio,musicEnabled,effectsEnabled,SCORE_TRACKS,nextScore,actionCue,turnCue,sceneCue} from './sound-policy.js';
 test('old sound preferences survive; default quietly rotates five actual local recordings',()=>{
  const a=normalizeAudio({music:false,sfx:true,musicVolume:.25,sfxVolume:2});
- assert.equal(a.music,false);assert.equal(a.musicVolume,.25);assert.equal(a.sfxVolume,1);assert.equal(a.musicTrack,'cycle');assert.equal(a.turnChime,false);
+ assert.equal(a.music,false);assert.equal(a.musicVolume,.25);assert.equal(a.sfxVolume,1);assert.equal(a.musicTrack,'cycle');assert.equal(a.turnChime,false);assert.equal(a.muted,false);
+ const muted=normalizeAudio({...a,muted:true});assert.equal(musicEnabled(muted),false);assert.equal(effectsEnabled(muted),false);assert.equal(muted.musicVolume,.25);assert.equal(muted.sfx,true);
  assert.equal(normalizeAudio({musicVolume:NaN,musicTrack:'fake'}).musicVolume,.38);
  assert.equal(normalizeAudio({musicTrack:'river'}).musicTrack,'river');assert.equal(nextScore('river','journey',true),'river');
  for(const path of Object.values(SCORE_TRACKS)){const file=new URL(path.split('?')[0],import.meta.url);assert(existsSync(file));assert(statSync(file).size>500000)}
@@ -62,6 +63,9 @@ test('real audio module waits for a gesture, retries rejected play, preserves po
   media.pause();mediaHandlers.ended();await settle();assert.equal(source,SCORE_TRACKS.unwritten);assert(!paused);
 
   sound.changeAudio('musicTrack','journey');await settle();assert.equal(source,SCORE_TRACKS.journey);
+  media.currentTime=17;const beforeMute=sound.audioSettings();sound.changeAudio('muted',true);assert(paused);assert.deepEqual(sound.audioSettings(),{...beforeMute,muted:true});
+  sound.playSound('discovery');assert.equal(osc,fired);handlers.pointerdown();await settle();assert(paused);
+  sound.changeAudio('muted',false);await settle();assert(!paused);assert.equal(media.currentTime,17);assert.deepEqual(sound.audioSettings(),beforeMute);
   sound.changeAudio('music',false);assert(paused);sound.changeAudio('sfx',false);assert.equal(suspends[0].state,'suspended');sound.playSound('gate');assert.equal(osc,fired);
   sound.changeAudio('musicVolume','invalid');assert.equal(sound.audioSettings().musicVolume,.38);
  }finally{for(const [k,v] of Object.entries(prior))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
@@ -75,4 +79,10 @@ test('actual action entry plays one cue for successful discoveries, no error cue
   assert.doesNotMatch(body,/playSound\(/);
  }
  assert.match(js,/\['unwritten','The Unwritten Maps'\]/);assert.match(js,/\['doorway','Doorway Beneath the Stars'\]/);assert.match(js,/\['river','The River Keeps Time'\]/);
+});
+
+test('master mute is shared across manual and Watch settings without changing either specific channel',()=>{
+ const a=normalizeAudio({music:false,sfx:true,musicVolume:.2,sfxVolume:.7,muted:true});
+ assert(!musicEnabled(a)&&!effectsEnabled(a));const b=normalizeAudio({...a,muted:false});assert(!musicEnabled(b)&&effectsEnabled(b));assert.deepEqual({...b,muted:true},a);
+ const game=readFileSync(new URL('game.js',import.meta.url),'utf8'),watch=readFileSync(new URL('watch.js',import.meta.url),'utf8');assert.match(game,/id="mute-switch" data-audio="muted"/);assert.match(game,/class="audio-more"/);assert.match(game,/id="music-percent"/);assert.match(watch,/changeAudio\('muted',watchMute.checked\)/);
 });

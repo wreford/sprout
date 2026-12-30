@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.61',
+ version:'1.62',
  cards:Object.freeze([
+  {kind:'Settlement guidance',title:'A good place to settle',detail:'See a useful site and let your settler travel there. You decide when to found.',art:'art/atlas-foundation-v29.webp',layout:'landscape'},
+  {kind:'Audio settings',title:'A quieter expedition',detail:'One master mute keeps your chosen music and sound effect levels intact.',art:'art/home-nile-v26.webp',layout:'landscape'},
+  {kind:'Atlas’s journal',title:'Lessons brought home',detail:'Fourteen original reflections appear only when Atlas puts a literary lesson to use.',art:'art/world-atlantis-v161.webp',layout:'landscape'},
   {kind:'Gate expeditions',title:'Bring the lessons home',detail:'Seven classic worlds gain distinct optional errands that reward ordinary play.',art:'art/world-atlantis-v161.webp',layout:'landscape'},
   {kind:'Original world art',title:'The storm over Atlantis',detail:'An original harbour painting, shared by the expedition, journal and Watch.',art:'art/world-atlantis-v161.webp',layout:'landscape'},
   {kind:"Gear decisions",title:"Know what you are bringing home",detail:"Before claiming a find, compare exact charges, power and size against gear you own.",art:"art/atlas-foundation-v29.webp",layout:"landscape"},

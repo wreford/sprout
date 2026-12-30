@@ -1060,3 +1060,6 @@ dialog#dialog .choice.expedition-path.legendary-path{border-color:#bfa46b;backgr
  #app[data-screen=orders] .map-tools button:not([aria-pressed=true]){background:#1b1711}
  #app[data-screen=orders] #attention:not(.danger),#app[data-screen=orders] #map-label:not(:empty){background:#17120b}
 }
+
+/* One saved master mute with compact optional effect previews. */
+.audio-volume-label{display:flex;justify-content:space-between;align-items:center;gap:8px}.audio-volume-label output{color:var(--gold);font-variant-numeric:tabular-nums}.audio-more{border-top:1px solid var(--line);padding:5px 0}.audio-more>summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--gold);cursor:pointer}.audio-more>summary::before{content:"▸"}.audio-more[open]>summary::before{content:"▾"}

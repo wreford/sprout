@@ -2,6 +2,18 @@
 // by real event or world; 8–16 words is ideal. No borrowed adaptation dialogue,
 // no unearned achievements, no names in unexplored territory, no repeated
 // turn filler. Variants select deterministically by seed and event, not time.
+import {CLASSIC_ERRANDS} from './classic-errands.js';
+// These lines stay in Atlas's optional journal. They only follow a real, paid
+// deed; no extra scene, notification, turn requirement or borrowed quotation.
+const CLASSIC_REFLECTIONS=Object.freeze({
+ eloi:["The old machine taught us something useful. The new work belongs to them.","These seeds have taken root. Perhaps the gardens of Wells's world will survive here."],
+ hollow:["Verne's hidden sea gave us another way to read the land beneath our feet.","The stones here have their own story, even without a cavern's impossible light."],
+ atlantis:["The drawing has become a building. Someone here will improve what I brought back.","The bronze market taught me that a treasure matters only when put to use."],
+ selenite:["A world without sunlight taught us to pay closer attention to our own.","The builders found a way to use the lesson without needing the Moon."],
+ porcelain:["The museum's silence was a warning. We can still leave a record worth finding.","We brought home more than a fragment. The craft is alive in new hands."],
+ farther:["I saw a dying horizon. This one is still full of things to learn.","The far shore is millions of years away, yet the little green shoots feel familiar."],
+ blazing:["The garden beyond the ice was not a miracle. Someone learned how to keep it alive.","Cavendish imagined a different way to govern. We found something worth trying here."]
+});
 const lines=Object.freeze({
  harvest:['The sky has forgotten summer. We must remember how to share.','The gate cannot ripen the wheat. Our choices matter now.'],
  harvestReserve:['The storehouse has never looked so much like a promise.'],
@@ -64,7 +76,10 @@ export function snapshotThoughts(s,G){
   const t=G.techById(tech)
   if(!s.landing&&!inherited.has(tech)&&s.techs?.includes(tech)&&cutoff<=G.ERAS.findIndex(e=>e.id===t?.era))add('tech:'+tech,tech,t.name,'atlas-research-v29.webp')
  }
- for(const e of s.expeditions||[]){const w=G.DIMENSIONS.find(x=>x.id===e.world);if(!w)continue;const art=G.dimensionImage(w);add('world:'+e.world,lines[e.world]?e.world:'dimension',w.name,art?.cols===1?art.file:'atlas-gate-v29.webp',e.turn)}
+ for(const e of s.expeditions||[]){const w=G.DIMENSIONS.find(x=>x.id===e.world);if(!w)continue;const art=G.dimensionImage(w),picture=art?.cols===1?art.file:'atlas-gate-v29.webp';add('world:'+e.world,lines[e.world]?e.world:'dimension',w.name,picture,e.turn);
+  const receipt=e.boon?.errand,copy=Object.hasOwn(CLASSIC_ERRANDS,e.world)&&CLASSIC_REFLECTIONS[e.world]?.[e.choice];
+  if(s.classicErrands===1&&copy&&Number.isInteger(receipt?.turn)&&receipt.done>=receipt.need)q.push({key:'errand:'+e.world,kind:'errand',title:'A lesson brought home · '+w.name,art:picture,text:copy,turn:receipt.turn});
+ }
  for(const e of s.companionMoments||[])add('companion:'+e.companion,'companion',e.title||'A companion finds mastery','atlas-companion-mastery-v66.webp',e.turn)
  for(const e of s.chapters||[]){add('project:'+e.key,'wonder',e.city?e.city+' · '+e.key:'A great undertaking','atlas-wonder-v29.webp',e.turn)}
  const courtVisits=s.courtVisits||s.envoyVisits||[];if(courtVisits.length)add('court','court','A letter from another court','envoy-exchange-v105.webp',courtVisits[0].turn);
