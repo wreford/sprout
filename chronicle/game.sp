@@ -76,6 +76,18 @@ combat-counter : [strength hp defense |
   ((strength * hp / 100 - defense + 0.5) floor) max 5
 ]
 
+-- High ground matters to ranged formations in the new battlefield rules.
+-- The game supplies only visible terrain heights and the unit's abstract range.
+high-ground : [from to range |
+  if (range > 1) [if (from > to) [7, if (from < to) [0 - 5, 0]], 0]
+]
+
+-- An actual surviving field unit loses its fortified stance after a siege hit.
+-- Permanent forts and city buildings are not destroyed.
+siege-breach : [siege fortified damage remaining |
+  if (siege and fortified and (damage > 0) and (remaining > 0)) [1, 0]
+]
+
 -- A wounded human frontier camp gives up half its remaining bounty to avoid
 -- another fight. Host checks visibility, position, and actual combat risk.
 frontier-parley : [hp max-hp bounty |

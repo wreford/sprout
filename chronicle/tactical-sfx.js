@@ -3,7 +3,7 @@
 // melody, recording, gameplay timing, or network dependency. Seeded variants
 // avoid the identical repeated clack without using simulation randomness.
 const TAU=2*Math.PI,SR=24000;
-const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33,move:.29,'forest-step':.31,'stone-step':.29,'sand-step':.31,sail:.40,'frontier-warning':.40,'frontier-strike':.48,'battle-wolves':.56,'battle-boar':.61,'battle-frontier-clear':.63});
+const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33,move:.29,'forest-step':.31,'stone-step':.29,'sand-step':.31,sail:.40,'frontier-warning':.40,'frontier-strike':.48,'battle-wolves':.56,'battle-boar':.61,'battle-frontier-clear':.63,'battle-breach':.65});
 export const TACTICAL_VARIANTS=3;
 export const tacticalCue=key=>Object.hasOwn(cueDurations,key);
 export const movementCue=key=>['move','forest-step','stone-step','sand-step','sail'].includes(key);
@@ -74,6 +74,12 @@ export function renderTacticalCue(key,variant=0,rate=SR){
  case 'battle-boar':
   growl(.015,.23,.25,67,390);weight(.06,.15,.085);texture(.025,.11,.15,160,900);
   weight(.124,.15,.08);impact(.164,1.08);texture(.164,.06,.29,360,3100);growl(.31,.22,.20,53,480);texture(.36,.18,.14,100,740);break;
+ // Abstract heavy impact and falling pieces for a genuine broken stance.
+ // One original short game cue, with contact at the visible ranged hit.
+ case 'battle-breach':
+  texture(.015,.19,.24,280,1600,'swell');weight(.055,.12,.15);
+  impact(.252,1.18);texture(.253,.10,.26,400,3600);object(.281,.16,.20,[[343,.46,19],[973,.34,27],[1820,.20,35]]);
+  texture(.36,.25,.25,110,1100,'decay');object(.39,.17,.13,[[179,.52,18],[531,.48,26]]);break;
  case 'battle-frontier-clear':
   swing();impact(.164,.88);settle(.315);texture(.45,.15,.11,520,1720,'swell');break;
  case 'frontier-warning':

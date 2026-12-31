@@ -620,10 +620,17 @@ export function mountMap(canvas,callbacks,mini){
   if(battleFX.some(e=>!e.still)&&!reduced.matches)schedule()
  }
  function battleLunge(u,tile,now,r){
-  const event=battleFX.find(e=>e.presentation?.attackerId===u.id&&e.from===tile&&!e.presentation.attackerLost);
-  if(!event)return [0,0];const frame=battleFrame(event,now-event.start,event.still||reduced.matches);
-  if(!frame?.lunge)return [0,0];const [ax,ay]=pos(event.from),[bx,by]=pos(event.to),d=Math.hypot(bx-ax,by-ay)||1;
-  return [(bx-ax)*r*frame.lunge/d,(by-ay)*r*frame.lunge/d]
+  for(const event of battleFX){
+   const attacker=event.presentation?.attackerId===u.id&&event.from===tile&&!event.presentation.attackerLost,
+    defender=event.presentation?.defenderKind!=='city'&&event.presentation?.defenderId===u.id&&event.to===tile&&!event.presentation.defenderLost;
+   if(!attacker&&!defender)continue;
+   const frame=battleFrame(event,now-event.start,event.still||reduced.matches);if(!frame)continue;
+   const offset=attacker?frame.lunge-frame.counterRecoil:frame.recoil;
+   if(!offset)continue;
+   const [ax,ay]=pos(event.from),[bx,by]=pos(event.to),d=Math.hypot(bx-ax,by-ay)||1;
+   return [(bx-ax)*r*offset/d,(by-ay)*r*offset/d]
+  }
+  return [0,0]
  }
  function paintBattleGround(r,now,tactical){
   for(const e of battleFX){
@@ -654,8 +661,8 @@ export function mountMap(canvas,callbacks,mini){
  function paintBattleNumbers(r,now,obstacles){
   for(const e of battleFX){
    const f=battleFrame(e,now-e.start,e.still||reduced.matches);if(!f)continue;
-   const add=(tile,damage,lost,capture,color)=>{if(!(damage>0))return;
-    const [x,y]=pos(tile),size=Math.max(12,Math.min(17,r*.34)),plain='−'+damage,full=plain+(lost?' · Fallen':capture?' · Captured':'');
+   const add=(tile,damage,lost,capture,color,breach=false)=>{if(!(damage>0))return;
+    const [x,y]=pos(tile),size=Math.max(12,Math.min(17,r*.34)),plain='−'+damage,full=plain+(lost?' · Fallen':capture?' · Captured':breach?' · Breached':'');
     ctx.save();ctx.font='bold '+size+'px system-ui';
     const bh=size+7,cy=y-r*(.37+(f.settled?0:.25*f.hit)),maxShift=Math.max(38,Math.min(85,r*1.65));
     // Fixed-size local search, even on a zoomed-out map with hundreds of
@@ -664,7 +671,7 @@ export function mountMap(canvas,callbacks,mini){
      if(spot){ctx.globalAlpha=f.fade;label(text,spot.x,spot.y,size,color);obstacles.push({x:spot.x-bw/2,y:spot.y-bh/2,w:bw,h:bh});break}}
     ctx.restore()
    };
-   if(f.damage)add(e.to,e.damage,e.presentation?.defenderLost,!!e.capture,'#ffba91');
+   if(f.damage)add(e.to,e.damage,e.presentation?.defenderLost,!!e.capture,'#ffba91',!!e.presentation?.breach);
    if(f.counter)add(e.from,e.counter,e.presentation?.attackerLost,false,'#ffe0a1')
   }
  }

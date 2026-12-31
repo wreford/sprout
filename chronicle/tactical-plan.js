@@ -73,7 +73,8 @@ export function tacticalPlan(engine,s,map,u,reachable,own,seen,settings){
    // A captured city wins a clear strategic bonus. A merely speculative
    // movement threat never vetoes a legal shot; direct lethal exposure does.
    const base=engine.runPolicy('attack-priority',[v.damage,v.counter,v.targetHP===0]);
-   return {t,v,risk,fatal,closes,score:base+priority(t)+(closes?35:0)+pos.cover*.25+pos.formation.strength*.5-risk.total*(hp<65?1.5:.7)-pos.cost*3};
+   const breachValue=v.breach?(allies.some(a=>a.mp>0&&!G.resting(a)&&distance(a.tile,t.tile)<=G.MILITARY[a.type].range)?9:3):0;
+   return {t,v,risk,fatal,closes,score:base+breachValue+priority(t)+(closes?35:0)+pos.cover*.25+pos.formation.strength*.5-risk.total*(hp<65?1.5:.7)-pos.cost*3};
   }).sort((a,b)=>b.score-a.score||a.t.rival-b.t.rival||a.t.id-b.t.id);
  }
  // A wounded troop can recover only while fortified on owned land. Do not

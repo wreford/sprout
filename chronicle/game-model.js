@@ -694,6 +694,18 @@ function pincerStrength(s,geo,attacker,target,army,engine){
  if(opposite<0||!army.some(v=>v.id!==attacker.id&&v.tile===opposite&&v.type!=='traveler'&&MILITARY[v.type]?.range===1&&health(v)>0))return 0;
  return engine?.source?.includes('pincer-bonus :')?engine.runPolicy('pincer-bonus',true):8
 }
+// Elevation is an abstract tile characteristic, not a new map layer. The
+// same signed advantage is used for shots and a legal ranged return fire.
+const elevation=t=>t==='mountain'?2:t==='hill'?1:0;
+export function highGround(s,map,from,to,range,engine=null){
+ if(s.battlefieldRules!==1||range<=1||!map[from]||!map[to]||[map[from].terrain,map[to].terrain].includes('water'))return 0;
+ const a=elevation(map[from].terrain),b=elevation(map[to].terrain);
+ return engine?.source?.includes('high-ground :')?engine.runPolicy('high-ground',[a,b,range]):a>b?7:a<b?-5:0
+}
+function siegeBreach(s,u,t,damage,remaining,engine){
+ if(s.battlefieldRules!==1||t.kind!=='unit'||!isMilitary(t)||ARMS[u.type]?.role!=='siege'||!t.fortified||damage<=0||remaining<=0)return false;
+ return engine?.source?.includes('siege-breach :')?engine.runPolicy('siege-breach',[true,true,damage,remaining])===1:true
+}
 export function attackPreview(s,map,u,target,engine=null){
  const a=combatStats(u,engine);if(!a||!target)return null;
  const d=combatStats(target,engine),geo=geometryOf(s),dist=geo.distance(u.tile,target.tile),terrain=map[target.tile].terrain;
@@ -703,8 +715,8 @@ export function attackPreview(s,map,u,target,engine=null){
  const cityTarget=target.kind==='city',hp=cityTarget?(target.hp??100):health(target);
  const defense=cityTarget?18:d?d.defense*.35:0;
  const special=matchupBonus(engine,u.type,target.type||'',cityTarget);
- const pincer=modern?pincerStrength(s,geo,u,target,s.units,engine):0;
- const leaderBonus=s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0,bonus=special+allyFormation.strength+rally+leaderBonus+pincer;
+ const pincer=modern?pincerStrength(s,geo,u,target,s.units,engine):0,high=modern?highGround(s,map,u.tile,target.tile,a.range,engine):0;
+ const leaderBonus=s.leaderId==='boudica'&&owners(s)[u.tile]===0?4:0,bonus=special+allyFormation.strength+rally+leaderBonus+pincer+high;
  const raw=engine?.source?.includes('combat-damage :')?engine.run('combat-damage',[a.attack,health(u),defense,cover,bonus]):Math.max(8,Math.round(a.attack*health(u)/100-defense-cover+bonus));
  const damage=Math.min(cityTarget&&a.range!==1?Math.max(0,hp-1):hp,raw);
  // A melee attack leaves fortification, but the attacker's terrain still
@@ -715,10 +727,11 @@ export function attackPreview(s,map,u,target,engine=null){
  const counterMatchup=replies?matchupBonus(engine,target.type,u.type||'',false):0;
  const counterSupport=replies?enemyFormation.strength:0,counterRally=replies?rallyStrength(target):0;
  const counterPincer=replies?pincerStrength(s,geo,target,u,visibleEnemyUnits,engine):0;
- const counterDefense=a.defense*.35+allyFormation.strength+ward+counterTerrain-counterMatchup-counterSupport-counterRally-counterPincer;
+ const counterHigh=replies?highGround(s,map,target.tile,u.tile,d.range,engine):0;
+ const counterDefense=a.defense*.35+allyFormation.strength+ward+counterTerrain-counterMatchup-counterSupport-counterRally-counterPincer-counterHigh;
  const returnHP=frontierType(target)?Math.round((hp-damage)*100/frontierType(target).maxHP):hp-damage;
  const counter=damage>=hp?0:cityTarget?(dist>2?0:Math.min(health(u),Math.max(0,18-Math.round(a.defense*.25)-ward))):d&&dist<=d.range?Math.min(health(u),(engine?.source?.includes('combat-counter :')?engine.run('combat-counter',[d.attack,returnHP,counterDefense]):Math.max(5,Math.round(modern?d.attack*returnHP/100-counterDefense:d.attack*returnHP/100-a.defense*.35-allyFormation.strength-ward)))):0;
- return {damage,counter,hp,rally,ward,enemyWard,...(modern?{matchup:special,leaderBonus,counterTerrain,counterMatchup,counterSupport,counterRally}:{}),...(s.pincerRules===1?{pincer,counterPincer}:{}),...(fortDefense||counterFortDefense?{fortDefense,counterFortDefense}:{}),attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
+ return {damage,counter,hp,rally,ward,enemyWard,...(modern?{matchup:special,leaderBonus,counterTerrain,counterMatchup,counterSupport,counterRally}:{}),...(s.pincerRules===1?{pincer,counterPincer}:{}),...(s.battlefieldRules===1?{highGround:high,counterHighGround:counterHigh,breach:modern&&siegeBreach(s,u,target,damage,hp-damage,engine)}:{}),...(fortDefense||counterFortDefense?{fortDefense,counterFortDefense}:{}),attackerHP:health(u),targetHP:hp-damage,remainingHP:health(u)-counter,cover,bonus,terrainDefense,support:allyFormation.strength,enemySupport:enemyFormation.strength,bondLevel:allyFormation.level,attack:a.attack,defense,rank:veteranRank(u,engine),targetRank:d?veteranRank(target,engine):0,xpGain:health(u)-counter>0?veteranAward(u,true,damage>=hp,engine)-veteranXP(u):0}
 }
 // A damaged human encampment can stand down before another costly fight.
 // Only an explicit quoted order clears it: no spontaneous surrender, reward,
@@ -796,6 +809,7 @@ export function newLanding(seed=824199,options=null){
  const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.pincerRules===1)s.pincerRules=1;if(options?.frontierEncounters===1)s.frontierEncounters=1;if(options?.frontierEncounters===1&&options?.frontierStories===1)s.frontierStories=1;if(options?.frontierEncounters===1&&options?.frontierGuide===1)s.frontierGuide=1;if(options?.frontierEncounters===1&&options?.frontierParley===1)s.frontierParley=1;if(options?.riverNetworks===1&&options?.riverStories===1)s.riverStories=1;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.firstRuin===1&&options?.foundingCouncil===1)s.firstRuin=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.urbanSites===1)s.urbanSites=1;if(options?.gearTreeMode===1)s.gearTreeMode=1;if(options?.equipmentMode===1||options?.gearTreeMode===1){s.equipmentMode=1;s.wearableLoot=1;if(options?.wearableBuilds===1)s.wearableBuilds=1;}if(options?.riverNetworks===1)s.riverNetworks=1;if(options?.regionalClimate===1)s.regionalClimate=1;if(options?.spacedGates===1)s.spacedGates=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  if(options?.frontierPressure===1&&s.frontierEncounters===1)s.frontierPressure=1;
  if(options?.caravanRescue===1&&s.gearTreeMode===1&&s.frontierEncounters===1)s.caravanRescue=1;
+ if(options?.battlefieldRules===1&&tacticalRules(s)===2)s.battlefieldRules=1;
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -1767,7 +1781,7 @@ function migrateRival(s,j){
 export function rivalPerspective(s,j){
  const r=s.rivals[j],other=s.rivals.map((x,k)=>({x,k})).filter(x=>x.k!==j);
  return {...r,...(s.frontierEncounters===1?{frontierEncounters:1,frontierSites:s.frontierSites}:{}),...(s.frontierParley===1?{frontierParley:1}:{}),...(s.pincerRules===1?{pincerRules:1}:{}),...(s.unityRules===1?{unityRules:1}:{}),...(s.deliberateEconomy===1?{deliberateEconomy:1}:{}),...(urbanSitesEnabled(s)?{urbanSites:1}:{}),...(s.riverNetworks===1?{riverNetworks:1,riverCradle:s.riverCradle,gateSites:s.gateSites}:{}),...(s.regionalClimate===1?{regionalClimate:1}:{}),...(s.spacedGates===1?{spacedGates:1,gateSites:s.gateSites}:{}),...(s.peacefulRefit===1?{peacefulRefit:1}:{}),...(s.fieldworks===1?{fieldworks:1}:{}),...(s.mountainPass===1?{mountainPass:1}:{}),...(s.pavedRoads===1?{pavedRoads:1}:{}),...(s.fieldCare===1?{fieldCare:1}:{}),...(s.worldLaw?{worldLaw:s.worldLaw}:{}),directDiplomacy:true,...(tacticalRules(s)===2?{tacticalRules:2}:{}),...(s.culture&&!r.culture?{culture:initialCulture(true)}:{}),seed:s.seed,...(s.world?{world:s.world}:{}),arrival:s.arrival,turn:s.turn,pace:paceKey(s),...(s.expandedArms===1?{expandedArms:1}:{}),...(s.expandedWorks===1?{expandedWorks:1}:{}),...(s.openingPace===1?{openingPace:1}:{}),...(s.scenario?.pantheonStrength!==undefined||s.scenario?.cityStateStrength!==undefined?{scenario:{...(s.scenario.pantheonStrength!==undefined?{pantheonStrength:s.scenario.pantheonStrength}:{}),...(s.scenario.cityStateStrength!==undefined?{cityStateStrength:s.scenario.cityStateStrength}:{})}}:{}),...(s.cityStates?{cityStates:s.cityStates}:{}),nextId:s.nextId,improvements:s.improvements,sites:s.sites,log:[],victory:'',factionName:r.name,
- ...(s.frontierPressure===1?{frontierPressure:1}:{}),factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:playerFactionName(s),leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
+ ...(s.frontierPressure===1?{frontierPressure:1}:{}),...(s.battlefieldRules===1?{battlefieldRules:1}:{}),factionOrder:[j+1,0,...other.map(x=>x.k+1)],rivals:[{name:playerFactionName(s),leaderId:s.leaderId,arrival:s.arrival,cities:s.cities,units:s.units,treaty:r.treaty,tradeType:treatyKind(r),tradeSince:r.tradeSince??0,war:r.war,...(s.resourceAccord?{resourceAccord:s.resourceAccord}:{})},...other.map(({x,k})=>({name:x.name,cities:x.cities,units:x.units,treaty:false,unavailable:true,...(rivalsAtWar(s,j,k)?{war:true}:{})}))]};
 }
 // Rivals at war with each other: what one turn's fighting did to the others.
 function settleRivalBattles(s,j,p,battles){
@@ -2166,11 +2180,12 @@ case 'attack':{
  const t=combatTargets(s,u).find(t=>t.id===action.target&&t.rival===action.rival&&t.kind===action.kind);
  if(!t)return bad('Target out of range, not visible or not at war');
  const wild=t.kind==='hostile',r=wild?null:s.rivals[t.rival],target=(wild?s.frontierSites:t.kind==='city'?r.cities:r.units).find(v=>v.id===t.id),v=attackPreview(s,map,u,t,engine);
- battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter,attacker:unitTitle(u),defender:t.kind==='city'?t.name:unitTitle(target),attackerFaction:playerFactionName(s),defenderFaction:wild?'Frontier':r.name,presentation:{style:MILITARY[u.type].range>1?'ranged':'melee',attackerId:u.id,defenderId:target.id,defenderKind:t.kind,...(wild?{frontierType:target.type}:{}),attackerLost:v.remainingHP<=0,defenderLost:t.kind!=='city'&&v.targetHP<=0},...(v.rally||v.ward||v.enemyWard?{command:{rally:v.rally,ward:v.ward,enemyWard:v.enemyWard}}:{})};u.hp=v.remainingHP;u.mp=0;u.fortified=false;delete u.standingFortify;target.hp=v.targetHP;
+ battle={from:u.tile,to:t.tile,damage:v.damage,counter:v.counter,attacker:unitTitle(u),defender:t.kind==='city'?t.name:unitTitle(target),attackerFaction:playerFactionName(s),defenderFaction:wild?'Frontier':r.name,presentation:{style:MILITARY[u.type].range>1?'ranged':'melee',attackerId:u.id,defenderId:target.id,defenderKind:t.kind,...(v.breach?{breach:true}:{}),...(wild?{frontierType:target.type}:{}),attackerLost:v.remainingHP<=0,defenderLost:t.kind!=='city'&&v.targetHP<=0},...(v.rally||v.ward||v.enemyWard?{command:{rally:v.rally,ward:v.ward,enemyWard:v.enemyWard}}:{})};u.hp=v.remainingHP;u.mp=0;u.fortified=false;delete u.standingFortify;target.hp=v.targetHP;
  if(wild)recordCaravanStrike(s,u,target,v.damage);
  if(u.hp){companionAdvance(engine,s,u,'attack',1);strengthenBond(s,s.units,u);const before=veteranRank(u,engine);u.xp=veteranAward(u,true,!target.hp,engine);if(veteranRank(u,engine)>before)log(s,unitTitle(u)+' earned '+veteranName(u)+' rank.')}
  if(t.kind==='unit'&&isMilitary(target)&&target.hp){strengthenBond(s,r.units,target);const before=veteranRank(target,engine);target.xp=veteranAward(target,false,!u.hp,engine);if(veteranRank(target,engine)>before)log(s,unitTitle(target)+' earned '+veteranName(target)+' rank.')}
  if(!s.factionName||t.rival===0)log(s,battle.attackerFaction+' '+battle.attacker+' attacks '+(t.kind==='city'?t.name:battle.defenderFaction+' '+battle.defender)+' · '+v.damage+' damage, '+v.counter+' counter.');
+ if(v.breach){target.fortified=false;delete target.standingFortify;if(!s.factionName||t.rival===0)log(s,unitTitle(target)+' defenses breached · no longer fortified.')}
  if(!u.hp)s.units=s.units.filter(x=>x.id!==u.id);
  if(!target.hp){if(wild){const receipt=clearFrontier(s,u,target);if(receipt)rememberFrontierAftermath(s,target);const guide=receipt&&recruitFrontierGuide(s,target,u,map);if(receipt&&(!s.factionName))log(s,unitTitle(target)+' cleared · +'+receipt.gold+' gold'+(receipt.food?', +'+receipt.food+' food':'')+(guide?' · Trail guide joins (Auto explore next turn)':'')+'.')}else if(t.kind==='unit')r.units=r.units.filter(x=>x.id!==t.id);
  else if(MILITARY[u.type].range===1&&u.hp&&!(s.factionName&&t.rival!==0&&r.cities.length===1)){

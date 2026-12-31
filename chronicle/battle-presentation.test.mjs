@@ -40,6 +40,19 @@ test('brief ranged arc, melee nudge and reduced motion static receipt terminate;
  assert(!battleFrame(m,350).lost);assert(battleFrame(d,350).lost);
  for(const b of [m,r,d]){const f=battleFrame(b,0,true);assert.equal(f.lunge,0);assert.equal(f.shot,null);assert(f.damage&&f.counter&&f.settled);assert.equal(battleFrame(b,BATTLE_DURATION),null)}
 });
+test('surviving figures recoil only at a committed hit or counter and settle without motion for accessibility',()=>{
+ const m=fixture().out.battle,r=fixture('archer').out.battle,d=fixture('warrior',1).out.battle;
+ for(const b of [m,r]){
+  assert.equal(battleFrame(b,0).recoil,0);const land=b.presentation.style==='ranged'?.37:.24;
+  const t=(land+.10)*BATTLE_DURATION;assert(battleFrame(b,t).recoil>0);assert(battleFrame(b,t).recoil<=.12);
+  assert.equal(battleFrame(b,620).recoil,0);assert.equal(battleFrame(b,620).counterRecoil,0);
+  assert.equal(battleFrame(b,300,true).recoil,0);assert.equal(battleFrame(b,300,true).counterRecoil,0);
+ }
+ assert(battleFrame(m,(.24+.28)*BATTLE_DURATION).counterRecoil>0);
+ assert.equal(battleFrame(r,(.37+.28)*BATTLE_DURATION).counterRecoil,0);
+ assert.equal(battleFrame(d,300).recoil,0);
+ const breach={...r,presentation:{...r.presentation,breach:true}};assert(battleFrame(breach,330).recoil>battleFrame(r,330).recoil);
+});
 test('actual map battle paint keeps counters legible, clears stale fog, and reduced motion has no recurring frame',()=>{
  const {old,out,map,from,to}=fixture(),labels=[];let now=1000,reduced=false,scheduled=0,change,timeout;
  const ctx=new Proxy({fillText:(str,x,y)=>labels.push({str,x,y}),measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});

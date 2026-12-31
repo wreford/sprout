@@ -1,7 +1,11 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.03',
+ version:'2.04',
  cards:Object.freeze([
+  {kind:'Map combat animation',title:'Units react to the hit',detail:'Surviving figures recoil on impact and counterattack, then settle into their actual hexes.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Battlefield tactics',title:'Fight for the high ground',detail:'Ranged attacks gain +7 downhill or lose 5 uphill. Move to better positions before firing.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Battlefield tactics',title:'Break the defensive line',detail:'Siege units break a surviving enemy’s fortified stance. Follow with infantry to exploit it.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Combat feedback',title:'Feel a formation break',detail:'Actual siege breaches get a short crumbling impact and an honest battlefield label.',art:'art/frontier-fort-map-v178.webp',layout:'square'},
   {kind:'New tactical quest',title:'Rescue the caravan',detail:'Commit supplies and lead the raid before the deadline. Win one permanent mark to bank on departure.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
   {kind:'Landscape refinement',title:'Less repetitive woodlands',detail:'Connected charted woods combine existing painted groves for more varied grounded silhouettes.',art:'art/home-forest-v26.webp',layout:'landscape'},
   {kind:'Combat sound',title:'The wild frontier fights back',detail:'Wolf and boar encounters have three distinct tactile variants, with impact timed to the battle.',art:'art/frontier-boar-v190.webp',layout:'square'},

@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
 import {renderTacticalCue,TACTICAL_VARIANTS,tacticalCue,movementCue} from './tactical-sfx.js';import {battleCueFor} from './battle-presentation.js';
-const keys=['battle-melee','battle-clash','battle-ranged','battle-relic','battle-decisive','battle-decisive-ranged','battle-decisive-relic','fortify','battle-wolves','battle-boar','battle-frontier-clear'];
+const keys=['battle-melee','battle-clash','battle-ranged','battle-relic','battle-decisive','battle-decisive-ranged','battle-decisive-relic','fortify','battle-wolves','battle-boar','battle-frontier-clear','battle-breach'];
 const stats=s=>{let peak=0,power=0;for(const a of s){peak=Math.max(peak,Math.abs(a));power+=a*a}return {peak,rms:Math.sqrt(power/s.length)}};
 const hash=s=>createHash('sha256').update(Buffer.from(s.buffer)).digest('hex');
 test('original mono tactile effects are finite, bounded, short, reproducible and varied',()=>{
@@ -20,7 +20,7 @@ test('movement uses five distinct quiet finite texture families with three deter
  assert(!movementCue('battle-wolves'));
 });
 test('contact lands near actual visible melee and projectile impact, later counter is distinct',()=>{
- for(const [key,impact] of [['battle-melee',.164],['battle-clash',.164],['battle-ranged',.252],['battle-relic',.252],['battle-decisive-ranged',.252]]){
+ for(const [key,impact] of [['battle-melee',.164],['battle-clash',.164],['battle-ranged',.252],['battle-relic',.252],['battle-decisive-ranged',.252],['battle-breach',.252]]){
   const {samples,rate}=renderTacticalCue(key,0),rms=(a,b)=>stats(samples.slice(Math.round(a*rate),Math.round(b*rate))).rms;
   assert(rms(impact,impact+.08)>rms(impact-.06,impact-.015)*1.15,key);
   if(key==='battle-clash')assert(rms(.325,.405)>rms(.28,.31),key);
