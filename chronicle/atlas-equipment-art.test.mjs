@@ -13,3 +13,9 @@ test('measured outfit scale is constant, foot contact fixed, hit bounds and spar
  }
  const bytes=readFileSync(new URL('art/atlas-equipment-v194.webp',import.meta.url));assert(bytes.length<150000);assert.equal(bytes.subarray(8,12).toString(),'WEBP')
 });
+
+test('paper doll portraits match the same actually worn map outfit and are bounded original assets',async()=>{
+ const {atlasOutfitPortrait}=await import('./atlas-equipment-art.js');
+ assert.equal(atlasOutfitPortrait(hero,state()),'atlas-jackson.webp');assert.equal(atlasOutfitPortrait(hero,state('wayfinder-hat')),'atlas-portrait-hat-v196.webp');assert.equal(atlasOutfitPortrait(hero,state('traveller-coat')),'atlas-portrait-coat-v196.webp');assert.equal(atlasOutfitPortrait(hero,state('wayfinder-hat','traveller-coat')),'atlas-portrait-hat-coat-v196.webp');assert.equal(atlasOutfitPortrait(hero,{backpack:{items:[item('wayfinder-hat')]}}),'atlas-jackson.webp');
+ for(const name of ['hat','coat','hat-coat']){const bytes=readFileSync(new URL('art/atlas-portrait-'+name+'-v196.webp',import.meta.url));assert(bytes.length<90000);assert.equal(bytes.subarray(8,12).toString(),'WEBP')}
+});

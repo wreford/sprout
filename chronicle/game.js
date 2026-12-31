@@ -1,3 +1,4 @@
+import {atlasOutfitPortrait} from './atlas-equipment-art.js';
 import {attackSetups} from './attack-setup.js';
 import {expeditionDebriefHtml,expeditionDebriefToast} from './last-expedition.js';
 import {programRateText} from './city-programs.js';
@@ -92,7 +93,7 @@ function cardArt(key,large=false){if(key==='mountain-pass')return '<span aria-hi
 const newProjectSymbol={foundry:'metallurgy',press:'printing',waterworks:'sanitation',archive:'writing'};
 const pictured=key=>cardArt(key)||(newProjectSymbol[key]?'<span class="tech-icon project-emblem">'+techIcon(newProjectSymbol[key])+'</span>':'')||'<span aria-hidden="true" class="art-thumb" style="--ax:'+((artIndex[key]??0)%4)*100/3+'%;--ay:'+Math.floor((artIndex[key]??0)/4)*50+'%"></span>',thumb=key=>pictured(WORK_LOOKS[key]||key);
 const companionThumb=(key,css='picture-card')=>{const p=G.COMPANIONS[key];return p?'<span class="'+css+' companion-art" style="'+companionPortraitStyle(key,p.art)+'" aria-hidden="true"></span>':''};
-const unitThumb=u=>companionThumb(u.companion)||(u.variant?cardArt('signature-'+u.variant):thumb(u.type));
+const unitThumb=u=>u.type==='traveler'&&equipmentMode(state)?'<span aria-hidden="true" class="picture-card atlas-art atlas-worn-thumb" style="background-image:url(art/'+atlasOutfitPortrait(u,state)+');background-size:contain;background-repeat:no-repeat;background-position:center"></span>':companionThumb(u.companion)||(u.variant?cardArt('signature-'+u.variant):thumb(u.type));
 const projectThumb=k=>G.leader(state)?.unit.base===k?cardArt('signature-'+state.leaderId):thumb(k);
 const priorProjectCatalog=Object.fromEntries(Object.entries(G.PROJECTS).filter(([,p])=>!p.fieldCare&&!p.mountainPass));
 let societyPane='beliefs',councilFilter='all',councilSelection=null,civicPane='study';
@@ -471,13 +472,14 @@ attack:'<path d="m4 4 13 13m-4 0 4-4m-2 6 4-4M4 4l1 5 4-4ZM20 4 7 17m4 0-4-4"/>'
  move:'<path d="M4 6h6l-3 3M10 6 7 3M14 18h6l-3 3M20 18l-3-3M7 9l10 6"/>',
 auto:'<path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.2 2.2m8.4 8.4 2.2 2.2m0-12.8-2.2 2.2m-8.4 8.4-2.2 2.2"/><circle cx="12" cy="12" r="4"/>',
  gate:'<path d="M5 21V11a7 7 0 0 1 14 0v10M9 21V11a3 3 0 0 1 6 0v10M3 21h18"/>',
- kit:'<path d="M7 5h10v14H7ZM9 2h6M12 8l-2 4h4l-2 4"/>',
+ kit:'<path d="M5 8h14l2 12H3L5 8Zm3 0V5q0-2 4-2t4 2v3M4 13h16m-10-1h4v4h-4z"/>',
  settle:'<path d="M4 21V9l4-4 4 4v12M12 21V4h5v17M17 21v-8h4v8M2 21h20"/>',
 improve:'<path d="m5 21 10-10M13 5c3-3 5-3 8-2l-3 4 3 3-4 4-3-3-5 5-3-3 5-5-2-2Z"/>',
 production:'<path d="M2 21h20M4 21V10h4v11M8 13l6-4v12M14 13l6-4v12M4 10V4h4v6"/>',
 next:'<path d="M5 5v14l10-7ZM19 5v14"/>',
 wait:'<path d="M8 5v14M16 5v14"/>',
-units:'<path d="m12 3 8 4v10l-8 4-8-4V7ZM12 3v18M4 7l8 4 8-4"/>',
+units:'<path d="M3 21v-4q0-4 5-4t5 4v4M14 21v-4q0-3 4-3t4 3v4"/><circle cx="8" cy="8" r="4"/><circle cx="18" cy="9" r="3"/>',
+more:'<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
 city:'<path d="M3 21V9l4-4 4 4v12M11 21V3h5v18M16 21V11h5v10M1 21h22"/>'
 };
 const glyph=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+actionIcon[k]+'</svg>';
@@ -897,7 +899,7 @@ function renderOrders(nextOrder=null){
  const pass=known&&state.mountainPass===1&&tile.terrain==='mountain'&&[...state.cities,...state.rivals.flatMap(r=>r.cities)].some(c=>c.passTile===k&&c.buildings.includes('mountain-pass')),terrain=known?(pass?'Mountain Pass':safe(G.TERRAIN[tile.terrain][0])+(G.riverChannel(tile)?' · River':G.riverBank(tile)?' · Riverbank':'')):'Uncharted land',ready=readyUnits();
  if(u&&u.type==='traveler'){
   const {showRow:gateAction,status:idleGate}=atlasMapGate(engine,state,map),ruin=nearbyRuinAction(state),hasGateAction=gateAction&&!ruin,adventuring=atlasExploring(u),adventureText=atlasAdventureText(engine,state,map,u),gateDecision=atlasNextAction(engine,state,map,u),mainGate=nextOrder?.kind==='unit'&&nextOrder.id===u.id&&['enter','awaken'].includes(gateDecision.kind);
-  return '<div class="selection-line hero-selection">'+unitThumb(u)+'<div class="identity"><strong>Atlas Jackson</strong><small>'+u.mp+'/'+G.movement(u)+' moves · '+G.health(u)+' HP'+(G.standingFortified(u)?' · Fortified':u.held?' · Resting':'')+'</small></div>'+(state.units.some(v=>v.id!==u.id&&v.tile===u.tile)?cycleShortcut:'')+'</div><div class="quick-actions hero-actions">'+(G.resting(u)?quick('move','Wake','wake','','recommended'):u.mp?quick('move',moving?'Cancel':'Move','move',moving?'aria-label="Cancel movement"':'',moving?'active':''):'')+quick('kit','Gear','atlas-pack')+quick('units','More','hero-orders','',G.heroCommandOrder(engine,state,map,auto.focus)?'recommended':'')+(mainGate&&gateDecision.kind==='enter'?'':quick('auto',atlasExploring(u)?'Pause auto':'Auto explore','atlas-adventure','aria-pressed="'+String(adventuring)+'"',adventuring?'active':'recommended',state.landing))+'</div>'+(ruin?atlasRuinRow(ruin):hasGateAction?atlasCompactJourney(engine,state,map,null,{suppressStep:mainGate}):'<small class="atlas-gate-note">'+safe(adventureText||idleGate)+'</small>')
+  return '<div class="selection-line hero-selection">'+unitThumb(u)+'<div class="identity"><strong>Atlas Jackson</strong><small>'+u.mp+'/'+G.movement(u)+' moves · '+G.health(u)+' HP'+(G.standingFortified(u)?' · Fortified':u.held?' · Resting':'')+'</small></div>'+(state.units.some(v=>v.id!==u.id&&v.tile===u.tile)?cycleShortcut:'')+'</div><div class="quick-actions hero-actions">'+(G.resting(u)?quick('move','Wake','wake','','recommended'):u.mp?quick('move',moving?'Cancel':'Move','move',moving?'aria-label="Cancel movement"':'',moving?'active':''):'')+quick('kit','Gear','atlas-pack')+quick('more','More','hero-orders','',G.heroCommandOrder(engine,state,map,auto.focus)?'recommended':'')+(mainGate&&gateDecision.kind==='enter'?'':quick('auto',atlasExploring(u)?'Pause auto':'Auto explore','atlas-adventure','aria-pressed="'+String(adventuring)+'"',adventuring?'active':'recommended',state.landing))+'</div>'+(ruin?atlasRuinRow(ruin):hasGateAction?atlasCompactJourney(engine,state,map,null,{suppressStep:mainGate}):'<small class="atlas-gate-note">'+safe(adventureText||idleGate)+'</small>')
  }
  if(u?.type==='field-physician'){const care=G.fieldPhysicianOffer(state,map,u,undefined,engine),note=care.target?'Standing care · '+G.unitTitle(care.target)+' +'+care.gain+' HP next turn.':care.reason;return '<div class="selection-line">'+unitThumb(u)+'<div class="identity"><strong>Field physician</strong><small>'+u.mp+'/'+G.movement(u)+' moves · '+terrain+' · Noncombat</small></div>'+cycleShortcut+'</div><div class="quick-actions">'+(u.held?quick('wait','Wake','wake'):quick('move',moving?'Inspect':'Move','move','','',!u.mp))+quick('units','Units','unit-list')+'</div><div class="action-note">'+safe(note)+'</div>'}
  if(u){

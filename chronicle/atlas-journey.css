@@ -315,7 +315,7 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
   width:18px;height:18px;display:grid;place-items:center;background:#16140f;border:1px solid #997d4f;border-radius:4px;
  }
  #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed):has(.selection-line) #sheet-toggle span::before{content:'⌄';font-size:15px;line-height:1;color:#e5c782}
- #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed):has(.selection-line) .sheet{padding:3px 5px 5px}
+ #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed):has(.selection-line) .sheet{padding:2px 5px 3px}
  #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .selection-line{min-height:44px;gap:5px}
  #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .selection-line>:is(.picture-card,.art-thumb,.military-thumb,.map-resource-icon){width:44px;height:44px;flex:none;align-self:center}
  #app[data-screen=orders] .inspector:not(.expanded):not(.collapsed) .selection-line:not(:has(>:is(.picture-card,.art-thumb,.military-thumb,.map-resource-icon))){padding-left:44px}
@@ -406,47 +406,28 @@ button.pack-grid-cell:focus-visible{z-index:5;outline:3px solid #f8e6b8;outline-
 
 .rebuild-scene{display:block;width:100%;max-height:150px;object-fit:cover;border-radius:5px;margin:8px 0;border:1px solid #795f36}.rebuild-checklist{list-style:none;padding:0;margin:6px 0}.rebuild-checklist li{font-size:13px;padding:3px 0}.rebuilding .choice{margin-top:7px}.rebuilding details a{color:#e5ce9c;font-size:12px}
 
-/* A real notebook tab strip: inactive leaves close against one continuous
-   page rail; only the active leaf opens onto the page. The old top/bottom
-   boxes otherwise extended beyond the 44px strip and looked unfinished.
-   Retain the full 44px touch target even for the visually shorter leaves. */
-#app .nav{
- border:0;
- padding-block:0;
- background:linear-gradient(var(--atlas-ink),var(--atlas-raised));
- box-shadow:inset 0 -1px var(--divider-rule);
- align-items:stretch;
-}
-#app .nav button,#app .nav button:not(.on){
- align-self:stretch;
- position:relative;
- min-height:44px;height:100%;
- border:0;border-radius:5px 5px 0 0;
- background:none;box-shadow:none;
- isolation:isolate;
- color:var(--divider-muted);
-}
-#app .nav button::before{
- display:block;content:"";position:absolute;z-index:-1;
- inset:4px 0 0;width:auto;height:auto;
- border:1px solid var(--divider-edge);border-bottom-color:var(--divider-rule);
- border-radius:5px 5px 0 0;
- background:var(--atlas-panel);box-shadow:none;opacity:1;
-}
+/* The expedition's command rail: six existing actions as engraved round
+   instruments, a single selected brass notch, no spreadsheet tab boxes. */
+#app .nav{border:0;padding-block:0;background:linear-gradient(#171611,#090c10);box-shadow:inset 0 -1px #96784c;align-items:stretch}
+#app .nav button,#app .nav button:not(.on){align-self:stretch;position:relative;min-height:44px;height:100%;border:0;border-radius:5px;background:none;box-shadow:none;isolation:isolate;color:var(--divider-muted)}
+#app .nav button svg{width:17px;height:17px;stroke:#bfc4b8;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;fill:#cbbd8c13}
+#app .nav button::before{display:block;content:"";position:absolute;z-index:-1;top:4px;left:50%;right:auto;bottom:auto;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;border:1px solid #63583f;background:radial-gradient(circle at 35% 25%,#2b2920,#101416 70%);box-shadow:inset 0 1px #d6b67922;opacity:1;pointer-events:none}
 #app .nav button::after{display:none}
-#app .nav button.on,#app .nav button[aria-selected=true]{
- background:none;box-shadow:none;color:#ffe3ab;
-}
-#app .nav button[aria-selected=true]::before{
- inset:0 0 0;width:auto;height:auto;
- border-color:var(--divider-rule);border-bottom-color:var(--divider-page);
- background:linear-gradient(#30261a,#1a1814 60%,var(--divider-page));
- box-shadow:inset 0 2px #d2ae6b;opacity:1;
-}
+#app .nav button.on,#app .nav button[aria-selected=true]{background:none;box-shadow:none;color:#ffe4a7}
+#app .nav button[aria-selected=true] svg{stroke:#ffe3a2;fill:#d6ba6e25;filter:drop-shadow(0 1px #000)}
+#app .nav button[aria-selected=true]::before{border-color:#e5ba73;background:radial-gradient(circle at 35% 22%,#725331,#281e12 72%);box-shadow:inset 0 1px #ffdda966,0 0 5px #d2a25a33}
+#app .nav button[aria-selected=true]::after{display:block;content:"";position:absolute;bottom:0;left:20%;right:20%;height:2px;width:auto;top:auto;background:#dfb46f;border-radius:2px;pointer-events:none}
 #app .nav button:active{transform:none}
 #app .nav button:disabled{opacity:1;color:#8c9898}
-#app .nav button:disabled::before{background:var(--atlas-ink)}
+#app .nav button:disabled::before{opacity:.50;background:var(--atlas-ink)}
 #app .nav button:disabled svg{stroke:#8c9898}
+@media(max-width:759px){#app .nav button{justify-content:flex-start;padding-top:5px;gap:3px}#app .nav button::before{width:22px;height:22px;top:2px}}
+@media(max-width:359px){#app .nav button svg{width:16px;height:16px}#app .nav button::before{width:21px;height:21px;top:2px}}
+@media(min-width:1150px){#app .nav button svg{display:none}#app .nav button::before{display:none}#app .nav button[aria-selected=true]::after{display:block;left:10%;right:10%}}
+#app .hud>div+div{border-left-color:#b4955a24}
+#app .hud small{font-weight:550;letter-spacing:.025em}
+#app .hud strong{font-weight:700;color:#f5ebd4}
+#app .hud #gold{color:#f4cd79}#app .hud #science{color:#b8e1e1}
 #app .hud #score-budget,#app .hud #science-budget{
  display:flex;flex-direction:column;align-items:center;justify-content:center;
  width:100%;min-width:0;height:42px;min-height:42px;
@@ -601,3 +582,5 @@ dialog .build-option .project-errand{display:block;color:#b6d2ba!important;margi
 .throne-gear-chevron{color:#d8b979;text-align:center}
 .throne-levels{margin:10px 0}
 .throne-levels summary{padding:10px 0;cursor:pointer}
+
+#app[data-screen=orders] .inspector:not(.expanded) .atlas-compact{margin-top:2px}

@@ -330,6 +330,19 @@ export function combatTargetMarks(legal,focused,seen){
  const targets=(focused?[focused]:legal).filter(t=>seen.has(t.tile));
  return {targets,keys:new Set(targets.map(t=>(t.rival+1)+':'+t.kind+':'+t.id))}
 }
+// Retain only one bounded overview backing surface. A changing snapshot
+// must repaint; a new selection/camera on the same frozen snapshot must not.
+export function createMiniBaseCache(make,paint){
+ let image=null,state=null,map=null;
+ return {
+  invalidate(s,m){if(s!==state||m!==map){state=null;map=null}},
+  read(s,m){
+   image??=make();
+   if(s!==state||m!==map||!Object.isFrozen(s)){paint(image);state=s;map=m}
+   return image;
+  }
+ };
+}
 export function mountMap(canvas,callbacks,mini){
  // Every tile question goes to the world on screen, whatever its size.
  const xy=k=>world.geo.xy(k),id=(x,y)=>world.geo.id(x,y),distance=(a,b)=>world.geo.distance(a,b),adjacent=k=>world.geo.adjacent(k);
@@ -1203,9 +1216,11 @@ export function mountMap(canvas,callbacks,mini){
  // The overview fits any world into the same small panel.
  function miniScale(){const {w:W,h:H}=world.geo;return Math.min(6.2,(MINI_W-16)/(SQ*(W+.5)),(MINI_H-12)/(1.5*TILT*(H+.4)))}
  const miniPoint=(k,r)=>{const [x,y]=xy(k);return [8+mapX(x,y,r),6+mapY(y,r)]};
- function drawMini(){
-  if(!mini||!world||mini.parentElement.hidden)return;
-  const c=mini.getContext('2d'),compact=world.geo.compact,r=miniScale(),s=r/6.2;mini.width=MINI_W;mini.height=MINI_H;
+ // The overview's opaque background depends only on the immutable world
+ // snapshot. Selecting a unit/tile redraws just the selection dot; never
+ // reconstruct thousands of unchanged known hex paths on every click.
+ const miniCache=createMiniBaseCache(()=>makeCanvas(MINI_W,MINI_H),image=>{
+  const compact=world.geo.compact,r=miniScale(),s=r/6.2,c=image.getContext('2d');
   c.fillStyle=CARTOGRAPHY_PALETTE.mini;c.fillRect(0,0,MINI_W,MINI_H);
   for(const k of world.seen){
    const [x,y]=miniPoint(k,r);c.beginPath();for(let i=0;i<6;i++){const a=(i*60-90)*Math.PI/180,px=x+r*Math.cos(a),py=y+r*TILT*Math.sin(a);if(i===0)c.moveTo(px,py);else c.lineTo(px,py)}c.closePath();
@@ -1214,8 +1229,14 @@ export function mountMap(canvas,callbacks,mini){
   }
   for(const t of cityStates(world.state))if(world.seen.has(t.tile)){const [x,y]=miniPoint(t.tile,r);c.fillStyle='#eedab5';c.beginPath();c.arc(x,y,Math.max(1.8,3*s),0,Math.PI*2);c.fill()}
   if(!compact)for(const q of [world.state,...world.state.rivals])for(const t of q.cities)if(world.seen.has(t.tile)){const [x,y]=miniPoint(t.tile,r);c.fillStyle='#0d1e2a';c.beginPath();c.arc(x,y,Math.max(1.6,4*s),0,Math.PI*2);c.fill()}
+ });
+ function drawMini(){
+  if(!mini||!world||mini.parentElement.hidden)return;
+  const compact=world.geo.compact,r=miniScale();
+  if(mini.width!==MINI_W)mini.width=MINI_W;if(mini.height!==MINI_H)mini.height=MINI_H;
+  const c=mini.getContext('2d');c.drawImage(miniCache.read(world.state,world.map),0,0);
   if(selection>=0){const [x,y]=miniPoint(selection,r);c.beginPath();c.arc(x,y,compact?4:3,0,Math.PI*2);c.fillStyle='#f7d58c';c.fill()}
  }
  if(mini)mini.addEventListener('click',e=>{if(!world)return;const box=mini.getBoundingClientRect(),r=miniScale(),x=(e.clientX-box.left)*MINI_W/box.width,y=(e.clientY-box.top)*MINI_H/box.height;let nearest=-1,best=Infinity;for(const k of world.seen){const [px,py]=miniPoint(k,r),d=(x-px)**2+(y-py)**2;if(d<best){best=d;nearest=k}}if(nearest>=0)center(nearest,true)});
- return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null,settleHint=null,battleTarget=null){const moved=!!world&&world.geo!==geometryOf(s);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}const previous=world;world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};world.neighborhood=previous?.state===s&&previous.map===map?previous.neighborhood:physicalUrbanMap(s,map,world.geo,world.owner,world.seen)||planCityNeighborhoods([...s.cities.map(c=>({...c,faction:0})),...s.rivals.flatMap((q,j)=>q.cities.map(c=>({...c,faction:j+1}))),...cityStates(s).map(c=>({...c,neutral:true,faction:-1}))],map,world.geo,world.owner,world.seen,s.improvements);useRegionalTerrain(s.arrival?.region);yieldCache.update(s,map,callbacks.yieldVersion?.());selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;settlementHint=settleHint;aimTarget=battleTarget;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(localMapMinRadius(w,h),35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,animateEvents,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
+ return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null,settleHint=null,battleTarget=null){const moved=!!world&&world.geo!==geometryOf(s);miniCache.invalidate(s,map);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}const previous=world;world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};world.neighborhood=previous?.state===s&&previous.map===map?previous.neighborhood:physicalUrbanMap(s,map,world.geo,world.owner,world.seen)||planCityNeighborhoods([...s.cities.map(c=>({...c,faction:0})),...s.rivals.flatMap((q,j)=>q.cities.map(c=>({...c,faction:j+1}))),...cityStates(s).map(c=>({...c,neutral:true,faction:-1}))],map,world.geo,world.owner,world.seen,s.improvements);useRegionalTerrain(s.arrival?.region);yieldCache.update(s,map,callbacks.yieldVersion?.());selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;settlementHint=settleHint;aimTarget=battleTarget;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(localMapMinRadius(w,h),35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,animateEvents,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
 }

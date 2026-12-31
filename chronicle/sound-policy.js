@@ -1,6 +1,7 @@
 // Sound follows actual actions/state deltas, not every render or AI order.
 import {visibleBattles,battleCueFor,strongestBattle} from './battle-presentation.js';
 import {PROJECTS} from './game-model.js?v=99-harvest';
+import {gearStats,packItems,stashItems} from './atlas-pack.js';
 export const SCORE_TRACKS=Object.freeze({journey:'./audio/theme.mp3?v=19',quiet:'./audio/quiet-v83.mp3',unwritten:'./audio/unwritten-v120.mp3',doorway:'./audio/doorway-stars-v152.mp3',river:'./audio/river-keeps-time-v160.mp3'});
 export const SCORE_MODES=Object.freeze(['cycle','journey','quiet','unwritten','doorway','river']);
 export const AUDIO_DEFAULTS=Object.freeze({music:true,sfx:true,muted:false,musicVolume:.38,sfxVolume:.55,musicTrack:'cycle',turnChime:false,ambience:false});
@@ -50,7 +51,10 @@ export function battleCue(after,result={}){
  const events=[...(result.battle?[result.battle]:[]),...(result.battles||[])];
  if(!events.length)return null;
  const visible=visibleBattles(events,new Set(after?.explored||[])),b=strongestBattle(visible);
- return battleCueFor(b)||(events.some(e=>!Number.isInteger(e.from)||!Number.isInteger(e.to))?'attack':null)
+ const cue=battleCueFor(b);
+ // An actual loss/capture in the same visual batch outranks a neutral clear.
+ if(cue==='battle-frontier-clear'&&visible.some(e=>battleCueFor(e)==='battle-decisive'))return 'battle-decisive';
+ return cue||(events.some(e=>!Number.isInteger(e.from)||!Number.isInteger(e.to))?'attack':null)
 }
 function gatePriority(before,after,result){
  const gate=gateCue(before,after);if(!gate)return null;
@@ -77,11 +81,35 @@ function questPriority(before,after,result,type){
  if(type==='attack'&&!result.battle&&!result.battles?.length)return 'attack';
  return studyCue(before,after)||'quest-complete';
 }
+// New acquisition is a claimed ID actually present in the owned collection.
+// A preview, reslot, auto-sale, stored item re-equip or replay is not new loot.
+export function rareGearCue(before,after){
+ if(!before||!after||after.turn<before.turn)return null;
+ const old=before.backpack?.claimed||[],next=after.backpack?.claimed||[];
+ if(next.length<=old.length)return null;
+ const earned=new Set(next.filter(id=>!old.includes(id)));
+ if(!earned.size)return null;
+ return [...packItems(after),...stashItems(after)].some(x=>earned.has(x.id)&&['Rare','Legendary'].includes(gearStats(x).rarity))?'rare-loot':null;
+}
+function gearChangeCue(type,before,after){
+ if(!before||!after)return null;
+ if(!['gear-equip','gear-keep','gear-discard','gear-take','gear-replace'].includes(type))return null;
+ const prior=new Set(packItems(before).map(x=>x.id)),packed=packItems(after);
+ if(['gear-equip','gear-replace','gear-take'].includes(type)&&packed.some(x=>!prior.has(x.id)))return type==='gear-take'?'loot':'gear-equip';
+ if(['gear-keep','gear-discard'].includes(type)){
+  const stored=new Set(stashItems(before).map(x=>x.id));
+  if(stashItems(after).some(x=>!stored.has(x.id)))return 'gear-store';
+ }
+ return null;
+}
 export function actionCue(type,terrain,automated=false,before=null,after=null,result={}){
  const gate=gatePriority(before,after,result);if(gate)return gate;
  const quest=questPriority(before,after,result,type);if(quest)return quest;
  if(automated)return null;
+ if(after?.victory&&!before?.victory)return outcomeCue(after.victory);
  if(result.battle||result.battles?.length)return battleCue(after,result);
+ if(type!=='expedition'&&rareGearCue(before,after))return studyCue(before,after)||'rare-loot';
+ if(before&&after&&['gear-equip','gear-keep','gear-discard','gear-take','gear-replace'].includes(type))return gearChangeCue(type,before,after);
  // The wheel's construction is a committed improvement at Atlas's current
  // tile, not the item preview, drag, or an unsuccessful use.
  if(type==='gear-use'&&before&&after){
@@ -120,6 +148,7 @@ export function turnCue(old,next,result={},turnChime=false){
  const quest=questPriority(old,next,result);if(quest)return quest;
  const battle=battleCue(next,result);if(battle)return battle;
  const landmark=landmarkCue(old,next);if(landmark)return landmark;
+ const rare=rareGearCue(old,next);if(rare)return rare;
  // The existing preference controls all routine end-turn feedback, not
  // just the empty turn sound. No additional settings or saved-state fields.
  if(!turnChime)return null;
@@ -133,7 +162,7 @@ export const watchGateCue=(before,next,result={})=>gatePriority(before,next,resu
 export function watchFrameCue(before,next,result={}){
  if(!before||!next)return null;
  if(next.victory&&!before.victory)return outcomeCue(next.victory);
- return (newDanger(before,next)&&battleCue(next,result)?'danger':null)||watchGateCue(before,next,result)||studyCue(before,next)||questPriority(before,next,result)||battleCue(next,result);
+ return (newDanger(before,next)&&battleCue(next,result)?'danger':null)||watchGateCue(before,next,result)||studyCue(before,next)||questPriority(before,next,result)||battleCue(next,result)||rareGearCue(before,next);
 }
 export function sceneCue(event){
  const kinds={capture:'danger','opening-find':'discovery','research-insight':'discovery','hero-command':'banner','companion-mastery':'banner','golden-age':'tradition',foundation:'settle',dimension:'return',gate:'gate-awaken',research:'research','domestic-rail':'complete','domestic-commerce':'treaty','maritime-commerce':'sail',chapter:'complete',wonder:'complete','resource-accord':'treaty',trade:'treaty',peace:'treaty'};

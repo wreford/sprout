@@ -1161,18 +1161,59 @@ dialog .battle-setup-card{grid-template-columns:minmax(0,1fr) auto;gap:6px;paddi
 .council-start .council-gain{color:#edcf8d;font-size:13px;font-weight:700}
 .council-start .default-bonus{border-color:#ab8d5c;background:linear-gradient(110deg,#2c2318,#161712)}
 
-/* Wearables are named equipment slots, not a spatial puzzle. */
+/* Atlas's equipment is a character sheet: actual worn items in physical sockets,
+   not a register or backpack grid. Art and action states share the existing model. */
 .wearable-art{background-image:url('art/atlas-equipment-v194.webp')!important;background-size:300% 200%!important;background-position:var(--gear-x) var(--gear-y)!important}
-.equipment-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}.equipment-head h2{margin:0}.equipment-head>small{color:var(--gold,#e9d098);white-space:nowrap;font-size:12px}
-.equipment-stats,.equipment-compare{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:8px 0}
-.equipment-stats span,.equipment-compare span{display:grid;gap:2px;text-align:center;background:#14191e;border:1px solid #51585b;border-radius:6px;padding:6px 2px;min-width:0}
-.equipment-stats small,.equipment-compare small{font-size:11px;white-space:nowrap}.equipment-stats b,.equipment-compare b{font-size:14px;white-space:nowrap;color:#efdcaa}
-.equipment-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
-.equipment-slot{display:flex;align-items:center;gap:5px;min-width:0;text-align:left;padding:6px 5px;min-height:62px;background:#13181d;border:1px solid #50575b;border-radius:7px;color:inherit}
-.equipment-slot.selected{border-color:#d7b876;background:#272219}.equipment-slot>span:last-child{min-width:0;display:grid;gap:3px}.equipment-slot small{font-size:11px;color:#d8c7a4}.equipment-slot strong{font-size:12px;line-height:1.25;overflow-wrap:anywhere}
-.equipment-slot-art{width:35px;min-width:35px;height:35px;display:grid;place-items:center}.equipment-slot-art .pack-icon{width:35px;height:35px}.equipment-empty{color:#869097;font-size:21px}
-.equipment-inspect{border-top:1px solid #4a5658;padding-top:9px;margin:8px 0}.equipment-inspect h3{margin:7px 0;font-size:15px}
-.equipment-current,.equipment-candidate{display:flex;gap:8px;align-items:center;margin:5px 0;min-width:0}.equipment-current>div,.equipment-candidate>div{flex:1;min-width:0;display:grid;gap:2px}.equipment-current small,.equipment-candidate small{font-size:12px;overflow-wrap:anywhere}.equipment-current .pack-icon,.equipment-candidate .pack-icon{flex:none;width:45px;height:45px}
-.equipment-candidate{border-top:1px solid #52585a;padding-top:8px}.equipment-candidate button{flex:none;min-height:44px;width:auto;padding:8px;font-size:13px}.equipment-actions{display:flex;gap:6px;margin:8px 0}.equipment-actions button{flex:1;min-height:44px;font-size:13px}
-.equipment-compare{margin:3px 0 9px}.equipment-compare span{padding:4px 1px}.equipment-compare b{font-size:12px}.equipment-crossing{display:flex;flex-wrap:wrap;gap:6px}.equipment-crossing>span{display:flex;align-items:center;gap:4px;font-size:12px;padding:4px;border:1px solid #455257;border-radius:5px}.equipment-crossing .pack-icon{width:29px;height:29px}
-@media(max-width:360px){.equipment-slot{min-height:49px;padding:4px;gap:4px}.equipment-slot-art,.equipment-slot-art .pack-icon{width:32px;min-width:32px;height:32px}.equipment-slot strong{font-size:11px}.equipment-slots{gap:4px;margin:7px 0}.equipment-stats small,.equipment-compare small{font-size:10px}.equipment-head h2{font-size:21px}.equipment-head>small{font-size:11px}.equipment-inspect h3{margin:5px 0}.equipment-stats span,.equipment-compare span{padding:5px 1px}}
+.equipment-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}.equipment-head h2{margin:0;font-size:23px}.equipment-kicker{display:block;color:#c2a46e;font-size:10px;letter-spacing:.12em;text-transform:uppercase}.equipment-head>small{color:#dec18a;white-space:nowrap;font-size:11px}
+.equipment-doll{display:grid;grid-template-columns:minmax(0,1fr) minmax(84px,1.38fr) minmax(0,1fr);grid-template-areas:"head portrait relic" "gloves portrait body" "boots portrait accessory";grid-template-rows:repeat(3,minmax(66px,auto));gap:5px 7px;margin:7px 0 6px;isolation:isolate;position:relative;padding:5px 2px;align-items:stretch}
+.equipment-portrait{grid-area:portrait;position:relative;display:grid;place-items:center;min-width:0;margin:0;isolation:isolate;background:radial-gradient(ellipse at center,#30281b 0%,transparent 70%)}
+.equipment-portrait::before{content:"";position:absolute;inset:5% 3%;z-index:-1;border-radius:48% 48% 44% 44%;border:1px solid #705b3655;background:radial-gradient(ellipse at 50% 45%,#44342080,#1a17117a 55%,transparent 72%);box-shadow:0 0 0 3px #b49a5b14}
+.equipment-portrait img{position:absolute;width:100%;height:100%;object-fit:contain;object-position:center;display:block;filter:drop-shadow(0 5px 4px #000b);pointer-events:none}
+.equipment-slot-head{grid-area:head}.equipment-slot-gloves{grid-area:gloves}.equipment-slot-boots{grid-area:boots}.equipment-slot-body{grid-area:body}.equipment-slot-accessory{grid-area:accessory}.equipment-slot-relic{grid-area:relic}
+.equipment-slot{position:relative;min-width:0;display:grid;justify-items:center;align-content:center;gap:3px;text-align:center;padding:4px 3px;min-height:66px;border:1px solid #695738;background:radial-gradient(ellipse at 50% 25%,#3a3122,#171712 65%,#0d1114);border-radius:8px;color:#f5e6c8;box-shadow:inset 0 1px #c4a46a3b,inset 0 -2px #080807,0 1px 3px #0007}
+.equipment-slot.vacant{border-style:dashed;border-color:#59605a;background:#101518;box-shadow:none;color:#aeb6b3}.equipment-slot.selected{border:1px solid #e4bb78;background:radial-gradient(ellipse at 50% 25%,#544024,#251e13 70%);box-shadow:inset 0 0 0 1px #8d6d3b,0 0 8px #bd955b30;color:#ffe6b1}
+.equipment-slot>span:last-child{min-width:0;display:block;max-width:100%}.equipment-slot small,.equipment-slot strong{display:block;overflow-wrap:anywhere;line-height:1.15}.equipment-slot small{font-size:10px;color:#d2be91;font-weight:500}.equipment-slot strong{font-size:11px;color:inherit;font-weight:650}.equipment-slot.vacant small{color:#b7c0be}
+.equipment-slot-art{width:35px;height:35px;position:relative;display:grid;place-items:center}.equipment-slot-art .pack-icon,.equipment-slot-art .pack-art{width:35px;height:35px;display:block;border:0;background-color:transparent;box-shadow:none}.equipment-empty{opacity:.36;display:grid;place-items:center}.equipment-slot-count{position:absolute;top:-5px;right:-8px;background:#2d2415;color:#ffe2a5;border:1px solid #9c7f47;border-radius:9px;min-width:16px;height:16px;line-height:14px;font-size:10px;font-weight:700;text-align:center}
+.equipment-stats,.equipment-compare{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-block:1px solid #605036;margin:6px 0 8px;padding:5px 0;background:#111417}
+.equipment-stats span,.equipment-compare span{min-width:0;display:grid;justify-items:center;gap:2px;text-align:center;padding:0 2px}.equipment-stat+.equipment-stat{border-left:1px solid #74624455}.equipment-stat b{grid-row:1;display:flex;align-items:center;justify-content:center;gap:3px;color:#f7e3b1;font-size:14px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}.equipment-stat svg{width:13px;height:13px;color:#d8c2a0;flex:none}.equipment-stat small{grid-row:2;font-size:10px;white-space:nowrap;color:#bfc6c2}
+.equipment-inspect{border-top:0;padding-top:0;margin:5px 0 8px}.equipment-inspect h3{font:600 16px/1.2 Georgia,serif;color:#ead3a2;margin:6px 0}.equipment-current,.equipment-candidate{display:flex;gap:8px;align-items:center;margin:5px 0;min-width:0}.equipment-current>div,.equipment-candidate>div{flex:1;min-width:0;display:grid;gap:2px}.equipment-current small,.equipment-candidate small{font-size:12px;overflow-wrap:anywhere}.equipment-current .pack-icon,.equipment-candidate .pack-icon{flex:none;width:45px;height:45px}
+.equipment-candidate{border-top:1px solid #52585a;padding-top:8px}.equipment-candidate button{flex:none;min-height:44px;width:auto;padding:8px;font-size:13px}.equipment-actions{display:flex;gap:6px;margin:8px 0}.equipment-actions button{flex:1;min-height:44px;font-size:13px}.equipment-compare{margin:3px 0 9px}.equipment-compare .equipment-stat b{font-size:12px}.equipment-crossing{display:flex;flex-wrap:wrap;gap:6px}.equipment-crossing>span{display:flex;align-items:center;gap:4px;font-size:12px;padding:4px;border:1px solid #455257;border-radius:5px}.equipment-crossing .pack-icon{width:29px;height:29px}
+@media(max-width:359px),(max-height:620px){.equipment-doll{grid-template-rows:repeat(3,minmax(57px,auto));gap:4px;margin-block:4px;padding:2px 0}.equipment-slot{min-height:57px;padding:3px 2px;gap:1px}.equipment-slot-art,.equipment-slot-art .pack-icon,.equipment-slot-art .pack-art{width:28px;height:28px}.equipment-slot small{font-size:9px}.equipment-slot strong{font-size:10px}.equipment-slot-count{right:-5px;top:-4px}.equipment-head h2{font-size:21px}.equipment-head>small{font-size:10px}.equipment-kicker{font-size:9px}.equipment-stats{padding:4px 0;margin:3px 0 5px}.equipment-stat b{font-size:12px}.equipment-stat svg{width:11px;height:11px}.equipment-stat small{font-size:9px}.equipment-current .pack-icon{width:38px;height:38px}.equipment-inspect h3{margin:3px 0}.equipment-actions{margin:5px 0}}
+
+
+/* Expedition hardware: tactile brass and lacquer, not form controls. Map art
+   remains bright and still; only the existing chrome is re-surfaced. */
+#app[data-screen=orders] .inspector:not(.expanded){background-color:rgba(8,11,12,.84);background-image:linear-gradient(145deg,#b7954a0c,transparent 42%);border-color:#aa8c58;border-radius:12px;box-shadow:0 6px 15px #0009,inset 0 1px #ecd39a24}
+#app[data-screen=orders] .inspector:not(.expanded) .sheet{padding-top:5px;padding-bottom:7px}
+#app[data-screen=orders] .selection-line .identity strong{font-family:Georgia,serif;font-weight:600;color:#f5e6c8}
+#app[data-screen=orders] .quick-action:not(.recommended):not(.active),#app[data-screen=orders] .selection-line .next-unit{background:linear-gradient(145deg,#2b302de0,#111a18df);border-color:#66695a;box-shadow:inset 0 1px #e5c68924,inset 0 -2px #0006;border-radius:8px}
+#app[data-screen=orders] .quick-action.recommended,#app[data-screen=orders] .quick-action.active{background:linear-gradient(145deg,#4b3820,#251c13);border-color:#c4a16b;box-shadow:inset 0 1px #f4d69d42,inset 0 -2px #0e0a06;border-radius:8px;color:#ffe5b5}
+#app[data-screen=orders] .map-tools{border-radius:10px;border-color:#84734d;box-shadow:0 3px 9px #0009,inset 0 1px #d8bd6e27}
+#app[data-screen=orders] .map-tools button{box-shadow:inset 0 1px #b99e5720,inset 0 -1px #0006}
+#app[data-screen=orders] #next{border-radius:50%;box-shadow:0 0 0 2px #080b0de0,0 0 0 3px #997b4766,0 4px 8px #0009,inset 0 1px 2px #fff1bd55,inset 0 -3px 4px #28201450}
+#app[data-screen=orders] #next:not([data-kind=threat]):not([data-kind=auto]):not([data-kind=battle-move]):not([data-kind=battle-attack]){background:radial-gradient(ellipse at 35% 20%,#49361f,#292013 66%,#15130f);border-color:#d9b778;color:#ffdfa2}
+#app[data-screen=orders] #next[data-kind=turn]{background:radial-gradient(ellipse at 32% 22%,#f2db9f,#d3af6d 65%,#99733f);color:#1c180e;border-color:#f6dca0}
+#app[data-screen=orders] #next svg{width:23px;height:21px;filter:drop-shadow(0 1px #0003)}
+#app[data-screen=orders] #next-text{max-width:52px;font-size:10px;font-weight:700;line-height:1.05}
+#app[data-screen=orders] #turn-notice{background:#17120b;color:#f8d899;border-radius:50%;border-color:#c7a86b}
+#app:not([data-screen=orders]) #next{border-radius:12px;box-shadow:inset 0 1px #dfc38c33,inset 0 -2px #0006}
+#app .sheet .choice,dialog#dialog:not(.programming-workspace) .choice{border-radius:9px;box-shadow:inset 0 1px #d4b77717,inset 0 -1px #0005}
+#app .sheet .choice:not(.selected):not([aria-pressed=true]):not(.primary),dialog#dialog:not(.programming-workspace) .choice:not(.selected):not([aria-pressed=true]):not(.primary){background-image:linear-gradient(135deg,#c2a2610a,transparent 45%)}
+#app .sheet .choice.selected,#app .sheet .choice[aria-pressed=true],dialog#dialog:not(.programming-workspace) .choice.selected,dialog#dialog:not(.programming-workspace) .choice[aria-pressed=true]{box-shadow:inset 0 1px #e7c78340,inset 0 -2px #0006}
+dialog#dialog:not(.programming-workspace){border-color:#96774c;border-radius:13px;background-color:#0c1012;background-image:linear-gradient(150deg,#65432924,transparent 34%);box-shadow:0 0 0 2px #0a0908,0 15px 50px #000b,inset 0 1px #e0b87332}
+dialog#dialog:not(.programming-workspace) h2{font-family:Georgia,serif;color:#fae6bd;letter-spacing:.015em;text-shadow:0 1px #0009}
+dialog#dialog:not(.programming-workspace) .close{background:linear-gradient(145deg,#252821,#141914);border-color:#86744f;border-radius:9px;box-shadow:inset 0 1px #d7b67425,inset 0 -2px #0004;color:#f0dec0}
+@media(prefers-reduced-transparency:reduce){#app[data-screen=orders] .inspector:not(.expanded){background:#101419}}
+@media(max-width:359px){#app[data-screen=orders] #next-text{max-width:49px;font-size:9.5px}}
+
+/* Match the item seals to the same brass frame; rarity remains in the item
+   description rather than a distracting blue patch behind its cutout. */
+.equipment-doll .equipment-slot-art .pack-icon{background:none;border:0;box-shadow:none}
+dialog#dialog .equipment-actions button{background:linear-gradient(145deg,#292820,#141918);border:1px solid #8b7752;box-shadow:inset 0 1px #d7b6742c,inset 0 -2px #0005;border-radius:8px;color:#f1e4c9}
+dialog#dialog .equipment-actions button[data-do=gear-enhance]{background:linear-gradient(145deg,#4b3820,#251c13);border-color:#ca9d61;color:#ffe2ac}
+dialog#dialog .equipment-inspect+.equipment-sanctuary{min-height:44px;padding:5px 9px;margin:4px 0;font-size:13px}
+dialog#dialog .equipment-sanctuary small{display:inline;margin:0 0 0 6px;font-size:11px}
+#app[data-screen=orders] .atlas-worn-thumb{background-size:contain;background-repeat:no-repeat;background-position:center;filter:none}
+@media(max-height:620px){.equipment-kicker{display:none}.equipment-doll{grid-template-rows:repeat(3,minmax(52px,auto));gap:3px 4px}.equipment-slot{min-height:52px;padding:2px;gap:0}.equipment-slot-art,.equipment-slot-art .pack-icon,.equipment-slot-art .pack-art{width:24px;height:24px}.equipment-inspect>.small-note{font-size:11px;line-height:1.2}.equipment-actions{margin-block:4px}.equipment-current{margin:3px 0}}
+.equipment-bonus{margin:3px 0 5px;font-size:11px;line-height:1.25;color:#b4ceab}
+.equipment-bonus.caution{color:#e1b689}

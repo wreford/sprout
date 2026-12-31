@@ -11,3 +11,8 @@ export function atlasOutfitIndex(unit,state){
  const hat=worn.some(item=>item?.type==='wayfinder-hat'),coat=worn.some(item=>item?.type==='traveller-coat');
  return hat&&coat?64:hat?62:coat?63:null;
 }
+
+// The paper doll uses the same genuinely worn look, at portrait resolution.
+export function atlasOutfitPortrait(unit,state){
+ const n=atlasOutfitIndex(unit,state);return n===62?'atlas-portrait-hat-v196.webp':n===63?'atlas-portrait-coat-v196.webp':n===64?'atlas-portrait-hat-coat-v196.webp':'atlas-jackson.webp';
+}

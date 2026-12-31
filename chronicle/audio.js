@@ -87,6 +87,11 @@ export function playSound(event){
  case 'gate-restore':case 'gate':tone(78,.72,.17,0,'sine',140);tone(180,.58,.07,.12,'sine',350);noise(.38,.06,.20,1200);chime(66,.32,.10,.65);chime(73,.47,.09,.85);break;
  case 'return':tone(140,.60,.12,0,'sine',63);noise(.44,.08,0,540);chime(62,.27,.12,.64);chime(69,.42,.10,.76);break;
  case 'loot':noise(.10,.06,0,1050);chime(64,.06,.10,.36);chime(71,.19,.11,.52);break;
+ // Short tactile pack sounds: a buckle settles, a wrapped item slides into
+ // a case, or a rare object answers with a single inharmonic resonance.
+ case 'gear-equip':noise(.045,.065,0,2100);tone(156,.11,.095,.025,'triangle',101);noise(.04,.052,.10,950);break;
+ case 'gear-store':noise(.13,.055,0,720);tone(99,.085,.065,.08,'triangle',65);noise(.035,.045,.15,1650);break;
+ case 'rare-loot':noise(.065,.055,0,1300);tone(142,.22,.11,.035,'triangle',98);tone(587,.42,.10,.095,'sine',564);tone(1309,.24,.035,.11,'sine',1281);tone(1927,.13,.018,.13,'sine',1840);break;
  case 'enhance':tone(130,.38,.12,0,'sine',240);chime(69,.13,.12,.52);chime(76,.29,.10,.66);break;
  case 'excavate':noise(.12,.13,0,920);tone(120,.17,.08,.05,'triangle',89);noise(.09,.09,.16,1700);break;
  // Two brief mechanical contacts and one damped, falling bronze resonance.
@@ -108,6 +113,8 @@ export function playSound(event){
  // Stylized rustle, growl and contact for visible animal encounters, not a recording.
  case 'battle-wolves':noise(.16,.075,0,660);tone(124,.16,.085,.025,'triangle',87);noise(.08,.095,.12,1630);tone(171,.10,.075,.16,'triangle',104);break;
  case 'battle-boar':noise(.17,.10,0,360);tone(80,.19,.10,.02,'triangle',52);noise(.11,.13,.18,710);tone(105,.11,.075,.20,'sine',60);break;
+ // A cleared frontier ends in a short exhale, not the heavy loss impact.
+ case 'battle-frontier-clear':noise(.09,.10,0,860);tone(132,.17,.11,.04,'triangle',78);noise(.22,.045,.13,440);tone(376,.24,.058,.18,'sine',355);break;
  case 'battle-decisive':noise(.085,.14,0,1580);tone(118,.26,.135,.07,'triangle',61);noise(.23,.10,.14,490);tone(411,.29,.04,.09,'sine',301);break;
  case 'fortify':noise(.11,.09,0,500);tone(160,.16,.08,.05,'triangle',100);break;
  case 'improve':noise(.11,.16,0,1150);tone(180,.17,.10,.04,'triangle',110);chime(67,.20,.17);break;

@@ -1,7 +1,12 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.95',
+ version:'1.96',
  cards:Object.freeze([
+  {kind:'Adventure interface',title:'A hero, not a backpack',detail:'Illustrated Atlas paper doll, six real gear slots and a single passive-stat strip.',art:'art/atlas-portrait-hat-coat-v196.webp',layout:'portrait'},
+  {kind:'Illustrated discovery',title:'Choose research directly',detail:'Larger illustrated technology cards show real effects, prerequisites, cost and time.',art:'art/atlas-library-v49.webp',layout:'landscape'},
+  {kind:'Game feel',title:'Tactile map commands',detail:'Engraved command rail, round primary action and translucent journal-style surfaces.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
+  {kind:'Sound refinement',title:'Hear meaningful rewards',detail:'Distinct short sounds for rare loot, equipping, storing gear and clearing frontier threats.',art:'art/atlas-equipment-v194.webp',layout:'landscape'},
+  {kind:'Measured performance',title:'A faster regional minimap',detail:'Cache the unchanged minimap backdrop; selection redraws only its marker.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Tactical combat',title:'Attack in two taps',detail:'Inspect a specific enemy, see actual odds, then attack. Reposition first if it helps.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'World encounters',title:'The frontier has more stories',detail:'New worlds have finite local and regional dangers, scaled from 6 to 24 encounters.',art:'art/frontier-wolves-v190.webp',layout:'square'},
   {kind:'Meaningful events',title:'What happens after a battle',detail:'Clear a first wolf pack, boar or raider camp for optional aftermath choices at the real site.',art:'art/frontier-boar-v190.webp',layout:'square'},

@@ -11,6 +11,7 @@ export function visibleBattles(events,seen){
 export function battleCueFor(b){
  if(!b)return null;
  if(!b.presentation)return 'attack';
+ if(b.presentation.defenderKind==='hostile'&&b.presentation.defenderLost&&!b.presentation.attackerLost&&!b.capture)return 'battle-frontier-clear';
  if(battlePriority(b)===3)return 'battle-decisive';
  if(b.presentation.style==='ranged'||b.presentation.style==='relic')return 'battle-ranged';
  if(b.presentation.defenderKind==='hostile'&&b.presentation.frontierType==='frontier-wolves')return 'battle-wolves';

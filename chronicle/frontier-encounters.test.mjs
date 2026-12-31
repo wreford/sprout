@@ -31,7 +31,7 @@ test('actual known target, combat quote, one-time reward, save and route release
   const u=state.units.find(v=>v.id===hero.id),target=G.combatTargets(state,u).find(v=>v.id===q.id);
   assert.equal(target.rival,-1);const quote=G.attackPreview(state,map,u,target,E);
   const result=G.transition(E,state,map,{type:'attack',unit:u.id,rival:-1,target:q.id,kind:'hostile'});assert.equal(result.error,'');assert.equal(result.battle.damage,quote.damage);assert.equal(result.battle.counter,quote.counter);assert.equal(result.battle.presentation.frontierType,q.type);
-  const cue=quote.targetHP===0?'battle-decisive':q.type==='frontier-wolves'?'battle-wolves':q.type==='frontier-boar'?'battle-boar':quote.counter>0?'battle-clash':'battle-melee';assert.equal(battleCue(result.state,result),cue);assert.equal(actionCue('attack',map[tile].terrain,true,state,result.state,result),null);assert.equal(battleCue({...result.state,explored:result.state.explored.filter(k=>k!==q.tile)},result),null);
+  const cue=quote.targetHP===0&&quote.remainingHP>0?'battle-frontier-clear':quote.targetHP===0?'battle-decisive':q.type==='frontier-wolves'?'battle-wolves':q.type==='frontier-boar'?'battle-boar':quote.counter>0?'battle-clash':'battle-melee';assert.equal(battleCue(result.state,result),cue);assert.equal(actionCue('attack',map[tile].terrain,true,state,result.state,result),null);assert.equal(battleCue({...result.state,explored:result.state.explored.filter(k=>k!==q.tile)},result),null);
   assert.equal(result.state.frontierSites.find(v=>v.id===q.id).hp,quote.targetHP);
   assert.equal(result.state.units.find(v=>v.id===hero.id).hp,quote.remainingHP);
   state=edit(result.state,v=>{v.units.find(u=>u.id===hero.id).mp=3});assert(++rounds<5);
@@ -81,6 +81,7 @@ test('boar and wolves have distinct actual visible melee cues; ranged and decisi
   assert.equal(battleCue(result.state,result),kind==='frontier-wolves'?'battle-wolves':'battle-boar');
   assert(!JSON.stringify(result.state).includes('"presentation"'));
   assert.equal(battleCue(result.state,{battle:{...result.battle,presentation:{...result.battle.presentation,style:'ranged'}}}),'battle-ranged');
-  assert.equal(battleCue(result.state,{battle:{...result.battle,presentation:{...result.battle.presentation,defenderLost:true}}}),'battle-decisive');
+  const clear={...result.battle,presentation:{...result.battle.presentation,defenderLost:true}};assert.equal(battleCue(result.state,{battle:clear}),'battle-frontier-clear');
+  const loss={...result.battle,presentation:{...result.battle.presentation,attackerLost:true}};assert.equal(battleCue(result.state,{battles:[clear,loss]}),'battle-decisive');
  }
 });
