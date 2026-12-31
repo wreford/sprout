@@ -20,3 +20,10 @@ export function encounterBonusText(d){
  const {food,science,radius}=d.bonus;
  return [food&&'+'+food+' capital food',science&&'+'+science+' science',radius&&'Chart land within '+radius+' hexes of the ruin'].filter(Boolean).join(' · ');
 }
+
+// Derived from the actual paid route and explicit claim, not from visiting,
+// starting, waiting, repeating a route or merely showing the offer.
+export function ruinExpeditionReceipt(s){
+ if(s?.gearTreeMode!==1)return null;
+ return (s.fieldFinds||[]).find(q=>{const r=ruinEncounterReceipt(q);return r&&Number.isSafeInteger(q.tile)&&q.key==='ruin:'+q.tile&&s.sites?.includes(q.tile)&&s.explored?.includes(q.tile)&&Number.isSafeInteger(q.resolved)&&q.resolved>=r.ready&&q.resolved<=s.turn&&Number.isSafeInteger(q.choice)&&q.choice>=0&&q.choice<3;})||null;
+}

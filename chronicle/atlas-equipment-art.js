@@ -7,7 +7,7 @@ export const ATLAS_OUTFIT_ART=Object.freeze({
 });
 export function atlasOutfitIndex(unit,state){
  if(unit?.type!=='traveler'||unit.faction||state?.equipmentMode!==1)return null;
- const worn=Array.isArray(state.backpack?.items)?state.backpack.items:[];
+ const worn=state.gearTreeMode===1?[{type:state.gearTreeArrival?.type}]:Array.isArray(state.backpack?.items)?state.backpack.items:[];
  const hat=worn.some(item=>item?.type==='wayfinder-hat'),coat=worn.some(item=>item?.type==='traveller-coat');
  return hat&&coat?64:hat?62:coat?63:null;
 }

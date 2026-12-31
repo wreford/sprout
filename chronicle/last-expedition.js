@@ -1,3 +1,4 @@
+import {gearTreeStatus,gearTreeMode} from './gear-tree.js';
 // A presentation receipt, never a reward source. It is written only after a
 // successful crossing/bank/restart, from the same committed ledger and gear.
 import {ledgerOf,runKey} from './legacy-profile.js?v=99-harvest';
@@ -32,7 +33,7 @@ export const lastExpeditionOf=a=>a?.lastExpedition?.version===1?a.lastExpedition
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const names={crossed:'Gateway crossed',retreated:'Retreated',fallen:'Atlas fell',failed:'Defeated',withdrawn:'Expedition left',completed:'Journey completed'};
 const plural=(n,word)=>n+' '+(n===1?word:word.endsWith('y')?word.slice(0,-1)+'ies':word+'s');
-export function expeditionDebriefHtml(archive){
+export function expeditionDebriefHtml(archive,{gearLink=true}={}){
  const q=lastExpeditionOf(archive);if(!q)return '';
  const status=masteryStatus(archive),heading=(names[q.kind]??'Expedition ended')+' · Turn '+safeCount(q.turn);
  const details=[q.discoveries?plural(safeCount(q.discoveries),'discovery')+' banked':'',q.otherWorlds?plural(safeCount(q.otherWorlds),'other world')+' recorded':'',q.whole?safeCount(q.recordedMarks)+' marks in this journey’s record':''].filter(Boolean);
@@ -41,7 +42,8 @@ export function expeditionDebriefHtml(archive){
  const retained=q.version===1?'<p><b>'+plural(gear.length,'packed item')+' · '+plural(safeCount(q.storedCount),'stored item')+' · '+plural(safeCount(q.gems),'Chrono gem')+'</b>'+(q.gemToll?' · '+plural(safeCount(q.gemToll),'gem')+' spent crossing':'')+'</p>':'<p>'+plural(gear.length,'packed item')+' recorded'+(q.gemToll?' · '+plural(q.gemToll,'gem')+' spent crossing':'')+'</p>';
  const found=q.version===1&&q.recoveredCount?'<p>Finds from that Earth: '+safeCount(q.recoveredCount)+' retained'+(recovered.length?' · '+recovered.map(label).join(' · '):'')+'</p>':'';
  const carried=[q.relics?plural(safeCount(q.relics),'relic memory'):'',q.knowledge?plural(safeCount(q.knowledge),'knowledge memory'):'',q.companions?plural(safeCount(q.companions),'companion'):''].filter(Boolean),carry=carried.length?'<p>'+carried.join(' · ')+' carried</p>':'';
+ const blueprints=gearTreeStatus(archive),gearReady=gearLink&&gearTreeMode(head(archive))&&blueprints.enabled?'<button class="choice" data-do="sanctuary"><span><strong>Gear unlocks</strong><small>'+e(blueprints.available?plural(blueprints.available,'gear point')+' ready':plural(blueprints.nextAt-blueprints.marks,'mark')+' to next gear point')+'</small></span><span>›</span></button>':'';
  const mastery=status.enabled?'<p><b>'+(status.available?plural(status.available,'mastery point')+' available now':plural(Math.max(0,status.nextAt-status.lifetime),'mark')+' to next mastery point')+'</b>'+ (q.newMasteries?' · '+plural(safeCount(q.newMasteries),'new skill option')+' opened':'')+'</p>':'';
- return '<section class="last-expedition" aria-label="Last expedition"><small>LAST EXPEDITION</small><h3>'+e(heading)+'</h3><p>'+e(q.world)+'</p>'+progress+retained+(list?'<p>'+list+'</p>':'')+found+carry+mastery+'<p class="small-note">'+(q.final?'Memories banked here. No crossing.':q.kind==='fallen'?'Companions do not cross on her death.':'Spent gear stays spent. Cities and armies stay behind.')+'</p></section>'
+ return '<section class="last-expedition" aria-label="Last expedition"><small>LAST EXPEDITION</small><h3>'+e(heading)+'</h3><p>'+e(q.world)+'</p>'+progress+retained+(list?'<p>'+list+'</p>':'')+found+carry+mastery+gearReady+'<p class="small-note">'+(q.final?'Memories banked here. No crossing.':q.kind==='fallen'?'Companions do not cross on her death.':'Spent gear stays spent. Cities and armies stay behind.')+'</p></section>'
 }
 export function expeditionDebriefToast(archive){const q=lastExpeditionOf(archive);return q?.version===1?'Last expedition: +'+q.newMarks+' marks · +'+q.masteryPoints+' mastery points retained.':'A new Earth · mastery retained.'}

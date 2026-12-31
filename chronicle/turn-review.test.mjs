@@ -41,7 +41,7 @@ test('the Next button never asks for a separate automatic step: one tap with cle
  const src=readFileSync(new URL('game.js',import.meta.url),'utf8');
  const start=src.indexOf('async function nextAction('),end=src.indexOf('document.addEventListener',start);
  assert(start>=0&&end>start);
- let advances=0,autoCalls=0,cleared=0,moving=true;const scope={focusedBattle:()=>null,switching:false,snapshotPreview:null,thinking:null,autoRunning:false,state:{},map:[],mapView:{isAnimating:()=>moving,clearMotion(){moving=false;cleared++}},pendingOrders:()=>({threats:[]}),reminders:{},reviewWaits:()=>new Set(),auto:{runOnNext:true},runAutomation:async()=>{autoCalls++},queuedAction:()=>({kind:'turn'}),act:a=>{assert.equal(a.type,'turn');advances++},render:()=>{}};
+ let advances=0,autoCalls=0,cleared=0,moving=true;const scope={activeRecovery:()=>null,focusedBattle:()=>null,switching:false,snapshotPreview:null,thinking:null,autoRunning:false,state:{},map:[],mapView:{isAnimating:()=>moving,clearMotion(){moving=false;cleared++}},pendingOrders:()=>({threats:[]}),reminders:{},reviewWaits:()=>new Set(),auto:{runOnNext:true},runAutomation:async()=>{autoCalls++},queuedAction:()=>({kind:'turn'}),act:a=>{assert.equal(a.type,'turn');advances++},render:()=>{}};
  const next=runInNewContext(src.slice(start,end)+';nextAction',scope);
  for(let i=1;i<=3;i++){await next();assert.equal(advances,i)}
  assert.equal(autoCalls,0);assert.equal(cleared,1);
@@ -124,11 +124,21 @@ test('repeat infantry orders are explicit: guard commits only by tap; tactical a
  const src=readFileSync(new URL('game.js',import.meta.url),'utf8'),start=src.indexOf('async function nextAction('),end=src.indexOf('document.addEventListener',start);
  const unit={id:12,type:'warrior',mp:2},actions=[],dialogs=[];
  let q={kind:'guard',id:unit.id};
- const scope={focusedBattle:()=>null,switching:false,snapshotPreview:null,thinking:null,autoRunning:false,state:{},map:[],mapView:{isAnimating:()=>false},pendingOrders:()=>({threats:[]}),reminders:{},reviewWaits:()=>new Set(),queuedAction:()=>q,act:a=>actions.push([a.type,a.unit]),getUnit:()=>unit,openBattleOrDialog:u=>dialogs.push(['attack',u.id]),reviewTurn:flag=>dialogs.push(['review',flag]),render:()=>{}};
+ const scope={activeRecovery:()=>null,focusedBattle:()=>null,switching:false,snapshotPreview:null,thinking:null,autoRunning:false,state:{},map:[],mapView:{isAnimating:()=>false},pendingOrders:()=>({threats:[]}),reminders:{},reviewWaits:()=>new Set(),queuedAction:()=>q,act:a=>actions.push([a.type,a.unit]),getUnit:()=>unit,openBattleOrDialog:u=>dialogs.push(['attack',u.id]),reviewTurn:flag=>dialogs.push(['review',flag]),render:()=>{}};
  const next=runInNewContext(src.slice(start,end)+';nextAction',scope);
  await next(false);assert.deepEqual(actions,[]);await next();assert.deepEqual(actions,[['fortify',12]]);
  q={kind:'attack-preview',id:12};await next();q={kind:'review-orders',id:12};await next();
  assert.deepEqual(dialogs,[['attack',12],['review',true]]);assert.equal(actions.length,1);
+});
+
+test('a failed expedition reserves Next for deliberate recovery, not normal orders or a battle',async()=>{
+ const {runInNewContext}=await import('node:vm');
+ const src=readFileSync(new URL('game.js',import.meta.url),'utf8'),start=src.indexOf('async function nextAction('),end=src.indexOf('document.addEventListener',start);
+ const receipt={fallen:true,ready:true,marks:2},calls=[];
+ const scope={activeRecovery:()=>receipt,recoverExpedition:async q=>calls.push(q),focusedBattle:()=>{throw Error('A fallen expedition cannot fight')},switching:false,snapshotPreview:null,thinking:null,autoRunning:false,state:{}};
+ const next=runInNewContext(src.slice(start,end)+';nextAction',scope);
+ await next(false);assert.equal(calls.length,0);await next();assert.equal(calls.length,1);assert.equal(calls[0],receipt);
+ scope.switching=true;await next();assert.equal(calls.length,1);scope.switching=false;scope.thinking={};await next();assert.equal(calls.length,1);
 });
 
 import {treasuryQuote,treasuryAction,treasuryPurchaseMode} from './turn-review.js'

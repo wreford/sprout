@@ -1,6 +1,6 @@
 import {geometryOf} from './world-geometry.js';
 import {ruinLoot,encounterLoot} from './atlas-pack.js?v=106-pack';
-import {RUIN_ENCOUNTERS,ruinEncounterReceipt,encounterCostText,encounterBonusText} from './ruin-encounters.js';
+import {RUIN_ENCOUNTERS,ruinEncounterReceipt,ruinExpeditionReceipt,encounterCostText,encounterBonusText} from './ruin-encounters.js';
 import {gamePace,pacedCost,earlyPacing} from './pace.js?v=92-culture';
 // Optional early adventure opportunities, earned by actual milestones.
 // No timers, randomness outside the seed, compulsory alerts, or repeated claims.
@@ -96,18 +96,19 @@ export function ruinAdventure(s,q){
  const searched=Number.isInteger(q.searchTurn)&&q.searchTurn>=q.turn&&q.searchTurn<=s.turn;
  const hero=s.units?.find(u=>u.type==='traveler'),better=ruinLoot(s,q,true),meaningful=gear.affix!==better.affix||gear.gemAward!==better.gemAward;
  const nearby=!!hero&&Number.isInteger(q.tile)&&q.tile>=0&&q.tile<geometryOf(s).n&&geometryOf(s).distance(hero.tile,q.tile)<=1,located=!!s.sites?.includes(q.tile);
+ const rogue=s.gearTreeMode===1,markEarned=!!ruinExpeditionReceipt(s),otherRoute=rogue&&allFinds(s).some(v=>v!==q&&v.resolved===undefined&&ruinEncounterReceipt(v));
  const route=RUIN_ENCOUNTERS[q.kind],receipt=ruinEncounterReceipt(q),remaining=receipt?Math.max(0,receipt.ready-s.turn):0;
  const searchWaiting=searched&&s.turn<=q.searchTurn,waiting=searchWaiting||remaining>0;
  let encounter=null;
  if(route){
   const item=encounterLoot(s,q),cost=route.cost,charge=s.traveler?.charge??6,hp=hero?.hp??100;
-  const unavailable=receipt?'This encounter has already begun.':searched?'The deeper search is your chosen route.':s.landing?'Found a city first.':!hero?'Atlas is unavailable.':!located||!s.explored?.includes(q.tile)?'Visit a known ruin first.':!nearby?'Bring Atlas beside this ruin.':!hero.mp?'Atlas needs movement.':(cost.gold||0)>s.gold?'Not enough gold.':(cost.charge||0)>charge?'Not enough relic charge.':(cost.hp||0)>=hp?'Atlas needs more health to survive.':'';
+  const unavailable=receipt?'This encounter has already begun.':searched?'The deeper search is your chosen route.':rogue&&markEarned?'This world’s expedition mark is already earned.':otherRoute?'Complete the current expedition first.':s.landing?'Found a city first.':!hero?'Atlas is unavailable.':!located||!s.explored?.includes(q.tile)?'Visit a known ruin first.':!nearby?'Bring Atlas beside this ruin.':!hero.mp?'Atlas needs movement.':(cost.gold||0)>s.gold?'Not enough gold.':(cost.charge||0)>charge?'Not enough relic charge.':(cost.hp||0)>=hp?'Atlas needs more health to survive.':'';
   encounter={...route,item,started:!!receipt,readyTurn:receipt?.ready??null,remaining,waiting:remaining>0,canStart:!unavailable,reason:unavailable,costText:encounterCostText(route),bonusText:encounterBonusText(route)};
  }
- const reason=receipt?'This encounter is your chosen route.':searched?(searchWaiting?'The deeper cache will be ready next turn.':'This cache has already been searched.'):!meaningful?'This cache is already unusually well preserved.':!hero?'Atlas is unavailable.':!located?'This old discovery cannot be searched again.':!nearby?'Atlas is too far away. Search beside the ruin.':!hero.mp?'Atlas has no movement left. Search next turn.':'';
+ const reason=rogue&&!searched?'Physical gear stays in Sanctuary.':receipt?'This encounter is your chosen route.':searched?(searchWaiting?'The deeper cache will be ready next turn.':'This cache has already been searched.'):!meaningful?'This cache is already unusually well preserved.':!hero?'Atlas is unavailable.':!located?'This old discovery cannot be searched again.':!nearby?'Atlas is too far away. Search beside the ruin.':!hero.mp?'Atlas has no movement left. Search next turn.':'';
  const canSearch=!reason&&!s.landing;
  const waitLabel=receipt?('Expedition · '+remaining+' '+(remaining===1?'turn':'turns')+' left'):'Searching · ready next turn';
- return {item:receipt?encounter.item:searched?better:gear,better,searched,waiting,waitLabel,canSearch,hero,nearby,located,meaningful,reason,encounter};
+ return {...(rogue?{rogue:true,markEarned,otherRoute}:{}),item:receipt?encounter.item:searched?better:gear,better,searched,waiting,waitLabel,canSearch,hero,nearby,located,meaningful,reason,encounter};
 }
 export function beginRuinSearch(s,key){
  const q=pendingFinds(s).find(v=>v.key===key),info=ruinAdventure(s,q);

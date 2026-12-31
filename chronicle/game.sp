@@ -82,6 +82,11 @@ frontier-parley : [hp max-hp bounty |
   if ((hp > 0) and (hp * 2 <= max-hp)) [(bounty / 2) floor, 0]
 ]
 
+-- One warned frontier strike: injured foes are weaker; fortification halves it.
+frontier-pressure : [strength hp max-hp fortified |
+  (((strength * hp / max-hp / (if fortified [4, 2]) + 0.5) floor) max 3) min 18
+]
+
 -- The strategy cells are shared by governors, advisors, the player's auto
 -- orders, rival rulers and batch simulations. Host JS enumerates legal moves;
 -- Sprout decides which are valuable. Every input/output is plain immutable data.

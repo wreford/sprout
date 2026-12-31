@@ -1,3 +1,4 @@
+import {gearTreeMode} from './gear-tree.js';
 import {wearableVariantArt} from './equipment-variant-art.js';
 import {wearableArt,equipmentHtml} from './equipment-view.js';
 import {sanctuaryScene,starTrophyReceipt} from './sanctuary.js';
@@ -32,6 +33,13 @@ function encounterOfferHtml(d,info,key){
 }
 export function ruinLootHtml(info,key){
  if(!info)return '';
+ if(info.rogue){
+  const d=info.encounter,mark=info.markEarned?'This world’s expedition mark is already earned.':'+1 expedition mark, banked on departure';
+  if(d?.started)return '<p class="small-note" role="status">'+e(d.title)+' · '+(d.waiting?e(info.waitLabel):'Ready to collect')+'</p><p class="small-note">'+e(mark)+(d.bonusText?' · '+e(d.bonusText):'')+'</p>';
+  if(info.searched)return '<p class="small-note" role="status">'+(info.waiting?'Searching · ready next turn':'Cache ready · choose a civilization reward')+'</p>';
+  if(!d||info.markEarned||info.otherRoute)return '';
+  return '<details class="ruin-encounter-offer"><summary><span><strong>Optional expedition · +1 mark</strong><small>'+e(d.costText)+' · '+d.turns+' '+(d.turns===1?'turn':'turns')+'</small></span></summary><div class="ruin-encounter-intro">'+encounterArtHtml(d,true)+'<div><strong>'+e(d.title)+'</strong><small>'+e(({0:'Help the caravan find a safe way through the ruins.',1:'Illuminate the deepest inscriptions and preserve their knowledge.',2:'Atlas braces the unstable stair to enter the sealed forge.',3:'Synchronize the great ring to chart the surrounding land.'})[d.index]||d.text)+'</small></div></div><p class="small-note">'+e(mark)+(d.bonusText?' · '+e(d.bonusText):'')+'. One per world.</p><button class="choice" data-do="ruin-encounter" data-key="'+e(key)+'" '+(!d.canStart?'disabled':'')+'><span><strong>Begin expedition</strong><small>'+e(d.costText)+' · spend Atlas’s '+(info.hero?.mp||0)+' remaining moves</small></span><span>'+d.turns+' '+(d.turns===1?'turn':'turns')+' ›</span></button>'+(!d.canStart?'<small class="small-note">'+e(d.reason)+(info.hero&&info.located&&!info.nearby?' <button class="quiet-action" data-do="ruin-locate" data-key="'+e(key)+'">Locate ruin ›</button>':'')+'</small>':'')+'</details>';
+ }
  const item=info.item,g=gearStats(item),deep=gearStats(info.better),encounter=info.encounter?.started?info.encounter:null;
  const traits=[g.rarity,...(wearable(item)?['Passive']:[charges(item.charges),size(g.size)]),g.affix?CHRONO_SOCKETS[g.affix].name:'',item.gemAward?'Chrono gem':''].filter(Boolean).join(' · ');
  const upgrade=[!g.affix&&deep.affix?CHRONO_SOCKETS[deep.affix].detail:'',!item.gemAward&&info.better.gemAward?'Chrono gem':''].filter(Boolean).join(' + ');
@@ -61,6 +69,7 @@ function ownedCompareHtml(s,item){
 // One quiet recovery control in the existing discovery dialog; a full
 // backpack never disables the civilization's reward.
 export function findLootControls(s,q,{ruin=false}={}){
+ if(gearTreeMode(s))return '';
  const item=fieldLoot(s,q);if(!item||!s.units.some(u=>u.type==='traveler'))return '';
  const g=gearStats(item),fits=canPack(s,item),sale=autoSellDuplicates(s)&&duplicateQuote(s,item);
  if(equipmentMode(s)){
@@ -89,6 +98,7 @@ export function packSummary(s){
  return (equipmentMode(s)?items.length+'/6 slots':slotsUsed(items)+'/'+PACK_CAPACITY+' spaces')+(loot.length?' · '+loot.length+' '+(loot.length===1?'find':'finds'):'');
 }
 export function packEntry(s){
+ if(gearTreeMode(s))return '<button class="choice" data-do="sanctuary"><span>Sanctuary · gear unlocks</span><span>›</span></button>';
  if(!s.units.some(u=>u.type==='traveler'))return '';
  return '<button class="choice pack-entry" data-do="atlas-pack"><span class="pack-entry-title">'+art('pack')+'<span><strong>'+ (equipmentMode(s)?'Atlas’s equipment':'Atlas’s gear')+'</strong><small>'+ (equipmentMode(s)?'Worn gear travels between worlds':'Gear and Sanctuary collection')+'</small></span></span><span>'+e(packSummary(s))+' ›</span></button>'
 }
@@ -288,14 +298,14 @@ export function sanctuaryCollection(s,history=[]){
  }
  const row=item=>({item,origin:origins.get(item.id)||(item.source&&item.source!=='Recovered gear'?item.source:'Origin not recorded')});
  const sorted=items=>[...items].sort((a,b)=>a.type.localeCompare(b.type)||a.id.localeCompare(b.id)).map(row);
- return {packed:sorted(packed),stored:sorted(stash),pending:packLoot(s).length,spaces:equipmentMode(s)?packed.length:slotsUsed(packed),equipment:equipmentMode(s)};
+ return {packed:sorted(packed),stored:sorted(stash),pending:packLoot(s).length,spaces:equipmentMode(s)?packed.length:slotsUsed(packed),equipment:equipmentMode(s),...(gearTreeMode(s)?{rogueGear:true}:{})};
 }
 export function sanctuaryCollectionHtml(collection,{current=true,interactive=false}={}){
- const {packed,stored,pending,spaces,equipment}=collection;
+ const {packed,stored,pending,spaces,equipment,rogueGear}=collection;
  const row=({item:x,origin})=>{const g=gearStats(x),tag=interactive?'button':'article',attrs=interactive?' type="button" data-do="throne-gear" data-key="'+e(x.id)+'"':'';
   return '<'+tag+' class="pack-item sanctuary-item"'+attrs+'><span>'+icon(x)+'</span><div><strong>'+e(g.rarity+' '+g.name)+'</strong><small>'+e(wearable(x)?g.detail:x.charges===g.max?charges(x.charges):x.charges+'/'+g.max+' charges')+(equipment?'':' · '+e(size(g.size)))+(g.affix?' · '+e(CHRONO_SOCKETS[g.affix].name):'')+(g.socket?' · ◆ '+e(CHRONO_SOCKETS[g.socket].name):'')+'</small>'+(!interactive?'<small class="sanctuary-origin">'+e(origin)+'</small>':'')+'</div>'+(interactive?'<span class="throne-gear-chevron" aria-hidden="true">›</span>':'')+'</'+tag+'>'};
- const contents='<p class="small-note">'+(current?(equipment?'Worn gear travels; the rest stays here.':'Choose what travels at your next gate.'):'This world’s saved collection. Your latest jump holds live gear.')+(pending?' · '+pending+' '+(pending===1?'find':'finds')+(current?' still unclaimed.':' unclaimed in this saved timeline.'):'')+'</p>'+
- '<h3>'+(equipment?'Equipped':'In backpack')+' <small>'+packed.length+(equipment?'/6 slots':' · '+spaces+'/6 spaces')+'</small></h3>'+(packed.length?packed.map(row).join(''):'<p class="small-note">Nothing packed.</p>')+
+ const contents='<p class="small-note">'+(current?(rogueGear?'Physical gear is stored safely. Learned blueprints are chosen between worlds.':equipment?'Worn gear travels; the rest stays here.':'Choose what travels at your next gate.'):'This world’s saved collection. Your latest jump holds live gear.')+(pending?' · '+pending+' '+(pending===1?'find':'finds')+(current?' still unclaimed.':' unclaimed in this saved timeline.'):'')+'</p>'+
+ (rogueGear?'':'<h3>'+(equipment?'Equipped':'In backpack')+' <small>'+packed.length+(equipment?'/6 slots':' · '+spaces+'/6 spaces')+'</small></h3>'+(packed.length?packed.map(row).join(''):'<p class="small-note">Nothing packed.</p>'))+
  '<h3>Stored at sanctuary <small>'+stored.length+'</small></h3>'+(stored.length?stored.map(row).join(''):'<p class="small-note">Nothing stored yet.</p>');
  const title='Gear collection · '+(packed.length+stored.length);
  return interactive?'<section class="sanctuary-collection throne-vault" aria-label="Gear collection"><h2>'+title+'</h2>'+contents+'</section>':'<details class="sanctuary-stash sanctuary-collection" '+(packed.length+stored.length<=6?'open':'')+'><summary>'+title+'</summary>'+contents+'</details>';
@@ -308,13 +318,13 @@ export function throneGearDetailHtml(collection,id,{current=true,crossing=false}
  (current&&stored&&crossing?'<button class="choice primary" data-do="saga-travel"><span>Choose gear for crossing</span><span>›</span></button>':'')+
  (current?'<button class="choice" data-do="sanctuary"><span>Sanctuary workshop</span><span>›</span></button>':'');
 }
-export function sanctuaryHtml(s,{craftAllowed=true,history=[],worldsmithProgress=0}={}){
+export function sanctuaryHtml(s,{craftAllowed=true,history=[],worldsmithProgress=0,gearTreeHtml=""}={}){
  const collection=sanctuaryCollection(s,history),home=sanctuaryOf(s),gems=chronoGems(s),scene=sanctuaryScene(home);
  const star=starTrophyReceipt(s),starAvailable=s.sanctuaryStar===1||home.trophies.includes('star'),smithAvailable=s.worldsmith===1||home.trophies.includes('worldsmith'),total=Object.keys(TROPHIES).length-Number(!starAvailable)-Number(!smithAvailable);
  const trophies=home.trophies.map(k=>{const t=TROPHIES[k],picture=t.art?'<img src="art/'+e(t.art)+'" alt="" width="33" height="33" loading="lazy" decoding="async">':art({gate:'compass',cache:'folio',craft:'gem'}[k]);return '<div class="row"><i class="pack-icon '+(k==='star'?'legendary':'rare')+'" aria-hidden="true">'+picture+'</i><span class="copy"><strong>'+e(t.name)+'</strong><small>'+e(t.detail)+(k==='star'&&star?' · '+e(star.city)+' · Turn '+star.turn:'')+'</small></span><span class="badge gold">Earned</span></div>'}).join('');
- return '<div class="sanctuary-art" data-sanctuary-level="'+scene.level+'"><img src="art/'+e(scene.art)+'" alt="'+e(scene.title)+' · '+scene.level+' of 3 facilities built" loading="lazy" decoding="async"><h2>The Sanctuary</h2><span class="sanctuary-stage">'+e(scene.title)+'</span></div><div class="sanctuary-stats"><span><b>'+collection.stored.length+'</b> stored<small>'+collection.packed.length+(equipmentMode(s)?' equipped · ':' packed · ')+collection.spaces+'/6</small></span><span><b>'+gems+'</b> Chrono gems</span></div>'+
- sanctuaryCollectionHtml(collection,{current:craftAllowed})+
- sanctuaryFacilityHtml(s)+(craftAllowed?workshopHtml(s):'<p class="small-note">The workshop is in your latest jump; gems from this world have already crossed.</p>')+
+ return (gearTreeMode(s)?gearTreeHtml:'')+'<div class="sanctuary-art" data-sanctuary-level="'+scene.level+'"><img src="art/'+e(scene.art)+'" alt="'+e(scene.title)+' · '+scene.level+' of 3 facilities built" loading="lazy" decoding="async"><h2>The Sanctuary</h2><span class="sanctuary-stage">'+e(scene.title)+'</span></div><div class="sanctuary-stats"><span><b>'+collection.stored.length+'</b> stored<small>'+collection.packed.length+(equipmentMode(s)?' equipped · ':' packed · ')+collection.spaces+'/6</small></span><span><b>'+gems+'</b> Chrono gems</span></div>'+
+ (gearTreeMode(s)?'':gearTreeHtml)+sanctuaryCollectionHtml(collection,{current:craftAllowed})+
+ sanctuaryFacilityHtml(s)+(gearTreeMode(s)?'':craftAllowed?workshopHtml(s):'<p class="small-note">The workshop is in your latest jump; gems from this world have already crossed.</p>')+
  '<details class="sanctuary-trophies"><summary>Trophies · '+home.trophies.length+'/'+total+'</summary>'+(trophies||'<p class="small-note">Complete a gate expedition, search a deeper ruin or enhance a piece of gear'+(starAvailable?', or complete the Celestial Atlas':'')+' to earn a trophy.</p>')+(smithAvailable&&craftAllowed&&!home.trophies.includes('worldsmith')?'<div class="row"><span class="copy"><strong>Worldsmith</strong><small>Finish two different worlds in this journey to unlock socket replacement.</small></span><span class="badge">'+Math.min(2,worldsmithProgress)+'/2</span></div>':'')+'</details>'+
- '<button class="choice" data-do="atlas-pack"><span>Back to gear</span><span>›</span></button>';
+ (gearTreeMode(s)?'':'<button class="choice" data-do="atlas-pack"><span>Back to gear</span><span>›</span></button>');
 }

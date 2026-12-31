@@ -140,7 +140,16 @@ export function peacefulRefitOrder(engine,s,map,u,settings,reachable,own,seen,qu
  return {type:'move',unit:u.id,tile:home.tile,knownOnly:true}
 }
 export function unitOrder(engine,s,map,u,focus,rank=null,settings=DEFAULT_AUTO,refitClaims=null){const geo=G.geometryOf(s);
- if(!u.mp||G.resting(u))return null;const reachable=knownReachable(engine,s,map,u),own=G.owners(s),seen=G.knownTiles(s);let full=null;const plan=()=>full??=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
+ if(!u.mp||G.resting(u))return null;const reachable=knownReachable(engine,s,map,u),own=G.owners(s),seen=G.knownTiles(s);let full=null;
+ // A warned auto unit retreats once, then stays out for the rest of the turn.
+ if(s.frontierPressure===1&&u.frontierWarned?.turn===s.turn){
+  const risk=G.frontierPressureRisk(engine,s,map,u);
+  if(!risk)return null;
+  const attack=G.isMilitary(u)&&settings.attack&&G.combatTargets(s,u).find(t=>t.kind==='hostile'&&t.id===risk.id);
+  if(attack){const p=G.attackPreview(s,map,u,attack,engine);if(p.targetHP===0&&p.remainingHP>=35)return {type:'attack',unit:u.id,rival:-1,target:attack.id,kind:'hostile'}}
+  const escape=G.frontierWithdrawal(engine,s,map,u,reachable);if(escape)return escape;
+ }
+const plan=()=>full??=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
  if(G.isMilitary(u)){
   if(settings.trainMilitary&&G.canSpecialize(u)){const key=Object.keys(G.SPECIALTIES)[engine.runPolicy('specialty-choice',[focus,G.MILITARY[u.type].range>1,G.health(u)<65])-1];if(key)return {type:'specialize',unit:u.id,key}}
   const tactical=tacticalPlan(engine,s,map,u,reachable,own,seen,settings);

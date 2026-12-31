@@ -1282,3 +1282,72 @@ dialog#dialog .equipment-portrait::before{
 .sheet .city-idle-recommend strong{display:block;line-height:1.2;overflow-wrap:anywhere}
 .sheet .city-idle-recommend small{display:block;line-height:1.25;color:#d3be91}
 .sheet .city-idle-recommend>span:last-child{white-space:nowrap;color:#e6cc92}
+
+/* Recovery is an expedition receipt, not another management screen. Leave the
+   last map visible and use its existing command seal for the deliberate jump. */
+.expedition-recovery{display:grid;gap:4px;padding:2px 1px;color:#f3e5c8}
+.expedition-recovery h2{margin:0;font:650 19px/1.05 Georgia,serif;color:#f3d3aa}
+.expedition-recovery strong{font-size:12px;line-height:1.2;color:#f4d49a}
+.expedition-recovery small{font-size:11px;line-height:1.2;color:#ded6c1}
+.expedition-recovery .quick-action{min-height:44px;justify-content:flex-start;margin-top:2px;font-size:12px}
+#app[data-screen=orders] .inspector:has(.expedition-recovery):not(.collapsed){max-height:197px}
+#app[data-screen=orders] #next[data-kind=recovery]{background:radial-gradient(ellipse at 32% 22%,#f2db9f,#d3af6d 65%,#99733f);color:#1c180e;border-color:#f6dca0}
+.recovery-banked{display:grid;gap:3px;margin:0 0 10px;padding:7px 9px;border-left:2px solid #c4a46a;background:#211c13;color:#f4d99f}
+.recovery-banked small{font-size:12px;color:#dfd3b8}
+/* Errors during a failed-world recovery must remain visible above its receipt,
+   rather than behind the larger short-phone inspector. */
+@media(max-width:759px){#app[data-screen=orders][data-recovering=true] #map-toast{bottom:calc(205px + env(safe-area-inset-bottom))}}
+
+/* A real threatened piece merits one readable warning, not another map ring. */
+.frontier-pressure-note,.selection-line .identity .frontier-pressure-note{color:#ffd0a0!important;font-weight:650;line-height:1.25}
+
+/* Sanctuary blueprint atlas: three genuine prerequisite branches, not six
+   ledger rows. The etched links are static; their gold means the prerequisite
+   was actually learned. All six existing direct actions remain buttons. */
+#dialog .gear-tree{padding:0 0 7px;margin:0 0 8px;border-bottom:1px solid #74603d}
+#dialog .gear-tree-header{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:0 0 3px}
+#dialog .gear-tree-header h2{margin:0;font-size:23px}
+.gear-tree-points{display:flex;align-items:center;gap:4px;padding:4px 7px;background:linear-gradient(145deg,#433421,#231c13);border:1px solid #ad8c53;border-radius:12px;color:#f8d89a;font-size:11px;white-space:nowrap;box-shadow:inset 0 1px #e5c08055}
+.gear-tree-points b{font-size:17px;line-height:1}
+.gear-tree-progress{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#d1c3a5}
+.gear-tree-progress small{font-size:11px;line-height:1.2}
+.gear-tree-progress progress{appearance:none;width:57px;height:5px;border:0;border-radius:3px;background:#363027;overflow:hidden;flex:none}
+.gear-tree-progress progress::-webkit-progress-bar{background:#363027}
+.gear-tree-progress progress::-webkit-progress-value{background:#d3aa5f;border-radius:3px}
+.gear-tree-progress progress::-moz-progress-bar{background:#d3aa5f}
+#dialog .gear-tree-note{font-size:11px;line-height:1.25;margin:4px 0 7px;color:#c9c8bc}
+.gear-tree-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 6px;align-items:stretch}
+#dialog .gear-tree-branch{text-align:center;font:600 14px/1.2 Georgia,serif;color:#e5c797;margin:0 0 4px}
+#dialog .gear-tree-node{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;width:100%;min-width:0;min-height:128px;padding:5px 3px;background:radial-gradient(ellipse at 50% 15%,#30291d,#171917 64%,#101315);border:1px solid #6e6045;border-radius:8px;color:#eadfc8;text-align:center;white-space:normal;box-shadow:inset 0 1px #d3b37035,inset 0 -3px #0708079c}
+.gear-tree-socket{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid #8c7348;border-radius:50%;background:radial-gradient(circle,#443624,#161912 73%);box-shadow:inset 0 0 0 2px #201a12,inset 0 2px #edca7f45}
+.gear-tree-socket .pack-art{display:block;width:39px;height:39px;position:relative;border:0;box-shadow:none;background-color:transparent}
+#dialog .gear-tree-node strong{display:block;min-width:0;font:600 13px/1.1 Georgia,serif;color:#f1e6cf;overflow-wrap:anywhere}
+.gear-tree-benefit{display:block;min-width:0;font-size:11px;line-height:1.14;color:#ddd8ca;overflow-wrap:anywhere}
+.gear-tree-action{display:block;width:100%;margin-top:auto;padding:3px 1px 1px;border-top:1px solid #78634366;font-size:11px;line-height:1.13;color:#e9d099;overflow-wrap:anywhere}
+.gear-tree-reason{display:block;font-size:10px;line-height:1.12;color:#c5c3b7;font-weight:500;overflow-wrap:anywhere}
+#dialog .gear-tree-node.locked{opacity:1;background:linear-gradient(145deg,#1d211f,#111518);border-color:#53564d;color:#c6c6be;box-shadow:inset 0 1px #7d80662b}
+#dialog .gear-tree-node.locked strong{color:#d5d1c5}
+.gear-tree-node.locked .gear-tree-socket{background:#171b19;border-color:#626052;box-shadow:inset 0 0 0 2px #141714}
+.gear-tree-node.locked .pack-art{filter:grayscale(.7);opacity:.66}
+.gear-tree-node.locked .gear-tree-action{color:#d6cbb1;border-color:#56594e}
+#dialog .gear-tree-node.ready{border-color:#cba260;background:radial-gradient(ellipse at 50% 12%,#493621,#232016 65%,#131512);box-shadow:inset 0 0 0 1px #82613b,inset 0 2px #e8c17a55,inset 0 -3px #0a0a08,0 1px 5px #aa81412c}
+.gear-tree-node.ready .gear-tree-action{color:#ffdfa0;font-weight:750}
+#dialog .gear-tree-node.learned,#dialog .gear-tree-node.selected{border-color:#bca478;background:radial-gradient(ellipse at 50% 12%,#4b3c24,#252316 65%,#131815)}
+#dialog .gear-tree-node.selected{opacity:1;border-color:#f3ce88;box-shadow:inset 0 0 0 2px #997442,inset 0 3px #ecca8875,0 2px 6px #c9a05d44}
+.gear-tree-node.selected .gear-tree-action{color:#ffe0a0;font-weight:750}
+#dialog .gear-tree-node:focus-visible{outline:2px solid #f7d68b;outline-offset:2px}
+.gear-tree-link{height:16px;display:grid;place-items:center;position:relative}
+.gear-tree-link::before{content:"";position:absolute;top:0;bottom:0;width:2px;background:#6e6a58}
+.gear-tree-link i{position:relative;width:7px;height:7px;border:1px solid #7f7c67;background:#232822;transform:rotate(45deg)}
+.gear-tree-link.earned::before{background:#c3a05e}.gear-tree-link.earned i{background:#bb9654;border-color:#f1d18c}
+#dialog .gear-tree-clear{width:100%;min-height:44px;margin-top:5px;padding:4px 7px;font-size:12px;background:#191b17;border-color:#766345;color:#e1cfaa}
+@media(max-width:359px),(max-height:620px){
+ #dialog .gear-tree-header h2{font-size:21px}
+ .gear-tree-grid{gap:0 4px}
+ #dialog .gear-tree-branch{font-size:12px}
+ #dialog .gear-tree-node{min-height:115px;padding:4px 2px;gap:2px}
+ .gear-tree-socket{width:36px;height:36px}.gear-tree-socket .pack-art{width:32px;height:32px}
+ #dialog .gear-tree-node strong{font-size:12px}.gear-tree-benefit,.gear-tree-action{font-size:10px}.gear-tree-reason{font-size:9.5px}
+ .gear-tree-link{height:12px}
+ #dialog .gear-tree-note{margin-bottom:5px}
+}

@@ -1,3 +1,4 @@
+import {gearTreeMode,gearTreeBonuses} from './gear-tree.js';
 import {WEARABLES,EQUIPMENT_SLOTS,equipmentSlot,wearable,equipmentMode,equipmentFits,passiveStats,sumEquipment,passiveDescription,WEARABLE_ALTERNATIVES,equipmentSynergies} from './equipment.js';
 export {EQUIPMENT_SLOTS,equipmentSlot,wearable,equipmentMode,passiveDescription,equipmentSynergies};
 // A pack holds six physical spaces, not an unlimited equipment ledger.
@@ -221,6 +222,7 @@ const lootTrait=(s,x)=>s.rareGear===1&&x?.type==='forge'&&['Rare','Legendary'].i
 const seed=s=>Number.isSafeInteger(s.seed)?s.seed:0;
 const make=(id,type,source)=>({id,type,charges:GEAR[type].max,source});
 export function firstPack(s){
+ if(gearTreeMode(s))return [];
  if(equipmentMode(s))return [make('starter:'+seed(s)+':wayfinder-hat','wayfinder-hat','Original expedition')];
  return [make('starter:'+seed(s)+':pulse','pulse','Original expedition'),make('starter:'+seed(s)+':salve','salve','Original expedition')];
 }
@@ -236,7 +238,7 @@ export function packItems(s){
  return items;
 }
 export function equippedGear(s){return equipmentMode(s)?Object.fromEntries(packItems(s).map(x=>[equipmentSlot(x),x])):{}}
-export const equipmentBonuses=s=>sumEquipment(equipmentMode(s)?packItems(s):[]);
+export const equipmentBonuses=s=>gearTreeMode(s)?gearTreeBonuses(s):sumEquipment(equipmentMode(s)?packItems(s):[]);
 function syncEquipment(s){
  if(!equipmentMode(s))return;
  const hero=s.units?.find(u=>u.type==='traveler');if(!hero)return;
@@ -254,7 +256,7 @@ export function enableEquipment(s){
 }
 export function initEquipment(s){if(equipmentMode(s)){if(!s.backpack)store(s,firstPack(s));else syncEquipment(s)}}
 export function equipmentOffer(s,id){
- if(!equipmentMode(s))return null;
+ if(!equipmentMode(s)||gearTreeMode(s))return null;
  const incoming=packLoot(s).find(x=>x.id===id)||stashItems(s).find(x=>x.id===id);if(!incoming)return null;
  const slot=equipmentSlot(incoming),old=equippedGear(s)[slot]||null,items=packItems(s),next=[...items.filter(x=>x.id!==old?.id),incoming];
  return {incoming,old,slot,before:sumEquipment(items),after:sumEquipment(next),synergiesBefore:equipmentSynergies(items),synergiesAfter:equipmentSynergies(next),next}
@@ -268,7 +270,7 @@ export function equipGear(s,id){
 // Spectator policy only: a strictly better passive item, never automatic
 // spending, never swapping a limited-use relic or reducing another stat.
 export function bestEquipmentUpgrade(s){
- if(!equipmentMode(s))return null;
+ if(!equipmentMode(s)||gearTreeMode(s))return null;
  const candidates=[...stashItems(s),...packLoot(s)].filter(wearable).map(x=>equipmentOffer(s,x.id)).filter(Boolean);
  const score=q=>{const d=Object.fromEntries([...new Set([...Object.keys(q.before),...Object.keys(q.after)])].map(k=>[k,(q.after[k]||0)-(q.before[k]||0)]));if(Object.values(d).some(n=>n<0))return 0;return 4*d.movement+3*d.sight+d.defense+3*d.science+(d.healing||0)};
  const best=candidates.map(q=>({id:q.incoming.id,value:score(q)})).filter(q=>q.value>0).sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id))[0];return best?{type:'gear-equip',key:best.id}:null
@@ -524,6 +526,8 @@ export function packTravelOptions(s){
  return [...packItems(s).map(x=>({...x,packed:true})),...stashItems(s).map(x=>({...x,packed:false})),...packLoot(s).map(x=>({...x,packed:false}))];
 }
 export function packTravelPlan(s,selected){
+ if(gearTreeMode(s)&&Array.isArray(selected)&&selected.length)return {error:'Physical gear remains stored; choose a Sanctuary blueprint.'};
+ if(gearTreeMode(s))selected=[];
  const all=packTravelOptions(s),wanted=Array.isArray(selected)?new Set(selected):new Set(all.filter(x=>x.packed).map(x=>x.id));
  if([...wanted].some(id=>!all.some(x=>x.id===id)))return {error:'A chosen item is no longer available.'};
  const items=all.filter(x=>wanted.has(x.id)).map(cleanItem),stash=all.filter(x=>!wanted.has(x.id)).map(cleanItem),gems=chronoGems(s)+packLoot(s).filter(x=>x.gemAward).length;
@@ -532,7 +536,7 @@ export function packTravelPlan(s,selected){
  const home=sanctuaryProgress(s,[...items,...stash]),serials=craftSerials(s);
  return {items,stash,gems,layout,error:'',...(autoSellDuplicates(s)?{autoSellDuplicates:true}:{}),...(hasSanctuary(home)?{sanctuary:home}:{}),...(Object.keys(serials).length?{craftSerials:serials}:{})};
 }
-export function installTravelPack(s,items,stash=[],gems=0,layout={},sell=false,home=null,serials=null){if(equipmentMode(s)){const original=items,slots=new Set();items=[];stash=[...stash];for(const x of original){const k=equipmentSlot(x);if(slots.has(k))stash.push(x);else{slots.add(k);items.push(x)}}}store(s,items,[],stash,gems,layout);if(sell)s.backpack.autoSellDuplicates=true;else delete s.backpack.autoSellDuplicates;if(home&&hasSanctuary(normalizeSanctuary(home)))s.backpack.sanctuary=normalizeSanctuary(home);const craft=cleanCraftSerials(serials);if(Object.keys(craft).length)s.backpack.craftSerials=craft}
+export function installTravelPack(s,items,stash=[],gems=0,layout={},sell=false,home=null,serials=null){if(gearTreeMode(s)){stash=[...stash,...items];items=[];}if(equipmentMode(s)){const original=items,slots=new Set();items=[];stash=[...stash];for(const x of original){const k=equipmentSlot(x);if(slots.has(k))stash.push(x);else{slots.add(k);items.push(x)}}}store(s,items,[],stash,gems,layout);if(sell)s.backpack.autoSellDuplicates=true;else delete s.backpack.autoSellDuplicates;if(home&&hasSanctuary(normalizeSanctuary(home)))s.backpack.sanctuary=normalizeSanctuary(home);const craft=cleanCraftSerials(serials);if(Object.keys(craft).length)s.backpack.craftSerials=craft}
 // Read-only, same conditions in preview and reducer. A pulse never targets
 // cities, uncontacted enemies or civilians; it is a fictional emergency item.
 export function packTargets(G,s,hero){
@@ -541,6 +545,7 @@ export function packTargets(G,s,hero){
  return s.rivals.flatMap((r,j)=>!r.war?[]:(r.units||[]).filter(u=>G.isMilitary(u)&&G.health(u)>0&&seen.has(u.tile)&&distance(hero.tile,u.tile)<=2).map(u=>({rival:j,id:u.id,tile:u.tile,name:G.unitTitle(u),hp:G.health(u)})));
 }
 function baseGearOffer(G,s,gear,context){
+ if(gearTreeMode(s))return {ready:false,reason:'Choose passive gear in Sanctuary between journeys.'};
  if(wearable(gear))return {ready:false,reason:'Passive while equipped.'};
  const h=s.units.find(u=>u.type==='traveler');if(!h||s.victory||s.factionName)return {ready:false,reason:'Atlas must be present.'};
  if(gear.type==='compass')return {ready:h.mp<G.movement(h),reason:'Atlas already has full movement.'};

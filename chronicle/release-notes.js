@@ -1,7 +1,12 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.99',
+ version:'2.00',
  cards:Object.freeze([
+  {kind:'Earn permanent progress',title:'Risk a ruin for a permanent mark',detail:'Complete and claim one paid ruin expedition per world to earn a mark for your next jump.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
+  {kind:'Roguelike recovery',title:'Grind. Die. Repeat.',detail:'A fallen Atlas can recover earned marks and jump again. No false victory bonus.',art:'art/atlas-emotion-fierce-tears-clean-v184.webp',layout:'portrait'},
+  {kind:'Tactical survival',title:'Danger you can see',detail:'Exposed units get a full turn’s warning. Stand your ground or retreat before the next strike.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
+  {kind:'Permanent progression',title:'Sanctuary blueprint tree',detail:'Six earned gear unlocks across three branches. Choose one passive before the next jump.',art:'art/atlas-sanctuary-v107.webp',layout:'landscape'},
+  {kind:'Less inventory work',title:'Gear belongs between jumps',detail:'New worlds keep recovered gear in Sanctuary. No routine gear orders during normal play.',art:'art/atlas-equipment-v196.webp',layout:'landscape'},
   {kind:'Opening adventure',title:'A real adventure on turn one',detail:'Visit your first ruin in turns 1–3 and choose its reward immediately, not ten turns later.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
   {kind:'Frontier reward',title:'A local trail guide joins',detail:'Win your first real frontier encounter to recruit an automatic scout for this world.',art:'art/frontier-wolves-v190.webp',layout:'landscape'},
   {kind:'Original illustration',title:'Atlas and the river refugees',detail:'An original portrait of Atlas guiding displaced families, reused in the real quest.',art:'art/atlas-river-charter-v199.webp',layout:'portrait'},

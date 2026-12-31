@@ -74,7 +74,8 @@ export function masteryStatus(archive){
  const available=earned-spent,id=archive?.saga?.active,current=archive?.branches?.[archive.active]?.history?.at(-1)
  // Show a preview of present achievements, not spendable marks. Reopened
  // chapters cannot preview or receive their award a second time.
- const pendingMarks=enabled&&current&&id&&!Object.hasOwn(completed,id)&&!Object.hasOwn(ledgerOf(archive),runKey(archive.saga)+'|'+id)?parallelMarks(current,id).length+(!current.victory?.startsWith('Defeat')?jumpBonusMarks(current,id).length:0):0
+ const emergency=!!current&&(current.victory?.startsWith('Defeat')||!current.units?.some(u=>u.type==='traveler'));
+ const pendingMarks=enabled&&current&&id&&!Object.hasOwn(completed,id)&&!Object.hasOwn(ledgerOf(archive),runKey(archive.saga)+'|'+id)?parallelMarks(current,id).filter(m=>!emergency||!m.startsWith('crossing:')).length+(emergency?0:jumpBonusMarks(current,id).length):0
  return {enabled,legacy,lifetime,earned,spent,available,mastery,
   pendingMarks,pendingPoints:enabled?Math.floor((lifetime+pendingMarks)/MARKS_PER_MASTERY_POINT)-earned:0,
   nextAt:enabled?(earned+1)*MARKS_PER_MASTERY_POINT:null,

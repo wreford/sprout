@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import * as G from './game-model.js';import {createEngine} from './engine.js';
-import {beginSaga,advanceSaga,restartParallelSaga,openSagaChapter,sagaRetreatStatus,sagaProgress} from './saga-engine.js';
+import {beginSaga,advanceSaga,restartParallelSaga,openSagaChapter,sagaRetreatStatus,sagaProgress,emergencyRecovery} from './saga-engine.js';
 import {ledgerOf,lifetimeMarks} from './legacy-profile.js';import {masteryStatus} from './atlas-mastery.js';
 import {packItems,stashItems,chronoGems,packLoot,gearStats} from './atlas-pack.js';
 import {lastExpeditionOf,expeditionDebriefHtml} from './last-expedition.js';
@@ -55,4 +55,19 @@ test('successful crossing has actual milestone receipt and no toll; direct defea
  assert(out.archive.saga.completed.stranded.parallelMarks.includes('crossing:stranded'));
  const failed=G.clone(s);failed.units=failed.units.filter(u=>u.type!=='traveler');failed.victory='Defeat · Atlas fell';const lost=G.commit(a,G.freeze(failed),true),reset=restartParallelSaga(G,lost,landing(825000),{duration:'micro'});assert.equal(reset.error,'');
  const r=lastExpeditionOf(reset.archive);assert.equal(r.kind,'fallen');assert(r.newMarks>0);assert.equal(r.masteryPoints,masteryStatus(reset.archive).earned-masteryStatus(lost).earned);assert(!Object.values(ledgerOf(reset.archive)).flat().some(m=>m.startsWith('crossing:')));
+});
+
+
+test('real fatal battle exposes exact emergency quote and direct safe default crossing once',()=>{
+ const {a,map}=landed(),s=G.clone(G.current(a)),hero=s.units.find(u=>u.type==='traveler'),geo=G.geometryOf(s),target=geo.adjacent(hero.tile).find(k=>!['water','mountain'].includes(map[k].terrain)&&!s.units.some(u=>u.tile===k)&&!s.rivals.some(r=>r.cities.some(c=>c.tile===k)));
+ hero.hp=1;hero.mp=3;const rival=s.rivals[0];rival.war=true;rival.treaty=false;rival.defeated=false;rival.units=[{id:9901,type:'warrior',tile:target,mp:2,hp:100}];
+ const alive=G.commit(a,G.freeze(s),true);assert.equal(emergencyRecovery(G,alive),null,'injury alone is not defeat');
+ const t=G.combatTargets(s,hero).find(t=>t.id===9901),v=G.attackPreview(s,map,hero,t,E);assert.equal(v.remainingHP,0);
+ const dead=go(s,map,{type:'attack',unit:hero.id,target:t.id,rival:t.rival,kind:t.kind});assert(!dead.units.some(u=>u.type==='traveler'));assert.equal(dead.victory,'');
+ const lost=G.commit(alive,dead,true),before=JSON.stringify(lost),q=emergencyRecovery(G,lost);assert(q.fallen&&q.ready&&q.destination);assert.equal(q.gemCost,1);
+ const out=advanceSaga(G,E,lost,{evacuate:true,jump:q.destination.jump,duration:q.destination.duration,destinationQuote:q.destination.destinationQuote});assert.equal(out.error,'');assert.equal(JSON.stringify(lost),before);
+ const receipt=lastExpeditionOf(out.archive),marks=out.archive.saga.completed.stranded.parallelMarks;assert.equal(receipt.kind,'fallen');assert.equal(receipt.newMarks,q.marks);assert.equal(receipt.masteryPoints,q.points);assert.equal(receipt.gemToll,q.gemCost);assert(!marks.some(m=>m.startsWith('crossing:')||m.startsWith('jump:')));
+ assert.equal(emergencyRecovery(G,out.archive),null);assert.equal(emergencyRecovery(G,openSagaChapter(G,out.archive,'stranded').archive),null);
+ const reloaded=readSave(saveText(out.archive));assert.deepEqual(ledgerOf(reloaded),ledgerOf(out.archive));assert.deepEqual(lastExpeditionOf(reloaded),receipt);
+ const reopened=openSagaChapter(G,reloaded,'stranded').archive,again=advanceSaga(G,E,reopened,{evacuate:true});assert.equal(again.error,'');assert.deepEqual(ledgerOf(again.archive),ledgerOf(out.archive));assert.deepEqual(lastExpeditionOf(again.archive),receipt);
 });

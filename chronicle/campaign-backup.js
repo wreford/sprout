@@ -135,8 +135,11 @@ export function campaignBackupStats(a){
   for(const [id,b] of Object.entries(s.worlds)){assert(/^[a-z][a-z0-9-]{0,63}$/.test(id),'Invalid saga chapter.');book(b)}
   for(const [id,entry] of Object.entries(s.completed))assert(/^[a-z][a-z0-9-]{0,63}$/.test(id)&&record(entry)&&integer(entry.turn,1)&&record(entry.memory)&&record(entry.carried),'Invalid completed saga record.')
  }
+ const checkGearTree=t=>t===undefined||record(t)&&t.version===1&&list(t.unlocked,32)&&t.unlocked.every(x=>string(x,64))&&(t.selected===null||string(t.selected,64));
+ assert(checkGearTree(a.saga?.gearTree),'Invalid Sanctuary gear tree.');
  if(a.legacyProfile!==undefined){
   const p=a.legacyProfile;
+  assert(checkGearTree(p?.gearTree),'Invalid Sanctuary gear tree.');
   assert(record(p)&&p.version===1&&record(p.receipts)&&record(p.mastery)&&p.mastery.version===1&&list(p.mastery.unlocked,128)&&p.mastery.unlocked.every(x=>string(x,128)),'Invalid Atlas travel profile.');
   assert(Object.keys(p.receipts).length<=8192&&Object.entries(p.receipts).every(([k,v])=>/^earth:\d{1,10}\|(stranded|first-gate|roads|archive|far-shore|home)$/.test(k)&&list(v,4096)&&v.every(x=>string(x,256))),'Invalid travel receipt.');
  }

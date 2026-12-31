@@ -12,6 +12,11 @@ export function travelToGate(engine,s,map){
  const motions=[];let state=s;
  for(let n=0;n<4&&!state.victory;n++){
   const u=state.units.find(u=>u.type==='traveler');if(!G.quietJourney(state,u))break;
+  if(state.frontierPressure===1&&u.frontierWarned?.turn===state.turn){
+   const q=G.frontierWithdrawal(engine,state,map,u);if(!q)break;
+   const out=G.transition(engine,state,map,{...q,gate:u.journey.gate,expeditionMode:true});if(out.error)break;state=out.state;if(out.motion)motions.push(out.motion);break
+  }
+
   if(atlasExploring(u)){
    const order=atlasExpeditionOrder(engine,state,map,u);if(!order)break;
    const out=G.transition(engine,state,map,order);if(out.error)break;state=out.state;if(out.motion)motions.push(out.motion);continue

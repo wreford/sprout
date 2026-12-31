@@ -19,9 +19,10 @@ export function ledgerOf(archive){
  if(archive?.saga?.parallel){const id=runKey(archive.saga);for(const [chapter,entry] of Object.entries(archive.saga.completed??{}))record(id,chapter,entry?.parallelMarks)}
  return out
 }
+const gearProfile=raw=>raw?.version===1&&Array.isArray(raw.unlocked)?{version:1,unlocked:[...new Set(raw.unlocked.filter(t=>typeof t==='string'&&t.length<=64))].slice(0,32),selected:typeof raw.selected==='string'&&raw.selected.length<=64?raw.selected:null}:null;
 export function profileOf(archive){
  const receipts=ledgerOf(archive),mastery=archive?.saga?.parallel?archive.saga.mastery??archive.legacyProfile?.mastery:archive?.legacyProfile?.mastery;
- return {version:1,receipts,mastery:{version:1,unlocked:Array.isArray(mastery?.unlocked)?[...mastery.unlocked]:[]}}
+ const gearTree=gearProfile(archive?.saga?.gearTree??archive?.legacyProfile?.gearTree);return {version:1,receipts,mastery:{version:1,unlocked:Array.isArray(mastery?.unlocked)?[...mastery.unlocked]:[]},...(gearTree?{gearTree}:{})}
 }
 export function lifetimeMarks(archive){return Object.values(ledgerOf(archive)).reduce((n,marks)=>n+marks.length,0)}
 export function bankUnfinished(archive,state){
@@ -42,5 +43,5 @@ export function mergeTravelProfiles(current,incoming){
  const a=profileOf(current),b=profileOf(incoming);
  // A restore does not erase already-banked achievements. If this device has
  // seen a chapter before, its first receipt wins, not alternative branches.
- return {version:1,receipts:{...b.receipts,...a.receipts},mastery:{version:1,unlocked:[...new Set([...a.mastery.unlocked,...b.mastery.unlocked])]}}
+ const gearTree=a.gearTree||b.gearTree?{version:1,unlocked:[...new Set([...(a.gearTree?.unlocked||[]),...(b.gearTree?.unlocked||[])])],selected:a.gearTree?a.gearTree.selected:b.gearTree?.selected??null}:null;return {version:1,receipts:{...b.receipts,...a.receipts},mastery:{version:1,unlocked:[...new Set([...a.mastery.unlocked,...b.mastery.unlocked])]},...(gearTree?{gearTree}:{})}
 }

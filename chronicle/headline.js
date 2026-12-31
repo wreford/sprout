@@ -15,6 +15,7 @@ export function turnHeadline(before,after){
  const foes=after.rivals.filter((r,i)=>r.war&&!before.rivals[i]?.war);if(foes.length)return {kind:'threat',text:listed(foes.map(r=>r.name))+(foes.length>1?' declare':' declares')+' war on you.'};
  const was=new Set(cityThreats(before).map(c=>c.id)),threats=cityThreats(after).filter(c=>!was.has(c.id));if(threats.length)return {kind:'threat',text:'Enemies near '+listed(threats.map(c=>c.name))+'.'};
  const alarms=newAlarms(before,after);if(alarms.length)return {kind:'threat',text:alarms.length===1?alarms[0].held?'Enemy near your waiting '+unitTitle(alarms[0])+'.':standingFortified(alarms[0])?'Enemy near your fortified '+unitTitle(alarms[0])+'.':'Enemy near Atlas. Her journey waits for you.':'Enemies near '+alarms.length+' of your quiet units.'};
+ if(after.frontierPressure===1){const strike=after.log.find(l=>l.turn===after.turn&&/^(Wolf pack|Wild boar|Raider camp) strikes /.test(l.text));if(strike)return {kind:'threat',text:strike.text}}
  // A new or nearly finished claim to a peaceful victory; a rival's is danger.
  const claim=after.log.find(l=>l.turn===after.turn&&/^(Victory claim · |5 turns left · |You claim |Your .* claim (is lost|has lapsed))/.test(l.text));if(claim)return {kind:'threat',text:claim.text};
  if((after.campaign?.stages?.length||0)>(before.campaign?.stages?.length||0)){const line=after.log.find(l=>l.turn===after.turn&&l.text.startsWith('Gateway stage '));if(line)return {kind:'stage',text:line.text}}

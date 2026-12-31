@@ -22,6 +22,7 @@ export function watchHeroOrder(engine,s,map,focus,stable=true){
  const hero=s.units.find(u=>u.type==='traveler');if(!hero)return null;
  const trade=otherTravellerOffer(s,map);if(trade?.useful&&trade.affordable&&!trade.used&&s.science-trade.cost>=20&&(trade.target!==null||s.traveler.charge<=2))return {type:'other-traveller-trade'};
  if(!hero.mp)return null;
+ if(s.frontierPressure===1&&hero.frontierWarned?.turn===s.turn){const risk=G.frontierPressureRisk(engine,s,map,hero);if(!risk)return null;const escape=G.frontierWithdrawal(engine,s,map,hero);if(escape)return escape}
  const encounter=s.frontierEncounters===1&&G.combatTargets(s,hero).filter(t=>t.kind==='hostile').map(t=>({t,v:G.attackPreview(s,map,hero,t,engine)})).filter(({v})=>v.remainingHP>=50&&v.damage>=v.counter*1.2).sort((a,b)=>b.v.damage-b.v.counter-a.v.damage+a.v.counter||a.t.id-b.t.id)[0];if(encounter)return {type:'attack',unit:hero.id,rival:-1,target:encounter.t.id,kind:'hostile'};
  const command=G.heroCommandOrder(engine,s,map,focus);if(command)return command;
  const charter=G.riverCharterOrder(engine,s,map);if(charter)return charter;
