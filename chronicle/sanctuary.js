@@ -38,7 +38,7 @@ export function sanctuaryProgress(s,owned=[]){
 }
 export const hasSanctuary=home=>!!(home?.facilities?.length||home?.trophies?.length);
 export function applySanctuaryLanding(G,s){
- if(!s.landing&&s.cityless?.version!==1||s.turn!==1||s.sanctuaryArrival)return false;
+ if(!s.landing&&![1,2].includes(s.cityless?.version)||s.turn!==1||s.sanctuaryArrival)return false;
  const home=normalizeSanctuary(s.backpack?.sanctuary);if(!home.facilities.length)return false;
  const effects={gold:0,science:0,revealed:0};
  if(home.facilities.includes('supply')){s.gold+=18;effects.gold=18}

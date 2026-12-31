@@ -159,10 +159,10 @@ async function forkTimeline(){
  }catch(err){storageNotice(err.message);toast('Timeline could not be saved. Reload to recover it.')}
  finally{switching=false}
 }
-async function sagaSwitch(result){
+async function sagaSwitch(result,options){
  if(result.error){toast(result.error);return false}
  if(result.archive===archive)return true;
- return installCampaign(result.archive);
+ return installCampaign(result.archive,options);
 }
 function masteryMenu(keep=false){const scroll=keep?$('dialog-content').scrollTop:0;dialog(masteryHtml(archive));dlg.classList.add('codex-workspace');$('dialog-content').scrollTop=scroll}
 async function learnMastery(key){
@@ -189,8 +189,8 @@ async function recoverExpedition(q){
  if(!q||q!==activeRecovery()||switching||thinking||autoRunning)return;
  if(!q.ready){sagaTravelMenu(true);return}
  const result=advanceSaga(G,engine,archive,{...crossingRules(),evacuate:true,...(q.destination?{jump:q.destination.jump,duration:q.destination.duration,destinationQuote:q.destination.destinationQuote}:{})});
- if(await sagaSwitch(result)){
-  if(!q.final)dialog('<div class="recovery-banked" role="status"><strong>Memories banked</strong><small>+'+Number(archive.lastExpedition?.newMarks||0)+' travel marks · +'+Number(archive.lastExpedition?.masteryPoints||0)+' mastery points</small></div>'+sanctuaryMenuHtml());
+ if(await sagaSwitch(result,{screen:q.final?'history':'orders'})){
+  if(!q.final){const receipt=archive.lastExpedition;if(receipt?.newMarks||receipt?.masteryPoints||receipt?.gearPoints)dialog(expeditionDebriefHtml(archive,{gearLink:true}));else toast('A new expedition. No new memories banked.')}
   else showSaga();
  }
 }
@@ -388,7 +388,7 @@ function openingAdventureAction(){
  return {kind:'hero',label:'Explore',hero};
 }
 function act(a,automated=false){if(switching)return false;if(snapshotPreview){snapshotPreview=null;render();return false}if(thinking){toast('The rivals are taking their turn.');return false}if(autoRunning&&!automated)return false;if(activeRecovery()){if(automated)autoStop=true;else toast('Recover this failed expedition before giving more orders.');return false}if((a.type==='move'||a.type==='turn'||a.type==='attack')&&mapView.isAnimating())return false;if(a.type==='turn')return playTurn();
- const feedback=automated?()=>{}:toast,old=state,undoContext=!automated&&undoLabel(a)?{selection:{selected,unitId,cityId,moving},waiting:[...waits()],autoDone}:null,out=decide(()=>G.transition(engine,state,map,a));if(out.error){if(!automated){toast(out.error);playSound('error')}return false}if(a.type==='move'){if(waits().delete(a.unit))saveWaits();let u=out.state.units.find(q=>q.id===a.unit);selected=u.tile;if(out.motion)mapView.animateUnit(u.id,out.motion.tiles);else mapView.center(u.tile);moving=u.mp>0;if(!u.mp)feedback('Movement used. Next turn refreshes it.');if(citylessContract(out.state)&&out.state.cityless.recovered.length>(old.cityless?.recovered.length||0))feedback(out.state.log.find(q=>q.text.includes('recovered ·'))?.text||'Field artifact recovered.');if(out.state.cityless?.result==='complete')feedback('Both artifacts returned safely.');if(old.riverCharter?.stage!==out.state.riverCharter?.stage){if(out.state.riverCharter?.stage==='survey'&&G.pendingFinds(out.state).some(q=>q.key==='river-charter'))feedback('River refugees downstream · optional quest in Journal.');else if(out.state.riverCharter?.stage==='decision')feedback('River refuge reached · choose relief or escort.');else if(out.state.riverCharter?.stage==='complete')feedback('River Charter earned · +12 food.')}}
+ const feedback=automated?()=>{}:toast,old=state,undoContext=!automated&&undoLabel(a)?{selection:{selected,unitId,cityId,moving},waiting:[...waits()],autoDone}:null,out=decide(()=>G.transition(engine,state,map,a));if(out.error){if(!automated){toast(out.error);playSound('error')}return false}if(a.type==='move'){if(waits().delete(a.unit))saveWaits();let u=out.state.units.find(q=>q.id===a.unit);selected=u.tile;if(out.motion)mapView.animateUnit(u.id,out.motion.tiles);else mapView.center(u.tile);moving=u.mp>0;if(!u.mp)feedback('Movement used. Next turn refreshes it.');if(citylessContract(out.state)&&out.state.cityless.recovered.length>(old.cityless?.recovered.length||0))feedback(out.state.log.find(q=>q.text.includes('recovered ·'))?.text||'Field artifact recovered.');if(out.state.cityless?.result==='complete')feedback('All artifacts returned safely.');if(old.riverCharter?.stage!==out.state.riverCharter?.stage){if(out.state.riverCharter?.stage==='survey'&&G.pendingFinds(out.state).some(q=>q.key==='river-charter'))feedback('River refugees downstream · optional quest in Journal.');else if(out.state.riverCharter?.stage==='decision')feedback('River refuge reached · choose relief or escort.');else if(out.state.riverCharter?.stage==='complete')feedback('River Charter earned · +12 food.')}}
  if(a.type==='settle'){unitId=null;moving=false;cityId=out.state.cities.at(-1).id;selected=out.state.cities.at(-1).tile;mapView.animateWork(selected);const receipt=old.landing&&G.allFinds(out.state).find(q=>q.key==='council'&&q.resolved!==undefined),city=out.state.cities.at(-1);if(old.landing&&!automated&&!PRACTICE&&archive.saga?.active==='stranded'&&old.turn===1)openingHandoff={seed:out.state.seed,turn:out.state.turn,tile:selected};feedback(city.name+' founded!'+(receipt&&G.OPENING_FINDS.council.choices[receipt.choice]?.recruit==='builder'?' Builder joins.':receipt&&G.OPENING_FINDS.council.choices[receipt.choice]?.recruit==='warrior'?' Infantry joins.':receipt?' Knowledge shared.':''))}
  if(a.type==='improve'){moving=false;const u=out.state.units.find(q=>q.id===a.unit),kind=out.state.improvements[u.tile];mapView.animateWork(u.tile);feedback(G.IMPROVEMENT_NAMES[kind]+' built!')}
  if(a.type==='gear-use'){const hero=out.state.units.find(q=>q.type==='traveler'),kind=hero&&out.state.improvements[hero.tile];if(kind&&!old.improvements[hero.tile])mapView.animateWork(hero.tile)}

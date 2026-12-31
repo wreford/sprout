@@ -78,7 +78,7 @@ export function jumpDiscoveryGoal(G,chapter,arrival,route){
 // More marks are only archived by the existing one-time chapter completion.
 // A forged bonus counter in a loaded file has no effect.
 export function jumpBonusMarks(s,chapter){
- if(s.cityless?.version===1)return [];
+ if([1,2].includes(s.cityless?.version))return [];
  return Array.from({length:modeOf(s.chronoJump?.id).bonus},(_,i)=>'jump:'+chapter+':peril:'+i)
 }
 export const jumpName=route=>modeOf(route?.id).name;

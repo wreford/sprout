@@ -80,7 +80,7 @@ export function masteryStatus(archive){
  const emergency=!!current&&(current.victory?.startsWith('Defeat')||!current.units?.some(u=>u.type==='traveler')||closingGateFailed(current));
  const field=citylessProgress(current),unfinishedTrial=closingGateEnabled(current)&&!closingGateReturnReceipt(current)||!!field&&!field.complete;
  const pendingMarks=enabled&&current&&id&&!Object.hasOwn(completed,id)&&!Object.hasOwn(ledgerOf(archive),runKey(archive.saga)+'|'+id)?parallelMarks(current,id).filter(m=>!(emergency||unfinishedTrial)||!m.startsWith('crossing:')).length+(emergency||unfinishedTrial?0:jumpBonusMarks(current,id).length):0
- return {enabled,legacy,lifetime,earned,spent,available,mastery,preparation:enabled&&!!current?.landing&&current.turn===1&&current.gearTreeMode===1&&!current.gearTreeLocked&&!completed[id],
+ return {enabled,legacy,lifetime,earned,spent,available,mastery,preparation:enabled&&(current?.landing||current?.cityless?.version===2)&&current.turn===1&&current.gearTreeMode===1&&!current.gearTreeLocked&&!completed[id],
   pendingMarks,pendingPoints:enabled?Math.floor((lifetime+pendingMarks)/MARKS_PER_MASTERY_POINT)-earned:0,
   nextAt:enabled?(earned+1)*MARKS_PER_MASTERY_POINT:null,
   nodes:MASTERY_NODES.map(q=>({...q,...statusOf(q,held,available,enabled)}))
@@ -122,7 +122,7 @@ export function masteryBenefitText(mastery){
 // load, or a reopened world can never grant these assets again. Caller passes
 // masteryStatus(archive).mastery so marks-budget checks precede this reducer.
 export function applyMasteryLanding(G,n,mastery,incremental=false){
- if(!n||!n.landing&&n.cityless?.version!==1||n.turn!==1||n.sagaMasteryArrival&&!incremental||incremental&&n.gearTreeLocked)return n
+ if(!n||!n.landing&&![1,2].includes(n.cityless?.version)||n.turn!==1||n.sagaMasteryArrival&&!incremental||incremental&&n.gearTreeLocked)return n
  const {mastery:safe}=clean(mastery),hero=n.units?.find(u=>u.type==='traveler')
  if(!hero||!safe.unlocked.length)return n
  if(safe.unlocked.includes('embassy-kit'))n.diplomaticLicense=true;
@@ -142,7 +142,7 @@ export function applyMasteryLanding(G,n,mastery,incremental=false){
  if(b.heroXP){const xp=Math.max(hero.xp||0,b.heroXP);n.units=n.units.map(u=>u.id===hero.id?{...u,xp}:u);receipt.heroXP=xp}
  for(const spec of b.units){
   // Actual normal game units, no permanent movement/combat hacks.
-  const type=n.cityless?.version===1?(spec.type==='settler'?'warrior':spec.type==='builder'?'scout':spec.type):singleCityRecruitType(n,spec.type);
+  const type=[1,2].includes(n.cityless?.version)?(spec.type==='settler'?'warrior':spec.type==='builder'?'scout':spec.type):singleCityRecruitType(n,spec.type);
   const u={id:n.nextId++,type,tile,mp:G.movement({type})}
   if(G.isMilitary(u))u.hp=100
   if(spec.xp)u.xp=spec.xp

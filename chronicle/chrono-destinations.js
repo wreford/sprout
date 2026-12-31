@@ -31,15 +31,15 @@ export function destinationJumpOptions(G,rootSeed,chapterId,baseSeed,profile=4){
  // A new explicitly chosen destination can have distinct historical divergence
  // even in an old archive. Already stored chapters and the old API never change.
  const routeProfile=[3,4,5].includes(profile)?profile:4;
- const special=profile===5?{roads:'one-city-v1',home:'cityless-v1'}[chapterId]:null;
+ const special=profile===5?{roads:'one-city-v1',home:'cityless-v2'}[chapterId]:null;
  return CHRONO_JUMPS.map(mode=>{
   const rough=chooseChronoJump(rootSeed,chapterId,mode.id,baseSeed,'marathon',routeProfile),
    arrival=actualArrival(G,rough.seed,chapterSettings(chapterId,rough.settings),rough.history),
-   duration=special==='cityless-v1'?'micro':special==='one-city-v1'?'session':profileFor(rough.seed,rough.history,arrival.region,mode.id),
+   duration=special==='cityless-v2'?'micro':special==='one-city-v1'?'session':profileFor(rough.seed,rough.history,arrival.region,mode.id),
    chosen=chooseChronoJump(rootSeed,chapterId,mode.id,baseSeed,duration,routeProfile),
    base={...chosen,arrival,route:{...chosen.route,destinationVersion:1}},
-   specialRoute=special===SINGLE_CITY_RULE?{...singleCityRoute(base.route,base.settings.rivals),specialRule:special}:special==='cityless-v1'?{...base.route,specialRule:special,goals:{caches:2,refuge:1}}:null,
-   dest=specialRoute?{...base,route:specialRoute,goals:specialRoute.goals,settings:{...base.settings,...(special===SINGLE_CITY_RULE?{singleCity:1}:{citylessContract:1})},tone:special===SINGLE_CITY_RULE?'One-City Republic':'Cityless expedition'}:base;
+   specialRoute=special===SINGLE_CITY_RULE?{...singleCityRoute(base.route,base.settings.rivals),specialRule:special}:special==='cityless-v2'?{...base.route,specialRule:special,goals:{caches:3,refuge:1}}:null,
+   dest=specialRoute?{...base,route:specialRoute,goals:specialRoute.goals,settings:{...base.settings,...(special===SINGLE_CITY_RULE?{singleCity:1}:{citylessContract:2})},tone:special===SINGLE_CITY_RULE?'One-City Republic':'Cityless expedition'}:base;
   const result=profile===5&&!special?deepenMicro(dest):dest;return {...result,quote:quote(result)}
  });
 }

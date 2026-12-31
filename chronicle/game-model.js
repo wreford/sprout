@@ -914,9 +914,9 @@ export function newLanding(seed=824199,options=null){
  if(s.riverNetworks===1)s.riverCradle=settler.tile;
  if(!s.gateSites){const base=campaignMap(s.riverNetworks===1?{...s,riverNetworks:undefined}:s);s.gateSites=s.spacedGates===1?spacedGateLayout(s,base,geometryOf(s),originTile(s),(a,b)=>rnd(seed+a*331)-rnd(seed+b*331),config?.id==='gateway'):openingSiteLayout(s,base);}
  if(config?.cityStateDensity&&config.cityStateDensity!=='off'){s.cityStates=planCityStates(s,campaignMap(s.riverNetworks===1?{...s,riverNetworks:undefined}:s),geometryOf(s),rnd);s.cityStatePacts=[];}
- if(options?.distinctSites===1&&options?.citylessContract!==1)s.ruinSites=ensureDistinctSites(s).ruinSites;
+ if(options?.distinctSites===1&&![1,2].includes(options?.citylessContract))s.ruinSites=ensureDistinctSites(s).ruinSites;
  if(config&&config.id!=='gateway')s.campaign.gate=1;
- if(options?.culture===true)s.culture=initialCulture(true);if(options?.legendaryRoutes===1)s.legendaryRoutesVersion=1;if(options?.otherTraveller===1)s.otherTraveller={version:1,trust:0};const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};if(options?.citylessContract===1){prepareCityless(s,campaignMap(s),geometryOf(s),hero,unit);log(s,'Field expedition · Recover two guarded artifacts and return to the refuge before the field window closes.');initEquipment(s);return sealDiplomacy(s)}log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);if(urbanSitesEnabled(s))persistUrbanSites(s,campaignMap(s));initEquipment(s);return sealDiplomacy(s)
+ if(options?.culture===true)s.culture=initialCulture(true);if(options?.legendaryRoutes===1)s.legendaryRoutesVersion=1;if(options?.otherTraveller===1)s.otherTraveller={version:1,trust:0};const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};if([1,2].includes(options?.citylessContract)){prepareCityless(s,campaignMap(s),geometryOf(s),hero,unit,options.citylessContract);log(s,'Field expedition · Recover '+(options.citylessContract===2?'three':'two')+' guarded artifacts and return to the refuge before the field window closes.');initEquipment(s);return sealDiplomacy(s)}log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);if(urbanSitesEnabled(s))persistUrbanSites(s,campaignMap(s));initEquipment(s);return sealDiplomacy(s)
 }
 export function ensureHero(old){
  if(old.units.some(u=>u.type==='traveler')||old.heroIntroduced||old.landing)return old;
@@ -2388,6 +2388,7 @@ case 'turn':{
 default:return bad('Unknown order');
 }
 if(citylessContract(s)){
+ if(s.cityless.version===2&&gearTreeMode(s)&&action.type!=='noop')s.gearTreeLocked=true;
  if(WAKING.has(action.type)&&u?.held)delete u.held;
  citylessCheck(s,text=>log(s,text));s.score=score(engine,s);
  return {state:sealDiplomacy(s),error:'',...(motion?{motion}:{}),...(battle?{battle}:{}),...(frontierPressureEvents.length?{frontierPressureEvents}:{})};

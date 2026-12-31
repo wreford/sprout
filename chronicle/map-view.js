@@ -526,10 +526,11 @@ export function mountMap(canvas,callbacks,mini){
  }
  function ancientGateProp(p){
   const {left,top,size}=p;if(left+size<=0||left>=w||top+size<=0||top>=h)return p;
-  const image=gateImage(p.art),fallback=p.art==='ancient-gate-map-v182.webp'?image:gateImage('ancient-gate-map-v182.webp');
+  const field=p.status==='field'||p.status==='field-cleared';
+  const image=gateImage(p.art),fallbackFile=field?'ruin-chronolith-v188.webp':'ancient-gate-map-v182.webp',fallback=p.art===fallbackFile?image:gateImage(fallbackFile);
   const art=image.complete&&image.naturalWidth?image:fallback;
   if(!art.complete||!art.naturalWidth)return false;
-  if(art===fallback&&image!==fallback)Object.assign(p,gatePlaceGeometry(p.x,p.y,p.r,'ancient-gate-map-v182.webp',p.status),{art:'ancient-gate-map-v182.webp'});
+  if(art===fallback&&image!==fallback)Object.assign(p,gatePlaceGeometry(p.x,p.y,p.r,fallbackFile,p.status),{art:fallbackFile});
   ctx.drawImage(art,p.left,p.top,p.size,p.size);return p;
  }
  let naturalArt=new Image(),naturalRequested=false;naturalArt.onload=()=>schedule();let naturalVariant=null,naturalThird=null,wideThirdRequested=false,wideThirdCells=null
@@ -1222,10 +1223,10 @@ export function mountMap(canvas,callbacks,mini){
  // Tall monuments stand above ground borders and underneath units and
  // resources; a neighboring hex outline never cuts their stonework.
  if(!tactical)for(const p of gates){
-  const {x,y,status}=p,lit=['awakened','restoration','restored'].includes(status);
-  if(!ancientGateProp(p)){prop(8,x+r*.16,y+r*.19,r*(status==='dormant'||status==='visited'?.78:1.2));if(!regional)label(lit?'✦':status==='visited'?'◇':'✧',x,y-r*.38,Math.max(13,r*.36),lit?'#9bfff4':status==='waiting'?'#93baad':'#ffeb93')}
+  const {x,y,status}=p,field=status==='field'||status==='field-cleared',lit=['awakened','restoration','restored'].includes(status);
+  if(!ancientGateProp(p)){prop(8,x+r*.16,y+r*.19,r*(status==='dormant'||status==='visited'?.78:1.2));if(!regional&&!field)label(lit?'✦':status==='visited'?'◇':'✧',x,y-r*.38,Math.max(13,r*.36),lit?'#9bfff4':status==='waiting'?'#93baad':'#ffeb93')}
   else {paintGateAperture(ctx,p);gateTargets.push(p)}
-  if(world.state.cityless){const q=world.state.cityless,i=q.targets.findIndex(t=>t.tile===p.tile),text=q.refuge===p.tile?'Refuge':i>=0?'Cache '+(i+1)+(q.recovered.some(t=>t.tile===p.tile)?' ✓':''):'';if(text)label(text,x,y-r*1.42,Math.max(10,r*.25),'#f6e8b8')}
+  if(world.state.cityless){const q=world.state.cityless,i=q.targets.findIndex(t=>t.tile===p.tile),text=q.refuge===p.tile?'Refuge':i>=0?(q.version===2?(q.targets[i].id==='hourglass'?'Hourglass':q.targets[i].name):'Cache '+(i+1))+(q.recovered.some(t=>t.tile===p.tile)?' ✓':''):'';if(text)label(text,x,y-r*(q.version===2?1.0:1.42),Math.max(10,r*.25),'#f6e8b8')}
  }
  // Miniatures are composed in ground-shadow and depth-sorted figure passes.
  // Shadows stay attached to the moving unit rather than jumping to its destination.

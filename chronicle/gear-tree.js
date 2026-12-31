@@ -25,7 +25,7 @@ function clean(raw,earned){
 export function gearTreeStatus(archive){
  const enabled=archive?.saga?.parallel===true,marks=lifetimeMarks(archive),earned=enabled?Math.floor(marks/MARKS_PER_GEAR_POINT):0,
  {held,spent,tree}=clean(enabled?archive.saga.gearTree??archive.legacyProfile?.gearTree:null,earned),available=earned-spent,
- s=archive?.branches?.[archive.active]?.history?.at(-1),preparation=enabled&&!archive.saga.completed?.[archive.saga.active]&&gearTreeMode(s)&&s.landing&&s.turn===1&&!s.gearTreeLocked;
+ s=archive?.branches?.[archive.active]?.history?.at(-1),preparation=enabled&&!archive.saga.completed?.[archive.saga.active]&&gearTreeMode(s)&&(s.landing||s.cityless?.version===2)&&s.turn===1&&!s.gearTreeLocked;
  const rows=nodes.map(q=>{
   const owned=held.has(q.type),missing=q.requires.filter(t=>!held.has(t)),reason=owned?'Learned':!enabled?'Bank an expedition first':missing.length?'Requires '+missing.map(t=>lookup(t).name).join(' + '):q.cost>available?'Need '+(q.cost-available)+' more gear point'+(q.cost-available===1?'':'s'):'Ready to unlock';
   return {...q,owned,eligible:enabled&&!owned&&!missing.length&&available>=q.cost,reason,selected:tree.selected===q.type}
@@ -40,7 +40,7 @@ export function gearTreeBonuses(s){return sumEquipment(gearTreeWearables(s))}
 // Only the archive's validated permanent points can install an outfit. A
 // landing can choose before its first real order, never after moving/settling.
 export function applyGearTreeLanding(s,archive){
- if(!gearTreeMode(s)||!s.landing&&s.cityless?.version!==1||s.turn!==1||s.gearTreeLocked)return false;
+ if(!gearTreeMode(s)||!s.landing&&![1,2].includes(s.cityless?.version)||s.turn!==1||s.gearTreeLocked)return false;
  const hero=s.units?.find(u=>u.type==='traveler');if(!hero)return false;
  const type=gearTreeStatus(archive).tree.selected;s.gearTreeArrival={version:1,type};
  hero.equipment=gearTreeBonuses(s);hero.mp=Math.min(hero.mp??0,3+hero.equipment.movement);

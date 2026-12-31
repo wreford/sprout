@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.18',
+ version:'2.19',
  cards:Object.freeze([
+  {kind:'Field expedition',title:'Three guarded artifacts',detail:'Recover three distinct relics, defeat their guardians and return to the refuge by turn 36.',art:'art/field-hourglass-v219.webp',layout:'portrait'},
+  {kind:'Original map art',title:'Real ruins, not more portals',detail:'Sun shrine, observatory, hourglass ruins and refuge, each with unique illustrated scenery.',art:'art/field-star-lens-v219.webp',layout:'portrait'},
   {kind:'Journey UI',title:'Choose an illustrated Earth',detail:'Every location has its own art, compact goals and estimated time. One tap begins the journey.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
   {kind:'Roguelike rewards',title:'See what you earned',detail:'Three clear reward counters, direct mastery and gear unlocks, optional item details.',art:'art/atlas-portrait-hat-coat-v196.webp',layout:'portrait'},
   {kind:'Adventure clarity',title:'One gate, one purpose',detail:'Treasure ruins and time gates occupy distinct hexes. No duplicate gate adventure.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
