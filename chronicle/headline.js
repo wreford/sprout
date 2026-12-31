@@ -22,7 +22,7 @@ export function turnHeadline(before,after,result=null){
   const pressure=result?.frontierPressureEvents||[],rank=(a,b)=>Number(b.lost)-Number(a.lost)||b.damage-a.damage||a.unitId-b.unitId;
   const hit=pressure.filter(e=>e.kind==='strike').sort(rank)[0],warn=pressure.filter(e=>e.kind==='warning').sort(rank)[0];
   if(hit)return {kind:'threat',text:hit.name+' strikes '+hit.unitName+' · '+hit.damage+' HP lost'+(hit.lost?' · unit lost':'')+'.'};
-  if(warn)return {kind:'threat',text:warn.name+' threatens '+warn.unitName+' · retreat or risk '+warn.damage+' HP next turn.',focusUnit:warn.unitId};
+  if(warn)return {kind:'threat',text:warn.name+' threatens '+warn.unitName+(warn.volley?' · arrows in range':'')+' · retreat or risk '+warn.damage+' HP next turn.',focusUnit:warn.unitId};
   // Old callers inspecting historic turns may have no presentation result.
   if(!result){const strike=after.log.find(l=>l.turn===after.turn&&/^(Wolf pack|Wild boar|Raider camp) strikes /.test(l.text));if(strike)return {kind:'threat',text:strike.text}}
  }

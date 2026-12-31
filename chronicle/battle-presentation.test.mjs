@@ -70,3 +70,13 @@ test('actual map battle paint keeps counters legible, clears stale fog, and redu
   now+=BATTLE_DURATION+20;timeout();labels.length=0;view.draw();assert(!view.isPresenting());assert(!labels.some(x=>x.str.startsWith('−')));
  }finally{for(const [k,v] of Object.entries(saved))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
+
+test('retaliation receipt follows the first impact instead of appearing simultaneously',()=>{
+ const m=fixture().out.battle,r={...fixture('archer').out.battle,counter:12};
+ for(const b of [m,r]){
+  const land=b.presentation.style==='ranged'?.37:.24;
+  let f=battleFrame(b,(land+.03)*BATTLE_DURATION);assert(f.damage&&!f.counter);
+  f=battleFrame(b,(land+.20)*BATTLE_DURATION);assert(f.damage&&f.counter);
+  assert(battleFrame(b,0,true).counter);
+ }
+});

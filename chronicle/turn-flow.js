@@ -65,7 +65,7 @@ export function endTurn(engine,s,map,auto=null,{fresh=true}={}){
  const pressure=(out.frontierPressureEvents||[]).flatMap(event=>{
   if(event.kind==='strike')return [event];
   const u=next.state.units.find(q=>q.id===event.unitId),q=G.frontierPressureRisk(engine,next.state,map,u);
-  return q?.armed&&q.id===event.siteId?[{...event,tile:u.tile,damage:q.damage}]:[]
+  return q?.armed&&q.id===event.siteId?[{...event,tile:u.tile,damage:q.damage,...(event.volley||q.volley?{volley:!!q.volley}:{})}]:[]
  });
  return {error:'',closing:first.state,state:next.state,ended:false,steps:[...first.steps,...next.steps],motions:[...setOff.motions,...settlers.motions,...first.motions,...onward.motions,...settlersNext.motions,...next.motions],battles:[...first.battles,...(out.battles||[]),...next.battles],rivalMotions:out.rivalMotions||[],...(pressure.length?{frontierPressureEvents:pressure}:{})}
 }

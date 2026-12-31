@@ -1,7 +1,12 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.04',
+ version:'2.05',
  cards:Object.freeze([
+  {kind:'Frontier tactics',title:'Raider archers fight back',detail:'Exposed units face warned two-hex volleys. Woodland blocks the distant fire.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
+  {kind:'Tactical command',title:'Withdraw in one tap',detail:'A threatened unit can retreat to a reachable hex outside the known danger.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Map resolution',title:'Native portrait painting',detail:'Phone-sized maps paint at up to 3× density within a bounded pixel budget.',art:'art/world-grand-v69.webp',layout:'landscape'},
+  {kind:'Battle animation',title:'Hit, then counterattack',detail:'Return damage appears after the first strike instead of both numbers appearing at once.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Combat audio',title:'Hear the returning arrows',detail:'Ranged exchanges and clearing a frontier from afar now have separate original sounds.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Map combat animation',title:'Units react to the hit',detail:'Surviving figures recoil on impact and counterattack, then settle into their actual hexes.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Battlefield tactics',title:'Fight for the high ground',detail:'Ranged attacks gain +7 downhill or lose 5 uphill. Move to better positions before firing.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Battlefield tactics',title:'Break the defensive line',detail:'Siege units break a surviving enemy’s fortified stance. Follow with infantry to exploit it.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},

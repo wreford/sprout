@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
 import {renderTacticalCue,TACTICAL_VARIANTS,tacticalCue,movementCue} from './tactical-sfx.js';import {battleCueFor} from './battle-presentation.js';
-const keys=['battle-melee','battle-clash','battle-ranged','battle-relic','battle-decisive','battle-decisive-ranged','battle-decisive-relic','fortify','battle-wolves','battle-boar','battle-frontier-clear','battle-breach'];
+const keys=['battle-melee','battle-clash','battle-ranged','battle-relic','battle-decisive','battle-decisive-ranged','battle-decisive-relic','fortify','battle-wolves','battle-boar','battle-frontier-clear','battle-breach','battle-ranged-counter','battle-frontier-clear-ranged'];
 const stats=s=>{let peak=0,power=0;for(const a of s){peak=Math.max(peak,Math.abs(a));power+=a*a}return {peak,rms:Math.sqrt(power/s.length)}};
 const hash=s=>createHash('sha256').update(Buffer.from(s.buffer)).digest('hex');
 test('original mono tactile effects are finite, bounded, short, reproducible and varied',()=>{
@@ -20,16 +20,19 @@ test('movement uses five distinct quiet finite texture families with three deter
  assert(!movementCue('battle-wolves'));
 });
 test('contact lands near actual visible melee and projectile impact, later counter is distinct',()=>{
- for(const [key,impact] of [['battle-melee',.164],['battle-clash',.164],['battle-ranged',.252],['battle-relic',.252],['battle-decisive-ranged',.252],['battle-breach',.252]]){
+ for(const [key,impact] of [['battle-melee',.164],['battle-clash',.164],['battle-ranged',.252],['battle-relic',.252],['battle-decisive-ranged',.252],['battle-breach',.252],['battle-ranged-counter',.252],['battle-frontier-clear-ranged',.252]]){
   const {samples,rate}=renderTacticalCue(key,0),rms=(a,b)=>stats(samples.slice(Math.round(a*rate),Math.round(b*rate))).rms;
   assert(rms(impact,impact+.08)>rms(impact-.06,impact-.015)*1.15,key);
   if(key==='battle-clash')assert(rms(.325,.405)>rms(.28,.31),key);
+  if(key==='battle-ranged-counter')assert(rms(.405,.48)>rms(.365,.39),key);
  }
 });
 test('ranged and relic outcome cues are truthful; ordinary losses/frontier priorities preserved',()=>{
  const b={damage:30,counter:0,presentation:{style:'relic',defenderKind:'unit'}};
  assert.equal(battleCueFor(b),'battle-relic');assert.equal(battleCueFor({...b,presentation:{...b.presentation,defenderLost:true}}),'battle-decisive-relic');
  assert.equal(battleCueFor({...b,presentation:{...b.presentation,style:'ranged',defenderLost:true}}),'battle-decisive-ranged');
+ assert.equal(battleCueFor({...b,counter:12,presentation:{...b.presentation,style:'ranged'}}),'battle-ranged-counter');
+ assert.equal(battleCueFor({...b,presentation:{...b.presentation,style:'ranged',defenderKind:'hostile',defenderLost:true}}),'battle-frontier-clear-ranged');
 });
 test('actual WebAudio entry rotates three cached buffers, respects shared battle cooldown and mute',async()=>{
  const handlers={},made=[],played=[],saved={};let ctx;

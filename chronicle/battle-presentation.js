@@ -11,11 +11,11 @@ export function visibleBattles(events,seen){
 export function battleCueFor(b){
  if(!b)return null;
  if(!b.presentation)return 'attack';
- if(b.presentation.defenderKind==='hostile'&&b.presentation.defenderLost&&!b.presentation.attackerLost&&!b.capture)return 'battle-frontier-clear';
+ if(b.presentation.defenderKind==='hostile'&&b.presentation.defenderLost&&!b.presentation.attackerLost&&!b.capture)return b.presentation.style==='ranged'?'battle-frontier-clear-ranged':'battle-frontier-clear';
  if(battlePriority(b)===3)return b.presentation.style==='ranged'?'battle-decisive-ranged':b.presentation.style==='relic'?'battle-decisive-relic':'battle-decisive';
  if(b.presentation.breach)return 'battle-breach';
  if(b.presentation.style==='relic')return 'battle-relic';
- if(b.presentation.style==='ranged')return 'battle-ranged';
+ if(b.presentation.style==='ranged')return b.counter>0?'battle-ranged-counter':'battle-ranged';
  if(b.presentation.defenderKind==='hostile'&&b.presentation.frontierType==='frontier-wolves')return 'battle-wolves';
  if(b.presentation.defenderKind==='hostile'&&b.presentation.frontierType==='frontier-boar')return 'battle-boar';
  return b.counter>0?'battle-clash':'battle-melee'
@@ -38,5 +38,5 @@ export function battleFrame(b,elapsed,still=false){
 
  return {t,ranged,lunge:still||ranged?0:t<land?Math.sin(Math.PI/2*t/land)*.17:.17*Math.pow(1-clamp((t-land)/.16),2),
   recoil,counterRecoil,shot:!still&&ranged&&t<land?.10+.90*clamp(t/land):null,impact,hit,fade,
-  damage:still||t>=land,counter:still||t>=land,lost:!!(b.presentation?.defenderLost||b.presentation?.attackerLost),settled:still}
+  damage:still||t>=land,counter:still||t>=land+.18,lost:!!(b.presentation?.defenderLost||b.presentation?.attackerLost),settled:still}
 }

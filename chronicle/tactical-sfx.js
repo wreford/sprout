@@ -3,7 +3,7 @@
 // melody, recording, gameplay timing, or network dependency. Seeded variants
 // avoid the identical repeated clack without using simulation randomness.
 const TAU=2*Math.PI,SR=24000;
-const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33,move:.29,'forest-step':.31,'stone-step':.29,'sand-step':.31,sail:.40,'frontier-warning':.40,'frontier-strike':.48,'battle-wolves':.56,'battle-boar':.61,'battle-frontier-clear':.63,'battle-breach':.65});
+const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33,move:.29,'forest-step':.31,'stone-step':.29,'sand-step':.31,sail:.40,'frontier-warning':.40,'frontier-strike':.48,'battle-wolves':.56,'battle-boar':.61,'battle-frontier-clear':.63,'battle-breach':.65,'battle-ranged-counter':.66,'battle-frontier-clear-ranged':.65});
 export const TACTICAL_VARIANTS=3;
 export const tacticalCue=key=>Object.hasOwn(cueDurations,key);
 export const movementCue=key=>['move','forest-step','stone-step','sand-step','sail'].includes(key);
@@ -42,6 +42,12 @@ export function renderTacticalCue(key,variant=0,rate=SR){
  case 'battle-melee':swing();impact(.164);texture(.255,.12,.12,350,1300);break;
  case 'battle-clash':swing();shield(.164);texture(.24,.08,.20,400,1900,'swell');impact(.325,.88);break;
  case 'battle-ranged':arrow();impact(.252,.76);texture(.31,.10,.14,600,2100);break;
+ // Two contacts, at the projectile arrival and at the real retaliation.
+ // A shield snap and returning impact read as a different encounter.
+ case 'battle-ranged-counter':
+  arrow();shield(.252,.77);texture(.335,.075,.21,550,2450,'swell');impact(.405,.87);break;
+ case 'battle-frontier-clear-ranged':
+  arrow();impact(.252,.9);settle(.405);texture(.49,.13,.12,520,1720,'swell');break;
  case 'battle-relic':relic();impact(.252,.69);object(.259,.19,.10,[[748,.57,24],[1691,.43,33]]);break;
  case 'battle-decisive':swing();impact(.164,1.03);settle(.345);break;
  case 'battle-decisive-ranged':arrow();impact(.252,1.05);settle(.405);break;

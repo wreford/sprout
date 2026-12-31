@@ -80,7 +80,7 @@ test('boar and wolves have distinct actual visible melee cues; ranged and decisi
   const result=G.transition(E,ready,map,{type:'attack',unit:hero.id,target:q.id,rival:-1,kind:'hostile'});assert.equal(result.error,'');assert.equal(result.battle.presentation.frontierType,kind);
   assert.equal(battleCue(result.state,result),kind==='frontier-wolves'?'battle-wolves':'battle-boar');
   assert(!JSON.stringify(result.state).includes('"presentation"'));
-  assert.equal(battleCue(result.state,{battle:{...result.battle,presentation:{...result.battle.presentation,style:'ranged'}}}),'battle-ranged');
+  assert.equal(battleCue(result.state,{battle:{...result.battle,presentation:{...result.battle.presentation,style:'ranged'}}}),result.battle.counter>0?'battle-ranged-counter':'battle-ranged');
   const clear={...result.battle,presentation:{...result.battle.presentation,defenderLost:true}};assert.equal(battleCue(result.state,{battle:clear}),'battle-frontier-clear');
   const loss={...result.battle,presentation:{...result.battle.presentation,attackerLost:true}};assert.equal(battleCue(result.state,{battles:[clear,loss]}),'battle-decisive');
  }

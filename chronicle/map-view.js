@@ -55,6 +55,19 @@ export function regionalMapMinRadius(w,h,geo){
 }
 export const regionalDetail=(r,w,h)=>r<28||w/(SQ*r)>22||h/(1.5*TILT*r)>24;
 
+// A phone-sized portrait map can spend its pixel budget on the *whole*
+// painting rather than a few detached sprites. Continuous gestures and
+// map animations keep the cheaper 2x path; their final frame is native.
+// Larger canvases and the separate effect layers retain their old caps.
+export const NATIVE_MAP_PIXELS=3200000;
+export function mapRasterDensity(w,h,density,moving=false){
+ const base=Math.min(2,density||1),native=Math.min(3,density||1);
+ if(moving||native<=base||w>600||h<w*.85)return base;
+ return Math.round(w*native)*Math.round(h*native)<=NATIVE_MAP_PIXELS?native:base;
+}
+export function mapNeedsDetailLayers(raster,density){return raster<Math.min(3,density||1)&&density>2}
+
+
 // One miniature placement for both animation endpoints and settled groups.
 export function unitStackOffset(index,count,isCity){
  // Coordinates are the actual ground contact, not the centre of a sprite.
@@ -790,12 +803,12 @@ export function mountMap(canvas,callbacks,mini){
    const i=n>=40?cell.i:n>=36?cell.i-28:cell.i;if(n>=56)paint.drawImage(sheet,0,0,sheet.naturalWidth,sheet.naturalHeight,b.left,b.top,side,side);else paint.drawImage(sheet,(i%4)*MAP_ART_SIZE,Math.floor(i/4)*MAP_ART_SIZE,MAP_ART_SIZE,MAP_ART_SIZE,b.left,b.top,side,side);
    paint.restore();return true
  }
- // A small native-DPI bitmap per unobstructed settled figure. The terrain
- // canvas remains capped at 2x, and the ordinary painter owns source art.
+ // Fallback native-DPI bitmap per unobstructed settled figure, used only
+ // when the main painting cannot afford native resolution.
  const detailFigures=new Map();let detailFigureLimit=FIGURE_DETAIL_PIXELS,detailFigureLayer=null,detailUsed=new Set(),detailPixels=0,budgetSource=null,budgetDPR=0;
  function startDetailFigures(){
   detailUsed.clear();detailPixels=0;
-  const density=devicePixelRatio||1,source=callbacks.yieldVersion?.();
+  const density=mapNeedsDetailLayers(dpr,devicePixelRatio||1)?devicePixelRatio:0,source=callbacks.yieldVersion?.();
   if(density===budgetDPR&&source===budgetSource)return;
   budgetDPR=density;budgetSource=source;const value=callbacks.figureBudget?.(density);
   detailFigureLimit=density>2?(Number.isFinite(value)?Math.min(FIGURE_DETAIL_PIXELS,Math.max(0,Math.floor(value))):FIGURE_DETAIL_PIXELS):0;
@@ -931,7 +944,12 @@ export function mountMap(canvas,callbacks,mini){
    const bounds=canvas.getBoundingClientRect();chromeBoxes=[];
    for(const el of document.querySelectorAll('.mast,.hud,.nav,.map-tools,.inspector,#turn-control,#overview,#attention,#map-label,#yield-legend')){const q=el.getBoundingClientRect();if(q.width&&q.height&&q.right>bounds.left&&q.left<bounds.right&&q.bottom>bounds.top&&q.top<bounds.bottom)chromeBoxes.push({x:q.left-bounds.left,y:q.top-bounds.top,w:q.width,h:q.height})}
  }
- function resize(){let rect=canvas.getBoundingClientRect(),ow=w,oh=h;if(rect.width<=1||rect.height<=1)return;w=rect.width;h=rect.height;dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);refreshChrome();if(world&&(lastCentre===null||ow<=1||oh<=1))center(lastCentre??originTile(world.state));else{if(ow>1&&oh>1){view.x+=(w-ow)/2;view.y+=(h-oh)/2}if(world&&view.r<regionalMapMinRadius(w,h,world.geo)){const next=regionalMapMinRadius(w,h,world.geo),rat=next/view.r;view.x=w/2-(w/2-view.x)*rat;view.y=h*.46-(h*.46-view.y)*rat;view.r=next;clampView()}draw()}}
+ // Reallocate only on entry/exit of a continuous motion, never every frame.
+ // A tap without a drag does not enter the cheaper path; CSS hit geometry
+ // and the source/cache art are identical at either backing-store scale.
+ function rasterMoving(){return !!(drag?.moved||pin||(!reduced.matches&&(motion||friendMotion.size||rivalMotion.size||work||battleFX.some(e=>!e.still)||eventFX.some(e=>!e.still))))}
+ function sizeRaster(){dpr=mapRasterDensity(w,h,devicePixelRatio||1,rasterMoving());const pixelW=Math.round(w*dpr),pixelH=Math.round(h*dpr);if(canvas.width!==pixelW||canvas.height!==pixelH){canvas.width=pixelW;canvas.height=pixelH}}
+ function resize(){let rect=canvas.getBoundingClientRect(),ow=w,oh=h;if(rect.width<=1||rect.height<=1)return;w=rect.width;h=rect.height;sizeRaster();refreshChrome();if(world&&(lastCentre===null||ow<=1||oh<=1))center(lastCentre??originTile(world.state));else{if(ow>1&&oh>1){view.x+=(w-ow)/2;view.y+=(h-oh)/2}if(world&&view.r<regionalMapMinRadius(w,h,world.geo)){const next=regionalMapMinRadius(w,h,world.geo),rat=next/view.r;view.x=w/2-(w/2-view.x)*rat;view.y=h*.46-(h*.46-view.y)*rat;view.r=next;clampView()}draw()}}
  resize();new ResizeObserver(resize).observe(canvas);const chromeObserver=new ResizeObserver(()=>{refreshChrome();schedule()});for(const el of document.querySelectorAll('.mast,.hud,.nav,.map-tools,.inspector,#turn-control,#overview,#attention,#map-label,#yield-legend'))chromeObserver.observe(el);
  function hexPath(c,r){ctx.beginPath();for(let j=0;j<6;j++){let a=(j*60-90)*Math.PI/180,x=c[0]+r*Math.cos(a),y=c[1]+r*TILT*Math.sin(a);j===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.closePath()}
  function pos(k){let [x,y]=xy(k);return [view.x+mapX(x,y,view.r),view.y+mapY(y,view.r)]}
@@ -966,7 +984,7 @@ export function mountMap(canvas,callbacks,mini){
   if(key!==lastVectorYield){vectorYields.setAttribute('viewBox','0 0 '+w+' '+h);vectorYields.setAttribute('preserveAspectRatio','none');vectorYields.innerHTML=markup;lastVectorYield=key}
   vectorYields.style.visibility='visible';
  }
- function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals,now}=frameMotion(),phase=friends.size>0;idleCamera.refresh();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=CARTOGRAPHY_PALETTE.ink;ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,regional=regionalDetail(r,w,h),tactical=mode==='tactical';
+ function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals,now}=frameMotion(),phase=friends.size>0;sizeRaster();idleCamera.refresh();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=CARTOGRAPHY_PALETTE.ink;ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,regional=regionalDetail(r,w,h),tactical=mode==='tactical';
  const chartEdge=tactical?null:chartedEdgePath(chartedEdges({visible:onScreen(1),seen,pos,neighbors:edgeNeighbors,r}));
  if(chartEdge){atlasFog.paint(ctx,{x:view.x,y:view.y,r,w,h});shadeChartedEdge(ctx,chartEdge,r)}
  const activeUnit=world.state.units.find(u=>u.id===selectedUnit),{targets:aimed,keys:aimKeys}=combatTargetMarks(combatTargets(world.state,activeUnit),aimTarget,seen);
@@ -1187,7 +1205,7 @@ export function mountMap(canvas,callbacks,mini){
  if(c.faction===0){const threat=world.state.rivals.some(r=>r.war&&(r.units||[]).some(u=>seen.has(u.tile)&&isMilitary(u)&&distance(u.tile,c.tile)<=2));if(!c.project||threat&&!aimTarget){ctx.fillStyle=threat&&!aimTarget?'#d6493b':'#f5ce82';ctx.beginPath();ctx.arc(bx+tw/2-2,by-height/2+2,7,0,2*Math.PI);ctx.fill();ctx.strokeStyle='#142030';ctx.lineWidth=1.5;ctx.stroke();ctx.font='800 10px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=threat&&!aimTarget?'#fff':'#182b34';ctx.fillText('!',bx+tw/2-2,by-height/2+2)}}});
  }
  const badgeBoxes=[...cityTargets,...pinBoxes],resolvedPins=resourcePins;
- const vectorRows=[],vectorMode=devicePixelRatio>2&&!phase&&!motion&&!rivals.size&&!work&&!battleFX.length&&!eventFX.length&&!drag?.moved&&!pin&&!aimTarget&&!previewPath.length&&mapVisible();
+ const vectorRows=[],vectorMode=mapNeedsDetailLayers(dpr,devicePixelRatio||1)&&!phase&&!motion&&!rivals.size&&!work&&!battleFX.length&&!eventFX.length&&!drag?.moved&&!pin&&!aimTarget&&!previewPath.length&&mapVisible();
  // Reserve physical buildings and the whole drawn gate, not merely its aperture.
  if(!regional&&mode==='yields'&&callbacks.tileYields&&(yieldReadableScale(r,tactical)||yieldReadableScale(r,tactical,true))){
  const yieldArtBoxes=[...buildingTargets,...leaderBoxes,...cityArtBoxes,...gates.map(p=>({x:p.x-r*.85,y:p.y-r*1.36,w:r*1.7,h:r*1.7})),...visibleCities.map(c=>{const [x,y]=pos(c.tile);return {x:x-r*.72,y:y-r*.68,w:r*1.44,h:r*1.20}})];
