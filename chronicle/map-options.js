@@ -46,6 +46,7 @@ const LANDMARK_PRIORITY=['celestial','observatory','railway','powergrid','garden
 export function cityLandmarks(city,limit=2){return LANDMARK_PRIORITY.filter(k=>(city.buildings||[]).includes(k)).slice(0,Math.max(0,limit))}
 
 // The dedicated illustration is tied to a completed trade improvement on gems.
+export const oreMineArt=(kind,tile)=>kind==='mine'&&tile?.resource==='ore';
 export const gemTradingPostArt=(kind,tile)=>kind==='trade'&&tile?.resource==='gems';
 export function landUseArt(kind,tile,region=''){
  if(kind==='timber')return 3;if(kind==='trade')return tile.i%3===0?5:-1;if(kind!=='farm')return -1;

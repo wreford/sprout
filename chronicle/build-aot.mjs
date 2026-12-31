@@ -5,6 +5,7 @@ const read=readFileSync(new URL('game.sp',import.meta.url),'utf8')
 const trace=C.traceAot()
 const e=await createEngine(read,{cache:false,aot:false})
 const fixtures=[
+ ...[0,21,30,31,60].map(h=>['frontier-parley',[h,60,16]]),
  ...[0,6,9,15].flatMap(n=>[0,55,97,100].map(h=>['equipment-healing',[n,h]])),
  ...[-1,0,1,2,4,8].map(n=>['equipment-science',n]),
  ...[1,2,3].map(n=>['figure-detail-budget',n]),

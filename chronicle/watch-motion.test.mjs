@@ -280,3 +280,26 @@ test('promotion crest follows actual visible ground anchor, never blocks orders,
   const fog=G.clone(s);fog.explored=fog.explored.filter(k=>k!==tile);view.update(fog,map,tile,u.id);frame();view.animateEvents([{kind:'promotion',tile,unit:u.id}]);assert.equal(raf,null);
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });
+
+
+test('ore mine requests once on visible finished mine, below figures and resources; fog and tactical do not request',()=>{
+ const requests=[],draws=[];
+ const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url)draws.push([im.url,...coords])},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
+ const box={width:320,height:568,left:0,top:0,right:320,bottom:568},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
+ class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=/ore-mine-map-v198|map-resources-v109|scenery.webp/.test(url);this.naturalWidth=this.complete?256:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ const oreRequest=()=>requests.filter(url=>url.includes('ore-mine-map-v198'));
+ try{
+  for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
+  const s=G.clone(G.newWorld(824203)),map=G.makeMap(s.seed),view=mountMap(canvas,{},null),t=map.find(t=>t.resource==='ore'&&s.explored.includes(t.i));assert(t);
+  view.update(s,map,t.i,null);view.center(t.i);assert.equal(oreRequest().length,0);
+  s.improvements[t.i]='mine';const explored=s.explored;s.explored=explored.filter(k=>k!==t.i);
+  view.update(s,map,t.i,null);assert.equal(oreRequest().length,0);
+  view.setMode('tactical');s.explored=explored;view.update(s,map,t.i,null);assert.equal(oreRequest().length,0);
+  view.setMode('landscape');draws.length=0;view.draw();assert.equal(oreRequest().length,1);
+  const index=draws.findIndex(d=>d[0].includes('ore-mine-map-v198'));assert(index>=0);const d=draws[index];assert.equal(d.length,5);assert.equal(d[3],d[4]);
+  assert(draws.slice(index+1).some(d=>d[0].includes('map-resources-v109')));
+  view.draw();assert.equal(oreRequest().length,1);view.setMode('tactical');draws.length=0;view.draw();assert(!draws.some(d=>d[0].includes('ore-mine-map-v198')));
+ }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
+});

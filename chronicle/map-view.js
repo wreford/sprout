@@ -22,7 +22,7 @@ const ALL_MAP_ART={...MAP_ART,...MAP_EXPANSION_ART,...MAP_CIVILIZATION_ART,...AT
 for(const [n,ground] of Object.entries(UNIT_GROUND_CONTACT))ALL_MAP_ART[n]={...ALL_MAP_ART[n],...ground};
 import {ARM_KEYS,EXPANDED_ARM_KEYS,ALL_ARM_KEYS,ARM_MARKERS} from './military.js?v=92-culture';
 import {LEGACY_LEADERS,NEW_LEADERS,ADDED_LEADERS} from './leaders.js?v=96-journeys';
-import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,cityGrowthLayout,gemTradingPostArt,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
+import {mapStyle,TACTICAL_PALETTE,movementCostLabel,cityArtStage,cityLandmarks,cityGrowthLayout,gemTradingPostArt,oreMineArt,landUseArt,cityHeritageArt} from './map-options.js?v=96-journeys';
 import {UNIT_MARKERS} from './map-symbols.js?v=92-culture';
 import {geometryOf,cityStates,hasCityStatePact,rivalLook,TERRAIN,rnd,owners,originTile,isMilitary,health,veteranRank,combatTargets,cityDistrict,domesticNetwork,PROJECTS} from './game-model.js?v=99-harvest';
 const SQ=Math.sqrt(3), TILT=.80, ART={grass:0,forest:1,hill:2,mountain:3,desert:4,water:6,tundra:7};
@@ -449,7 +449,7 @@ export function mountMap(canvas,callbacks,mini){
  if(app&&typeof MutationObserver!=='undefined'){let visible=mapVisible();new MutationObserver(()=>{const next=mapVisible();if(next===visible)return;visible=next;if(next)schedule();else{mistLayer.hide();gateLayer.hide();hideAim();clearBattleFX()}}).observe(app,{attributes:true,attributeFilter:['data-screen','inert']})}
 
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
- let gemTradingPost=null,fortArt=null;
+ let gemTradingPost=null,fortArt=null,oreMine=null;
  function landProp(kind,tile,x,y,size,alpha=1){
   if(kind==='fort'){
    if(!fortArt){fortArt=new Image();fortArt.onload=()=>schedule();fortArt.src='./art/frontier-fort-map-v178.webp'}
@@ -464,6 +464,14 @@ export function mountMap(canvas,callbacks,mini){
   if(gemTradingPostArt(kind,tile)&&x+size*.4375>0&&x-size*.4375<w&&y+size*(199/256-.78)>0&&y+size*(43/256-.78)<h){
    if(!gemTradingPost){gemTradingPost=new Image();gemTradingPost.onload=()=>schedule();gemTradingPost.src='./art/gem-trading-post-v166.webp'}
    if(gemTradingPost.complete&&gemTradingPost.naturalWidth){ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(gemTradingPost,x-size/2,y-size*.78,size,size);ctx.restore();return true}
+  }
+  // A worked ore deposit has a distinctive iron-rich adit, while an ordinary
+  // hill mine keeps its existing stone quarry. Measured alpha bounds (23,81)
+  // to (233,214) in the 256-square sprite, with ground at y=214.
+  const oreGround=214/256;
+  if(oreMineArt(kind,tile)&&x+size*(233/256-.5)>0&&x+size*(23/256-.5)<w&&y>0&&y+size*(81/256-oreGround)<h){
+   if(!oreMine){oreMine=new Image();oreMine.onload=()=>schedule();oreMine.src='./art/ore-mine-map-v198.webp'}
+   if(oreMine.complete&&oreMine.naturalWidth){ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(oreMine,x-size/2,y-size*oreGround,size,size);ctx.restore();return true}
   }
   const n=landUseArt(kind,tile,world.state.arrival?.region);
   if(n>=0){if(!landArtRequested){landArtRequested=true;landArt.src='./art/map-land-use-v57.webp'}

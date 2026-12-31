@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {createEngine} from './engine.js'
 import * as G from './game-model.js'
 import {unitOrder,automationReadiness,DEFAULT_AUTO} from './automation.js'
-import {landUseArt,gemTradingPostArt} from './map-options.js'
+import {landUseArt,gemTradingPostArt,oreMineArt} from './map-options.js'
 import {resourceBadgeSlot,badgeInHex} from './map-view.js'
 const src=readFileSync(new URL('game.sp',import.meta.url),'utf8'),E=await createEngine(src);
 function fixture(){
@@ -88,4 +88,15 @@ test('gem post art requires a real trade improvement and preserves alternate tra
  assert.equal(s.improvements[t.i],undefined);
  for(const resource of ['','grain','ore','fish'])assert(!gemTradingPostArt('trade',{resource}));
  assert.equal(readFileSync(new URL('art/gem-trading-post-v166.webp',import.meta.url)).subarray(8,12).toString(),'WEBP');
+});
+
+test('ore mine has distinct art only for the actual connected deposit',()=>{
+ const s=G.clone(G.newWorld(824203)),map=G.makeMap(s.seed);s.cities[0].pop=12;
+ const t=map.find(t=>t.resource==='ore'&&G.owners(s)[t.i]===0&&t.i!==s.cities[0].tile);assert(t);
+ s.techs=['masonry'];s.explored=map.map(x=>x.i);s.units=[{id:9901,type:'builder',tile:t.i,mp:2}];
+ assert(!oreMineArt(s.improvements[t.i],t));assert(!oreMineArt('farm',t));
+ const q=G.transition(E,s,map,{type:'improve',unit:9901,kind:'mine'});assert.equal(q.error,'');
+ assert(G.resourceConnected(q.state,map,t.i));assert(oreMineArt(q.state.improvements[t.i],t));assert.equal(s.improvements[t.i],undefined);
+ for(const resource of ['','grain','gems','fish'])assert(!oreMineArt('mine',{resource}));
+ const bytes=readFileSync(new URL('art/ore-mine-map-v198.webp',import.meta.url));assert(bytes.length<20000);assert.equal(bytes.subarray(8,12).toString(),'WEBP');
 });

@@ -76,6 +76,12 @@ combat-counter : [strength hp defense |
   ((strength * hp / 100 - defense + 0.5) floor) max 5
 ]
 
+-- A wounded human frontier camp gives up half its remaining bounty to avoid
+-- another fight. Host checks visibility, position, and actual combat risk.
+frontier-parley : [hp max-hp bounty |
+  if ((hp > 0) and (hp * 2 <= max-hp)) [(bounty / 2) floor, 0]
+]
+
 -- The strategy cells are shared by governors, advisors, the player's auto
 -- orders, rival rulers and batch simulations. Host JS enumerates legal moves;
 -- Sprout decides which are valuable. Every input/output is plain immutable data.

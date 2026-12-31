@@ -1,7 +1,11 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.97',
+ version:'1.98',
  cards:Object.freeze([
+  {kind:'Frontier tactics',title:'A wounded camp can stand down',detail:'Accept a reduced bounty without injury, or fight for the full reward.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
+  {kind:'Map interaction',title:'Inspect a hostile directly',detail:'Tap a charted enemy or its hex to inspect health, terrain, rewards and ready attackers.',art:'art/frontier-wolves-v190.webp',layout:'landscape'},
+  {kind:'Living settlements',title:'Ore mines look different',detail:'Worked ore deposits have a new grounded timber adit. Ordinary quarries keep their own appearance.',art:'art/ore-mine-map-v198.webp',layout:'landscape'},
+  {kind:'Sound refinement',title:'The river and the woods',detail:'Optional terrain sounds fade when leaving the map and respect the audio cooldown.',art:'art/home-forest-v26.webp',layout:'landscape'},
   {kind:'Hero builds',title:'Five new wearable discoveries',detail:'Trade sight, defence, movement and science for different strengths. One mantle heals naturally.',art:'art/atlas-equipment-v196.webp',layout:'landscape'},
   {kind:'Passive combinations',title:'Gear that works together',detail:'Two matching gear pairs give real bounded movement or science benefits without extra actions.',art:'art/atlas-equipment-v196.webp',layout:'landscape'},
   {kind:'New expedition quest',title:'The River Charter',detail:'Find a downstream refuge, then send provisions or escort survivors home. Earn a lasting legacy.',art:'art/home-ravenna-v175.webp',layout:'portrait'},

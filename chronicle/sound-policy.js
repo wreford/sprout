@@ -1,5 +1,6 @@
 // Sound follows actual actions/state deltas, not every render or AI order.
 import {visibleBattles,battleCueFor,strongestBattle} from './battle-presentation.js';
+import {riverChannel,riverBank} from './rivers.js';
 import {PROJECTS} from './game-model.js?v=99-harvest';
 import {gearStats,packItems,stashItems} from './atlas-pack.js';
 export const SCORE_TRACKS=Object.freeze({journey:'./audio/theme.mp3?v=19',quiet:'./audio/quiet-v83.mp3',unwritten:'./audio/unwritten-v120.mp3',doorway:'./audio/doorway-stars-v152.mp3',river:'./audio/river-keeps-time-v160.mp3'});
@@ -17,7 +18,14 @@ export const effectsEnabled=a=>a.sfx&&!a.muted;
 // Only intentional inspection, never render or automatic turns. Return one of
 // two bounded environmental cues; a shared 15-second interval keeps it quiet.
 export function contextAmbience(settings,kind,now,last){
- return settings.ambience&&effectsEnabled(settings)&&['city','field'].includes(kind)&&Number.isFinite(now)&&now-last>=15?'ambience-'+kind:null;
+ return settings.ambience&&effectsEnabled(settings)&&['city','field','woodland','water'].includes(kind)&&Number.isFinite(now)&&now-last>=15?'ambience-'+kind:null;
+}
+// Classify only the inspected, charted tile. A hidden channel or forest must
+// never give the player information through sound. City ambience wins on city
+// ground; riverbanks are actual visible drainage art, not nearby guesses.
+export function terrainAmbience(tile,known,city=false){
+ if(!tile||!known)return null;
+ return city?'city':tile.terrain==='water'||riverChannel(tile)||riverBank(tile)?'water':tile.terrain==='forest'?'woodland':'field';
 }
 // An audio cursor is only a short-lived, same-tab presentation preference.
 // It never enters a saved game and cannot change the chosen soundtrack.
