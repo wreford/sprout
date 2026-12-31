@@ -1,10 +1,13 @@
+import {terrainBlendMasks} from './terrain-continuity.js';
+import {createUnitShadowCache,shadowPlacement,frontierShadowContacts,SHADOW_SIZE} from './unit-shadow.js';
 import {createMapIdleCamera} from './map-idle-camera.js';
 import {physicalUrbanMap,physicalBuildingGeometry,urbanCategoryArt,buildingHit} from './urban-map.js';
 import {riverChannel} from './rivers.js';
 import {paintRivers,bankPosition,paintRiverBridge} from './river-view.js';
 import {frontierType,frontierVisible} from './frontier-encounters.js';
 import {revealedGatePlaces,gatePlaceGeometry,gateApertureHit,paintGateGround,paintGateAperture,gateLightSample,createGateLightLayer,GATE_MIN_RADIUS} from './gate-places.js';
-import {CITY_NEIGHBORHOOD_ART,neighborhoodDetail,planCityNeighborhoods,neighborhoodOpacity} from './city-neighborhood.js';
+import {settledGroundPlan} from './settled-ground.js';
+import {CITY_NEIGHBORHOOD_ART,HOUSING_ART,housingVariant,neighborhoodDetail,planCityNeighborhoods,neighborhoodOpacity} from './city-neighborhood.js';
 import {BATTLE_DURATION,BATTLE_LIMIT,visibleBattles,battlePriority,battleFrame} from './battle-presentation.js';
 import {shorelineWavelets,waterGlints,createWaterLayer,fogMistSample,createFogMistLayer} from './map-atmosphere.js?v=96-journeys';
 import {EVENT_DURATION,mapEventFrame,gateEventFrame,GATE_EVENT_KINDS,promotionEventFrame} from './map-events.js?v=92-culture';
@@ -387,6 +390,13 @@ export function mountMap(canvas,callbacks,mini){
  // Tall original miniatures share a measured ground anchor; they are loaded
  // only when a completed matching building is actually visible at map zoom.
  const neighborhoodImages=new Map();
+ let housingImage=null;
+ function housingArt(variant,x,foot,size){
+  if(!housingImage){housingImage=new Image();housingImage.onload=()=>schedule();housingImage.src='./art/'+HOUSING_ART}
+  if(!housingImage.complete||!housingImage.naturalWidth)return prop(7,x,foot,size,ctx.globalAlpha);
+  const sw=housingImage.naturalWidth/3,sh=housingImage.naturalHeight/2;
+  ctx.drawImage(housingImage,(variant%3)*sw,Math.floor(variant/3)*sh,sw,sh,x-size*.5,foot-size*.78,size,size);return true;
+ }
  function neighborhoodArt(piece,x,y,r,figureBoxes){
   const placement=piece.physical?physicalBuildingGeometry(piece,x,y,r):null;if(placement){x=placement.x;y=placement.y;}
   const art=CITY_NEIGHBORHOOD_ART[piece.kind]||(piece.physical&&piece.kind==='celestial'?'celestial-atlas-map-v171.webp':null),sz=r*(placement?.scale??(piece.kind==='housing'?1.25:1.72)),foot=y+r*.13,left=x-sz*.5,top=foot-sz*.78;
@@ -396,7 +406,7 @@ export function mountMap(canvas,callbacks,mini){
   // covering unknown geography or real map objects. The ground stays anchored.
   const clip=new Path2D();for(const tile of [piece.tile,...piece.overhang]){const [cx,cy]=pos(tile);for(let i=0;i<6;i++){const a=(i*60-90)*Math.PI/180,px=cx+Math.cos(a)*(r+.15),py=cy+Math.sin(a)*(r+.15)*TILT;i?clip.lineTo(px,py):clip.moveTo(px,py)}clip.closePath()}ctx.clip(clip);
   let drawn=false;if(art){let img=neighborhoodImages.get(art);if(!img){img=new Image();img.onload=()=>schedule();img.src='./art/'+art;neighborhoodImages.set(art,img)}if(img.complete&&img.naturalWidth){ctx.drawImage(img,left,top,sz,sz);drawn=true}else drawn=district(urbanCategoryArt(piece.kind,PROJECTS[piece.kind]),x,foot-sz*.26,sz*.91)}
-  else if(piece.kind==='housing')drawn=prop(7,x,foot,sz,ctx.globalAlpha);
+  else if(piece.kind==='housing')drawn=housingArt(piece.variant,x,foot,sz);
   else if(piece.physical&&(piece.kind==='harbor'||piece.kind==='lighthouse'))drawn=maritime(piece.kind==='lighthouse'?1:0,x,foot-sz*.25,sz*.94);
   else drawn=landmark(piece.kind,x,foot-sz*.24,sz*.94)||(piece.physical&&district(urbanCategoryArt(piece.kind,PROJECTS[piece.kind]),x,foot-sz*.25,sz*.94));
   if(!drawn){ctx.fillStyle='#b5a58a';ctx.strokeStyle='#4b483d';ctx.lineWidth=1;ctx.fillRect(x-r*.29,foot-r*.37,r*.58,r*.37);ctx.strokeRect(x-r*.29,foot-r*.37,r*.58,r*.37);ctx.fillStyle='#685b49';ctx.beginPath();ctx.moveTo(x-r*.35,foot-r*.37);ctx.lineTo(x,foot-r*.63);ctx.lineTo(x+r*.35,foot-r*.37);ctx.fill()}
@@ -729,14 +739,21 @@ export function mountMap(canvas,callbacks,mini){
    grad.addColorStop(0,'rgba(5,15,20,'+alpha+')');grad.addColorStop(.58,'rgba(5,15,20,'+(alpha*.63)+')');grad.addColorStop(1,'rgba(5,15,20,0)');
    ctx.fillStyle=grad;ctx.fillRect(-1,-1,2,2);ctx.restore()
  }
- function unitShadow(x,y,size,n,flip){
-   const foot=y,cell=ALL_MAP_ART[n];
-   // Fit the existing contact and cast shadow to the measured boots, not a
-   // weapon- or cloak-wide bounding box. Other artwork keeps its old shadow.
-   const width=cell?.groundWidth?cell.groundWidth*figureLayout(cell,size,mountedFigure(n)).scale:null;
-   if(width){ellipseShade(x+width*.04,foot,width*.62,size*.10,.78);ellipseShade(x+width*.35,foot-size*.04,width*.50,size*.085,.24);return}
-   ellipseShade(x+size*.045,foot,size*.40,size*.13,.78);
-   ellipseShade(x+size*.21,foot-size*.04,size*.33,size*.11,.24);
+ const unitShadowCache=createUnitShadowCache(makeCanvas);
+ function unitShadow(f,regional){
+   const {u,x,y,size,n,flip}=f,cell=ALL_MAP_ART[n],hostile=frontierType(u);
+   // Details at strategic overview scales need no long silhouette. At the
+   // ordinary map zoom the actual source casts light consistently even when
+   // the figure flips while marching. A new sprite loads its shadow lazily.
+   if(!regional){
+    const key=hostile?'frontier:'+u.type:'unit:'+n+':'+Number(!!flip);
+    const shade=unitShadowCache.get(key,paint=>hostile?drawEncounter(u,0,0,SHADOW_SIZE,paint):drawUnitArt(n,0,0,SHADOW_SIZE,flip,true,0,paint),hostile?frontierShadowContacts(u.type):[]);
+    if(shade){const q=shadowPlacement(x,y,size);ctx.drawImage(shade,q.x,q.y,q.w,q.h);return}
+   }
+   const width=cell?.groundWidth&&!hostile?cell.groundWidth*figureLayout(cell,size,mountedFigure(n)).scale:null;
+   // Conservative small contact while art is loading, or at overview scale.
+   // Never substitute a long or weapon-wide cast blob for a missing figure.
+   ellipseShade(x,y,width?width*.58:size*.25,size*.075,.40);
  }
  const encounterArt=new Map();
  function drawEncounter(u,x,y,size,paint=ctx){
@@ -803,6 +820,36 @@ export function mountMap(canvas,callbacks,mini){
    fogTiles[variant]=c;return c
  }
  const edgeLayer=makeCanvas(TEX),edgeCtx=edgeLayer.getContext('2d');
+ // A small bounded cache of alpha stencils, independent of terrain identities
+ // and camera. Each one is reused across all tiles with the same known,
+ // same-family neighbour mask. No per-tile pixel readback.
+ const blendMaskCache=new Map(),blendMaskLayer=makeCanvas(TEX),blendMaskCtx=blendMaskLayer.getContext('2d');
+ function blendMasks(bits){
+  if(blendMaskCache.has(bits)){const hit=blendMaskCache.get(bits);blendMaskCache.delete(bits);blendMaskCache.set(bits,hit);return hit}
+  if(typeof blendMaskCtx.createImageData!=='function'||typeof blendMaskCtx.putImageData!=='function'||!blendMaskCtx.createImageData(1,1)?.data)return null;
+  const arrays=terrainBlendMasks(TEX,bits),masks=arrays.map((alpha,i)=>{
+   if(i&&!(bits&(1<<(i-1))))return null;
+   const c=makeCanvas(TEX),g=c.getContext('2d'),image=g.createImageData(TEX,TEX);
+   for(let p=0;p<alpha.length;p++){image.data[p*4+3]=alpha[p]}
+   g.putImageData(image,0,0);return c
+  });
+  blendMaskCache.set(bits,masks);if(blendMaskCache.size>10)blendMaskCache.delete(blendMaskCache.keys().next().value);return masks
+ }
+ function paintContinuous(g,mt,adj,wx,wy){
+  let bits=0;const groups=new Map([[mt,[0]]]),sea=seaMaterial(mt);
+  for(let i=0;i<6;i++){const a=adj[i];if(a<0||seaMaterial(a)!==sea)continue;bits|=1<<i;const slots=groups.get(a)||[];slots.push(i+1);groups.set(a,slots)}
+  if(groups.size===1){paintMaterial(g,mt,wx,wy);return true}
+  const masks=blendMasks(bits);if(!masks)return false;
+  g.clearRect(0,0,TEX,TEX);g.globalCompositeOperation='lighter';
+  for(const [material,slots] of groups){
+   edgeCtx.clearRect(0,0,TEX,TEX);paintMaterial(edgeCtx,material,wx,wy);
+   let mask=masks[slots[0]];
+   if(slots.length>1){blendMaskCtx.clearRect(0,0,TEX,TEX);blendMaskCtx.globalCompositeOperation='lighter';for(const i of slots)blendMaskCtx.drawImage(masks[i],0,0);blendMaskCtx.globalCompositeOperation='source-over';mask=blendMaskLayer}
+   edgeCtx.globalCompositeOperation='destination-in';edgeCtx.drawImage(mask,0,0);edgeCtx.globalCompositeOperation='source-over';g.drawImage(edgeLayer,0,0)
+  }
+  g.globalCompositeOperation='source-over';return true
+ }
+
  function edgeNeighbors(k){const [x,y]=xy(k),d=y&1;return [[x+d,y-1],[x+1,y],[x+d,y+1],[x+d-1,y+1],[x-1,y],[x+d-1,y-1]].map(p=>id(...p))}
  const visualFrame=new Map(),materialFrame=new Map();let appearanceSeed=null,appearanceGeometry=null,appearanceChoices=null;
  function appearance(k,base){
@@ -828,12 +875,12 @@ export function mountMap(canvas,callbacks,mini){
    let mt=material(k),ns=edgeNeighbors(k),adj=ns.map(n=>n>=0&&world.seen.has(n)?material(n):-1),heights=ns.map(n=>n>=0&&world.seen.has(n)?LAND_HEIGHT[world.map[n].terrain]:-1),height=LAND_HEIGHT[world.map[k].terrain],frost=harvestFrost(world.state,world.map[k]),key=k+':'+mt+':'+adj.join('.')+':'+heights.join('.')+(frost?':f':'');
    const small=smallTiles(),name=small?'s'+key:key;let c=terrainCache.get(name);if(c){terrainCache.delete(name);terrainCache.set(name,c);return c}
    if(paintBudget<=0){if(!drag?.moved&&!pin&&!motion&&!friendMotion.size&&!rivalMotion.size)schedule();return null}paintBudget--;
-   c=small?terrainScratch??=makeCanvas(TEX):makeCanvas(TEX);const g=c.getContext('2d'),[tx,ty]=xy(k),wx=mapX(tx,ty,TR)-TR,wy=ty*1.5*TR-TR;
-   paintMaterial(g,mt,wx,wy);
+   c=small?terrainScratch??=makeCanvas(TEX):makeCanvas(TEX);const g=c.getContext('2d',{alpha:false}),[tx,ty]=xy(k),wx=mapX(tx,ty,TR)-TR,wy=ty*1.5*TR-TR;
+   const continuous=paintContinuous(g,mt,adj,wx,wy);if(!continuous)paintMaterial(g,mt,wx,wy);
    for(let j=0;j<6;j++){const a=adj[j];if(a<0)continue;const angle=(j*60-60)*Math.PI/180,nx=Math.cos(angle),ny=Math.sin(angle),outerX=TR+nx*AP,outerY=TR+ny*AP,inX=TR+nx*(AP-TR*.33),inY=TR+ny*(AP-TR*.33);
-     if(a!==mt&&seaMaterial(a)===seaMaterial(mt)){edgeCtx.clearRect(0,0,TEX,TEX);paintMaterial(edgeCtx,a,wx,wy);edgeCtx.globalCompositeOperation='destination-in';let grad=edgeCtx.createLinearGradient(inX,inY,outerX,outerY);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(.45,'rgba(0,0,0,.17)');grad.addColorStop(1,'rgba(0,0,0,.50)');edgeCtx.fillStyle=grad;edgeCtx.fillRect(0,0,TEX,TEX);edgeCtx.globalCompositeOperation='source-over';g.drawImage(edgeLayer,0,0)}
+     if(!continuous&&a!==mt&&seaMaterial(a)===seaMaterial(mt)){edgeCtx.clearRect(0,0,TEX,TEX);paintMaterial(edgeCtx,a,wx,wy);edgeCtx.globalCompositeOperation='destination-in';let grad=edgeCtx.createLinearGradient(inX,inY,outerX,outerY);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(.45,'rgba(0,0,0,.17)');grad.addColorStop(1,'rgba(0,0,0,.50)');edgeCtx.fillStyle=grad;edgeCtx.fillRect(0,0,TEX,TEX);edgeCtx.globalCompositeOperation='source-over';g.drawImage(edgeLayer,0,0)}
      if(seaMaterial(a)!==seaMaterial(mt)){let coast=g.createLinearGradient(inX,inY,outerX,outerY);if(seaMaterial(mt)){coast.addColorStop(0,'#1b779b00');coast.addColorStop(.58,'#4f97b240');coast.addColorStop(1,'#aacbd78e')}else{coast.addColorStop(0,'#dcbe8300');coast.addColorStop(.65,'#c6ae7c40');coast.addColorStop(1,'#d9c49b96')}g.fillStyle=coast;g.fillRect(0,0,TEX,TEX)}
-     const delta=height-heights[j],light=-(nx+ny)*.707;if(Math.abs(delta)>.15){let amount=Math.min(.17,Math.abs(delta)*.20),bright=delta*light>0,shade=g.createLinearGradient(inX,inY,outerX,outerY);shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(1,bright?'rgba(239,243,232,'+amount+')':'rgba(4,19,34,'+amount+')');g.fillStyle=shade;g.fillRect(0,0,TEX,TEX)}
+     const delta=height-heights[j],light=-(nx+ny)*.707;if((!continuous||seaMaterial(a)!==seaMaterial(mt))&&Math.abs(delta)>.15){let amount=Math.min(.17,Math.abs(delta)*.20),bright=delta*light>0,shade=g.createLinearGradient(inX,inY,outerX,outerY);shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(1,bright?'rgba(239,243,232,'+amount+')':'rgba(4,19,34,'+amount+')');g.fillStyle=shade;g.fillRect(0,0,TEX,TEX)}
    }
    // Physical coast contour: small, irregular foam strokes lie on the sea
    // side, not a uniform outline. Cache them with the existing material.
@@ -844,7 +891,7 @@ export function mountMap(canvas,callbacks,mini){
     g.lineCap='round';g.strokeStyle='rgba(216,239,242,'+(alpha*.72)+')';g.lineWidth=1.55;g.stroke()
    }
    if(frost){g.fillStyle='rgba(201,222,232,'+frost+')';g.fillRect(0,0,TEX,TEX)}
-   if(small){const full=c;c=makeCanvas(64);c.getContext('2d').drawImage(full,0,0,64,64)}
+   if(small){const full=c;c=makeCanvas(64);c.getContext('2d',{alpha:false}).drawImage(full,0,0,64,64)}
    terrainCache.set(name,c);if(terrainCache.size>(small?3000:world.geo.compact?144:420))terrainCache.delete(terrainCache.keys().next().value);return c
  }
 
@@ -895,7 +942,7 @@ export function mountMap(canvas,callbacks,mini){
  const regionalFill=(tile,x,y)=>{const source=terrainSource();if(!source.complete||!source.naturalWidth){ctx.fillStyle=color(tile);ctx.fillRect(x-r,y-r,2*r,2*r);return}const a=material(tile.i);let pattern=regionalPatterns.get(a);if(!pattern){pattern=ctx.createPattern(materialSource(a),'repeat');if(pattern?.setTransform){const scale=r/TR;pattern.setTransform(new DOMMatrix([scale,0,0,scale*TILT,view.x,view.y]))}regionalPatterns.set(a,pattern)}ctx.fillStyle=pattern||color(tile);ctx.fillRect(x-r,y-r,2*r,2*r)};
  for(const k of onScreen(1)){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let t=world.map[k],known=seen.has(k);hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known){if(tactical){ctx.fillStyle=TACTICAL_PALETTE[t.terrain]||'#6d838b';ctx.fillRect(x-r,y-r,2*r,2*r)}else tileArt(t,x,y,r,regional?regionalFill:null)}else{if(tactical){ctx.fillStyle=CARTOGRAPHY_PALETTE.tacticalFog;ctx.fillRect(x-r,y-r,2*r,2*r)}else ctx.drawImage(fogTile(k),x-r,y-r*TILT,2*r,2*r*TILT);hexPath([x,y],r+.25);}
  if(known&&own[k]>=0){ctx.fillStyle=own[k]===0?'#53e5c61a':rivalLook(own[k]-1).color+'24';ctx.fillRect(x-r,y-r,2*r,2*r)}
- ctx.restore();ctx.strokeStyle=tactical?'#132833a6':known?'#202d2a30':CARTOGRAPHY_PALETTE.fogStroke;ctx.lineWidth=regional?.4:tactical?1.1:known?.6:1;ctx.stroke();
+ ctx.restore();ctx.strokeStyle=tactical?'#132833a6':known?(mode==='landscape'?'#202d2a0b':'#202d2a30'):CARTOGRAPHY_PALETTE.fogStroke;ctx.lineWidth=regional?.4:tactical?1.1:known?.6:1;ctx.stroke();
  if(!phase&&reachable.has(k)){hexPath([x,y],r-2);ctx.fillStyle='#6bf1ff24';ctx.fill();ctx.strokeStyle='#102b3dba';ctx.lineWidth=3.5;ctx.stroke();ctx.strokeStyle='#b3f0f7d9';ctx.lineWidth=1.8;ctx.stroke();}
  if(!phase&&known&&k===settlementHint){ctx.save();hexPath([x,y],r-4);ctx.strokeStyle='#f3d591';ctx.lineWidth=2.5;ctx.setLineDash([5,3]);ctx.stroke();ctx.restore()}
  if(!known)continue;
@@ -903,6 +950,27 @@ export function mountMap(canvas,callbacks,mini){
  if(world.state.riverNetworks===1)paintRivers(ctx,{map:world.map,visible:onScreen(2),seen,pos,r,tactical:mode==='tactical',water:mode==='tactical'?null:riverWaterMaterials,cache:riverPathCache,cameraKey:[view.x,view.y,r,w,h].join(':')});
  // Terrain features are original alpha sprites, depth-sorted by row, not painted into repeated square tiles.
  const urban=!tactical&&(neighborhoodDetail(r)||regional&&r>=15)?world.neighborhood:null;
+ // Worn walking lanes and small earth courtyards connect actual developed
+ // parcels. This sits under borders, architecture, resources and people.
+ if(urban&&r>=22){
+  const ground=world.settledGround??=settledGroundPlan(urban,world.map,world.geo,own,seen,world.state.improvements);
+  const paths=new Path2D(),yards=new Path2D();
+  for(const k of onScreen(2)){
+   const plot=ground.plots.get(k);if(!plot)continue;
+   const [x,y]=pos(k);if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue;
+   // Asymmetrical worn yard, with softened edges, under the real building.
+   const rx=r*(plot.house?.43:.48),ry=r*.21;
+   yards.moveTo(x+rx,y+r*.13);yards.ellipse(x,y+r*.13,rx,ry,.06,0,Math.PI*2);
+   for(const b of ground.links.get(k)||[]){
+    const [bx,by]=pos(b),dx=bx-x,dy=by-y,curve=((k+b)%3-1)*r*.12,L=Math.hypot(dx,dy)||1;
+    paths.moveTo(x,y+r*.12);paths.quadraticCurveTo((x+bx)/2-dy/L*curve,(y+by)/2+r*.12+dx/L*curve,bx,by+r*.12);
+   }
+  }
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle='rgba(122,99,65,.16)';ctx.lineWidth=r*.22;ctx.stroke(paths);
+  ctx.strokeStyle='rgba(176,142,93,.24)';ctx.lineWidth=r*.105;ctx.stroke(paths);
+  ctx.fillStyle='rgba(139,111,75,.12)';ctx.fill(yards);ctx.strokeStyle='rgba(120,94,62,.11)';ctx.lineWidth=r*.12;ctx.stroke(yards);ctx.restore();
+ }
  const cityTiles=new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities),...cityStates(world.state)].map(c=>c.tile)),passTiles=world.state.mountainPass===1?new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities)].filter(c=>c.buildings.includes('mountain-pass')).map(c=>c.passTile)):null;
  const gates=revealedGatePlaces({visible:onScreen(2),seen,map:world.map,state:world.state,pos,r,w,h,adjacent}),gateAt=new Map(gates.map(p=>[p.tile,p]));
  if(!tactical)for(const place of gates)paintGateGround(ctx,place);
@@ -1053,7 +1121,7 @@ export function mountMap(canvas,callbacks,mini){
   // silhouette out of adjacent unknown terrain and does not add any markers.
   ctx.save();hexPath([x,y],r-.7);ctx.clip();const role=cityDistrict(c);
   growth.housing.forEach((piece,j)=>{const px=x+piece.x,py=y+piece.y;
-   if(j!==0||!role||urban?.placedByCenter.get(c.tile)?.has(role.building)||!district(role.art,px,py-piece.size*.25,piece.size))prop(7,px,py,piece.size)
+   if(j!==0||!role||urban?.placedByCenter.get(c.tile)?.has(role.building)||!district(role.art,px,py-piece.size*.25,piece.size))housingArt(housingVariant(c.tile+j+1,c.tile,c.pop),px,py,piece.size)
   });ctx.restore()
  }
  if(lm.includes('celestial')&&!urban?.physical)pinBoxes.push(celestialLandmark(x,y,r));
@@ -1102,7 +1170,7 @@ export function mountMap(canvas,callbacks,mini){
  showVectorYields(vectorRows);
  paintBattleGround(r,now,tactical);
  for(const paint of leaderPainters)paint();
- if(!tactical)for(const f of figures)if(!f.embarked)unitShadow(f.x,f.y,f.size,f.n,f.flip);
+ if(!tactical)for(const f of figures)if(!f.embarked)unitShadow(f,regional);
 
  startDetailFigures();
  const crispFigures=detailFigureLimit>0&&devicePixelRatio>2&&!tactical&&!regional&&mapVisible()&&!phase&&!motion&&!rivals.size&&!work&&!battleFX.length&&!eventFX.length&&!drag?.moved&&!pin&&!previewPath.length;
@@ -1246,5 +1314,5 @@ export function mountMap(canvas,callbacks,mini){
   if(selection>=0){const [x,y]=miniPoint(selection,r);c.beginPath();c.arc(x,y,compact?4:3,0,Math.PI*2);c.fillStyle='#f7d58c';c.fill()}
  }
  if(mini)mini.addEventListener('click',e=>{if(!world)return;const box=mini.getBoundingClientRect(),r=miniScale(),x=(e.clientX-box.left)*MINI_W/box.width,y=(e.clientY-box.top)*MINI_H/box.height;let nearest=-1,best=Infinity;for(const k of world.seen){const [px,py]=miniPoint(k,r),d=(x-px)**2+(y-py)**2;if(d<best){best=d;nearest=k}}if(nearest>=0)center(nearest,true)});
- return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null,settleHint=null,battleTarget=null){const moved=!!world&&world.geo!==geometryOf(s);miniCache.invalidate(s,map);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}const previous=world;world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};world.neighborhood=previous?.state===s&&previous.map===map?previous.neighborhood:physicalUrbanMap(s,map,world.geo,world.owner,world.seen)||planCityNeighborhoods([...s.cities.map(c=>({...c,faction:0})),...s.rivals.flatMap((q,j)=>q.cities.map(c=>({...c,faction:j+1}))),...cityStates(s).map(c=>({...c,neutral:true,faction:-1}))],map,world.geo,world.owner,world.seen,s.improvements);useRegionalTerrain(s.arrival?.region);yieldCache.update(s,map,callbacks.yieldVersion?.());selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;settlementHint=settleHint;aimTarget=battleTarget;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(localMapMinRadius(w,h),35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,animateEvents,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
+ return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null,settleHint=null,battleTarget=null){const moved=!!world&&world.geo!==geometryOf(s);miniCache.invalidate(s,map);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}const previous=world;world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};world.neighborhood=previous?.state===s&&previous.map===map?previous.neighborhood:physicalUrbanMap(s,map,world.geo,world.owner,world.seen)||planCityNeighborhoods([...s.cities.map(c=>({...c,faction:0})),...s.rivals.flatMap((q,j)=>q.cities.map(c=>({...c,faction:j+1}))),...cityStates(s).map(c=>({...c,neutral:true,faction:-1}))],map,world.geo,world.owner,world.seen,s.improvements);if(previous?.state===s&&previous.map===map)world.settledGround=previous.settledGround;useRegionalTerrain(s.arrival?.region);yieldCache.update(s,map,callbacks.yieldVersion?.());selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;settlementHint=settleHint;aimTarget=battleTarget;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(localMapMinRadius(w,h),35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,animateEvents,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
 }

@@ -18,8 +18,8 @@ function fixture(type='warrior',hp=100){
  assert(!JSON.stringify(out.state).includes('"presentation"'));return {old,out,map,from,to,action}
 }
 test('actual melee, ranged and fallen units have distinct truthful, unsaved receipts and one priority cue',()=>{
- const melee=fixture(),ranged=fixture('archer'),decisive=fixture('warrior',1);
- for(const [f,cue,style,lost] of [[melee,'battle-clash','melee',false],[ranged,'battle-ranged','ranged',false],[decisive,'battle-decisive','melee',true]]){
+ const melee=fixture(),ranged=fixture('archer'),decisive=fixture('warrior',1),rangedDecisive=fixture('archer',1);
+ for(const [f,cue,style,lost] of [[melee,'battle-clash','melee',false],[ranged,'battle-ranged','ranged',false],[decisive,'battle-decisive','melee',true],[rangedDecisive,'battle-decisive-ranged','ranged',true]]){
   const {out,old,action,from,to}=f,b=out.battle;assert.deepEqual(b.presentation,{style,attackerId:800,defenderId:900,defenderKind:'unit',attackerLost:false,defenderLost:lost});
   assert.equal(actionCue(action.type,'grass',false,old,out.state,out),cue);assert.equal(actionCue(action.type,'grass',true,old,out.state,out),null);
   assert.equal(turnCue(old,out.state,out),cue);assert.equal(watchFrameCue(old,out.state,{...out,events:[]}),cue);assert.equal(sceneCue({kind:'battle'}),null);

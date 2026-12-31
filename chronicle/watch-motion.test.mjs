@@ -18,7 +18,7 @@ test('phone-size map renderer animates both friendly movers and a rival independ
  const ctx=new Proxy({fillText:(name,x,y)=>labels.push({name,x,y}),measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:390,height:844,left:0,top:0,right:390,bottom:844};
  const canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
- const globals={performance:{now:()=>now},Image:class{},Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({get matches(){return reduced}}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const globals={performance:{now:()=>now},Image:class{},Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({get matches(){return reduced}}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{
   for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
@@ -53,7 +53,7 @@ test('phone map lazily draws a completed astronomical landmark and railway with 
  const box={width:390,height:844,left:0,top:0,right:390,bottom:844};
  const canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
  class ImageFixture {set src(url){this.url=url;imageRequests.push(url);this.complete=url.includes('map-landmarks-v56');this.naturalWidth=this.complete?512:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
- const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{
   for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
@@ -71,7 +71,7 @@ test('phone renderer draws terrain-specific farms and actual timber camp atlas w
  const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url?.includes('map-land-use-v57'))draws.push(coords)},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
  class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=url.includes('map-land-use-v57');this.naturalWidth=this.complete?768:0;this.naturalHeight=this.complete?512:0}get src(){return this.url}}
- const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{
   for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
@@ -90,7 +90,7 @@ test('phone renderer lazily draws real city districts in the correct quadrant, n
  const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url?.includes('map-districts-v58'))draws.push(coords)},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
  class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=url.includes('map-districts-v58');this.naturalWidth=this.complete?512:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
- const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{
   for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
@@ -108,7 +108,7 @@ test('phone renderer draws founding culture, retains it after conquest, and only
  const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url?.includes('map-city-heritage-v59'))draws.push(coords)},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
  class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=url.includes('map-city-heritage-v59');this.naturalWidth=this.complete?640:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
- const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{
   for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
@@ -125,7 +125,7 @@ test('phone renderer draws founding culture, retains it after conquest, and only
 test('phone map draws only selected-city routes or the opt-in network, not fog or a unit selection',()=>{
  const dashes=[],ctx=new Proxy({setLineDash:v=>dashes.push(v),measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
- const globals={Image:class{},Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const globals={Image:class{},Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{
   for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
@@ -163,7 +163,7 @@ test('phone renderer uses actual port and lighthouse quadrants and an optional s
  const ctx=new Proxy({setLineDash:v=>dashes.push(v),drawImage:(im,...coords)=>{if(im.url?.includes('map-maritime-v61'))draws.push(coords)},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
  class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=url.includes('map-maritime-v61');this.naturalWidth=this.complete?640:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
- const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{
   for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
@@ -196,7 +196,7 @@ test('selected city garrison actually draws its feet and selection ring inside t
  },{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:390,height:844,left:0,top:0,right:390,bottom:844},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
  class ImageFixture{set src(url){this.url=url;this.complete=url.includes('map-units-v77');this.naturalWidth=this.complete?1024:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
- const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>({getContext:()=>new Proxy({getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}})})},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  try{
   for(const [k,v] of Object.entries(globals))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true});
@@ -221,7 +221,7 @@ test('gem trading post requests once on visible finished trade, below figures an
  const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url)draws.push([im.url,...coords])},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:320,height:568,left:0,top:0,right:320,bottom:568},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
  class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=/gem-trading-post-v166|map-resources-v109|scenery.webp/.test(url);this.naturalWidth=this.complete?256:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
- const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  const gemRequest=()=>requests.filter(url=>url.includes('gem-trading-post-v166'));
  try{
@@ -244,7 +244,7 @@ test('Celestial Atlas draws only as a completed known city landmark, lazily and 
  const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url?.includes('celestial-atlas-map-v171'))draws.push(coords)},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:320,height:568,left:0,top:0,right:320,bottom:568},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
  class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=url.includes('celestial-atlas-map-v171');this.naturalWidth=this.complete?256:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
- const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  const count=()=>requests.filter(url=>url.includes('celestial-atlas-map-v171')).length;
  try{
@@ -266,7 +266,7 @@ test('promotion crest follows actual visible ground anchor, never blocks orders,
  let now=100,reduced=false,raf=null,timer=null,strokes=0;
  const ctx=new Proxy({stroke(){if(String(this.strokeStyle).startsWith('rgba(239,209,142,'))strokes++},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:320,height:568,left:0,top:0,right:320,bottom:568},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
- const globals={performance:{now:()=>now},Image:class{},Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({get matches(){return reduced}}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:fn=>(raf=fn,1),setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{timer=null}};
+ const globals={performance:{now:()=>now},Image:class{},Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({get matches(){return reduced}}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:fn=>(raf=fn,1),setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{timer=null}};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  const frame=()=>{const f=raf;raf=null;if(f)f()};
  try{
@@ -287,7 +287,7 @@ test('ore mine requests once on visible finished mine, below figures and resourc
  const ctx=new Proxy({drawImage:(im,...coords)=>{if(im.url)draws.push([im.url,...coords])},measureText:x=>({width:String(x).length*7}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>k in o?o[k]:()=>{}});
  const box={width:320,height:568,left:0,top:0,right:320,bottom:568},canvas={getContext:()=>ctx,getBoundingClientRect:()=>box,addEventListener(){}};
  class ImageFixture{set src(url){this.url=url;requests.push(url);this.complete=/ore-mine-map-v198|map-resources-v109|scenery.webp/.test(url);this.naturalWidth=this.complete?256:0;this.naturalHeight=this.naturalWidth}get src(){return this.url}}
- const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
+ const globals={Image:ImageFixture,Path2D:class{moveTo(){}lineTo(){}closePath(){}ellipse(){}quadraticCurveTo(){}},matchMedia:()=>({matches:false}),devicePixelRatio:1,ResizeObserver:class{observe(){}},document:{querySelectorAll:()=>[],createElement:()=>canvas},requestAnimationFrame:()=>1};
  const old=Object.fromEntries(Object.keys(globals).map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
  const oreRequest=()=>requests.filter(url=>url.includes('ore-mine-map-v198'));
  try{

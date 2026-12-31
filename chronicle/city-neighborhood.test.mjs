@@ -30,3 +30,10 @@ test('unit and exploration changes do not reshuffle existing actual landmarks; n
 test('opacity changes only for selected or overlapping actual figure geometry',()=>{
  const bounds={x:10,y:10,w:30,h:30};assert.equal(neighborhoodOpacity(bounds,[]),1);assert.equal(neighborhoodOpacity(bounds,[{x:40,y:40,w:10,h:10}]),1);assert.equal(neighborhoodOpacity(bounds,[{x:39,y:39,w:10,h:10}]),.57);assert.equal(neighborhoodOpacity(bounds,[],true),.72);
 });
+test('residential silhouettes are stable across visibility, distinct within a mature city and constrained to safe land',()=>{
+ const a=plan([town(12)]),homes=parcels(a);assert(homes.every(q=>q.kind==='housing'&&Number.isInteger(q.variant)&&q.variant>=0&&q.variant<6));
+ assert(new Set(homes.map(q=>q.variant)).size>=4);
+ const hidden=new Set(seen);hidden.delete(homes[0].tile);
+ for(const q of parcels(plan([town(12)],{known:hidden})))assert.equal(a.byTile.get(q.tile).variant,q.variant);
+ assert(parcels(plan([town(3)])).every(q=>q.variant<4));
+});

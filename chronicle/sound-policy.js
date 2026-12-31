@@ -61,7 +61,7 @@ export function battleCue(after,result={}){
  const visible=visibleBattles(events,new Set(after?.explored||[])),b=strongestBattle(visible);
  const cue=battleCueFor(b);
  // An actual loss/capture in the same visual batch outranks a neutral clear.
- if(cue==='battle-frontier-clear'&&visible.some(e=>battleCueFor(e)==='battle-decisive'))return 'battle-decisive';
+ if(cue==='battle-frontier-clear'){const loss=visible.map(battleCueFor).find(c=>c?.startsWith('battle-decisive'));if(loss)return loss}
  return cue||(events.some(e=>!Number.isInteger(e.from)||!Number.isInteger(e.to))?'attack':null)
 }
 function gatePriority(before,after,result){

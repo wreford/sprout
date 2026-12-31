@@ -1,3 +1,4 @@
+import {renderTacticalCue,tacticalCue,TACTICAL_VARIANTS} from './tactical-sfx.js';
 import {AUDIO_DEFAULTS,normalizeAudio,nextScore,SCORE_TRACKS,SCORE_MODES,musicEnabled,effectsEnabled,scoreResume,contextAmbience} from './sound-policy.js?v=92-culture';
 import {gameStorageKey} from './game-storage.js?v=96-journeys';
 // Original, dependency-free game audio. Nothing is fetched except the local score.
@@ -82,11 +83,23 @@ export function playContextAmbience(kind){
  else if(kind==='woodland'){n(.55,.032,0,810);n(.32,.022,.16,1750);t(1470,.09,.013,.23,'sine',1810)}
  else{n(.58,.034,0,480);n(.32,.020,.15,910)}
 }
+// Lazy cached PCM (one bounded mono buffer per variant, no per-frame work).
+// The audio device performs its usual native sample-rate conversion. Rotate
+// variants only on a cue that passes the existing shared combat cooldown.
+const tacticalBuffers=new Map(),tacticalCursor=new Map();
+function playTactical(event){
+ const v=tacticalCursor.get(event)??0,k=event+':'+v;
+ let buffer=tacticalBuffers.get(k);
+ if(!buffer){const clip=renderTacticalCue(event,v);if(!clip)return;buffer=context.createBuffer(1,clip.samples.length,clip.rate);buffer.getChannelData(0).set(clip.samples);tacticalBuffers.set(k,buffer)}
+ tacticalCursor.set(event,(v+1)%TACTICAL_VARIANTS);
+ const source=context.createBufferSource();source.buffer=buffer;source.connect(master);source.start(context.currentTime);
+}
 export function playSound(event){
  if(!event||!effectsEnabled(settings)||!ready||document.hidden||context?.state!=='running')return;
  const now=context.currentTime,cooldown=event==='select'?.12:event==='turn'?.65:event.startsWith('battle-')?.50:.18;
  const key=event==='attack'||event.startsWith('battle-')?'battle':event;
  if(now-(lastCue.get(key)??-Infinity)<cooldown)return;lastCue.set(key,now);
+ if(tacticalCue(event)){playTactical(event);return}
  switch(event){
  case 'select':tone(560,.09,.10,0,'sine',430);noise(.028,.06,0,2000);break;
  case 'move':noise(.11,.15,0,620);noise(.105,.13,.12,760);tone(105,.11,.11,0,'sine',75);break;
@@ -121,16 +134,11 @@ export function playSound(event){
  case 'attack':noise(.13,.17,0,1900);tone(210,.11,.09,.015,'triangle',95);noise(.18,.11,.095,480);break;
  // One short original theatrical effect per committed encounter. These are
  // stylized tactile sounds, not a music cue or a realistic weapon recording.
- case 'battle-melee':noise(.075,.15,0,1380);tone(173,.13,.115,.07,'triangle',89);noise(.16,.115,.075,610);break;
- case 'battle-clash':noise(.075,.13,0,1820);tone(284,.17,.105,.055,'triangle',181);noise(.11,.13,.16,940);tone(137,.19,.105,.19,'sine',79);break;
- case 'battle-ranged':noise(.17,.095,0,2540);tone(731,.19,.045,0,'sine',285);noise(.095,.14,.19,1290);tone(193,.13,.10,.20,'triangle',109);break;
  // Stylized rustle, growl and contact for visible animal encounters, not a recording.
  case 'battle-wolves':noise(.16,.075,0,660);tone(124,.16,.085,.025,'triangle',87);noise(.08,.095,.12,1630);tone(171,.10,.075,.16,'triangle',104);break;
  case 'battle-boar':noise(.17,.10,0,360);tone(80,.19,.10,.02,'triangle',52);noise(.11,.13,.18,710);tone(105,.11,.075,.20,'sine',60);break;
  // A cleared frontier ends in a short exhale, not the heavy loss impact.
  case 'battle-frontier-clear':noise(.09,.10,0,860);tone(132,.17,.11,.04,'triangle',78);noise(.22,.045,.13,440);tone(376,.24,.058,.18,'sine',355);break;
- case 'battle-decisive':noise(.085,.14,0,1580);tone(118,.26,.135,.07,'triangle',61);noise(.23,.10,.14,490);tone(411,.29,.04,.09,'sine',301);break;
- case 'fortify':noise(.11,.09,0,500);tone(160,.16,.08,.05,'triangle',100);break;
  case 'improve':noise(.11,.16,0,1150);tone(180,.17,.10,.04,'triangle',110);chime(67,.20,.17);break;
  case 'settle':chime(55,0,.18);chime(62,.11,.15);chime(67,.23,.19,.7);chime(71,.32,.11,.7);break;
  // A quiet seal closing and warm bronze resonance: distinct from the

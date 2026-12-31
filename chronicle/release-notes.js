@@ -1,7 +1,13 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.00',
+ version:'2.01',
  cards:Object.freeze([
+  {kind:'Landscape art',title:'One continuous landscape',detail:'Grass, woodland and other compatible terrain meet through blended ground textures.',art:'art/home-forest-v26.webp',layout:'landscape'},
+  {kind:'Regional geography',title:'Explore a believable climate',detail:'New regions have coherent local biomes without moving resources or city starts.',art:'art/world-grand-v69.webp',layout:'landscape'},
+  {kind:'Living cities',title:'Six new residential quarters',detail:'Population-supported neighborhoods now use six illustrated residential designs.',art:'art/city-housing-v201.webp',layout:'landscape'},
+  {kind:'Living cities',title:'Courtyards and quiet lanes',detail:'Connected inhabited parcels grow visible paths and courtyards without fake roads.',art:'art/city-housing-v201.webp',layout:'landscape'},
+  {kind:'Map lighting',title:'Figures stand on the ground',detail:'Directional silhouettes and measured ground contacts give figures more depth.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Combat sound',title:'Hear the impact',detail:'Original varied melee, shield, ranged and decisive sounds follow actual battles.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Earn permanent progress',title:'Risk a ruin for a permanent mark',detail:'Complete and claim one paid ruin expedition per world to earn a mark for your next jump.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
   {kind:'Roguelike recovery',title:'Grind. Die. Repeat.',detail:'A fallen Atlas can recover earned marks and jump again. No false victory bonus.',art:'art/atlas-emotion-fierce-tears-clean-v184.webp',layout:'portrait'},
   {kind:'Tactical survival',title:'Danger you can see',detail:'Exposed units get a full turn’s warning. Stand your ground or retreat before the next strike.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
