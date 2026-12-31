@@ -1,3 +1,4 @@
+import {riverCharterComplete} from './river-charter.js';
 import {REBUILD_ART,REBUILD_FACT,REBUILD_FICTION,newRebuild,rebuildLegacy} from './rebuilding.js';
 import {worldLawFor} from './world-laws.js';
 import {ROME_ART,ROME_FACT,ROME_FICTION,newRomanCrisis,romanLegacy} from './roman-crisis.js?v=104-rome';
@@ -120,6 +121,7 @@ export function parallelMarks(s,chapter){
  add('project',(s.chapters||[]).map(x=>x.key));
  const legacy=romanLegacy(s);if(legacy)add('project',['rome-'+legacy.key]);const rebuild=rebuildLegacy(s);if(rebuild)add('project',['london-'+rebuild.key]);
  if(s.harvestCrisis?.choice&&s.turn>s.harvestCrisis.ends)add('project',['summer-'+s.harvestCrisis.choice]);
+ if(s.riverStories===1&&riverCharterComplete(s))add('project',['river-charter']);
  return [...seen].sort()
 }
 export function parallelLegacy(completed={}){

@@ -802,3 +802,6 @@ production-program-yield : [rate | ((rate max 0) / 2) floor]
 
 -- A scholar's brooch aids the whole civilization once, not every city.
 equipment-science : [bonus | bonus max 0 min 4]
+
+-- Pilgrim mantle: one heal at a real turn refresh, never over full health.
+equipment-healing : [bonus hp | bonus max 0 min 9 min ((100 - hp) max 0)]

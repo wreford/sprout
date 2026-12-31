@@ -24,6 +24,7 @@ export function watchHeroOrder(engine,s,map,focus,stable=true){
  if(!hero.mp)return null;
  const encounter=s.frontierEncounters===1&&G.combatTargets(s,hero).filter(t=>t.kind==='hostile').map(t=>({t,v:G.attackPreview(s,map,hero,t,engine)})).filter(({v})=>v.remainingHP>=50&&v.damage>=v.counter*1.2).sort((a,b)=>b.v.damage-b.v.counter-a.v.damage+a.v.counter||a.t.id-b.t.id)[0];if(encounter)return {type:'attack',unit:hero.id,rival:-1,target:encounter.t.id,kind:'hostile'};
  const command=G.heroCommandOrder(engine,s,map,focus);if(command)return command;
+ const charter=G.riverCharterOrder(engine,s,map);if(charter)return charter;
  const call=G.vowVisitPlan(engine,s,map,{commitRoute:stable});if(call&&(stable||call.order))return call.order;
  const routes=G.expeditionOptions(s,map);
  if(routes.length){

@@ -1,7 +1,11 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.96',
+ version:'1.97',
  cards:Object.freeze([
+  {kind:'Hero builds',title:'Five new wearable discoveries',detail:'Trade sight, defence, movement and science for different strengths. One mantle heals naturally.',art:'art/atlas-equipment-v196.webp',layout:'landscape'},
+  {kind:'Passive combinations',title:'Gear that works together',detail:'Two matching gear pairs give real bounded movement or science benefits without extra actions.',art:'art/atlas-equipment-v196.webp',layout:'landscape'},
+  {kind:'New expedition quest',title:'The River Charter',detail:'Find a downstream refuge, then send provisions or escort survivors home. Earn a lasting legacy.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
+  {kind:'Interface refinement',title:'Physical expedition instruments',detail:'Etched brass controls and recessed gear sockets feel tactile without hiding the terrain.',art:'art/atlas-portrait-hat-coat-v196.webp',layout:'portrait'},
   {kind:'Adventure interface',title:'A hero, not a backpack',detail:'Illustrated Atlas paper doll, six real gear slots and a single passive-stat strip.',art:'art/atlas-portrait-hat-coat-v196.webp',layout:'portrait'},
   {kind:'Illustrated discovery',title:'Choose research directly',detail:'Larger illustrated technology cards show real effects, prerequisites, cost and time.',art:'art/atlas-library-v49.webp',layout:'landscape'},
   {kind:'Game feel',title:'Tactile map commands',detail:'Engraved command rail, round primary action and translucent journal-style surfaces.',art:'art/home-ravenna-v175.webp',layout:'portrait'},

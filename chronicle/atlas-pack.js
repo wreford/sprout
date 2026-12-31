@@ -1,5 +1,5 @@
-import {WEARABLES,EQUIPMENT_SLOTS,equipmentSlot,wearable,equipmentMode,equipmentFits,passiveStats,sumEquipment,passiveDescription} from './equipment.js';
-export {EQUIPMENT_SLOTS,equipmentSlot,wearable,equipmentMode,passiveDescription};
+import {WEARABLES,EQUIPMENT_SLOTS,equipmentSlot,wearable,equipmentMode,equipmentFits,passiveStats,sumEquipment,passiveDescription,WEARABLE_ALTERNATIVES,equipmentSynergies} from './equipment.js';
+export {EQUIPMENT_SLOTS,equipmentSlot,wearable,equipmentMode,passiveDescription,equipmentSynergies};
 // A pack holds six physical spaces, not an unlimited equipment ledger.
 // Loot is grounded in immutable, already-completed discoveries. Its claim
 // receipt lives in that world's snapshot; only chosen packed gear crosses.
@@ -257,7 +257,7 @@ export function equipmentOffer(s,id){
  if(!equipmentMode(s))return null;
  const incoming=packLoot(s).find(x=>x.id===id)||stashItems(s).find(x=>x.id===id);if(!incoming)return null;
  const slot=equipmentSlot(incoming),old=equippedGear(s)[slot]||null,items=packItems(s),next=[...items.filter(x=>x.id!==old?.id),incoming];
- return {incoming,old,slot,before:sumEquipment(items),after:sumEquipment(next),next}
+ return {incoming,old,slot,before:sumEquipment(items),after:sumEquipment(next),synergiesBefore:equipmentSynergies(items),synergiesAfter:equipmentSynergies(next),next}
 }
 export function equipGear(s,id){
  const q=equipmentOffer(s,id);if(!q)return 'Choose recovered or stored gear.';
@@ -270,7 +270,7 @@ export function equipGear(s,id){
 export function bestEquipmentUpgrade(s){
  if(!equipmentMode(s))return null;
  const candidates=[...stashItems(s),...packLoot(s)].filter(wearable).map(x=>equipmentOffer(s,x.id)).filter(Boolean);
- const score=q=>{const d=Object.keys(q.before).map(k=>q.after[k]-q.before[k]);if(d.some(n=>n<0))return 0;return 4*d[0]+3*d[1]+d[2]+3*d[3]};
+ const score=q=>{const d=Object.fromEntries([...new Set([...Object.keys(q.before),...Object.keys(q.after)])].map(k=>[k,(q.after[k]||0)-(q.before[k]||0)]));if(Object.values(d).some(n=>n<0))return 0;return 4*d.movement+3*d.sight+d.defense+3*d.science+(d.healing||0)};
  const best=candidates.map(q=>({id:q.incoming.id,value:score(q)})).filter(q=>q.value>0).sort((a,b)=>b.value-a.value||a.id.localeCompare(b.id))[0];return best?{type:'gear-equip',key:best.id}:null
 }
 export function keepGear(s,id){
@@ -286,7 +286,8 @@ export const slotsUsed=items=>items.reduce((n,x)=>n+(Object.hasOwn(GEAR,x.type)?
 const fieldGear=Object.freeze({caravan:'salve',archive:'folio',workshop:'forge',observatory:'lens',crossroads:'compass',horizon:'forge',exchange:'folio',testament:'ward'});
 const fieldWearable=Object.freeze({caravan:'trail-boots',archive:'scholar-brooch',workshop:'warden-gloves',observatory:'wayfinder-hat',crossroads:'trail-boots',horizon:'traveller-coat',exchange:'scholar-brooch',testament:'traveller-coat'});
 const gateWearables=['wayfinder-hat','trail-boots','warden-gloves','traveller-coat','scholar-brooch'];
-const fieldType=(s,q)=>s.wearableLoot===1?fieldWearable[q.kind]||fieldGear[q.kind]:fieldGear[q.kind];
+const variant=(s,type,id)=>s.wearableBuilds===1&&Object.hasOwn(WEARABLE_ALTERNATIVES,type)&&roll(id,'wearable-alternative-v1')<.5?WEARABLE_ALTERNATIVES[type]:type;
+const fieldType=(s,q)=>s.wearableLoot===1?variant(s,fieldWearable[q.kind]||fieldGear[q.kind],'loot:'+seed(s)+':field:'+q.key):fieldGear[q.kind];
 const expeditionGear=Object.freeze({guardian:'ward',artificer:'forge',scholar:'folio',wayfinder:'compass'});
 // A ruin has exactly one receipt. Searching changes its recovery quality, not
 // its ID; both preview and pack claim use this same seeded derivation.
@@ -369,7 +370,7 @@ export function packReplace(s,id,oldId){
 }
 const gateLoot=(s,world,choice,artifact,firstGate)=>{
  const id='loot:'+seed(s)+':world:'+world;
- if(validId(id)&&s.wearableLoot===1&&(firstGate||roll(id,'equipment-relic')>=.12)){const type=gateWearables[Math.floor(roll(id,'equipment-slot:'+choice)*gateWearables.length)];return rolledLoot(id,type,artifact||'Gate expedition',true,firstGate)}
+ if(validId(id)&&s.wearableLoot===1&&(firstGate||roll(id,'equipment-relic')>=.12)){const type=variant(s,gateWearables[Math.floor(roll(id,'equipment-slot:'+choice)*gateWearables.length)],id+':'+choice);return rolledLoot(id,type,artifact||'Gate expedition',true,firstGate)}
  if(validId(id)&&s.patternGear===1&&world==='twain-court'&&choice===1)return {id,type:'patternwheel',source:artifact||'Gate expedition',rarity:'Rare',charges:1,gemAward:!!(firstGate||roll(id,'gem')<.36)};
  return validId(id)?lootTrait(s,rolledLoot(id,expeditionGear[relicFamily(world,choice)]||'lens',artifact||'Gate expedition',true,firstGate,s.wearableLoot===1)):null;
 };

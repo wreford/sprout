@@ -1217,3 +1217,55 @@ dialog#dialog .equipment-sanctuary small{display:inline;margin:0 0 0 6px;font-si
 @media(max-height:620px){.equipment-kicker{display:none}.equipment-doll{grid-template-rows:repeat(3,minmax(52px,auto));gap:3px 4px}.equipment-slot{min-height:52px;padding:2px;gap:0}.equipment-slot-art,.equipment-slot-art .pack-icon,.equipment-slot-art .pack-art{width:24px;height:24px}.equipment-inspect>.small-note{font-size:11px;line-height:1.2}.equipment-actions{margin-block:4px}.equipment-current{margin:3px 0}}
 .equipment-bonus{margin:3px 0 5px;font-size:11px;line-height:1.25;color:#b4ceab}
 .equipment-bonus.caution{color:#e1b689}
+
+/* Expedition instruments: a fine, static engraved rim with a polished raised
+   bezel. All ornament is CSS and stays on the existing controls; the map's
+   translucent surfaces, geometry, buttons and event handling are unchanged. */
+#app[data-screen=orders] .inspector:not(.expanded){
+ box-shadow:0 5px 13px #000a,inset 0 0 0 1px #060909b0,inset 0 2px #dfbd7f48,inset 0 -2px #0507079c;
+ background-image:linear-gradient(180deg,#e0bd6d13,transparent 9px),linear-gradient(145deg,#b7954a0c,transparent 42%);
+}
+#app[data-screen=orders] #next{
+ background-clip:padding-box;
+ border-width:2px;
+ box-shadow:0 0 0 2px #15120c,0 0 0 3px #987d49,0 4px 0 2px #14110d,0 5px 9px #000b,inset 0 1px 2px #fff1bd55,inset 0 -4px 4px #05070675;
+}
+#app[data-screen=orders] #next::before{
+ content:"";pointer-events:none;position:absolute;inset:-3px;border-radius:50%;padding:2px;
+ background:repeating-conic-gradient(from 7deg,#d6b47b77 0deg 2deg,transparent 2deg 15deg);
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;
+ mask-composite:exclude;
+}
+/* Only a genuinely executable advance/attack earns a static polished halo.
+   No animated glow, layout/paint loop, or readiness inferred from decoration. */
+#app[data-screen=orders]:not([aria-busy=true]) #next:is([data-kind=turn],[data-kind=battle-attack]):not(:disabled):not([aria-busy=true]){
+ box-shadow:0 0 0 2px #322514,0 0 0 3px #e5bc72,0 0 9px 2px #e1b36870,0 4px 0 2px #21180f,0 5px 9px #000b,inset 0 2px 2px #fff7dcb0,inset 0 -4px 4px #503b266b;
+}
+#app[data-screen=orders] #next:active:not(:disabled){
+ box-shadow:0 0 0 2px #15120c,0 0 0 3px #987d49,0 1px 3px #000b,inset 0 3px 5px #080807a0;
+}
+#app .nav button.on,#app .nav button[aria-selected=true]{
+ box-shadow:inset 0 0 0 1px #624b2e,inset 0 2px #e5c68b4d,inset 0 -3px #05060599,0 2px 4px #0009;
+}
+/* Gear sockets read as actual recessed fittings. Empty positions remain quiet;
+   the selected rim is a state indicator rather than a flashing invitation. */
+dialog#dialog .equipment-slot.worn{
+ border-color:#947546;
+ background:radial-gradient(ellipse at 50% 25%,#443723,#191914 60%,#0c1012 89%);
+ box-shadow:inset 0 0 0 2px #1b1813,inset 0 3px #c6a0694f,inset 0 -3px #070809,0 2px 4px #0009;
+}
+dialog#dialog .equipment-slot.selected{
+ border-color:#e5bf7a;
+ background:radial-gradient(ellipse at 50% 25%,#69502e,#352617 65%,#151511);
+ box-shadow:inset 0 0 0 2px #76562e,inset 0 3px #ffdda16b,inset 0 -3px #0b0c0b,0 1px 5px #ba905777;
+}
+dialog#dialog .equipment-slot:active{
+ box-shadow:inset 0 3px 5px #0009;
+}
+dialog#dialog .equipment-portrait::before{
+ border-color:#9b794b80;
+ box-shadow:0 0 0 2px #100d09,0 0 0 3px #70553666,inset 0 2px #d4ab6a30,inset 0 -3px #060705a6;
+}
+@media(prefers-reduced-transparency:reduce){
+ #app[data-screen=orders] .inspector:not(.expanded){background:#101419}
+}

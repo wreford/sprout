@@ -1,3 +1,4 @@
+import {advanceRiverCharter,chooseRiverCharter,riverCharterView as charterView} from './river-charter.js';
 import {spacedGateLayout} from './gate-layout.js';
 import {urbanSitesEnabled,sitePolicy,prepareUrbanSitePlan,urbanSiteOffer} from './urban-sites.js';
 import {riverMap,riverChannel,riverBank} from './rivers.js';
@@ -346,6 +347,13 @@ export function equipmentScience(s,engine=null){
  if(!equipmentMode(s)||!s.cities.length||!s.units.some(u=>u.type==='traveler'&&health(u)>0))return 0;
  const bonus=equipmentBonuses(s).science;
  return engine?engine.runPolicy('equipment-science',bonus):Math.max(0,Math.min(4,bonus))
+}
+// A mantle only restores health at the ordinary turn refresh, on actually
+// owned terrain. Equip, movement, and merely opening the inventory do nothing.
+export function equipmentHealing(engine,s,hero,own=owners(s)){
+ if(!equipmentMode(s)||hero?.type!=='traveler'||health(hero)<=0||own[hero.tile]!==0)return 0;
+ const bonus=hero.equipment?.healing||0;if(!bonus)return 0;
+ return engine?engine.runPolicy('equipment-healing',[bonus,health(hero)]):Math.max(0,Math.min(9,bonus,100-health(hero)))
 }
 export const extraScience=(s,engine=null)=>gateScience(s,engine)+equipmentScience(s,engine);
 // A reachable doorway is a commitment, not an invitation to spend the last
@@ -739,7 +747,7 @@ export function newLanding(seed=824199,options=null){
  if([3,4,5].includes(options?.rosterVersion))Object.assign(config,{rosterVersion:options.rosterVersion,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.pincerRules===1)s.pincerRules=1;if(options?.frontierEncounters===1)s.frontierEncounters=1;if(options?.frontierEncounters===1&&options?.frontierStories===1)s.frontierStories=1;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.urbanSites===1)s.urbanSites=1;if(options?.equipmentMode===1){s.equipmentMode=1;s.wearableLoot=1;}if(options?.riverNetworks===1)s.riverNetworks=1;if(options?.spacedGates===1)s.spacedGates=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.pincerRules===1)s.pincerRules=1;if(options?.frontierEncounters===1)s.frontierEncounters=1;if(options?.frontierEncounters===1&&options?.frontierStories===1)s.frontierStories=1;if(options?.riverNetworks===1&&options?.riverStories===1)s.riverStories=1;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.urbanSites===1)s.urbanSites=1;if(options?.equipmentMode===1){s.equipmentMode=1;s.wearableLoot=1;if(options?.wearableBuilds===1)s.wearableBuilds=1;}if(options?.riverNetworks===1)s.riverNetworks=1;if(options?.spacedGates===1)s.spacedGates=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
  s.units.push(settler,hero);
  for(let i=0;i<s.rivals.length;i++){const r=s.rivals[i],key=roster[i],l=LEADERS[key];r.leaderId=key;r.name=l.civilization;r.focus=l.focus;r.cities[0].name=l.capital;r.cities[0].heritage=cityHeritage(key);for(const u of r.units){if(signature(r,u.type)){u.variant=key;u.mp=movement(u)}}}
@@ -1488,6 +1496,15 @@ export function travelPlan(engine,s,map,from,{to=null,maxCost=Infinity,knownOnly
   }
  }
 }
+export function riverCharterView(engine,s,map){return charterView(s,map,(from,to)=>travelPlan(engine,s,map,from,{to,knownOnly:true}))}
+export function riverCharterOrder(engine,s,map){
+ const hero=s.units.find(u=>u.type==='traveler');if(s.riverStories!==1||!hero?.mp||health(hero)<50||enemyNear(s,hero))return null;
+ const q=riverCharterView(engine,s,map);if(!q)return null;
+ if(q.stage==='decision'){if(q.canAid||q.canEscort)return {type:'river-charter-choice',choice:q.canAid?0:1};return null}
+ if(!q.route?.length)return null;
+ const plan=travelPlan(engine,s,map,hero.tile,{to:q.target,knownOnly:true}),step=q.route.filter(k=>plan.dist.get(k)<=hero.mp).at(-1);
+ return step===undefined?null:{type:'move',unit:hero.id,tile:step,knownOnly:true}
+}
 // Older saved units/production are migrated in place when their current
 // branch is opened. Historical snapshots remain immutable. There is no
 // physical diplomatic unit in the current production roster or reducer.
@@ -1594,7 +1611,7 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  economicInsights(engine,s);if(s.pavedRoads===1&&hasInsights(s)&&!s.techs.includes(PAVED_ROADS.id)&&!earnedInsight(s,PAVED_ROADS.id)){const road=network.routes.find(r=>r.kind==='road');if(road)insight(engine,s,PAVED_ROADS.id,road.tiles[0])}if(hasInsights(s)&&s.cities.length){const {adjacent}=geometryOf(s);for(const [tech,tile] of eraSparks(s,map,id=>s.techs.includes(id)||!!earnedInsight(s,id),c=>({near:adjacent(c.tile),own,links:network.counts[c.id]||0,military:isMilitary})))insight(engine,s,tech,tile)}s.science+=science+extraScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=techById(s.research),cost=researchQuote(engine,s,t).cost;if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
  advanceCulture(engine,s,log,programCulture);if(urbanSitesEnabled(s))persistUrbanSites(s,map,urbanGrowth,true);
  if(!forecastCache&&s.rebuilding){const receipt=claimRebuild(engine,s);if(receipt)log(s,'Capital rebuilt · '+REBUILD_ROUTES[receipt.key].name+' · '+(receipt.gold?'+'+receipt.gold+' gold':'+'+receipt.science+' science')+'.')}
- for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);u.fortified=!!u.standingFortify;u.rallied=false;delete u.rallyStrength;}u.mp=movement(u)}
+ for(let u of s.units){if(isMilitary(u)){if(u.fortified&&own[u.tile]===0)u.hp=Math.min(100,health(u)+20+specialtyStats(u,engine)[2]);if(u.type==='traveler'&&u.equipment?.healing){u.hp=health(u)+equipmentHealing(engine,s,u,own)}u.fortified=!!u.standingFortify;u.rallied=false;delete u.rallyStrength;}u.mp=movement(u)}
  for(let c of s.cities)if(c.hp!==undefined)c.hp=Math.min(100,c.hp+8);
  awardGoldenAge(engine,s,beforeGolden);
 }
@@ -1894,9 +1911,10 @@ case 'ruin-encounter':{
  const q=allFinds(s).find(v=>v.key===action.key),d=ruinAdventure(s,q).encounter;
  log(s,d.title+' · expedition arranged. Cache ready in '+d.turns+' '+(d.turns===1?'turn':'turns')+'.');break;
 }
+case 'river-charter-choice':{if(action.choice===1&&!riverCharterView(engine,s,map)?.canEscort)return bad('The escort needs Atlas at the refuge and a known path home.');const why=chooseRiverCharter(s,action.choice,text=>log(s,text));if(why)return bad(why);break;}
 case 'opening-find':{
  const q=pendingFinds(s).find(v=>v.key===action.key),p=q&&Number.isInteger(action.choice)&&OPENING_FINDS[q.kind].choices[action.choice];
- if(!p)return bad('Choose one available discovery reward');if(!findChoiceUseful(s,q,p))return bad('These trails are already charted. Choose the supplies instead.');
+ if(!p||q.kind==='river-charter')return bad('Choose one available discovery reward');if(!findChoiceUseful(s,q,p))return bad('These trails are already charted. Choose the supplies instead.');
  const ruin=ruinAdventure(s,q);if(ruin?.waiting)return bad(ruin.encounter?.waiting?'The expedition cache will be ready in '+ruin.encounter.remaining+' '+(ruin.encounter.remaining===1?'turn':'turns')+'.':'The deeper cache will be ready next turn.');
  claimOpeningFind(s,old,map,q,p,ruin,action);
  break;
@@ -2211,7 +2229,7 @@ if(action.type==='trade'&&!s.factionName){
 if(!s.factionName&&s.cityStates?.length&&old.explored!==s.explored){const prev=knownTiles(old);for(const q of knownCityStates(s,knownTiles(s)))if(!prev.has(q.tile))log(s,'Contact: '+q.name+', an independent city.');}
 if(!s.factionName&&s.cityStatePacts?.length)QUESTS.advanceCityStateQuests(engine,s,map,action.type,text=>log(s,text));
 if(action.type==='turn')FRIENDS.settleCityStateFriends(engine,s,text=>log(s,text));
-actionInsights(engine,old,s,map,action);openingMilestones(s,PROJECTS);const quest=arrivalQuest(s,map);if(quest?.complete&&!quest.claimed){s.arrivalQuestRewarded=true;s.gold+=6;s.science+=3;log(s,'Arrival milestone: '+quest.title+' · +6 gold, +3 science.');}s.score=score(engine,s);return {state:sealDiplomacy(s),error:'',...(buildingBatch?{bulk:{count:buildingBatch.orders.length,total:buildingBatch.total}}:{}),...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{})};
+actionInsights(engine,old,s,map,action);openingMilestones(s,PROJECTS);if(s.riverStories===1)advanceRiverCharter(s,map,action,{plan:from=>travelPlan(engine,s,map,from,{knownOnly:true,maxCost:12}),hostiles:()=>frontierVisible(s,knownTiles(s)),addFind,log:text=>log(s,text)});const quest=arrivalQuest(s,map);if(quest?.complete&&!quest.claimed){s.arrivalQuestRewarded=true;s.gold+=6;s.science+=3;log(s,'Arrival milestone: '+quest.title+' · +6 gold, +3 science.');}s.score=score(engine,s);return {state:sealDiplomacy(s),error:'',...(buildingBatch?{bulk:{count:buildingBatch.orders.length,total:buildingBatch.total}}:{}),...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{})};
 }
 export function newArchive(seed,landing=false,options=null){let state=landing?newLanding(seed,options):newWorld(seed);return {version:1,active:0,branches:[{name:'Origin',history:[state]}]}}
 export function current(a){return a.branches[a.active].history.at(-1)}

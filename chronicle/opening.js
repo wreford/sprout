@@ -60,6 +60,10 @@ export const OPENING_FINDS=Object.freeze({
   choice('Refit the equipment','Equip the capital’s builders with useful material.',{production:12}),
   choice('Return the trade goods','Exchange the recovered goods for gold.',{gold:12})
  ]),
+ 'river-charter':find('The River Charter','A river community has lost its home to the rising waters. Atlas can chart a safe refuge and aid its people.','atlas-first-council-v67.webp',[
+  choice('Send provisions','Pay for immediate relief.',{food:8}),
+  choice('Escort the survivors','Guide the community home.',{food:12})
+ ]),
  testament:find('The first chapter of history','What began as a temporary refuge is now a civilization with a future of its own. Atlas can dedicate the next great effort to one legacy.','atlas-legacy-v29.webp',[
   choice('Leave a monument','Mobilize labour and resources for a great work.',{production:65}),
   choice('Leave a legacy of knowledge','Fund discoveries that will outlive Atlas.',{science:55,gold:20}),
@@ -71,7 +75,7 @@ export const OPENING_FINDS=Object.freeze({
 export const openingActionLabel=kind=>({
  council:'Meet the council',caravan:'Meet the caravan',archive:'Investigate archive',workshop:'Investigate workshop',
  observatory:'Investigate observatory',crossroads:'Plan the next chapter',horizon:'Explore new horizons',
- exchange:'Meet the travellers',testament:'Choose a legacy','frontier-tracks':'Follow the tracks','frontier-hunt':'Share the hunt','frontier-camp':'Recover the stores'
+ exchange:'Meet the travellers',testament:'Choose a legacy','river-charter':'Help the river community','frontier-tracks':'Follow the tracks','frontier-hunt':'Share the hunt','frontier-camp':'Recover the stores'
 })[kind]||'Investigate discovery';
 // The existing optional map notice identifies the newest unresolved find,
  // rather than becoming an anonymous counter once a second one appears.
@@ -198,7 +202,7 @@ export function findRewardText(p,projects,s=null,q=null){
 }
 // Watch uses precisely the same offered choices and real reducer as the player.
 export function findOrder(engine,s,focus,projects,{onlyRuins=false,encounters=false}={}){
- const q=pendingFinds(s).find(q=>(!onlyRuins||!!ruinAdventure(s,q))&&!ruinAdventure(s,q)?.waiting);if(!q)return null;
+ const q=pendingFinds(s).find(q=>q.kind!=='river-charter'&&(!onlyRuins||!!ruinAdventure(s,q))&&!ruinAdventure(s,q)?.waiting);if(!q)return null;
  const ruin=ruinAdventure(s,q);if(encounters&&ruin?.encounter?.canStart&&({balanced:['caravan'],growth:['caravan'],science:['archive','observatory'],industry:['workshop'],military:['workshop'],commerce:['caravan'],expansion:['observatory'],wonders:['archive']}[focus]||[]).includes(q.kind))return {type:'ruin-encounter',key:q.key};
  if(ruin?.canSearch&&({science:['folio','lens'],industry:['forge'],growth:['salve'],expansion:['lens'],military:['salve'],balanced:['lens','folio','forge']}[focus]||[]).includes(ruin.item.type))return {type:'ruin-search',key:q.key};
  const choices=OPENING_FINDS[q.kind].choices;

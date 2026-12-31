@@ -1,3 +1,4 @@
+import {wearableVariantArt} from './equipment-variant-art.js';
 import {wearableArt,equipmentHtml} from './equipment-view.js';
 import {sanctuaryScene,starTrophyReceipt} from './sanctuary.js';
 import {DIMENSIONS} from './dimensions.js?v=96-journeys';
@@ -8,7 +9,7 @@ const size=n=>n+' '+(n===1?'space':'spaces');
 const charges=n=>n+' '+(n===1?'charge':'charges');
 const ART_POS=Object.freeze({pulse:[0,0],salve:[50,0],lens:[100,0],folio:[0,50],forge:[50,50],compass:[100,50],ward:[0,100],gem:[50,100],pack:[100,100]});
 const CRAFT_ART=Object.freeze({seedvault:0,condenser:50,surgeon:100});
-const art=(type,rarity=null)=>{if(wearableArt(type))return wearableArt(type);if(type==='patternwheel')return '<span class="pack-art pattern-wheel-art" aria-hidden="true"></span>';if(type==='hourglass')return '<span class="pack-art courier-hourglass-art" aria-hidden="true"></span>';if(type==='folio'&&rarity==='Legendary')return '<span class="pack-art legendary-folio-art" aria-hidden="true"></span>';if(Object.hasOwn(CRAFT_ART,type))return '<span class="pack-art crafted-gear-art" aria-hidden="true" style="--gear-x:'+CRAFT_ART[type]+'%;--gear-y:50%"></span>';const [x,y]=ART_POS[type];return '<span class="pack-art" aria-hidden="true" style="--gear-x:'+x+'%;--gear-y:'+y+'%"></span>'};
+const art=(type,rarity=null)=>{if(wearableVariantArt(type))return wearableVariantArt(type);if(wearableArt(type))return wearableArt(type);if(type==='patternwheel')return '<span class="pack-art pattern-wheel-art" aria-hidden="true"></span>';if(type==='hourglass')return '<span class="pack-art courier-hourglass-art" aria-hidden="true"></span>';if(type==='folio'&&rarity==='Legendary')return '<span class="pack-art legendary-folio-art" aria-hidden="true"></span>';if(Object.hasOwn(CRAFT_ART,type))return '<span class="pack-art crafted-gear-art" aria-hidden="true" style="--gear-x:'+CRAFT_ART[type]+'%;--gear-y:50%"></span>';const [x,y]=ART_POS[type];return '<span class="pack-art" aria-hidden="true" style="--gear-x:'+x+'%;--gear-y:'+y+'%"></span>'};
 const icon=item=>'<i aria-hidden="true" class="pack-icon '+e(gearStats(item).rarity.toLowerCase())+'">'+art(item.type,gearStats(item).rarity)+'</i>';
 // Compact proof attached to the original journey record, not a second bag.
 export function expeditionGearReceiptHtml(receipt){
