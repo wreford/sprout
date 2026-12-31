@@ -1,3 +1,4 @@
+import {caravanRescueReceipt} from './caravan-rescue.js';
 import {ruinExpeditionReceipt} from './ruin-encounters.js';
 import {riverCharterComplete} from './river-charter.js';
 import {REBUILD_ART,REBUILD_FACT,REBUILD_FICTION,newRebuild,rebuildLegacy} from './rebuilding.js';
@@ -124,6 +125,7 @@ export function parallelMarks(s,chapter){
  if(s.harvestCrisis?.choice&&s.turn>s.harvestCrisis.ends)add('project',['summer-'+s.harvestCrisis.choice]);
  if(s.riverStories===1&&riverCharterComplete(s))add('project',['river-charter']);
  if(ruinExpeditionReceipt(s))add('project',['ruin-expedition']);
+ if(caravanRescueReceipt(s))add('project',['caravan-rescue']);
  return [...seen].sort()
 }
 export function parallelLegacy(completed={}){

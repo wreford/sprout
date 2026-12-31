@@ -68,3 +68,16 @@ test('fresh natural props preserve measured ground contact and avoid giant silho
  const variants=new Set();for(let x=0;x<30;x++)variants.add(terrainPropSheet(824201,x,12));assert.equal(variants.size,2);
  for(const filename of ['terrain-variant-a-v191.webp','terrain-variant-b-v191.webp','scenery-variant-a-v191.webp']){const bytes=readFileSync(new URL('art/'+filename,import.meta.url));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');assert(bytes.length<550000);}
 });
+
+
+test('connected known woodland composes stable grounded asymmetrical groves; isolated and regional remain simple',async()=>{
+ const {terrainComposition}=await import('./terrain-style.js');let pairs=0,one=0;
+ for(let x=0;x<60;x++)for(let y=0;y<15;y++){
+  const values={terrain:'forest',region:'great-lakes',...landscapeNoise(824201,x,y)},feature=terrainFeature(values),variant=x%2;
+  const isolated=terrainComposition(values,feature,variant,0),connected=terrainComposition(values,feature,variant,3),regional=terrainComposition(values,feature,variant,3,true);
+  assert.equal(isolated.length,1);assert.deepEqual(regional,[{...feature,variant}]);assert.deepEqual(connected,terrainComposition(values,feature,variant,3));
+  if(connected.length===2){pairs++;assert(connected[0].y<connected[1].y);assert(connected[0].x*connected[1].x<0);assert.notEqual(connected[0].variant,connected[1].variant);assert(connected.every(p=>p.scale<feature.scale&&p.i===feature.i));}else one++;
+ }
+ assert(pairs>200&&one>200);assert.deepEqual(terrainComposition({terrain:'hill'},{i:4,scale:1.5,x:0,y:.29},1,3),[{i:4,scale:1.5,x:0,y:.29,variant:1}]);
+ const source=readFileSync(new URL('map-view.js',import.meta.url),'utf8');assert.match(source,/world\.seen\.has\(n\)&&world\.map\[n\]\?\.terrain==='forest'/);
+});

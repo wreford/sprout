@@ -92,3 +92,21 @@ export function terrainPropVariant(index,size){
  return {size:adjusted,top:size*(oldBase-.78)-adjusted*base};
 }
 export const terrainPropSheet=(seed,x,y)=>unit(seed^0x62a9cd,x,y)<.5?0:1;
+
+// Visual-only woodland composition. Keep the single foreground sprite for
+// isolated trees and regional views; in already-charted connected woods,
+// some tiles have an asymmetrical overlapping two-grove silhouette instead
+// of another identical central stamp. Each component keeps its ground plane.
+export function terrainComposition(values,feature,variant,knownForestNeighbors=0,regional=false){
+ if(feature.i<0||regional||values.terrain!=='forest')return [{...feature,variant}];
+ const {detail=.5,offset=.5}=values,side=offset<.5?-1:1,spread=Math.abs(offset-.5)*2;
+ if(knownForestNeighbors>=2&&detail>.54){
+  // Use a different existing original painting behind the front grove;
+  // both represent this same actual forest tile, not a new terrain feature.
+  return [
+   {...feature,scale:feature.scale*(.58+spread*.10),x:side*.26,y:.10,variant:1-variant},
+   {...feature,scale:feature.scale*(.78+spread*.08),x:-side*.13,y:.30,variant}
+  ];
+ }
+ return [{...feature,scale:feature.scale*(.88+detail*.20),x:feature.x*1.35,y:feature.y+(offset-.5)*.075,variant}];
+}

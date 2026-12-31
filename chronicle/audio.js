@@ -130,11 +130,6 @@ export function playSound(event){
  case 'attack':noise(.13,.17,0,1900);tone(210,.11,.09,.015,'triangle',95);noise(.18,.11,.095,480);break;
  // One short original theatrical effect per committed encounter. These are
  // stylized tactile sounds, not a music cue or a realistic weapon recording.
- // Stylized rustle, growl and contact for visible animal encounters, not a recording.
- case 'battle-wolves':noise(.16,.075,0,660);tone(124,.16,.085,.025,'triangle',87);noise(.08,.095,.12,1630);tone(171,.10,.075,.16,'triangle',104);break;
- case 'battle-boar':noise(.17,.10,0,360);tone(80,.19,.10,.02,'triangle',52);noise(.11,.13,.18,710);tone(105,.11,.075,.20,'sine',60);break;
- // A cleared frontier ends in a short exhale, not the heavy loss impact.
- case 'battle-frontier-clear':noise(.09,.10,0,860);tone(132,.17,.11,.04,'triangle',78);noise(.22,.045,.13,440);tone(376,.24,.058,.18,'sine',355);break;
  case 'improve':noise(.11,.16,0,1150);tone(180,.17,.10,.04,'triangle',110);chime(67,.20,.17);break;
  case 'settle':chime(55,0,.18);chime(62,.11,.15);chime(67,.23,.19,.7);chime(71,.32,.11,.7);break;
  // A quiet seal closing and warm bronze resonance: distinct from the

@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.02',
+ version:'2.03',
  cards:Object.freeze([
+  {kind:'New tactical quest',title:'Rescue the caravan',detail:'Commit supplies and lead the raid before the deadline. Win one permanent mark to bank on departure.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
+  {kind:'Landscape refinement',title:'Less repetitive woodlands',detail:'Connected charted woods combine existing painted groves for more varied grounded silhouettes.',art:'art/home-forest-v26.webp',layout:'landscape'},
+  {kind:'Combat sound',title:'The wild frontier fights back',detail:'Wolf and boar encounters have three distinct tactile variants, with impact timed to the battle.',art:'art/frontier-boar-v190.webp',layout:'square'},
   {kind:'Landscape art',title:'The sea has depth',detail:'Original long currents, shallow seabed and gentler coastal blends replace repeated wave stamps.',art:'art/sea-shallows-v203.webp',layout:'landscape'},
   {kind:'Map presentation',title:'The unknown is ink',detail:'Uncharted terrain becomes dark atlas paper with a finer known-land boundary.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Tactical clarity',title:'Tap the danger warning',detail:'A real frontier warning names the risk and takes you to the threatened unit in one tap.',art:'art/frontier-wolves-v190.webp',layout:'landscape'},

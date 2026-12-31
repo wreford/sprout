@@ -3,7 +3,7 @@
 // melody, recording, gameplay timing, or network dependency. Seeded variants
 // avoid the identical repeated clack without using simulation randomness.
 const TAU=2*Math.PI,SR=24000;
-const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33,move:.29,'forest-step':.31,'stone-step':.29,'sand-step':.31,sail:.40,'frontier-warning':.40,'frontier-strike':.48});
+const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33,move:.29,'forest-step':.31,'stone-step':.29,'sand-step':.31,sail:.40,'frontier-warning':.40,'frontier-strike':.48,'battle-wolves':.56,'battle-boar':.61,'battle-frontier-clear':.63});
 export const TACTICAL_VARIANTS=3;
 export const tacticalCue=key=>Object.hasOwn(cueDurations,key);
 export const movementCue=key=>['move','forest-step','stone-step','sand-step','sail'].includes(key);
@@ -22,6 +22,16 @@ export function renderTacticalCue(key,variant=0,rate=SR){
  // rather than a pitched notification. No sustained or repeating notes.
  function object(at,d,amp,modes){layer(at,d,(t,x)=>modes.reduce((v,[f,w,decay])=>v+w*Math.sin(TAU*f*pitch*t)*Math.exp(-decay*t),0)*amp*(1-x))}
  function weight(at,amp,d=.14){layer(at,d,(t,x)=>amp*Math.sin(TAU*(109*pitch*t-122*t*t))*Math.exp(-6*x))}
+ // Uneven, breath-driven harmonic rasp for the animal encounter. Three
+ // seeded articulations, shifting pitch and formant, not sampled animal audio.
+ function growl(at,d,amp,base,formant){
+  let phase=0,filtered=0;const a=1-Math.exp(-TAU*formant/rate);
+  layer(at,d,(t,x)=>{phase+=TAU*base*pitch*(1-.24*x+.055*Math.sin(t*81))/rate;const white=rand();filtered+=a*(white-filtered);
+   const throat=Math.sin(phase)+.55*Math.sin(2*phase+.6)+.30*Math.sin(3*phase)+.18*Math.sin(5*phase);
+   const flutter=.64+.36*Math.sin(TAU*(17*t+2*t*t))**2,env=Math.sin(Math.PI*x)**.9;
+   return amp*env*flutter*(.45*throat+.7*filtered)
+  })
+ }
  const swing=()=>{texture(.022,.135,.28,480,3100,'swell');texture(.086,.085,.13,165,930,'swell')};
  const impact=(at,amp=1)=>{texture(at,.09,.46*amp,220,2500);weight(at,.27*amp);object(at,.145,.15*amp,[[384,.47,24],[913,.33,38],[1557,.20,47]])};
  const shield=(at,amp=1)=>{texture(at,.065,.48*amp,620,3320);object(at,.22,.24*amp,[[681,.38,18],[1207,.28,25],[1923,.20,37],[2771,.12,52]]);weight(at,.105*amp,.12)};
@@ -56,6 +66,16 @@ export function renderTacticalCue(key,variant=0,rate=SR){
   texture(.153,.19,.19,160,1120,'swell');texture(.205,.13,.12,870,2500,'swell');break;
  // A brief suspicious rustle/knock and a heavier, dry actual hit. No
  // arbitrary enemy calls, repeated countdown motif or threatening loop.
+ // Fast leaf-and-paw scramble, sharply articulated growl, then contact;
+ // the boar's lower, weightier charge and two hoof contacts are distinct.
+ case 'battle-wolves':
+  texture(.012,.115,.27,650,3350,'swell');growl(.041,.19,.23,119,780);
+  impact(.164,.96);texture(.164,.055,.34,700,4600);growl(.30,.19,.18,96,940);texture(.365,.12,.17,480,1850);break;
+ case 'battle-boar':
+  growl(.015,.23,.25,67,390);weight(.06,.15,.085);texture(.025,.11,.15,160,900);
+  weight(.124,.15,.08);impact(.164,1.08);texture(.164,.06,.29,360,3100);growl(.31,.22,.20,53,480);texture(.36,.18,.14,100,740);break;
+ case 'battle-frontier-clear':
+  swing();impact(.164,.88);settle(.315);texture(.45,.15,.11,520,1720,'swell');break;
  case 'frontier-warning':
   texture(.012,.22,.20,180,1200,'swell');texture(.096,.075,.22,440,1800);object(.12,.14,.13,[[183,.62,24],[499,.38,38]]);texture(.23,.10,.10,300,1020,'swell');break;
  case 'frontier-strike':

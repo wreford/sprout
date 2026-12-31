@@ -13,7 +13,7 @@ import {CITY_NEIGHBORHOOD_ART,HOUSING_ART,housingVariant,neighborhoodDetail,plan
 import {BATTLE_DURATION,BATTLE_LIMIT,visibleBattles,battlePriority,battleFrame} from './battle-presentation.js';
 import {shorelineWavelets,waterGlints,createWaterLayer,fogMistSample,createFogMistLayer} from './map-atmosphere.js?v=96-journeys';
 import {EVENT_DURATION,mapEventFrame,gateEventFrame,GATE_EVENT_KINDS,promotionEventFrame} from './map-events.js?v=92-culture';
-import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,regionalTerrainAtlas,regionalMaterial,terrainAppearance,materialBase,materialBitmap,materialSheet,materialSampleOrigin,terrainPropVariant,terrainPropSheet} from './terrain-style.js?v=99-harvest';
+import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,regionalTerrainAtlas,regionalMaterial,terrainAppearance,materialBase,materialBitmap,materialSheet,materialSampleOrigin,terrainPropVariant,terrainPropSheet,terrainComposition} from './terrain-style.js?v=99-harvest';
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
 import {MAP_CIVILIZATION_ART} from './map-civilization-art.js';
 import {MAP_EXPANSION_ART} from './map-expansion-art.js';
@@ -515,6 +515,16 @@ export function mountMap(canvas,callbacks,mini){
   ctx.drawImage(art,(feature.i%4)*sw,Math.floor(feature.i/4)*sh,sw,sh,x+r*feature.x-size/2,y+r*feature.y+top,size,size)
   return true
  }
+ function naturalLandscape(k,x,y,r,regional){
+  const values=landscape(k),feature=terrainFeature(values),variant=terrainPropSheet(world.state.seed,...xy(k));
+  // Only charted, unimproved nearby woodland may affect forest composition.
+  // Fogged geography never influences the silhouette or requests extra art.
+  if(regional||values.terrain!=='forest')return naturalProp(feature,x,y,r,variant);
+  const neighbors=values.detail>.54?edgeNeighbors(k).filter(n=>world.seen.has(n)&&world.map[n]?.terrain==='forest'&&!world.state.improvements[n]).length:0;
+  const group=terrainComposition(values,feature,variant,neighbors,regional);
+  let drawn=false;for(const part of group)drawn=naturalProp(part,x,y,r,part.variant)||drawn;
+  return drawn;
+ }
  let passArt=null;
  function mountainPassProp(x,y,r){
   if(!passArt){passArt=new Image();passArt.onload=()=>schedule();passArt.onerror=()=>schedule();passArt.src='./art/mountain-pass-map-v170.webp'}
@@ -1008,7 +1018,7 @@ export function mountMap(canvas,callbacks,mini){
       else landProp(imp,t,x,y+r*.25,r*(1.26+.18*progress),.25+.75*progress)
      }
      else if(t.terrain==='mountain'&&passTiles?.has(k)&&mountainPassProp(x,y,r)){}
-     else if(naturalProp(terrainFeature(landscape(k)),x,y,r,terrainPropSheet(world.state.seed,...xy(k)))){}
+     else if(naturalLandscape(k,x,y,r,regional)){}
      else if(t.terrain==='mountain')prop(0,x,y+r*.28,r*1.94);
      else if(t.terrain==='hill')prop(1,x,y+r*.29,r*1.66);
      else if(t.terrain==='forest'){prop(n>.52?2:3,x-r*.22,y+r*.12,r*1.15);prop(n>.52?3:2,x+r*.29,y+r*.42,r*.91)}
