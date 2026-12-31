@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.09',
+ version:'2.10',
  cards:Object.freeze([
+  {kind:'Living landscape',title:'Clouds you can actually see',detail:'Larger, darker cloud shadows cross known terrain twice as quickly, even early in a journey.',art:'art/living-coast-v209.webp',layout:'landscape'},
   {kind:'Living landscape',title:'The coast comes alive',detail:'Larger flocks, swimming fish and drifting cloud shadows animate without map redraws.',art:'art/living-coast-v209.webp',layout:'landscape'},
   {kind:'Desktop landscape',title:'Rich scenery, even when zoomed out',detail:'Sixteen previously portrait-only paintings now use small decoded sprites on wide maps.',art:'art/scenery-variant-b-v206.webp',layout:'square'},
   {kind:'Battlefield tactics',title:'Fight from the riverbank',detail:'Unbridged fords expose troops to up to 8 extra damage. Find dry ground or a bridge.',art:'art/atlas-river-crossing-v208.webp',layout:'landscape'},

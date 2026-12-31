@@ -16,18 +16,24 @@ export function cloudShadowSample({visible,seen,pos,r,w,h,obstacles=[],seed=0}){
  if(known.length<3)return null;
  known.sort(sortPoint);unknown.sort(sortPoint);
  const clear=obstacles.filter(o=>boxGood(o)&&o.x+o.w+16>0&&o.x-16<w&&o.y+o.h+16>0&&o.y-16<h).map(o=>[round(o.x),round(o.y),round(o.w),round(o.h)]).sort((a,b)=>sortPoint(a,b)||a[2]-b[2]||a[3]-b[3]).filter((a,i,list)=>!i||a.some((n,j)=>n!==list[i-1][j]));
- const free=known.filter(([x,y])=>x>8&&x<w-8&&y>8&&y<h-8&&!clear.some(([a,b,bw,bh])=>x>=a-CLEAR_PAD&&x<=a+bw+CLEAR_PAD&&y>=b-CLEAR_PAD&&y<=b+bh+CLEAR_PAD));
+ const unblocked=([x,y])=>x>8&&x<w-8&&y>8&&y<h-8&&!clear.some(([a,b,bw,bh])=>x>=a-CLEAR_PAD&&x<=a+bw+CLEAR_PAD&&y>=b-CLEAR_PAD&&y<=b+bh+CLEAR_PAD);
+ // The center of a tile can be occupied while its ground remains visible.
+ // Try stable inset points as well, particularly on the tiny founding map.
+ const free=known.flatMap(([x,y])=>[[x,y],[x-r*.42,y],[x+r*.42,y],[x,y-r*.41],[x,y+r*.41]]).filter(unblocked);
  if(!free.length)return null;
  // Stable placement over genuinely visible terrain rather than arbitrary
  // screen quadrants. At most one bank on a phone; two on a wide landscape.
- const clouds=[],count=w>=700?2:1,sw=round(clamp(w*.62,170,460)),sh=round(clamp(h*.28,100,220));
+ const clouds=[],count=w>=700?2:1,sw=round(clamp(w*.79,205,540)),sh=round(clamp(h*.36,128,250)),mean=free.reduce(([sx,sy],[x,y])=>[sx+x/free.length,sy+y/free.length],[0,0]);
  for(let i=0;i<count;i++){
   const candidates=free.filter(([x,y])=>!clouds.some(c=>Math.hypot(x-c.cx,y-c.cy)<sw*.54));
   if(!candidates.length)break;
-  const rank=([x,y])=>hash(seed+i*991+Math.round(x*13+y*37))+Math.max(0,1-Math.abs(x-w*(i?.73:.40))/w)*.45;
-  candidates.sort((a,b)=>rank(b)-rank(a)||sortPoint(a,b));
-  const [x,y]=candidates[0],v=hash(seed+i*1777+Math.round(x+y)),duration=Math.round(32000+v*10000),direction=v<.5?-1:1;
-  clouds.push({cx:x,cy:y,w:sw,h:sh,dx:round(sw*.72*direction),dy:round(sh*(v-.5)*.45),duration,delay:-Math.round(duration*(.26+v*.12))});
+  // Anchor over the cluster of free charted ground, not a random
+  // edge tile. The bank remains near that cluster during its passage.
+  const targetX=clamp(mean[0]+(count>1?(i?.19:-.19)*w:0),w*.20,w*.80),targetY=clamp(mean[1],h*.22,h*.76);
+  const rank=([x,y])=>-Math.hypot((x-targetX)/sw,(y-targetY)/sh)+hash(seed+i*991+Math.round(x*13+y*37))*.035;
+  let chosen=candidates[0],best=rank(chosen);for(const p of candidates.slice(1)){const value=rank(p);if(value>best){chosen=p;best=value}}
+  const [x,y]=chosen,v=hash(seed+i*1777+Math.round(x+y)),duration=Math.round(16000+v*5000),direction=v<.5?-1:1;
+  clouds.push({cx:x,cy:y,w:sw,h:sh,dx:round(sw*.60*direction),dy:round(sh*(v-.5)*.45),duration,delay:-Math.round(duration*(.31+v*.05))});
  }
  return {r:round(r),w,h,known,unknown,clear,clouds};
 }
@@ -52,15 +58,15 @@ export function cloudShadowMaskSvg(s){
 const point=(x,y)=>'translate3d('+round(x)+'px,'+round(y)+'px,0)';
 export function cloudShadowFrames(q){
  const x=q.cx-q.w/2-q.dx/2,y=q.cy-q.h/2-q.dy/2;
- return [[0,0],[.18,.55],[.36,.83],[.70,.76],[.87,.46],[1,0]].map(([offset,opacity])=>({offset,opacity,transform:point(x+q.dx*offset,y+q.dy*offset)}));
+ return [[0,0],[.13,.72],[.28,.98],[.73,.94],[.90,.62],[1,0]].map(([offset,opacity])=>({offset,opacity,transform:point(x+q.dx*offset,y+q.dy*offset)}));
 }
 // Overlapping asymmetrical elliptical penumbrae form a broad, organic
 // silhouette with a soft blue-grey tint, not an opaque moving dark circle.
 export const CLOUD_SHADOW_PAINT=[
- 'radial-gradient(ellipse 44% 43% at 38% 53%,rgba(14,28,39,.24) 0%,rgba(14,28,39,.18) 34%,rgba(14,28,39,.07) 69%,transparent 100%)',
- 'radial-gradient(ellipse 30% 42% at 61% 43%,rgba(14,28,39,.17) 0%,rgba(14,28,39,.12) 42%,transparent 100%)',
- 'radial-gradient(ellipse 25% 31% at 76% 63%,rgba(14,28,39,.15) 0%,rgba(14,28,39,.10) 40%,transparent 100%)',
- 'radial-gradient(ellipse 24% 35% at 20% 40%,rgba(14,28,39,.14) 0%,rgba(14,28,39,.09) 42%,transparent 100%)'
+ 'radial-gradient(ellipse 44% 43% at 38% 53%,rgba(12,25,37,.53) 0%,rgba(12,25,37,.41) 34%,rgba(12,25,37,.16) 69%,transparent 100%)',
+ 'radial-gradient(ellipse 30% 42% at 61% 43%,rgba(12,25,37,.39) 0%,rgba(12,25,37,.27) 42%,transparent 100%)',
+ 'radial-gradient(ellipse 25% 31% at 76% 63%,rgba(12,25,37,.33) 0%,rgba(12,25,37,.22) 40%,transparent 100%)',
+ 'radial-gradient(ellipse 24% 35% at 20% 40%,rgba(12,25,37,.30) 0%,rgba(12,25,37,.20) 42%,transparent 100%)'
 ].join(',');
 const noLayer=()=>({show(){},hide(){}});
 export function createCloudShadowLayer(canvas,{reduced,app,dialog}={}){
