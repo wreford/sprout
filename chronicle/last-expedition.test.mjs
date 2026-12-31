@@ -71,3 +71,16 @@ test('real fatal battle exposes exact emergency quote and direct safe default cr
  const reloaded=readSave(saveText(out.archive));assert.deepEqual(ledgerOf(reloaded),ledgerOf(out.archive));assert.deepEqual(lastExpeditionOf(reloaded),receipt);
  const reopened=openSagaChapter(G,reloaded,'stranded').archive,again=advanceSaga(G,E,reopened,{evacuate:true});assert.equal(again.error,'');assert.deepEqual(ledgerOf(again.archive),ledgerOf(out.archive));assert.deepEqual(lastExpeditionOf(again.archive),receipt);
 });
+
+test('first-day receipt has three accurate visible reward counters and leaves item details optional',()=>{
+ const {a}=landed(),s=G.clone(G.current(a));
+ s.units=s.units.filter(u=>u.type!=='traveler');s.victory='Defeat · Atlas fell';
+ const before=G.commit(a,G.freeze(s)),out=advanceSaga(G,E,before,{evacuate:true});assert.equal(out.error,'');
+ const q=lastExpeditionOf(out.archive),html=expeditionDebriefHtml(out.archive);
+ assert.match(html,/class="expedition-rewards-grid"/);
+ assert(html.includes('<b>+'+q.newMarks+'</b><small>Travel marks</small>'));
+ assert(html.includes('<b>+'+q.masteryPoints+'</b><small>Mastery points</small>'));
+ assert(html.includes('<b>+'+(q.gearPoints||0)+'</b><small>Gear points</small>'));
+ assert.match(html,/<details class="expedition-receipt-detail"><summary>What came home/);
+ assert(!html.includes('<details open'));assert.match(html,/Atlas fell/);
+});

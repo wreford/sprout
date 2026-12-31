@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.17',
+ version:'2.18',
  cards:Object.freeze([
+  {kind:'Journey UI',title:'Choose an illustrated Earth',detail:'Every location has its own art, compact goals and estimated time. One tap begins the journey.',art:'art/mastery-gate-v97.webp',layout:'landscape'},
+  {kind:'Roguelike rewards',title:'See what you earned',detail:'Three clear reward counters, direct mastery and gear unlocks, optional item details.',art:'art/atlas-portrait-hat-coat-v196.webp',layout:'portrait'},
   {kind:'Adventure clarity',title:'One gate, one purpose',detail:'Treasure ruins and time gates occupy distinct hexes. No duplicate gate adventure.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
   {kind:'Short expedition overhaul',title:'A short journey, not a two-minute win',detail:'Build a Granary, defeat the gate raiders, explore three worlds, return by turn 48.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
   {kind:'First minute',title:'Start with one real decision',detail:'A scenic landing, one clear founding choice, then Atlas sets out immediately.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},

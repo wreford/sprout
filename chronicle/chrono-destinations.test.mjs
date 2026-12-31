@@ -67,3 +67,15 @@ test('modern ordinary short destinations have substantive goals, not a speed sli
  }
  assert(checked>0)
 });
+
+test('illustrated destination deck has one direct action per real offer and optional world-rule details',()=>{
+ const choices=firstDestinationOptions(G,824201,5),html=locationRestartHtml(G,choices);
+ assert.equal((html.match(/class="destination-card"/g)||[]).length,choices.length);
+ assert.equal((html.match(/data-do="saga-confirm-restart"/g)||[]).length,choices.length);
+ assert.equal((html.match(/<details><summary>/g)||[]).length,choices.length);
+ for(const j of choices){
+  assert(html.includes('src="art/'+j.history.art+'"'));
+  assert(html.includes(j.duration.estimate));assert(html.includes(routeGoalText(j)));
+ }
+ assert(!html.includes('<details open'));assert.match(html,/Download a complete backup/);
+});
