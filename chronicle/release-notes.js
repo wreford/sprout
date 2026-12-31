@@ -1,7 +1,11 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.13',
+ version:'2.14',
  cards:Object.freeze([
+  {kind:'Living landscape',title:'Sunlight through the clouds',detail:'Warm drifting light shares the same cloud-shadow layer. The cool terrain stays crisp.',art:'art/living-coast-v209.webp',layout:'landscape'},
+  {kind:'Chrono gates',title:'A window into another world',detail:'Awakened gates glow with soft flowing mist and tiny motes. Dormant ruins remain quiet.',art:'art/home-atlantis-v26.webp',layout:'landscape'},
+  {kind:'Battle feedback',title:'Feel the impact',detail:'Directional contact sparks replace rings, following the actual strike and counterattack.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Interface polish',title:'A gleam on the command seal',detail:'Ready turn and safe attack orders earn a subtle brass glint and tactile press feedback.',art:'art/atlas-portrait-hat-coat-v196.webp',layout:'portrait'},
   {kind:'Living landscape',title:'Water in motion',detail:'Sea glints drift and river ripples follow the current. Shores and crossings stay clear.',art:'art/living-coast-v209.webp',layout:'landscape'},
   {kind:'Living landscape',title:'A breeze across the grass',detail:'Grass blades bend in small patches. The landscape and your units stay planted.',art:'art/living-coast-v209.webp',layout:'landscape'},
   {kind:'Performance',title:'Smoother map movement',detail:'Reuse unchanged terrain and shoreline facts while panning. The same crisp paintings.',art:'art/world-grand-v69.webp',layout:'landscape'},

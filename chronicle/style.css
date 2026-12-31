@@ -1368,6 +1368,26 @@ dialog#dialog .equipment-portrait::before{
 /* Illustrated optional map key, not an overlay or extra gameplay control. */
 .river-crossing-key{align-items:center;gap:10px}.river-crossing-key img{width:100px;height:67px;object-fit:cover;flex:none;border-radius:4px;border:1px solid #7c6a43}.river-crossing-key span{min-width:0}
 
+/* A real ready order earns one restrained brass glint. Animate only a tiny
+   highlight over the existing etched rim: no animated box-shadow or layout,
+   no spinner-like rotation, no element over the label or touch target. */
+@media(prefers-reduced-motion:no-preference){
+ body:not(:has(dialog[open])) #app[data-screen=orders]:not([aria-busy=true]) #next:is([data-kind=turn],[data-kind=battle-attack]):not([data-fatal=true]):not(:disabled):not([aria-busy=true])::after{
+  content:"";pointer-events:none;position:absolute;top:3px;left:calc(50% - 12px);width:24px;height:8px;
+  background:radial-gradient(ellipse,#fff6c4cc 0%,#ebc87866 34%,transparent 72%);
+  opacity:0;transform:translate(-15px,1px) rotate(-13deg);will-change:transform,opacity;animation:atlas-seal-shine 5.5s linear infinite;
+ }
+ @keyframes atlas-seal-shine{
+  0%,62%{opacity:0;transform:translate(-15px,1px) rotate(-13deg)}
+  69%{opacity:.65}
+  77%{opacity:.93;transform:translate(0,-3px)}
+  86%{opacity:.65}
+  94%,100%{opacity:0;transform:translate(15px,1px) rotate(13deg)}
+ }
+ #app[data-screen=orders] .sheet button:not(:disabled){transition:transform 90ms ease-out}
+ #app[data-screen=orders] .sheet button:active:not(:disabled){transform:translateY(1px) scale(.97)}
+}
+
 /* Passive media sentinel for the shared map preference. If a browser omits
    its MediaQueryList event, a zero-area transition notifies the renderer's
    existing pause handlers. Decorative surfaces also disappear immediately.

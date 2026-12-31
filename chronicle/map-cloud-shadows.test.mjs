@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {cloudShadowSample,cloudShadowMaskSvg,cloudShadowFrames,CLOUD_SHADOW_PAINT,createCloudShadowLayer} from './map-cloud-shadows.js';
+import {cloudShadowSample,cloudShadowMaskSvg,cloudShadowFrames,CLOUD_SHADOW_PAINT,CLOUD_LIGHT_PAINT,SUNLIGHT_PAINT,createCloudShadowLayer} from './map-cloud-shadows.js';
 const r=40,SQ=Math.sqrt(3),row=7,visible=Array.from({length:row*5},(_,i)=>i),pos=k=>[35+(k%row+(Math.floor(k/row)%2)*.5)*SQ*r,65+Math.floor(k/row)*r*1.2];
 const seen=new Set(visible.filter(k=>k%row!==0&&k%row!==6)),input={visible,seen,pos,r,w:455,h:330,seed:824201,obstacles:[{x:180,y:92,w:45,h:80},{x:22,y:250,w:90,h:50}]};
 test('shadows use only projected charted cells, stable geometry and bounded cloud count',()=>{
@@ -32,4 +32,12 @@ test('fixed mask and compositor animations are reused, hidden for reduced motion
 test('founding ground can receive a visible shadow even with every known tile center occupied',()=>{
  const p={visible:[1,2,3],seen:new Set([1,2,3]),pos:k=>[k*66,150],r:40,w:320,h:450,obstacles:[1,2,3].map(k=>({x:k*66-4,y:146,w:8,h:8})),seed:201};
  const q=cloudShadowSample(p);assert(q);assert(q.clouds.length===1);const c=q.clouds[0];assert(c.duration<22000);assert(cloudShadowFrames(c).some(f=>f.opacity>.95))
+});
+
+test('warm cloud openings share the original mask, surface and timeline without additional DOM or animation',()=>{
+ assert(CLOUD_LIGHT_PAINT.startsWith(CLOUD_SHADOW_PAINT+','));
+ assert.equal((SUNLIGHT_PAINT.match(/radial-gradient/g)||[]).length,3);
+ assert.equal((CLOUD_LIGHT_PAINT.match(/radial-gradient/g)||[]).length,7);
+ for(const match of SUNLIGHT_PAINT.matchAll(/rgba\(\d+,\d+,\d+,([.\d]+)\)/g))assert(Number(match[1])<=.27);
+ const source=readFileSync(new URL('map-cloud-shadows.js',import.meta.url),'utf8');assert(source.includes('backgroundImage:CLOUD_LIGHT_PAINT'));
 });

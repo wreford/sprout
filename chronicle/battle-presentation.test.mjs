@@ -80,3 +80,12 @@ test('retaliation receipt follows the first impact instead of appearing simultan
   assert(battleFrame(b,0,true).counter);
  }
 });
+
+test('contact sparks are bounded, directional, deterministic and expire rather than surrounding a unit',async()=>{
+ const {battleSparks}=await import('./battle-presentation.js');
+ const opts={from:[10,10],to:[50,10],r:40,progress:.3,seed:19,style:'melee'};
+ const first=battleSparks(opts);assert.equal(first.length,6);assert.deepEqual(first,battleSparks(opts));assert(first.every(q=>Math.hypot(q.x-50,q.y-10)<40&&q.alpha>0&&q.alpha<=1));
+ assert.equal(battleSparks({...opts,style:'relic'}).length,7);assert.equal(battleSparks({...opts,lost:true}).length,8);
+ assert.deepEqual(battleSparks({...opts,progress:-.1}),[]);assert.deepEqual(battleSparks({...opts,progress:1}),[]);
+ assert.notDeepEqual(first,battleSparks({...opts,from:[90,10]}));
+});

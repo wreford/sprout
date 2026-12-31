@@ -40,3 +40,18 @@ export function battleFrame(b,elapsed,still=false){
   recoil,counterRecoil,shot:!still&&ranged&&t<land?.10+.90*clamp(t/land):null,impact,hit,fade,
   damage:still||t>=land,counter:still||t>=land+.18,lost:!!(b.presentation?.defenderLost||b.presentation?.attackerLost),settled:still}
 }
+
+// Metal/stone contact is a small directional burst, not an expanding circle
+// laid over the miniature. Pure geometry; the existing battle frame owns
+// timing and no extra main canvas frame is requested.
+export function battleSparks({from,to,r,progress,seed=0,style='melee',lost=false}){
+ if(!(r>0)||progress<0||progress>=1)return [];
+ const dx=to[0]-from[0],dy=to[1]-from[1],angle=Math.atan2(dy,dx),count=lost?8:style==='relic'?7:6;
+ const result=[];for(let n=0;n<count;n++){
+  const jitter=(((seed*17+n*31)%17+17)%17)/17,spread=(n/(count-1)-.5)*Math.PI*1.35,a=angle+spread,pace=.65+jitter*.35;
+  const dist=r*(.12+.40*progress)*pace,length=r*(.09+.075*jitter)*(1-progress*.7);
+  const x=to[0]+Math.cos(a)*dist,y=to[1]+Math.sin(a)*dist*.64-r*.11;
+  result.push({x,y,tx:x-Math.cos(a)*length,ty:y-Math.sin(a)*length*.64,alpha:(1-progress)*(n%3===0?.72:1),core:n%2===0});
+ }
+ return result;
+}

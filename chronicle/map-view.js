@@ -18,7 +18,7 @@ import {frontierType,frontierVisible} from './frontier-encounters.js';
 import {revealedGatePlaces,gatePlaceGeometry,gateApertureHit,paintGateGround,paintGateAperture,gateLightSample,createGateLightLayer,GATE_MIN_RADIUS} from './gate-places.js';
 import {settledGroundPlan} from './settled-ground.js';
 import {CITY_NEIGHBORHOOD_ART,HOUSING_ART,housingVariant,neighborhoodDetail,planCityNeighborhoods,neighborhoodOpacity} from './city-neighborhood.js';
-import {BATTLE_DURATION,BATTLE_LIMIT,visibleBattles,battlePriority,battleFrame} from './battle-presentation.js';
+import {BATTLE_DURATION,BATTLE_LIMIT,visibleBattles,battlePriority,battleFrame,battleSparks} from './battle-presentation.js';
 import {shorelineWavelets,waterGlints,createWaterLayer,fogMistSample,createFogMistLayer} from './map-atmosphere.js?v=96-journeys';
 import {EVENT_DURATION,mapEventFrame,gateEventFrame,GATE_EVENT_KINDS,promotionEventFrame} from './map-events.js?v=92-culture';
 import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,regionalTerrainAtlas,regionalMaterial,terrainAppearance,materialBase,materialBitmap,materialSheet,materialSampleOrigin,terrainPropVariant,terrainPropSheet,terrainThirdKitAllowed,cropThirdScenery,terrainPropCell,terrainComposition} from './terrain-style.js?v=99-harvest';
@@ -484,7 +484,7 @@ export function mountMap(canvas,callbacks,mini){
  const mapDialog=document.getElementById?.('dialog');
  const cloudShadowLayer=createCloudShadowLayer(canvas,{reduced,app,dialog:mapDialog}),hairLayer=createAtlasHairLayer(canvas,schedule,{reduced,app,dialog:mapDialog});
  const foliageWind=createFoliageWindLayer(canvas,{reduced,app,dialog:mapDialog,schedule});let foliageFrame=null;const grassWind=createGrassWindLayer(canvas,{reduced,app,dialog:mapDialog});let grassScenery=null;
- if(mapDialog&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(mapDialog.open){birdLayer.hide();fishLayer.hide();waterLayer.hide()}else if(mapVisible())schedule()}).observe(mapDialog,{attributes:true,attributeFilter:['open']});
+ if(mapDialog&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(mapDialog.open){birdLayer.hide();fishLayer.hide();waterLayer.hide();gateLayer.hide()}else if(mapVisible())schedule()}).observe(mapDialog,{attributes:true,attributeFilter:['open']});
 
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
  let gemTradingPost=null,fortArt=null,oreMine=null;
@@ -715,16 +715,22 @@ export function mountMap(canvas,callbacks,mini){
     ctx.strokeStyle='#f7df9b';ctx.lineWidth=Math.max(1.8,r*.055);ctx.beginPath();ctx.moveTo(...tail);ctx.lineTo(...p);ctx.stroke();
     ctx.fillStyle='#fff0b4';ctx.beginPath();ctx.arc(...p,Math.max(2,r*.065),0,Math.PI*2);ctx.fill()
    }
-   if(f.impact||f.settled){
-    const hit=f.settled?.25:f.hit,rr=r*(.16+.43*hit);
-    ctx.strokeStyle='#ffc36e';ctx.lineWidth=Math.max(1.4,r*.045);ctx.beginPath();ctx.ellipse(bx,y,rr,rr*.57,0,0,Math.PI*2);ctx.stroke();
-    if(!f.settled&&!tactical){ctx.strokeStyle='#ffe6a6';ctx.lineWidth=Math.max(1.3,r*.037);ctx.beginPath();
-     for(let j=0;j<6;j++){const a=j*Math.PI/3+e.to*.33,inner=r*(.18+.19*hit),outer=inner+r*.14*(1-hit);ctx.moveTo(bx+Math.cos(a)*inner,y+Math.sin(a)*inner*.70);ctx.lineTo(bx+Math.cos(a)*outer,y+Math.sin(a)*outer*.70)}ctx.stroke()}
-    if(e.counter>0&&f.counter){ctx.strokeStyle='#f2bf84';ctx.beginPath();ctx.ellipse(ax,ay-r*.12,r*.27,r*.16,0,0,Math.PI*2);ctx.stroke()}
-   }
-   // A fading broken ring is drawn only where a unit actually disappeared.
-   for(const [lost,x,yy] of [[e.presentation?.defenderLost,bx,y],[e.presentation?.attackerLost,ax,ay-r*.12]])if(lost&&(f.damage||f.settled)){
-    ctx.strokeStyle='#e29d76';ctx.lineWidth=Math.max(1.5,r*.05);ctx.setLineDash([Math.max(3,r*.12),Math.max(2,r*.07)]);ctx.beginPath();ctx.ellipse(x,yy+r*.12,r*.42,r*.23,0,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])
+   // Still receipts keep the exact damage numbers and combatants readable.
+   // Motion mode plays directional contact sparks once; no red/amber ring
+   // sits on a miniature. The existing lunge/projectile owns the draw clock.
+   if(!tactical&&!f.settled){
+    const style=e.presentation?.style||'melee',land=f.ranged?.37:.24;
+    const paintBurst=(from,to,progress,seed,lost)=>{
+     const sparks=battleSparks({from,to,r,progress,seed,style,lost});
+     if(!sparks.length)return;
+     const color=style==='relic'?'#a5e9ff':style==='ranged'?'#f0c38c':'#ffd086';
+     ctx.lineWidth=Math.max(1.7,r*.048);ctx.strokeStyle=color;
+     for(const q of sparks){ctx.globalAlpha=f.fade*q.alpha;ctx.beginPath();ctx.moveTo(q.tx,q.ty);ctx.lineTo(q.x,q.y);ctx.stroke()}
+     ctx.lineWidth=Math.max(.8,r*.021);ctx.strokeStyle='#fff2cb';
+     for(const q of sparks)if(q.core){ctx.globalAlpha=f.fade*q.alpha;ctx.beginPath();ctx.moveTo(q.tx,q.ty);ctx.lineTo(q.x,q.y);ctx.stroke()}
+    };
+    if(e.damage>0)paintBurst([ax,ay],[bx,by],(f.t-land)/.34,e.to,!!e.presentation?.defenderLost);
+    if(e.counter>0)paintBurst([bx,by],[ax,ay],(f.t-land-.18)/.29,e.from,!!e.presentation?.attackerLost);
    }
    ctx.restore()
   }
@@ -1388,13 +1394,13 @@ export function mountMap(canvas,callbacks,mini){
   else waterLayer.show(waterGlints(options),w,h,dpr)
  }
  // Gate light uses the same cached camera geometry, never another map tick.
- if(regional||!mapVisible()||tactical||reduced.matches||motion||friends.size||rivals.size||work||battleFX.length||eventFX.length||drag?.moved||pin)gateLayer.hide();
+ if(!waterQuiet)gateLayer.hide();
  else{
   const reserved=[...figureBoxes,...badgeBoxes.filter(o=>!o.gatePlace),...leaderBoxes,...chromeBoxes];
   // Route preview strokes keep their contrast. Cost badges are already
   // part of badgeBoxes; the mild ground glow needn't hide entire move tiles.
   for(let i=1;i<previewPath.length;i++){const [x,y]=pos(previewPath[i-1]),[a,b]=pos(previewPath[i]);reserved.push({x:Math.min(x,a)-4,y:Math.min(y,b)-4,w:Math.abs(a-x)+8,h:Math.abs(b-y)+8})}
-  gateLayer.show(gateLightSample(gates,reserved,r,w,h),w,h,dpr)
+  gateLayer.show(gateLightSample(gateTargets,reserved,r,w,h),w,h,dpr)
  }
  // Only opaque unknown geography receives the low-opacity drifting cloud.
  // No map loop: the ordinary camera/state draw updates its small raster mask.

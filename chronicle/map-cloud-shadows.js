@@ -68,6 +68,15 @@ export const CLOUD_SHADOW_PAINT=[
  'radial-gradient(ellipse 25% 31% at 76% 63%,rgba(12,25,37,.33) 0%,rgba(12,25,37,.22) 40%,transparent 100%)',
  'radial-gradient(ellipse 24% 35% at 20% 40%,rgba(12,25,37,.30) 0%,rgba(12,25,37,.20) 42%,transparent 100%)'
 ].join(',');
+// Sunlit openings at either shoulder of the same moving cloud bank. The
+// cool shadow remains on top; warm grazing light never flattens its depth.
+// Both are one pre-painted CSS surface, one animation, one charted mask.
+export const SUNLIGHT_PAINT=[
+ 'radial-gradient(ellipse 30% 24% at 74% 19%,rgba(252,236,187,.27) 0%,rgba(252,236,187,.19) 35%,rgba(252,236,187,.075) 69%,transparent 100%)',
+ 'radial-gradient(ellipse 22% 27% at 17% 69%,rgba(249,233,192,.23) 0%,rgba(249,233,192,.14) 45%,transparent 100%)',
+ 'radial-gradient(ellipse 24% 14% at 49% 88%,rgba(244,229,197,.16) 0%,rgba(244,229,197,.10) 40%,transparent 100%)'
+].join(',');
+export const CLOUD_LIGHT_PAINT=CLOUD_SHADOW_PAINT+','+SUNLIGHT_PAINT;
 const noLayer=()=>({show(){},hide(){}});
 export function createCloudShadowLayer(canvas,{reduced,app,dialog}={}){
  const doc=canvas?.ownerDocument,css=doc?.defaultView?.CSS;
@@ -89,7 +98,7 @@ export function createCloudShadowLayer(canvas,{reduced,app,dialog}={}){
   if(nextPlan!==planKey){planKey=nextPlan;for(const a of animations)a.cancel();animations=[];
    while(banks.length>s.clouds.length)banks.pop().remove();
    for(const [i,q] of s.clouds.entries()){
-    let n=banks[i];if(!n){n=doc.createElement('div');n.className='map-cloud-shadow';Object.assign(n.style,{position:'absolute',left:0,top:0,pointerEvents:'none',backgroundImage:CLOUD_SHADOW_PAINT,willChange:'transform, opacity',opacity:'0'});layer.append(n);banks.push(n)}
+    let n=banks[i];if(!n){n=doc.createElement('div');n.className='map-cloud-shadow';Object.assign(n.style,{position:'absolute',left:0,top:0,pointerEvents:'none',backgroundImage:CLOUD_LIGHT_PAINT,willChange:'transform, opacity',opacity:'0'});layer.append(n);banks.push(n)}
     Object.assign(n.style,{width:q.w+'px',height:q.h+'px'});
     if(typeof n.animate==='function'){const a=n.animate(cloudShadowFrames(q),{duration:q.duration,delay:q.delay,iterations:Infinity,fill:'both',easing:'linear'});a.id='map-cloud-shadow-'+i;animations.push(a)}
    }
