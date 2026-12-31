@@ -13,7 +13,7 @@ test('old sound preferences survive; default quietly rotates five actual local r
  assert.equal(nextScore('quiet','journey',true),'quiet');assert.equal(nextScore('cycle','quiet'),'quiet');
 });
 test('distinct sounds reflect real terrain and Atlas actions; automated clicks do not spam',()=>{
- const steps=['water','forest','hill','grass'].map(t=>actionCue('move',t));assert.equal(new Set(steps).size,4);
+ const steps=['water','forest','hill','grass','desert'].map(t=>actionCue('move',t));assert.equal(new Set(steps).size,5);
  for(const type of ['expedition','gadget','rally','pantheon','opening-find','buy'])assert(actionCue(type));
  assert.equal(actionCue('move','water',true),null);assert.equal(actionCue('settle','grass',true),null);
  assert.equal(actionCue('unknown'),null);
@@ -83,7 +83,7 @@ test('actual action entry plays one cue for successful discoveries, no error cue
   const body=js.split("case '"+kind+"':")[1].split("case '")[0];
   assert.doesNotMatch(body,/playSound\(/);
  }
- assert.match(js,/actionCue\(a.type,map\[a.tile\?\?getUnit\(\)\?\.tile\]\?\.terrain,automated,old,state,out\)/);
+ assert.match(js,/actionCue\(a.type,map\[(?:a.tile\?\?getUnit\(\)\?\.tile|soundTile)\]\?\.terrain,automated,old,state,out\)/);
  assert.match(js,/\['unwritten','The Unwritten Maps'\]/);assert.match(js,/\['doorway','Doorway Beneath the Stars'\]/);assert.match(js,/\['river','The River Keeps Time'\]/);
 });
 

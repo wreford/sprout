@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
-import {renderTacticalCue,TACTICAL_VARIANTS,tacticalCue} from './tactical-sfx.js';import {battleCueFor} from './battle-presentation.js';
+import {renderTacticalCue,TACTICAL_VARIANTS,tacticalCue,movementCue} from './tactical-sfx.js';import {battleCueFor} from './battle-presentation.js';
 const keys=['battle-melee','battle-clash','battle-ranged','battle-relic','battle-decisive','battle-decisive-ranged','battle-decisive-relic','fortify'];
 const stats=s=>{let peak=0,power=0;for(const a of s){peak=Math.max(peak,Math.abs(a));power+=a*a}return {peak,rms:Math.sqrt(power/s.length)}};
 const hash=s=>createHash('sha256').update(Buffer.from(s.buffer)).digest('hex');
@@ -10,6 +10,13 @@ test('original mono tactile effects are finite, bounded, short, reproducible and
   assert.equal(s[0],0);assert(Math.abs(s.at(-1))<.005);assert.equal(hash(s),hash(renderTacticalCue(key,i).samples));distinct.add(hash(s));
  }}
  assert.equal(distinct.size,keys.length*TACTICAL_VARIANTS);assert(!tacticalCue('rare-loot'));assert.equal(renderTacticalCue('bad'),null);
+});
+test('movement uses five distinct quiet finite texture families with three deterministic variants',()=>{
+ const keys=['move','forest-step','stone-step','sand-step','sail'],distinct=new Set();
+ for(const key of keys)for(let i=0;i<TACTICAL_VARIANTS;i++){
+  assert(movementCue(key));const a=renderTacticalCue(key,i),q=stats(a.samples);assert(a.samples.length<=a.rate*.40);assert(q.peak>.08&&q.peak<.28);assert(q.rms>.012&&q.rms<.05);assert(a.samples.every(Number.isFinite));assert.equal(hash(a.samples),hash(renderTacticalCue(key,i).samples));distinct.add(hash(a.samples))
+ }
+ assert.equal(distinct.size,15);assert(!movementCue('battle-clash'));
 });
 test('contact lands near actual visible melee and projectile impact, later counter is distinct',()=>{
  for(const [key,impact] of [['battle-melee',.164],['battle-clash',.164],['battle-ranged',.252],['battle-relic',.252],['battle-decisive-ranged',.252]]){
@@ -38,6 +45,7 @@ test('actual WebAudio entry rotates three cached buffers, respects shared battle
  playSound('battle-clash');playSound('battle-ranged');assert.equal(played.length,1);
  for(let i=0;i<3;i++){ctx.currentTime+=.6;playSound('battle-clash')}
  assert.equal(played.length,4);assert.equal(made.length,3);assert.equal(played[0],played[3]);assert.equal(new Set(played.slice(0,3).map(b=>hash(b.getChannelData(0)))).size,3);
- changeAudio('muted',true);ctx.currentTime+=1;playSound('battle-clash');assert.equal(played.length,4);
+ ctx.currentTime+=1;playSound('move');playSound('forest-step');playSound('sail');assert.equal(played.length,5);ctx.currentTime+=.43;playSound('forest-step');assert.equal(played.length,6);assert.notEqual(played[4],played[5]);
+ changeAudio('muted',true);ctx.currentTime+=1;playSound('battle-clash');playSound('stone-step');assert.equal(played.length,6);
  }finally{for(const [k,v] of Object.entries(old))if(v)Object.defineProperty(globalThis,k,v);else delete globalThis[k]}
 });

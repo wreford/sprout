@@ -110,7 +110,25 @@ function gearChangeCue(type,before,after){
  }
  return null;
 }
+// Presentation-only receipts emitted by actual player pressure rules. They
+// are deliberately not inferred from saved warnings or a rival's location.
+export function frontierPressureCue(result={}){
+ const events=Array.isArray(result?.frontierPressureEvents)?result.frontierPressureEvents:[];
+ const valid=e=>Number.isInteger(e?.unitId)&&Number.isInteger(e.tile)&&Number.isInteger(e.siteId)&&Number.isInteger(e.siteTile)&&Number.isFinite(e.damage)&&e.damage>0&&typeof e.lost==='boolean';
+ if(events.some(e=>valid(e)&&e.kind==='strike'))return 'frontier-strike';
+ if(events.some(e=>valid(e)&&e.kind==='warning'&&!e.lost))return 'frontier-warning';
+ return null;
+}
+function pressurePriority(before,after,result,type){
+ const pressure=frontierPressureCue(result);if(!pressure)return null;
+ if(after?.victory&&!before?.victory)return outcomeCue(after.victory);
+ if(type==='war'||result.events?.some(e=>e.kind==='capture')||(before&&after&&newDanger(before,after)))return 'danger';
+ const battle=battleCue(after,result);if(battle)return battle;
+ if(pressure==='frontier-strike')return pressure;
+ return gateCue(before,after)||pressure;
+}
 export function actionCue(type,terrain,automated=false,before=null,after=null,result={}){
+ if(!automated){const pressure=pressurePriority(before,after,result,type);if(pressure)return pressure;}
  const gate=gatePriority(before,after,result);if(gate)return gate;
  const quest=questPriority(before,after,result,type);if(quest)return quest;
  if(automated)return null;
@@ -125,7 +143,7 @@ export function actionCue(type,terrain,automated=false,before=null,after=null,re
   const spent=(before.backpack?.items||[]).some(i=>i.type==='patternwheel'&&(after.backpack?.items?.find(q=>q.id===i.id)?.charges??0)<i.charges);
   if(spent&&Number.isInteger(tile)&&!before.improvements?.[tile]&&after.improvements?.[tile])return 'pattern-wheel';
  }
- if(type==='move')return terrain==='water'?'sail':terrain==='forest'?'forest-step':terrain==='hill'||terrain==='mountain'?'stone-step':'move';
+ if(type==='move')return terrain==='water'?'sail':terrain==='forest'?'forest-step':terrain==='hill'||terrain==='mountain'?'stone-step':terrain==='desert'?'sand-step':'move';
  return ACTION_CUES[type]||null;
 }
 export function outcomeCue(outcome){
@@ -151,6 +169,7 @@ function landmarkCue(old,next){
 export function turnCue(old,next,result={},turnChime=false){
  if(next.victory&&!old.victory)return outcomeCue(next.victory);
  if(newDanger(old,next))return 'danger';
+ const pressure=pressurePriority(old,next,result);if(pressure)return pressure;
  const gate=gatePriority(old,next,result);if(gate)return gate;
  const study=studyCue(old,next);if(study)return study;
  const quest=questPriority(old,next,result);if(quest)return quest;
@@ -170,6 +189,7 @@ export const watchGateCue=(before,next,result={})=>gatePriority(before,next,resu
 export function watchFrameCue(before,next,result={}){
  if(!before||!next)return null;
  if(next.victory&&!before.victory)return outcomeCue(next.victory);
+ const pressure=pressurePriority(before,next,result);if(pressure)return pressure;
  return (newDanger(before,next)&&battleCue(next,result)?'danger':null)||watchGateCue(before,next,result)||studyCue(before,next)||questPriority(before,next,result)||battleCue(next,result)||rareGearCue(before,next);
 }
 export function sceneCue(event){

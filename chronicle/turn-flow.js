@@ -60,5 +60,12 @@ export function endTurn(engine,s,map,auto=null,{fresh=true}={}){
  if(first.state!==s&&first.state.victory)return {error:'',closing:first.state,state:first.state,ended:true,steps:first.steps,motions:[...setOff.motions,...settlers.motions,...first.motions],battles:first.battles,rivalMotions:[]};
  const out=G.transition(engine,first.state,map,{type:'turn'});if(out.error)return {error:out.error};
  const onward=travelToGate(engine,out.state,map),settlersNext=travelSettlers(engine,onward.state,map),next=automaticOrders(engine,settlersNext.state,map,auto,[]);
- return {error:'',closing:first.state,state:next.state,ended:false,steps:[...first.steps,...next.steps],motions:[...setOff.motions,...settlers.motions,...first.motions,...onward.motions,...settlersNext.motions,...next.motions],battles:[...first.battles,...(out.battles||[]),...next.battles],rivalMotions:out.rivalMotions||[]}
+ // Automatic orders may already have escaped during the new turn.
+ // Preserve actual strikes, but do not announce a danger already resolved.
+ const pressure=(out.frontierPressureEvents||[]).flatMap(event=>{
+  if(event.kind==='strike')return [event];
+  const u=next.state.units.find(q=>q.id===event.unitId),q=G.frontierPressureRisk(engine,next.state,map,u);
+  return q?.armed&&q.id===event.siteId?[{...event,tile:u.tile,damage:q.damage}]:[]
+ });
+ return {error:'',closing:first.state,state:next.state,ended:false,steps:[...first.steps,...next.steps],motions:[...setOff.motions,...settlers.motions,...first.motions,...onward.motions,...settlersNext.motions,...next.motions],battles:[...first.battles,...(out.battles||[]),...next.battles],rivalMotions:out.rivalMotions||[],...(pressure.length?{frontierPressureEvents:pressure}:{})}
 }

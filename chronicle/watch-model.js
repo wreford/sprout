@@ -202,7 +202,7 @@ export function watchStep(engine,initial,map,focus='balanced',{encounters=false,
  if(adaptive&&!defended.actions.length){const order=watchInvestment(engine,s,map,style);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
  {const order=bestEquipmentUpgrade(s);if(order){const out=G.transition(engine,s,map,order);if(!out.error)s=out.state}}
  const result=G.transition(engine,s,map,{type:'turn'});if(result.error)throw Error(result.error);if(result.battles)battles.push(...result.battles);
- return {state:result.state,events:collectWatchEvents(initial,result.state,map,battles),motions,rivalMotions:result.rivalMotions||[],battles}
+ return {state:result.state,events:collectWatchEvents(initial,result.state,map,battles),motions,rivalMotions:result.rivalMotions||[],battles,...(result.frontierPressureEvents?.length?{frontierPressureEvents:result.frontierPressureEvents}:{})}
 }
 // A city's identity survives conquest. Use every faction's previous roster,
 // not just the new owner's, and prefer actual battle events for recaptures.

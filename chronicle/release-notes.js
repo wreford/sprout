@@ -1,7 +1,12 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.01',
+ version:'2.02',
  cards:Object.freeze([
+  {kind:'Landscape art',title:'The sea has depth',detail:'Original long currents, shallow seabed and gentler coastal blends replace repeated wave stamps.',art:'art/sea-shallows-v203.webp',layout:'landscape'},
+  {kind:'Map presentation',title:'The unknown is ink',detail:'Uncharted terrain becomes dark atlas paper with a finer known-land boundary.',art:'art/world-grand-v69.webp',layout:'landscape'},
+  {kind:'Tactical clarity',title:'Tap the danger warning',detail:'A real frontier warning names the risk and takes you to the threatened unit in one tap.',art:'art/frontier-wolves-v190.webp',layout:'landscape'},
+  {kind:'Sound refinement',title:'Hear the terrain underfoot',detail:'Grass, woodland, stone, sand and sailing have distinct original movement sounds.',art:'art/home-forest-v26.webp',layout:'landscape'},
+  {kind:'Sound refinement',title:'Danger has a voice',detail:'Fresh exposure warnings and actual strikes have distinct short sounds, not repeated alerts.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
   {kind:'Landscape art',title:'One continuous landscape',detail:'Grass, woodland and other compatible terrain meet through blended ground textures.',art:'art/home-forest-v26.webp',layout:'landscape'},
   {kind:'Regional geography',title:'Explore a believable climate',detail:'New regions have coherent local biomes without moving resources or city starts.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Living cities',title:'Six new residential quarters',detail:'Population-supported neighborhoods now use six illustrated residential designs.',art:'art/city-housing-v201.webp',layout:'landscape'},

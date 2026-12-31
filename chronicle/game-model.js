@@ -1883,7 +1883,7 @@ export function transition(engine,old,map,action){
   return {state:next,error:'',bulk:{count:plan.orders.length,total:plan.total}}
   }
  }
- const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[];const bad=msg=>({state:input,error:msg});if(s.victory&&!['noop','continue-campaign','sanctuary-build','sanctuary-craft','sanctuary-restore'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);if(gearTreeMode(s)&&(String(action.type).startsWith('gear-')||['equipment-start','sanctuary-craft','sanctuary-restore'].includes(action.type)))return bad('Physical gear is preserved in Sanctuary. Choose passive blueprints for the next journey.');
+ const {distance,around}=geometryOf(old);let s=cloneState(old),motion=null,rivalMotions=[],battle=null,battles=[],frontierPressureEvents=[];const bad=msg=>({state:input,error:msg});if(s.victory&&!['noop','continue-campaign','sanctuary-build','sanctuary-craft','sanctuary-restore'].includes(action.type))return bad('The era has ended. Rewind to change history.');const u=s.units.find(x=>x.id===action.unit),c=s.cities.find(x=>x.id===action.city);if(gearTreeMode(s)&&(String(action.type).startsWith('gear-')||['equipment-start','sanctuary-craft','sanctuary-restore'].includes(action.type)))return bad('Physical gear is preserved in Sanctuary. Choose passive blueprints for the next journey.');
  if(urbanSitesEnabled(s)&&urbanNeedsRepair(s))persistUrbanSites(s,map);
  let paid=null;
  if(action.autoBudget){
@@ -2238,7 +2238,7 @@ case 'harvest-choice':{const err=applyHarvestChoice(engine,s,action.key);if(err)
 case 'turn':{
  if(s.landing)return bad('Found your first city before ending the turn');
  s.turn++;delete s.autoSpending;
- if(s.frontierPressure===1)applyFrontierPressure(engine,s,map,{geo:geometryOf(s),own:owners(s),unitTitle,log:text=>log(s,text)});
+ if(s.frontierPressure===1)frontierPressureEvents=applyFrontierPressure(engine,s,map,{geo:geometryOf(s),own:owners(s),unitTitle,log:text=>log(s,text)});
  if(s.romanCrisis&&s.turn===s.romanCrisis.ends+1)log(s,'Trade stabilizes. The council’s legacy endures.');
  if(s.harvestCrisis&&s.turn===s.harvestCrisis.ends+1)log(s,'The failed summer is over. Harvests recover.');
  for(const u of s.units)if(!s.cities.some(c=>c.id===u.home))u.home=s.cities.slice().sort((a,b)=>distance(a.tile,u.tile)-distance(b.tile,u.tile)||a.id-b.id)[0]?.id;
@@ -2286,7 +2286,7 @@ if(action.type==='trade'&&!s.factionName){
 if(!s.factionName&&s.cityStates?.length&&old.explored!==s.explored){const prev=knownTiles(old);for(const q of knownCityStates(s,knownTiles(s)))if(!prev.has(q.tile))log(s,'Contact: '+q.name+', an independent city.');}
 if(!s.factionName&&s.cityStatePacts?.length)QUESTS.advanceCityStateQuests(engine,s,map,action.type,text=>log(s,text));
 if(action.type==='turn')FRIENDS.settleCityStateFriends(engine,s,text=>log(s,text));
-if(gearTreeMode(s)&&old.landing&&['move','settle'].includes(action.type))s.gearTreeLocked=true;actionInsights(engine,old,s,map,action);openingMilestones(s,PROJECTS);if(s.riverStories===1)advanceRiverCharter(s,map,action,{plan:from=>travelPlan(engine,s,map,from,{knownOnly:true,maxCost:12}),hostiles:()=>frontierVisible(s,knownTiles(s)),addFind,log:text=>log(s,text)});const quest=arrivalQuest(s,map);if(quest?.complete&&!quest.claimed){s.arrivalQuestRewarded=true;s.gold+=6;s.science+=3;log(s,'Arrival milestone: '+quest.title+' · +6 gold, +3 science.');}s.score=score(engine,s);return {state:sealDiplomacy(s),error:'',...(buildingBatch?{bulk:{count:buildingBatch.orders.length,total:buildingBatch.total}}:{}),...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{})};
+if(gearTreeMode(s)&&old.landing&&['move','settle'].includes(action.type))s.gearTreeLocked=true;actionInsights(engine,old,s,map,action);openingMilestones(s,PROJECTS);if(s.riverStories===1)advanceRiverCharter(s,map,action,{plan:from=>travelPlan(engine,s,map,from,{knownOnly:true,maxCost:12}),hostiles:()=>frontierVisible(s,knownTiles(s)),addFind,log:text=>log(s,text)});const quest=arrivalQuest(s,map);if(quest?.complete&&!quest.claimed){s.arrivalQuestRewarded=true;s.gold+=6;s.science+=3;log(s,'Arrival milestone: '+quest.title+' · +6 gold, +3 science.');}s.score=score(engine,s);return {state:sealDiplomacy(s),error:'',...(buildingBatch?{bulk:{count:buildingBatch.orders.length,total:buildingBatch.total}}:{}),...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{}),...(frontierPressureEvents.length?{frontierPressureEvents}:{})};
 }
 export function newArchive(seed,landing=false,options=null){let state=landing?newLanding(seed,options):newWorld(seed);return {version:1,active:0,branches:[{name:'Origin',history:[state]}]}}
 export function current(a){return a.branches[a.active].history.at(-1)}

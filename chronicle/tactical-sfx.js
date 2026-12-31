@@ -3,9 +3,10 @@
 // melody, recording, gameplay timing, or network dependency. Seeded variants
 // avoid the identical repeated clack without using simulation randomness.
 const TAU=2*Math.PI,SR=24000;
-const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33});
+const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33,move:.29,'forest-step':.31,'stone-step':.29,'sand-step':.31,sail:.40,'frontier-warning':.40,'frontier-strike':.48});
 export const TACTICAL_VARIANTS=3;
 export const tacticalCue=key=>Object.hasOwn(cueDurations,key);
+export const movementCue=key=>['move','forest-step','stone-step','sand-step','sail'].includes(key);
 function random(seed){let n=seed>>>0;return()=>{n^=n<<13;n^=n>>>17;n^=n<<5;return (n>>>0)/4294967296*2-1}}
 export function renderTacticalCue(key,variant=0,rate=SR){
  if(!tacticalCue(key)||!Number.isInteger(rate)||rate<8000||rate>48000)return null;
@@ -36,9 +37,33 @@ export function renderTacticalCue(key,variant=0,rate=SR){
  case 'battle-decisive-ranged':arrow();impact(.252,1.05);settle(.405);break;
  case 'battle-decisive-relic':relic();impact(.252,1.05);settle(.405);break;
  case 'fortify':texture(.012,.15,.28,220,1500,'swell');shield(.158,.52);texture(.192,.115,.24,120,700);break;
+ // Brief footfall impression per committed path, not a marching metronome
+ // or a sound for every traversed hex. Each contact differs in weight.
+ case 'move':
+  texture(0,.085,.23,120,940);weight(.008,.095,.075);texture(.035,.09,.12,480,1650,'swell');
+  texture(.139,.084,.19,120,1020);weight(.145,.071,.07);texture(.176,.085,.09,530,1550,'swell');break;
+ case 'forest-step':
+  texture(0,.11,.25,480,2500);texture(.028,.10,.17,800,3700,'swell');weight(.01,.072,.065);
+  texture(.148,.12,.22,440,2150);texture(.176,.10,.13,900,3600,'swell');weight(.155,.062,.06);break;
+ case 'stone-step':
+  texture(.008,.048,.28,680,3250);object(.01,.075,.12,[[465,.6,56],[1171,.4,74]]);weight(.013,.10,.063);
+  texture(.137,.058,.24,620,3020);object(.139,.078,.092,[[379,.6,61],[1513,.4,81]]);texture(.169,.10,.10,870,2700,'swell');break;
+ case 'sand-step':
+  texture(0,.125,.21,160,940,'swell');texture(.02,.105,.15,470,1600);weight(.03,.068,.075);
+  texture(.141,.127,.19,165,1100,'swell');texture(.157,.115,.13,650,1850);weight(.17,.052,.065);break;
+ case 'sail':
+  texture(0,.25,.24,120,780,'swell');texture(.039,.17,.14,500,1800,'swell');
+  texture(.153,.19,.19,160,1120,'swell');texture(.205,.13,.12,870,2500,'swell');break;
+ // A brief suspicious rustle/knock and a heavier, dry actual hit. No
+ // arbitrary enemy calls, repeated countdown motif or threatening loop.
+ case 'frontier-warning':
+  texture(.012,.22,.20,180,1200,'swell');texture(.096,.075,.22,440,1800);object(.12,.14,.13,[[183,.62,24],[499,.38,38]]);texture(.23,.10,.10,300,1020,'swell');break;
+ case 'frontier-strike':
+  texture(.01,.10,.28,280,2600,'swell');impact(.13,.74);weight(.145,.10,.12);texture(.28,.17,.20,120,870);break;
  }
  // Bounded peak with gentle fixed headroom. No hard clipping or normalize-
  // every-effect pumping; the existing user SFX volume/master gain still acts.
- for(let i=0;i<out.length;i++){const x=out[i];out[i]=Math.tanh(x*1.38)*.72}
+ const drive=movementCue(key)?1.70:1.38;
+ for(let i=0;i<out.length;i++){const x=out[i];out[i]=Math.tanh(x*drive)*.72}
  return {samples:out,rate};
 }

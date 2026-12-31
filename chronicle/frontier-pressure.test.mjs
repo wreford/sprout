@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import * as G from './game-model.js';
 import {createEngine} from './engine.js';
 import {planAutomation} from './automation.js';
+import {endTurn} from './turn-flow.js';
+import {turnSummary} from './headline.js';
 import {sagaProgress,sagaRetreatStatus,advanceSaga,unifyRogueCampaign} from './saga-engine.js';
 import {saveText,readSave} from './world-saves.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8'));
@@ -55,4 +57,32 @@ test('rival held scout gets the same full warning and the same damage as a playe
  assert(u);assert.equal(u.hp,100);assert.deepEqual(u.frontierWarned,{id:site.id,turn:w.turn});
  assert.equal(G.frontierPressureRisk(E,G.rivalPerspective(w,0),map,u).damage,site.damage);
  const struck=go(w,map,{type:'turn'});assert.equal(struck.rivals[0].units.find(u=>u.id===unit.id).hp,100-site.damage);
+});
+
+test('real player warning and strike receipts carry exact danger and never repeat on same-turn review',()=>{
+ for(const [seed,name,damage] of [[824199,'Wolf pack',9],[42,'Raider camp',17]]){
+  const {s,map}=exposed(seed,true,name),u=hero(s),risk=G.frontierPressureRisk(E,s,map,u);
+  const warned=endTurn(E,s,map);assert.equal(warned.error,'');assert.deepEqual(warned.frontierPressureEvents,[{kind:'warning',unitId:u.id,unitName:'Atlas Jackson',tile:u.tile,siteId:risk.id,siteTile:risk.tile,name,damage,lost:false}]);
+  assert.equal(warned.state.frontierPressureEvents,undefined);assert.match(turnSummary(s,warned.state,warned).text,new RegExp(name+' threatens Atlas Jackson · retreat or risk '+damage+' HP'));assert.equal(turnSummary(s,warned.state,warned).focusUnit,u.id);
+  // A reload/preview of the same completed turn does not play or report again.
+  assert.doesNotMatch(turnSummary(warned.state,warned.state,warned).text,/threatens Atlas Jackson/);
+  const struck=endTurn(E,warned.state,map);assert.equal(struck.error,'');assert.deepEqual(struck.frontierPressureEvents,[{...warned.frontierPressureEvents[0],kind:'strike'}]);assert.equal(hero(struck.state).hp,100-damage);
+  assert.match(turnSummary(warned.state,struck.state,struck).text,new RegExp(name+' strikes Atlas Jackson · '+damage+' HP lost'));assert.equal(turnSummary(warned.state,struck.state,struck).focusUnit,undefined);
+  const w=hero(warned.state),away=go(warned.state,map,G.frontierWithdrawal(E,warned.state,map,w)),safe=endTurn(E,away,map);assert.equal(safe.frontierPressureEvents,undefined);
+ }
+});
+test('actual automatic scout retreat suppresses a resolved warning; real strike survives even if later moves',()=>{
+ const {s,map}=exposed(824199),q=G.clone(s),u=hero(q);u.type='scout';u.autoOrder=true;u.hp=6;
+ const auto={settings:{research:false,production:false,scouts:true,builders:false,settlers:false,military:false,runOnNext:true},overrides:{},skip:[]};
+ const warned=G.transition(E,G.freeze(q),map,{type:'turn'});assert.equal(warned.frontierPressureEvents?.[0].kind,'warning');
+ const actual=endTurn(E,G.freeze(q),map,auto,{fresh:false});assert.equal(actual.error,'');assert(!actual.frontierPressureEvents?.some(e=>e.kind==='warning'));assert.equal(actual.state.units.find(a=>a.id===u.id).hp,6);
+ const fatal=G.transition(E,warned.state,map,{type:'turn'});assert.equal(fatal.frontierPressureEvents[0].kind,'strike');assert.equal(fatal.frontierPressureEvents[0].damage,6);assert.equal(fatal.frontierPressureEvents[0].lost,true);
+});
+test('no receipt exposes private rival pressure or changes old world state',()=>{
+ const old=exposed(824199,false);assert.equal(endTurn(E,old.s,old.map).frontierPressureEvents,undefined);
+ const {s,map}=exposed(824199),q=G.clone(s),u=hero(q),risk=G.frontierPressureRisk(E,s,map,u);
+ const away=G.travelPlan(E,s,map,u.tile,{knownOnly:true,maxCost:3}).dist;
+ const safe=[...away.keys()].find(k=>k!==u.tile&&!G.frontierPressureRisk(E,s,map,u,k));assert(Number.isInteger(safe));
+ const r=q.rivals[0],id=q.nextId++;r.explored=[...new Set([...r.explored,risk.tile,u.tile])];r.units.push({id,type:'scout',tile:u.tile,hp:100,mp:0,home:r.cities[0].id,held:true});u.tile=safe;
+ const warned=G.transition(E,G.freeze(q),map,{type:'turn'});assert.deepEqual(warned.state.rivals[0].units.find(v=>v.id===id).frontierWarned,{id:risk.id,turn:warned.state.turn});assert(!warned.frontierPressureEvents?.some(v=>v.unitId===id));
 });

@@ -12,10 +12,11 @@ export function pressureRisk(engine,s,map,u,{geo,own,owner=0,known,sites=frontie
  return {id:site.id,name:d.name,tile:site.tile,damage,hp,armed:u.frontierWarned?.id===site.id&&u.frontierWarned.turn===s.turn}
 }
 export function applyFrontierPressure(engine,s,map,{geo,own,unitTitle,log}){
- if(s.frontierPressure!==1)return;
+ const events=[];
+ if(s.frontierPressure!==1)return events;
  const sites=frontierLiving(s);if(!sites.length){
   for(const faction of [s,...s.rivals])for(const u of faction.units||[])delete u.frontierWarned;
-  return;
+  return events;
  }
  const before={...s,turn:s.turn-1};
  for(const [owner,faction] of [s,...s.rivals].entries()){
@@ -27,10 +28,14 @@ export function applyFrontierPressure(engine,s,map,{geo,own,unitTitle,log}){
    const risk=pressureRisk(engine,before,map,u,{geo,own,owner,known,sites});
    if(!risk){delete u.frontierWarned;continue}
    if(risk.armed){u.hp=risk.hp-risk.damage;hits.push({u,risk})}
+   // Only committed player pressure is an audiovisual receipt. Each new
+   // warning happens once; rivals' private warning and damage stay private.
+   if(owner===0)events.push({kind:risk.armed?'strike':'warning',unitId:u.id,unitName:unitTitle(u),tile:u.tile,siteId:risk.id,siteTile:risk.tile,name:risk.name,damage:risk.damage,lost:risk.armed&&u.hp===0});
    u.frontierWarned={id:risk.id,turn:s.turn};
   }
   if(hits.length){faction.units=faction.units.filter(u=>(u.hp??100)>0);
    if(owner===0)for(const {u,risk} of hits)log(risk.name+' strikes '+unitTitle(u)+' · '+risk.damage+' HP lost'+(!u.hp?' · unit lost':'')+'.');
   }
  }
+ return events;
 }

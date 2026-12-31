@@ -47,3 +47,14 @@ test('culture enabled uses identical worker and main rules on a saved pre-civics
  assert(!fault);assert.deepEqual(out.state,JSON.parse(JSON.stringify(expected.state)))
  assert(out.state.culture.points>0);assert(out.state.rivals.every(r=>r.defeated||r.culture))
 });
+test('the real worker returns the same first warning and subsequent strike receipts as the page',async()=>{
+ const options={id:'random',region:'nile',size:'compact',pace:'marathon',rivals:1,frontierEncounters:1,frontierStories:1,frontierPressure:1,foundingCouncil:1};
+ const l=G.newLanding(824199,options),map=G.campaignMap(l),f=G.transition(E,l,map,{type:'settle',unit:l.units.find(u=>u.type==='settler').id}).state,u=f.units.find(v=>v.type==='traveler');
+ const [tile]=[...G.travelPlan(E,f,map,u.tile,{knownOnly:true,maxCost:u.mp}).dist].find(([k])=>G.frontierPressureRisk(E,f,map,u,k)?.name==='Wolf pack');
+ let state=G.transition(E,f,map,{type:'move',unit:u.id,tile,knownOnly:true}).state;
+ for(const [id,kind] of [[1401,'warning'],[1402,'strike']]){
+  const expected=endTurn(E,state,map,null),{out,fault}=await ask(id,{source,state,auto:null,fresh:true});assert(!fault);assert.equal(out.error,'');
+  assert.deepEqual(out.frontierPressureEvents,expected.frontierPressureEvents);assert.equal(out.frontierPressureEvents[0].kind,kind);
+  assert.equal(out.state.frontierPressureEvents,undefined);state=out.state;
+ }
+});

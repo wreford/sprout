@@ -1351,3 +1351,8 @@ dialog#dialog .equipment-portrait::before{
  .gear-tree-link{height:12px}
  #dialog .gear-tree-note{margin-bottom:5px}
 }
+
+/* An urgent real frontier warning is the existing toast, not a new modal. */
+#app #map-toast.actionable{padding:0;pointer-events:auto;border-color:#b88a64;box-shadow:0 2px 9px #03050599}
+#app #map-toast.actionable button{display:block;min-height:44px;width:100%;padding:7px 12px;border:0;background:transparent;color:inherit;font:inherit;line-height:1.35;text-align:center}
+#app #map-toast.actionable button:focus-visible{outline:2px solid #e2ca87;outline-offset:2px}

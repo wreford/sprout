@@ -1,4 +1,4 @@
-import {renderTacticalCue,tacticalCue,TACTICAL_VARIANTS} from './tactical-sfx.js';
+import {renderTacticalCue,tacticalCue,movementCue,TACTICAL_VARIANTS} from './tactical-sfx.js';
 import {AUDIO_DEFAULTS,normalizeAudio,nextScore,SCORE_TRACKS,SCORE_MODES,musicEnabled,effectsEnabled,scoreResume,contextAmbience} from './sound-policy.js?v=92-culture';
 import {gameStorageKey} from './game-storage.js?v=96-journeys';
 // Original, dependency-free game audio. Nothing is fetched except the local score.
@@ -96,17 +96,13 @@ function playTactical(event){
 }
 export function playSound(event){
  if(!event||!effectsEnabled(settings)||!ready||document.hidden||context?.state!=='running')return;
- const now=context.currentTime,cooldown=event==='select'?.12:event==='turn'?.65:event.startsWith('battle-')?.50:.18;
- const key=event==='attack'||event.startsWith('battle-')?'battle':event;
+ const now=context.currentTime,cooldown=event==='select'?.12:event==='turn'?.65:event.startsWith('battle-')?.50:event.startsWith('frontier-')?.50:movementCue(event)?.42:.18;
+ const key=event==='attack'||event.startsWith('battle-')?'battle':movementCue(event)?'movement':event;
  if(now-(lastCue.get(key)??-Infinity)<cooldown)return;lastCue.set(key,now);
  if(tacticalCue(event)){playTactical(event);return}
  switch(event){
  case 'select':tone(560,.09,.10,0,'sine',430);noise(.028,.06,0,2000);break;
- case 'move':noise(.11,.15,0,620);noise(.105,.13,.12,760);tone(105,.11,.11,0,'sine',75);break;
  case 'turn':tone(275,.15,.08,0,'sine',220);break;
- case 'forest-step':noise(.10,.12,0,1300);noise(.10,.09,.13,1800);tone(92,.08,.06,0,'sine',65);break;
- case 'stone-step':noise(.055,.14,0,2600);noise(.08,.10,.12,1800);tone(150,.09,.08,0,'triangle',78);break;
- case 'sail':noise(.34,.15,0,440);noise(.27,.09,.17,800);tone(75,.25,.04,0,'sine',58);break;
  case 'purchase':noise(.065,.09,0,3200);chime(84,.035,.10,.20);chime(79,.11,.07,.17);break;
  // A short original sound effect: stone resonance opens into a glassy,
  // inharmonic shimmer. No repeated melody, sample, or additional music.

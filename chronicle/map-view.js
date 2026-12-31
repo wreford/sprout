@@ -1,3 +1,5 @@
+import {createAtlasFog,chartedEdges,chartedEdgePath,shadeChartedEdge,inkChartedEdge} from './atlas-fog.js';
+import {WATER_ART,waterKind,waterMaterialBase,wrapWaterTexture} from './water-material.js';
 import {terrainBlendMasks} from './terrain-continuity.js';
 import {createUnitShadowCache,shadowPlacement,frontierShadowContacts,SHADOW_SIZE} from './unit-shadow.js';
 import {createMapIdleCamera} from './map-idle-camera.js';
@@ -806,19 +808,7 @@ export function mountMap(canvas,callbacks,mini){
   }
   Object.assign(item.canvas.style,{left:left+'px',top:top+'px',width:side+'px',height:side+'px',visibility:'visible'});detailUsed.add(key);detailPixels+=area;return true;
  }
- const fogTiles=[];
- function fogTile(k){
-   const variant=fogDecoration(k);if(fogTiles[variant])return fogTiles[variant];
-   const c=makeCanvas(TEX),g=c.getContext('2d'),mid=TEX/2;
-   const grad=g.createLinearGradient(0,0,TEX,TEX);grad.addColorStop(0,CARTOGRAPHY_PALETTE.fogLight);grad.addColorStop(.48,CARTOGRAPHY_PALETTE.fogMid);grad.addColorStop(1,CARTOGRAPHY_PALETTE.fogDark);g.fillStyle=grad;g.fillRect(0,0,TEX,TEX);
-   // Subtle engraved shading: only five tiny cached canvases, no extra asset.
-   for(let j=0;j<1200;j++){const x=rnd(j*31+variant*79)*TEX,y=rnd(j*91+variant*37+3)*TEX;g.fillStyle=j%2?'#e4c9960b':'#0b080514';g.fillRect(x,y,1+(j%3===0),1)}
-   function hex(r){g.beginPath();for(let j=0;j<6;j++){let a=(j*60-90)*Math.PI/180,x=mid+Math.cos(a)*r,y=mid+Math.sin(a)*r;j===0?g.moveTo(x,y):g.lineTo(x,y)}g.closePath()}
-   hex(mid-4);g.strokeStyle='#08060555';g.lineWidth=2;g.stroke();
-   // Compass medallions read like cartographic decoration, not unexplored terrain.
-   if(variant===0){g.save();g.translate(mid,mid);g.strokeStyle=CARTOGRAPHY_PALETTE.engraving;g.lineWidth=1.4;g.beginPath();g.arc(0,0,27,0,Math.PI*2);g.stroke();g.beginPath();g.arc(0,0,20,0,Math.PI*2);g.stroke();g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,r=i%2?8:i%4?22:31;const x=Math.cos(a)*r,y=Math.sin(a)*r;i===0?g.moveTo(x,y):g.lineTo(x,y)}g.closePath();g.stroke();g.beginPath();for(let i=0;i<12;i++){const a=i*Math.PI/6;g.moveTo(Math.cos(a)*28,Math.sin(a)*28);g.lineTo(Math.cos(a)*32,Math.sin(a)*32)}g.stroke();g.restore()}
-   fogTiles[variant]=c;return c
- }
+ const atlasFog=createAtlasFog(makeCanvas);
  const edgeLayer=makeCanvas(TEX),edgeCtx=edgeLayer.getContext('2d');
  // A small bounded cache of alpha stencils, independent of terrain identities
  // and camera. Each one is reused across all tiles with the same known,
@@ -864,12 +854,37 @@ export function mountMap(canvas,callbacks,mini){
    visualFrame.set(k,v);return v
  }
  function material(k){if(materialFrame.has(k))return materialFrame.get(k)
-   const t=world.map[k];let m;if(hasTerrainVariety()){const base=terrainTexture(landscape(k));m=readyAppearance(appearance(k,base))}else m=world.state.improvements[k]==='farm'?8:t.terrain==='water'?6:['forest','hill','mountain'].includes(t.terrain)?0:ART[t.terrain];
+   const t=world.map[k];let m;if(hasTerrainVariety()){const base=terrainTexture(landscape(k));m=waterSurface(base,true)?waterMaterialBase(base):readyAppearance(appearance(k,base))}else m=world.state.improvements[k]==='farm'?8:t.terrain==='water'?6:['forest','hill','mountain'].includes(t.terrain)?0:ART[t.terrain];
    materialFrame.set(k,m);return m
  }
  const seaMaterial=a=>hasTerrainVariety()?isSeaTexture(a):a===6
- function materialSource(a){const key=materialBitmap(a);if(patternTiles.has(key))return patternTiles.get(key);let c=makeCanvas(288),g=c.getContext('2d'),stamp=makeCanvas(144),b=stamp.getContext('2d');const source=terrainSource(a),columns=hasTerrainVariety()?4:3,base=materialBase(a),sw=source.naturalWidth/columns,sh=source.naturalHeight/columns;b.drawImage(source,(base%columns)*sw+2,Math.floor(base/columns)*sh+2,sw-4,sh-4,0,0,144,144);for(let y=0;y<2;y++)for(let x=0;x<2;x++){g.save();g.translate(x?288:0,y?288:0);g.scale(x?-1:1,y?-1:1);g.drawImage(stamp,0,0);g.restore()}patternTiles.set(key,c);return c}
- function riverWaterMaterials(){const src=terrainSource();if(!src.complete||!src.naturalWidth)return null;const scale=view.r/TR,pattern=a=>{const material=materialSource(a);let p=riverPatternCache.get(material);if(!p){p=ctx.createPattern(material,'repeat');if(p)riverPatternCache.set(material,p)}if(p?.setTransform)p.setTransform(new DOMMatrix([scale,0,0,scale*TILT,view.x,view.y]));return p};return {shallow:pattern(hasTerrainVariety()?14:6),deep:pattern(hasTerrainVariety()?13:6)}}
+ // New sea art is requested only when rendering known water or a known
+ // neighbour that actually contributes to its shoreline. Keep fallback art
+ // while loading; once a texture is wrapped, no source-image reference or
+ // mirrored sea bitmap is retained here.
+ const waterSurfaces=new Map(),waterRequested=new Set();
+ function waterSurface(base,request=false){
+  const kind=waterKind(base);if(!kind||!hasTerrainVariety())return null;
+  if(waterSurfaces.has(kind))return waterSurfaces.get(kind);
+  if(request&&!waterRequested.has(kind)){
+   waterRequested.add(kind);const image=new Image();
+   image.onload=()=>{try{const surface=wrapWaterTexture(image,makeCanvas);if(surface){waterSurfaces.set(kind,surface);
+    // Retain only the old canonical water pair used by rivers. The variant
+    // sea stamps are no longer needed once this long surface is present.
+    for(const key of patternTiles.keys())if(key!==13&&key!==14&&waterKind(materialBase(key))===kind)patternTiles.delete(key);
+    terrainCache.clear();schedule()}}catch{/* retain existing atlas fallback */}};
+   image.src='./art/'+WATER_ART[kind]
+  }
+  return null
+ }
+ // Homogeneous water needs no intermediary 144px tile. A native pattern
+ // sampled directly by the map canvas preserves the original painting's
+ // small details and exactly matches blended coastal tile world coordinates.
+ function directSea(k,a){
+  return (a===13||a===14)&&!!waterSurface(a)&&edgeNeighbors(k).every(n=>n<0||!world.seen.has(n)||material(n)===a)
+ }
+ function materialSource(a,river=false){const sea=!river&&(a===13||a===14)?waterSurface(a):null;if(sea)return sea;const key=materialBitmap(a);if(patternTiles.has(key))return patternTiles.get(key);let c=makeCanvas(288),g=c.getContext('2d'),stamp=makeCanvas(144),b=stamp.getContext('2d');const source=terrainSource(a),columns=hasTerrainVariety()?4:3,base=materialBase(a),sw=source.naturalWidth/columns,sh=source.naturalHeight/columns;b.drawImage(source,(base%columns)*sw+2,Math.floor(base/columns)*sh+2,sw-4,sh-4,0,0,144,144);for(let y=0;y<2;y++)for(let x=0;x<2;x++){g.save();g.translate(x?288:0,y?288:0);g.scale(x?-1:1,y?-1:1);g.drawImage(stamp,0,0);g.restore()}patternTiles.set(key,c);return c}
+ function riverWaterMaterials(){const src=terrainSource();if(!src.complete||!src.naturalWidth)return null;const scale=view.r/TR,pattern=a=>{const material=materialSource(a,true);let p=riverPatternCache.get(material);if(!p){p=ctx.createPattern(material,'repeat');if(p)riverPatternCache.set(material,p)}if(p?.setTransform)p.setTransform(new DOMMatrix([scale,0,0,scale*TILT,view.x,view.y]));return p};return {shallow:pattern(hasTerrainVariety()?14:6),deep:pattern(hasTerrainVariety()?13:6)}}
  function paintMaterial(g,a,wx,wy){const source=materialSource(a),[sx,sy]=materialSampleOrigin(a,wx,wy);const pat=g.createPattern(source,'repeat');g.save();g.translate(-sx,-sy);g.fillStyle=pat;g.fillRect(sx,sy,TEX,TEX);g.restore()}
  function terrainImage(k){
    let mt=material(k),ns=edgeNeighbors(k),adj=ns.map(n=>n>=0&&world.seen.has(n)?material(n):-1),heights=ns.map(n=>n>=0&&world.seen.has(n)?LAND_HEIGHT[world.map[n].terrain]:-1),height=LAND_HEIGHT[world.map[k].terrain],frost=harvestFrost(world.state,world.map[k]),key=k+':'+mt+':'+adj.join('.')+':'+heights.join('.')+(frost?':f':'');
@@ -879,7 +894,7 @@ export function mountMap(canvas,callbacks,mini){
    const continuous=paintContinuous(g,mt,adj,wx,wy);if(!continuous)paintMaterial(g,mt,wx,wy);
    for(let j=0;j<6;j++){const a=adj[j];if(a<0)continue;const angle=(j*60-60)*Math.PI/180,nx=Math.cos(angle),ny=Math.sin(angle),outerX=TR+nx*AP,outerY=TR+ny*AP,inX=TR+nx*(AP-TR*.33),inY=TR+ny*(AP-TR*.33);
      if(!continuous&&a!==mt&&seaMaterial(a)===seaMaterial(mt)){edgeCtx.clearRect(0,0,TEX,TEX);paintMaterial(edgeCtx,a,wx,wy);edgeCtx.globalCompositeOperation='destination-in';let grad=edgeCtx.createLinearGradient(inX,inY,outerX,outerY);grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(.45,'rgba(0,0,0,.17)');grad.addColorStop(1,'rgba(0,0,0,.50)');edgeCtx.fillStyle=grad;edgeCtx.fillRect(0,0,TEX,TEX);edgeCtx.globalCompositeOperation='source-over';g.drawImage(edgeLayer,0,0)}
-     if(seaMaterial(a)!==seaMaterial(mt)){let coast=g.createLinearGradient(inX,inY,outerX,outerY);if(seaMaterial(mt)){coast.addColorStop(0,'#1b779b00');coast.addColorStop(.58,'#4f97b240');coast.addColorStop(1,'#aacbd78e')}else{coast.addColorStop(0,'#dcbe8300');coast.addColorStop(.65,'#c6ae7c40');coast.addColorStop(1,'#d9c49b96')}g.fillStyle=coast;g.fillRect(0,0,TEX,TEX)}
+     if(seaMaterial(a)!==seaMaterial(mt)){let coast=g.createLinearGradient(inX,inY,outerX,outerY);if(seaMaterial(mt)){coast.addColorStop(0,'#1b779b00');coast.addColorStop(.58,'#4f97b240');coast.addColorStop(1,'#aacbd75c')}else{coast.addColorStop(0,'#dcbe8300');coast.addColorStop(.65,'#c6ae7c40');coast.addColorStop(1,'#d9c49b65')}g.fillStyle=coast;g.fillRect(0,0,TEX,TEX)}
      const delta=height-heights[j],light=-(nx+ny)*.707;if((!continuous||seaMaterial(a)!==seaMaterial(mt))&&Math.abs(delta)>.15){let amount=Math.min(.17,Math.abs(delta)*.20),bright=delta*light>0,shade=g.createLinearGradient(inX,inY,outerX,outerY);shade.addColorStop(0,'rgba(0,0,0,0)');shade.addColorStop(1,bright?'rgba(239,243,232,'+amount+')':'rgba(4,19,34,'+amount+')');g.fillStyle=shade;g.fillRect(0,0,TEX,TEX)}
    }
    // Physical coast contour: small, irregular foam strokes lie on the sea
@@ -912,7 +927,7 @@ export function mountMap(canvas,callbacks,mini){
  function color(tile){return TERRAIN[tile.terrain][1]}
  function label(str,x,y,size=12,color='#fff6da',font='bold'){ctx.font=font+' '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#081b20cf';ctx.strokeText(str,x,y);ctx.fillStyle=color;ctx.fillText(str,x,y)}
  function plant(x,y,s,c){ctx.fillStyle='#132c27';ctx.fillRect(x-s*.08,y-s*.15,s*.16,s*.55);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x,y-s);ctx.lineTo(x-s*.58,y+s*.15);ctx.lineTo(x+s*.6,y+s*.15);ctx.closePath();ctx.fill();ctx.fillStyle='#a7c6a325';ctx.beginPath();ctx.moveTo(x,y-s);ctx.lineTo(x,y+s*.15);ctx.lineTo(x+s*.6,y+s*.15);ctx.closePath();ctx.fill()}
- function tileArt(tile,x,y,r,fallback=null){const source=terrainSource();if(source.complete&&source.naturalWidth){const art=terrainImage(tile.i);if(art)ctx.drawImage(art,x-r,y-r*TILT,2*r,2*r*TILT);else if(fallback)fallback(tile,x,y);else{ctx.fillStyle=color(tile);ctx.fillRect(x-r,y-r,2*r,2*r)}return}
+ function tileArt(tile,x,y,r,fallback=null,direct=null){const source=terrainSource();if(source.complete&&source.naturalWidth){if(direct&&tile.terrain==='water'&&directSea(tile.i,material(tile.i))&&direct(tile,x,y))return;const art=terrainImage(tile.i);if(art)ctx.drawImage(art,x-r,y-r*TILT,2*r,2*r*TILT);else if(fallback)fallback(tile,x,y);else{ctx.fillStyle=color(tile);ctx.fillRect(x-r,y-r,2*r,2*r)}return}
  ctx.fillStyle=color(tile);ctx.fillRect(x-r,y-r,2*r,2*r);
  let grad=ctx.createLinearGradient(x-r,y-r,x+r,y+r);grad.addColorStop(0,'#ffffff26');grad.addColorStop(.5,'#ffffff00');grad.addColorStop(1,'#00000050');ctx.fillStyle=grad;ctx.fillRect(x-r,y-r,2*r,2*r);
  for(let j=0;j<9;j++){let a=rnd(tile.i*29+j*19),b=rnd(tile.i*53+j*43),px=x+(a-.5)*r*1.7,py=y+(b-.5)*r*1.6;if(tile.terrain==='forest'){plant(px,py,r*(.16+b*.22),j%2?'#25513d':'#3f7950')}else if(tile.terrain==='hill'||tile.terrain==='mountain'){let z=r*(.22+a*.36);ctx.fillStyle=j%2?'#5e6b67':'#adac89';ctx.beginPath();ctx.moveTo(px-z,py+z*.45);ctx.lineTo(px,py-z);ctx.lineTo(px+z,py+z*.45);ctx.fill();if(tile.terrain==='mountain'){ctx.fillStyle='#e0e8de';ctx.beginPath();ctx.moveTo(px,py-z);ctx.lineTo(px-z*.27,py-z*.30);ctx.lineTo(px+z*.21,py-z*.2);ctx.fill()}}else if(tile.terrain==='water'){ctx.strokeStyle='#a5d5d022';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(px-r*.15,py);ctx.quadraticCurveTo(px,py-r*.07,px+r*.18,py);ctx.stroke()}else{ctx.fillStyle='#ffffff19';ctx.fillRect(px,py,r*.08,r*.03)}}}
@@ -935,18 +950,24 @@ export function mountMap(canvas,callbacks,mini){
   vectorYields.style.visibility='visible';
  }
  function draw(){if(!world||w<=1||h<=1)return;const {friends,build,rivals,now}=frameMotion(),phase=friends.size>0;idleCamera.refresh();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=CARTOGRAPHY_PALETTE.ink;ctx.fillRect(0,0,w,h);const r=view.r,seen=world.seen,own=world.owner,regional=regionalDetail(r,w,h),tactical=mode==='tactical';
+ const chartEdge=tactical?null:chartedEdgePath(chartedEdges({visible:onScreen(1),seen,pos,neighbors:edgeNeighbors,r}));
+ if(chartEdge){atlasFog.paint(ctx,{x:view.x,y:view.y,r,w,h});shadeChartedEdge(ctx,chartEdge,r)}
  const activeUnit=world.state.units.find(u=>u.id===selectedUnit),{targets:aimed,keys:aimKeys}=combatTargetMarks(combatTargets(world.state,activeUnit),aimTarget,seen);
  const canAim=beginAim(aimed.some(t=>t.kind==='unit'||t.kind==='hostile')&&mapVisible()&&!phase&&!motion&&!rivals.size&&!work&&!battleFX.length&&!eventFX.length&&!drag?.moved&&!pin);
  unitTargets=[];cityTargets=[];resourceTargets=[];yieldTargets=[];gateTargets=[];buildingTargets=[];
  paintBudget=world.geo.compact?Infinity:tactical?0:regional&&(drag?.moved||pin||motion||friends.size||rivals.size)?0:60;visualFrame.clear();materialFrame.clear();const regionalPatterns=new Map();
- const regionalFill=(tile,x,y)=>{const source=terrainSource();if(!source.complete||!source.naturalWidth){ctx.fillStyle=color(tile);ctx.fillRect(x-r,y-r,2*r,2*r);return}const a=material(tile.i);let pattern=regionalPatterns.get(a);if(!pattern){pattern=ctx.createPattern(materialSource(a),'repeat');if(pattern?.setTransform){const scale=r/TR;pattern.setTransform(new DOMMatrix([scale,0,0,scale*TILT,view.x,view.y]))}regionalPatterns.set(a,pattern)}ctx.fillStyle=pattern||color(tile);ctx.fillRect(x-r,y-r,2*r,2*r)};
- for(const k of onScreen(1)){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;let t=world.map[k],known=seen.has(k);hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known){if(tactical){ctx.fillStyle=TACTICAL_PALETTE[t.terrain]||'#6d838b';ctx.fillRect(x-r,y-r,2*r,2*r)}else tileArt(t,x,y,r,regional?regionalFill:null)}else{if(tactical){ctx.fillStyle=CARTOGRAPHY_PALETTE.tacticalFog;ctx.fillRect(x-r,y-r,2*r,2*r)}else ctx.drawImage(fogTile(k),x-r,y-r*TILT,2*r,2*r*TILT);hexPath([x,y],r+.25);}
+ const regionalFill=(tile,x,y)=>{const source=terrainSource();if(!source.complete||!source.naturalWidth){ctx.fillStyle=color(tile);ctx.fillRect(x-r,y-r,2*r,2*r);return}const a=material(tile.i);let pattern=regionalPatterns.get(a);if(!pattern){pattern=ctx.createPattern(materialSource(a),'repeat');if(pattern?.setTransform){const scale=r/TR;pattern.setTransform(new DOMMatrix([scale,0,0,scale*TILT,view.x,view.y]))}regionalPatterns.set(a,pattern)}ctx.fillStyle=pattern||color(tile);ctx.fillRect(x-r,y-r,2*r,2*r);return !!pattern?.setTransform};
+ for(const k of onScreen(1)){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;const known=seen.has(k);
+ // Landscape fog already forms one continuous chart below the known land.
+ // Tactical mode alone retains the deliberate hex-by-hex reference grid.
+ if(known||tactical){hexPath([x,y],r+.25);ctx.save();ctx.clip();if(known){const t=world.map[k];if(tactical){ctx.fillStyle=TACTICAL_PALETTE[t.terrain]||'#6d838b';ctx.fillRect(x-r,y-r,2*r,2*r)}else tileArt(t,x,y,r,regional?regionalFill:null,regionalFill)}else{ctx.fillStyle=CARTOGRAPHY_PALETTE.tacticalFog;ctx.fillRect(x-r,y-r,2*r,2*r);hexPath([x,y],r+.25)}
  if(known&&own[k]>=0){ctx.fillStyle=own[k]===0?'#53e5c61a':rivalLook(own[k]-1).color+'24';ctx.fillRect(x-r,y-r,2*r,2*r)}
- ctx.restore();ctx.strokeStyle=tactical?'#132833a6':known?(mode==='landscape'?'#202d2a0b':'#202d2a30'):CARTOGRAPHY_PALETTE.fogStroke;ctx.lineWidth=regional?.4:tactical?1.1:known?.6:1;ctx.stroke();
+ ctx.restore();ctx.strokeStyle=tactical?'#132833a6':mode==='landscape'?'#202d2a0b':'#202d2a30';ctx.lineWidth=regional?.4:tactical?1.1:.6;ctx.stroke();}
  if(!phase&&reachable.has(k)){hexPath([x,y],r-2);ctx.fillStyle='#6bf1ff24';ctx.fill();ctx.strokeStyle='#102b3dba';ctx.lineWidth=3.5;ctx.stroke();ctx.strokeStyle='#b3f0f7d9';ctx.lineWidth=1.8;ctx.stroke();}
  if(!phase&&known&&k===settlementHint){ctx.save();hexPath([x,y],r-4);ctx.strokeStyle='#f3d591';ctx.lineWidth=2.5;ctx.setLineDash([5,3]);ctx.stroke();ctx.restore()}
  if(!known)continue;
  }
+ if(chartEdge)inkChartedEdge(ctx,chartEdge,r);
  if(world.state.riverNetworks===1)paintRivers(ctx,{map:world.map,visible:onScreen(2),seen,pos,r,tactical:mode==='tactical',water:mode==='tactical'?null:riverWaterMaterials,cache:riverPathCache,cameraKey:[view.x,view.y,r,w,h].join(':')});
  // Terrain features are original alpha sprites, depth-sorted by row, not painted into repeated square tiles.
  const urban=!tactical&&(neighborhoodDetail(r)||regional&&r>=15)?world.neighborhood:null;

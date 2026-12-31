@@ -214,8 +214,17 @@ function sagaTravelMenu(escape=false){
  for(const b of gear)b.addEventListener('change',refreshPack);refreshPack();
 }
 window.addEventListener('pagehide',()=>{if(saveTimer)writeSave()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveTimer)writeSave()});
-function clearToast(){clearTimeout(toastTimer);$('map-toast').classList.remove('show');$('map-toast').textContent=''}
-function toast(msg){let el=$('map-toast');el.textContent=questLogText(msg);el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),3200)}
+function clearToast(){clearTimeout(toastTimer);const el=$('map-toast');el.classList.remove('show','actionable');el.textContent=''}
+function toast(msg,focusUnit=null){
+ const el=$('map-toast'),text=questLogText(msg),actionable=Number.isInteger(focusUnit)&&state?.units.some(u=>u.id===focusUnit);
+ el.textContent=text;el.classList.toggle('actionable',actionable);el.classList.add('show');clearTimeout(toastTimer);
+ if(actionable){
+  const turn=state.turn,seed=state.seed,branch=archive.active,b=document.createElement('button');b.type='button';b.textContent=text+' ›';b.setAttribute('aria-label',text+' Focus threatened unit.');
+  b.onclick=()=>{const u=state?.units.find(q=>q.id===focusUnit);if(state.turn===turn&&state.seed===seed&&archive.active===branch&&G.frontierPressureRisk(engine,state,map,u)?.armed&&!thinking){mapView.clearMotion();chooseUnit(focusUnit)}else clearToast()};
+  el.replaceChildren(b);
+ }
+ toastTimer=setTimeout(()=>{if(actionable)clearToast();else el.classList.remove('show')},actionable?7000:3200)
+}
 let arrivalTimer=null;const arrivalShown=new Set();
 const arrivalArt=story=>'<div class="arrival-art" style="--x:'+(story.art%2)*100+'%;--y:'+Math.floor(story.art/2)*50+'%"></div>';
 function showArrival(){if(!state?.landing||!state.arrival)return;const story=G.ARRIVAL_STORIES[state.arrival.region];if(!story)return;const key='chrono-arrived-'+state.seed;if(arrivalShown.has(key))return;try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1')}catch{}arrivalShown.add(key);const el=$('arrival-reveal');el.querySelector('.arrival-reveal-art').style.setProperty('--x',(story.art%2)*100+'%');el.querySelector('.arrival-reveal-art').style.setProperty('--y',Math.floor(story.art/2)*50+'%');const arrivalImage=el.querySelector('.arrival-reveal-art'),law=state.worldLaw?.version===1?worldLawFor(state.worldLaw.id):null,history=parallelSummary(state),customArt=state.rebuilding?REBUILD_ART:state.romanCrisis?ROME_ART:state.harvestCrisis?'summer-failed-v99.webp':law?history?.art:null;arrivalImage.style.backgroundImage=customArt?'url(art/'+customArt+')':'';arrivalImage.style.backgroundSize=customArt?'cover':'';arrivalImage.style.backgroundPosition=customArt?'center':'';$('arrival-reveal-year').textContent=G.formatYear(state.arrival.year);$('arrival-reveal-location').textContent=state.arrival.name;$('arrival-reveal-desc').textContent=state.rebuilding?'London has burned. A new city must choose what to preserve and what to redesign.':law?'World law: '+law.text:history?.cause||story.text;el.hidden=false;clearTimeout(arrivalTimer);arrivalTimer=setTimeout(()=>{el.hidden=true},1300)}
@@ -374,7 +383,7 @@ function act(a,automated=false){if(switching)return false;if(snapshotPreview){sn
  if(a.type==='gadget'||a.type==='recharge'){moving=false;feedback(out.state.log[0]?.text||'Relic satchel updated.')}
  if(a.type==='trade'){moving=false;feedback('Trade agreement signed.')}
  if(!automated){const inspired=Object.entries(out.state.researchInsights||{}).filter(([id])=>!old.researchInsights?.[id]);if(inspired.length){const [id,q]=inspired[0],t=G.techCatalog(state).find(v=>v.id===id);if(t)feedback(t.name+' inspired · '+G.researchQuote(engine,out.state,t).saving+' science saved'+(inspired.length>1?' · +'+(inspired.length-1)+' more':''));}}
- rememberUnlocks(old,out.state);update(out.state,false,a.type.startsWith('gear-')||a.type==='expedition');lastUndo=undoContext?makeUndoRecord(old,state,a,{...undoContext,book:archive,source}):null;if(out.battle)mapView.animateBattles([out.battle]);const effects=mapEventEffects(old,state,a.type);if(effects.length&&tab==='orders')mapView.animateEvents(effects);else if(effects.some(e=>['awaken','return','restore'].includes(e.kind))){chooseTab('orders');mapView.animateEvents(effects);}let event=actionCue(a.type,map[a.tile??getUnit()?.tile]?.terrain,automated,old,state,out);if(event)playSound(event);if(!automated&&a.type==='settle'&&old.landing&&state.openingAdventure===1&&G.pendingFinds(state).some(q=>q.key==='council'))openingMenu('council');return true}
+ rememberUnlocks(old,out.state);update(out.state,false,a.type.startsWith('gear-')||a.type==='expedition');lastUndo=undoContext?makeUndoRecord(old,state,a,{...undoContext,book:archive,source}):null;if(out.battle)mapView.animateBattles([out.battle]);const effects=mapEventEffects(old,state,a.type);if(effects.length&&tab==='orders')mapView.animateEvents(effects);else if(effects.some(e=>['awaken','return','restore'].includes(e.kind))){chooseTab('orders');mapView.animateEvents(effects);}const soundTile=a.type==='move'?(out.motion?.tiles?.at(-1)??out.state.units.find(u=>u.id===a.unit)?.tile):a.tile??getUnit()?.tile;let event=actionCue(a.type,map[soundTile]?.terrain,automated,old,state,out);if(event)playSound(event);if(!automated&&a.type==='settle'&&old.landing&&state.openingAdventure===1&&G.pendingFinds(state).some(q=>q.key==='council'))openingMenu('council');return true}
 function decide(work){try{return work()}catch(e){return {error:'Rule error: '+e.message}}}
 // On a wide world the turn is played in a worker, so the map and panels stay
 // live meanwhile. Orders wait for it. If the campaign is changed some other way
@@ -406,7 +415,7 @@ function finishTurn(old,out){
  archive=G.commit(archive,seal(out.state),!out.ended);state=current();timeline=archive.branches[archive.active].history.length-1;autoDone=state;
  const u=getUnit();if(!u)unitId=null;else if(old.units.find(q=>q.id===u.id)?.tile===selected)selected=u.tile;
  rememberUnlocks(old,state);
- const summary=turnSummary(old,state,out);if(summary.text)toast(summary.text);else clearToast();
+ const summary=turnSummary(old,state,out);if(summary.text)toast(summary.text,summary.focusUnit);else clearToast();
  save();render();
  if(out.battles.length)mapView.animateBattles(out.battles);if(out.rivalMotions.length)mapView.animateRivals(out.rivalMotions,old);if(out.motions.length&&tab==='orders')mapView.animateFriendlies(out.motions,old,false);
  if(tab==='orders')mapView.animateEvents(mapEventEffects(old,state,'turn'),{afterTravel:true});
