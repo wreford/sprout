@@ -106,7 +106,7 @@ test('small portrait maps use the direct sheet; wide and rotated maps fall back 
  const source=readFileSync(new URL('map-view.js',import.meta.url),'utf8');assert.match(source,/portrait=terrainThirdKitAllowed\(w,h\),chosen=terrainPropSheet/);
  assert.match(source,/variant=portrait\|\|wideThirdCells\?chosen:terrainPropSheet\(world\.state\.seed,\.\.\.xy\(k\),false\)/);
  assert.match(source,/if\(wide\)\{if\(!wideThirdCells\)return false;/);
- assert.match(source,/ctx\.drawImage\(wideThirdCells\[cell\],x\+r\*feature\.x-size\/2,y\+r\*feature\.y\+top,size,size\)/);
+ assert.match(source,/left=x\+r\*feature\.x-size\/2,upper=y\+r\*feature\.y\+top,draw=\(\)=>ctx\.drawImage\(wideThirdCells\[cell\],left,upper,size,size\)/);
  assert.match(source,/feature\.i>=0&&chosen===2\)requestWideThird/);
 });
 

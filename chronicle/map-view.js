@@ -1,3 +1,5 @@
+import {createAtlasHairLayer,HAIR_ART} from './atlas-hair-wind.js';
+import {foliagePatch,foliageBudget,foliageScreenBox,foliageClear,foliageNeighborBounds,cutFoliagePath,createFoliageWindLayer} from './map-foliage-wind.js';
 import {fishSchools,createFishLayer} from './map-fish.js';
 import {cloudShadowSample,createCloudShadowLayer} from './map-cloud-shadows.js';
 import {birdFlightSample,createBirdLayer} from './map-birds.js';
@@ -477,7 +479,8 @@ export function mountMap(canvas,callbacks,mini){
  if(app&&typeof MutationObserver!=='undefined'){let visible=mapVisible();new MutationObserver(()=>{const next=mapVisible();if(next===visible)return;visible=next;if(next)schedule();else{waterLayer.hide();mistLayer.hide();gateLayer.hide();birdLayer.hide();fishLayer.hide();hideAim();clearBattleFX()}}).observe(app,{attributes:true,attributeFilter:['data-screen','inert']})}
 
  const mapDialog=document.getElementById?.('dialog');
- const cloudShadowLayer=createCloudShadowLayer(canvas,{reduced,app,dialog:mapDialog});
+ const cloudShadowLayer=createCloudShadowLayer(canvas,{reduced,app,dialog:mapDialog}),hairLayer=createAtlasHairLayer(canvas,schedule,{reduced,app,dialog:mapDialog});
+ const foliageWind=createFoliageWindLayer(canvas,{reduced,app,dialog:mapDialog,schedule});let foliageFrame=null;
  if(mapDialog&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(mapDialog.open){birdLayer.hide();fishLayer.hide()}else if(mapVisible())schedule()}).observe(mapDialog,{attributes:true,attributeFilter:['open']});
 
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
@@ -538,25 +541,43 @@ export function mountMap(canvas,callbacks,mini){
   };
   img.src='./art/scenery-variant-b-v206.webp'
  }
- function naturalProp(feature,x,y,r,variant=0){
+ function windCanopy(k,variant,cell,left,top,size,draw){
+  const f=foliageFrame,r=view.r;if(!f||k===null||f.records.length>=f.budget||!world.geo.around(k,1).every(t=>world.seen.has(t)))return false;
+  const patch=foliagePatch(variant,cell);if(!patch)return false;
+  const box=foliageScreenBox(patch,left,top,size);if(!foliageClear(box,w,h,f.obstacles))return false;
+  // Later-painted neighbouring scenery must not be crossed by the raised
+  // leaf patch. Earlier scenery retains the same intended depth overlap.
+  for(const n of world.geo.adjacent(k)){if(n<=k||!world.seen.has(n)||!['forest','mountain','hill','desert','tundra'].includes(world.map[n].terrain))continue;
+   const [x,y]=pos(n),values=landscape(n),feature=terrainFeature(values);if(feature.i<0)continue;
+   if(riverChannel(world.map[n])){const [bx,by]=bankPosition(world.map[n],pos,r);if(!foliageClear(box,w,h,[{x:bx-r*.4,y:by-r*.35,w:r*.8,h:r*.65}]))return false;continue}
+   const neighbors=values.terrain==='forest'&&values.detail>.54?edgeNeighbors(n).filter(t=>world.seen.has(t)&&world.map[t]?.terrain==='forest'&&!world.state.improvements[t]).length:0;
+   for(const v of [0,1,2])for(const part of terrainComposition(values,feature,v,neighbors,false)){
+    const cell=terrainPropCell({...values,riverBank:!!world.map[n].riverBank},part.i,part.variant),base=r*part.scale,g=part.variant?terrainPropVariant(part.i,base,part.variant,cell):{size:base,top:-base*.78},left=x+r*part.x-g.size/2,top=y+r*part.y+g.top;
+    if(!foliageClear(box,w,h,[foliageNeighborBounds(part.variant,cell,left,top,g.size)]))return false
+   }
+  }
+  if(!foliageWind.ready(patch.file))return false;
+  cutFoliagePath(ctx,patch,left,top,size,draw);f.records.push({key:k+':'+variant+':'+cell,tile:k,patch,cell,left,top,size});f.obstacles.push(box);return true
+ }
+ function naturalProp(feature,x,y,r,variant=0,windTile=null){
   if(feature.i<0)return true
   if(!naturalRequested){naturalRequested=true;naturalArt.src='./art/scenery-variety-v75.webp'}
   if(variant===1&&!naturalVariant){naturalVariant=new Image();naturalVariant.onload=()=>schedule();naturalVariant.src='./art/scenery-variant-a-v191.webp'}
   const wide=variant===2&&!terrainThirdKitAllowed(w,h),cell=variant===2?feature.sheetIndex??feature.i:feature.i;
-  if(wide){if(!wideThirdCells)return false;const {size,top}=terrainPropVariant(feature.i,r*feature.scale,2,cell);ctx.drawImage(wideThirdCells[cell],x+r*feature.x-size/2,y+r*feature.y+top,size,size);return true}
+  if(wide){if(!wideThirdCells)return false;const {size,top}=terrainPropVariant(feature.i,r*feature.scale,2,cell),left=x+r*feature.x-size/2,upper=y+r*feature.y+top,draw=()=>ctx.drawImage(wideThirdCells[cell],left,upper,size,size);if(!windCanopy(windTile,2,cell,left,upper,size,draw))draw();return true}
   if(variant===2&&!naturalThird){naturalThird=new Image();naturalThird.onload=()=>schedule();naturalThird.onerror=()=>schedule();naturalThird.src='./art/scenery-variant-b-v206.webp'}
   const active=variant===2&&naturalThird?.complete&&naturalThird.naturalWidth?2:variant===1&&naturalVariant?.complete&&naturalVariant.naturalWidth?1:0,art=active===2?naturalThird:active===1?naturalVariant:naturalArt;
   if(!art.complete||!art.naturalWidth)return false
   const sourceCell=active===2?cell:feature.i,sw=art.naturalWidth/4,sh=art.naturalHeight/4,original=r*feature.scale,{size,top}=active?terrainPropVariant(feature.i,original,active,sourceCell):{size:original,top:-original*.78};
-  ctx.drawImage(art,(sourceCell%4)*sw,Math.floor(sourceCell/4)*sh,sw,sh,x+r*feature.x-size/2,y+r*feature.y+top,size,size)
+  const left=x+r*feature.x-size/2,upper=y+r*feature.y+top,draw=()=>ctx.drawImage(art,(sourceCell%4)*sw,Math.floor(sourceCell/4)*sh,sw,sh,left,upper,size,size);if(!windCanopy(windTile,active,sourceCell,left,upper,size,draw))draw()
   return true
  }
- function naturalPart(part,values,k,x,y,r,sheet){
-  if(sheet!==2)return naturalProp(part,x,y,r,sheet);
+ function naturalPart(part,values,k,x,y,r,sheet,windTile=null){
+  if(sheet!==2)return naturalProp(part,x,y,r,sheet,windTile);
   // The willow is drawn only by a real neighbouring revealed river. Do not
   // query hidden geography or modify the ground material/phase pipeline.
   const riverBank=part.i===9&&values.terrain==='forest'&&!!world.map[k].riverBank&&edgeNeighbors(k).some(n=>world.seen.has(n)&&riverChannel(world.map[n]));
-  return naturalProp({...part,sheetIndex:terrainPropCell({...values,riverBank},part.i,sheet)},x,y,r,sheet);
+  return naturalProp({...part,sheetIndex:terrainPropCell({...values,riverBank},part.i,sheet)},x,y,r,sheet,windTile);
  }
  function naturalLandscape(k,x,y,r,regional){
   const values=landscape(k),feature=terrainFeature(values),portrait=terrainThirdKitAllowed(w,h),chosen=terrainPropSheet(world.state.seed,...xy(k),true);
@@ -567,7 +588,7 @@ export function mountMap(canvas,callbacks,mini){
   if(regional||values.terrain!=='forest')return naturalPart(feature,values,k,x,y,r,variant);
   const neighbors=values.detail>.54?edgeNeighbors(k).filter(n=>world.seen.has(n)&&world.map[n]?.terrain==='forest'&&!world.state.improvements[n]).length:0;
   const group=terrainComposition(values,feature,variant,neighbors,regional);
-  let drawn=false;for(const part of group)drawn=naturalPart(part,values,k,x,y,r,part.variant)||drawn;
+  let drawn=false;for(const [i,part] of group.entries())drawn=naturalPart(part,values,k,x,y,r,part.variant,i===group.length-1?k:null)||drawn;
   return drawn;
  }
 
@@ -750,7 +771,7 @@ export function mountMap(canvas,callbacks,mini){
   for(const [id,tiles] of routes)rivalMotion.set(id,{id,tiles,offset:unitOffset(before,id,tiles[0]),start,duration:Math.min(1100,Math.max(350,(tiles.length-1)*220))});
   if(rivalMotion.size)schedule()
  }
- function clearMotion(){cloudShadowLayer.hide();fishLayer.hide();waterLayer.hide();mistLayer.hide();gateLayer.hide();motion=null;work=null;clearBattleFX();eventFX=[];if(eventExpiryTimer!==null){clearTimeout(eventExpiryTimer);eventExpiryTimer=null;}friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
+ function clearMotion(){hairLayer.pause();cloudShadowLayer.hide();fishLayer.hide();waterLayer.hide();mistLayer.hide();gateLayer.hide();motion=null;work=null;clearBattleFX();eventFX=[];if(eventExpiryTimer!==null){clearTimeout(eventExpiryTimer);eventExpiryTimer=null;}friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
  function friendlyPosition(m,t){
   const f=t*t*(3-2*t),z=t*(m.tiles.length-1),i=Math.floor(z),p=pos(m.tiles[i]),q=pos(m.tiles[i+1]),v=z-i;
   const end=unitOffset(world.state,m.id,m.tiles.at(-1)),sx=m.offset[0]+(end[0]-m.offset[0])*f,sy=m.offset[1]+(end[1]-m.offset[1])*f;
@@ -1063,6 +1084,19 @@ export function mountMap(canvas,callbacks,mini){
  const cityTiles=new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities),...cityStates(world.state)].map(c=>c.tile)),passTiles=world.state.mountainPass===1?new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities)].filter(c=>c.buildings.includes('mountain-pass')).map(c=>c.passTile)):null;
  const gates=revealedGatePlaces({visible:onScreen(2),seen,map:world.map,state:world.state,pos,r,w,h,adjacent}),gateAt=new Map(gates.map(p=>[p.tile,p]));
  if(!tactical)for(const place of gates)paintGateGround(ctx,place);
+ foliageFrame=null;
+ if(!regional&&r>=30&&mapVisible()&&mode==='landscape'&&!reduced.matches&&!mapDialog?.open&&!aimTarget&&!motion&&!friends.size&&!rivals.size&&!work&&!battleFX.length&&!eventFX.length&&!drag?.moved&&!pin&&!previewPath.length){
+  const obstacles=[...chromeBoxes];
+  const reserve=(k,rx,up,down)=>{if(!seen.has(k))return;const [x,y]=pos(k);if(x+rx*r<0||x-rx*r>w||y+down*r<0||y-up*r>h)return;obstacles.push({x:x-rx*r,y:y-up*r,w:rx*2*r,h:(up+down)*r})};
+  for(const u of [...world.state.units,...world.state.rivals.flatMap(q=>q.units||[]),...frontierVisible(world.state,seen)])reserve(u.tile,1.0,1.65,.75);
+  for(const k of cityTiles)reserve(k,2.0,2.1,1.10);
+  for(const p of gates)obstacles.push({x:p.left-5,y:p.top-5,w:p.size+10,h:p.size+10});
+  for(const k of urban?.byTile.keys()||[])reserve(k,1.15,1.5,.65);
+  for(const k of onScreen(1))if(seen.has(k)&&world.map[k].resource)reserve(k,.70,.45,.78);
+  if(selection>=0)reserve(selection,1,1.1,.9);
+  for(const k of reachable.keys())reserve(k,.25,.65,.12);
+  foliageFrame={budget:foliageBudget(w,h),obstacles,records:[]};
+ }
  let fortOccupants=null;
  for(const k of onScreen(2)){if(!seen.has(k))continue;let [x,y]=pos(k);if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue;
    const t=world.map[k],imp=world.state.improvements[k],n=rnd(k*117+9),o=rnd(k*31+8),occupied=cityTiles.has(k);
@@ -1261,7 +1295,8 @@ export function mountMap(canvas,callbacks,mini){
  for(const paint of leaderPainters)paint();
  if(!tactical)for(const f of figures)if(!f.embarked)unitShadow(f,regional);
 
- startDetailFigures();
+ hairLayer.begin();startDetailFigures();
+ const windReady=!regional&&mode==='landscape'&&mapVisible()&&!mapDialog?.open&&!reduced.matches&&!aimTarget&&!phase&&!motion&&!friends.size&&!rivals.size&&!work&&!battleFX.length&&!eventFX.length&&!drag?.moved&&!pin&&!previewPath.length;
  const crispFigures=detailFigureLimit>0&&devicePixelRatio>2&&!tactical&&!regional&&mapVisible()&&!phase&&!motion&&!rivals.size&&!work&&!battleFX.length&&!eventFX.length&&!drag?.moved&&!pin&&!previewPath.length;
  for(const f of figures){const {u,active,x,y,cx,cy,rr,size,traveling,flip,n,ready,gait,embarked}=f;
  // No miniature pedestal: feet and wheels rest directly on the map. Only the
@@ -1276,7 +1311,14 @@ export function mountMap(canvas,callbacks,mini){
   if(u.faction&&!active){ctx.save();ctx.strokeStyle=rivalLook(u.faction-1).color;ctx.lineWidth=Math.max(2,r*.045);ctx.lineCap='round';ctx.globalAlpha=.86;ctx.beginPath();ctx.moveTo(x-rr*.58,foot+2);ctx.lineTo(x+rr*.58,foot+2);ctx.stroke();ctx.restore()}
   const bodyBox=crispFigures&&!embarked&&!frontierType(u)&&ALL_MAP_ART[n]?figureHitRect(ALL_MAP_ART[n],x,y,size,mountedFigure(n),3,!!flip):null;
   const unobstructed=bodyBox&&!badgeBoxes.some(b=>overlapArea(bodyBox,b)>0)&&!figures.some(other=>other!==f&&figureScreenBoxes(other,r,tactical).some(b=>overlapArea(bodyBox,b)>0));
-  const drawn=frontierType(u)?drawEncounter(u,x,y,size):embarked?maritime((u.faction?world.state.rivals[u.faction-1].techs:world.state.techs)?.includes('navigation')?3:2,x,y,size*.9):unobstructed&&detailFigure(u,n,x,y,size,flip,ready||active)||drawUnitArt(n,x,y,size,flip,ready||active,gait);
+  // Only unobstructed standing Atlas can detach her figure. The animation
+  // strip preserves every body pixel, including the fixed foot contact.
+  let windy=false;
+  if(windReady&&u.type==='traveler'&&!u.faction&&!embarked&&!flip&&HAIR_ART[n]){
+   const box=figureHitRect(ALL_MAP_ART[n],x,y,size,false,5),b=figureLayout(ALL_MAP_ART[n],size,false),side=MAP_ART_SIZE*b.scale;
+   if(box.x>=0&&box.y>=0&&box.x+box.w<=w&&box.y+box.h<=h&&!badgeBoxes.some(q=>!q.gatePlace&&overlapArea(box,q)>0)&&!leaderBoxes.some(q=>overlapArea(box,q)>0)&&!figures.some(other=>other!==f&&figureScreenBoxes(other,r,false).some(q=>overlapArea(box,q)>0)))windy=hairLayer.show(n,x+b.left,y+b.top,side,devicePixelRatio||1);
+  }
+  const drawn=windy|| (frontierType(u)?drawEncounter(u,x,y,size):embarked?maritime((u.faction?world.state.rivals[u.faction-1].techs:world.state.techs)?.includes('navigation')?3:2,x,y,size*.9):unobstructed&&detailFigure(u,n,x,y,size,flip,ready||active)||drawUnitArt(n,x,y,size,flip,ready||active,gait));
   if(!drawn)label(frontierType(u)?.marker||(u.type==='traveler'?'AT':unitGlyph[u.type]),x,y,Math.max(18,rr*1.5),active?'#ffefb6':'#e5f2df');
   else if(frontierType(u)){body=frontierFigureRect(u,x,y,size,5);badgeBoxes.push(body)}else if(!embarked&&ALL_MAP_ART[n]){body=figureHitRect(ALL_MAP_ART[n],x,y,size,mountedFigure(n),5,!!flip);badgeBoxes.push(body)}
  }
@@ -1291,7 +1333,7 @@ export function mountMap(canvas,callbacks,mini){
  if((isMilitary(u)||frontierType(u))&&(tactical||active||health(u)<(frontierType(u)?.maxHP??100))){const bw=Math.max(19,r*.56),hh=4,px=x-bw/2,py=tactical?y-rr-8:foot-size*(mountedFigure(n)?1.05:.84)-7;ctx.fillStyle='#101510';ctx.fillRect(px-1,py-1,bw+2,hh+2);ctx.strokeStyle=active?'#e3ca85':'#9a8a6c';ctx.lineWidth=.7;ctx.strokeRect(px-1,py-1,bw+2,hh+2);ctx.fillStyle=u.faction||frontierType(u)?'#d17a64':'#8cceac';ctx.fillRect(px,py,bw*health(u)/(frontierType(u)?.maxHP??100),hh);const rank=veteranRank(u);if(rank&&r>=28&&(active||tactical)){ctx.fillStyle='#ffdf88';for(let k=0;k<rank;k++){const cx=x+(k-(rank-1)/2)*5;ctx.beginPath();ctx.moveTo(cx-2.5,py-3);ctx.lineTo(cx,py-6.5);ctx.lineTo(cx+2.5,py-3);ctx.closePath();ctx.fill()}}badgeBoxes.push({x:px,y:py-(rank&&r>=28&&(active||tactical)?7:0),w:bw,h:hh+(rank&&r>=28&&(active||tactical)?7:0)})}
  unitTargets.push({id:u.id,hostile:!!frontierType(u),faction:u.faction||0,tile:u.tile,x,y:tactical?y:y-size*.42,r:tactical?Math.max(14,rr):Math.max(8,size*.44),body});
  }
- finishDetailFigures(!crispFigures);
+ hairLayer.finish();finishDetailFigures(!crispFigures);
  // The numbers are actual Sprout path costs, not distance estimates.
  if(!regional&&!phase&&reachable instanceof Map&&r>=25){for(const [k,cost] of reachable){if(!tactical&&cost===1)continue;if(cityTiles.has(k)||unitGroups.has(k))continue;const [cx,cy]=pos(k);if(cx<-r||cx>w+r||cy<-r||cy>h+r)continue;const spot=openBadgeSlot(cx,cy,r,Math.min(10,Math.max(7,r*.16)),cx,cy-r*.32,badgeBoxes);if(!spot)continue;const {x,y,br}=spot,value=movementCostLabel(reachable,k);if(!value)continue;ctx.beginPath();ctx.arc(x,y,br,0,2*Math.PI);ctx.fillStyle='#102c3be8';ctx.fill();ctx.strokeStyle='#b9e4e8';ctx.lineWidth=1;ctx.stroke();ctx.font='750 '+Math.max(9,br)+'px system-ui';ctx.fillStyle='#d6f4f0';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(value,x,y);badgeBoxes.push({x:x-br,y:y-br,w:br*2,h:br*2})}}
  finishAim();
@@ -1366,6 +1408,7 @@ export function mountMap(canvas,callbacks,mini){
   fishLayer.show(fishSchools({visible:onScreen(1),seen,map:world.map,pos,r,w,h,excluded,obstacles:[...figureBoxes,...badgeBoxes,...leaderBoxes,...chromeBoxes,...buildingTargets],seed:world.state.seed}));
  }
 
+ foliageWind.show(foliageFrame?.records||[]);
  let vg=ctx.createLinearGradient(0,0,0,h);vg.addColorStop(0,'#081e2933');vg.addColorStop(.16,'#081e2900');vg.addColorStop(.84,'#081e2900');vg.addColorStop(1,'#081e2940');ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
  }
  function zoom(f,x=w/2,y=h/2){if(!world)return;manualView=true;if(motion)motion.follow=false;const min=regionalMapMinRadius(w,h,world.geo);let nr=Math.max(min,Math.min(Math.max(78,localMapMinRadius(w,h)*1.35),view.r*f)),rat=nr/view.r;view.x=x-(x-view.x)*rat;view.y=y-(y-view.y)*rat;view.r=nr;clampView();schedule()}

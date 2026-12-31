@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.10',
+ version:'2.11',
  cards:Object.freeze([
+  {kind:'Living character',title:'Wind in Atlas’s hair',detail:'Loose locks move in the breeze; her face, clothing, feet and equipment stay fixed.',art:'art/atlas-jackson.webp',layout:'portrait'},
+  {kind:'Living landscape',title:'Leaves in the breeze',detail:'Real illustrated tree crowns flex in the wind. Trunks and ground stay firmly planted.',art:'art/living-coast-v209.webp',layout:'landscape'},
   {kind:'Living landscape',title:'Clouds you can actually see',detail:'Larger, darker cloud shadows cross known terrain twice as quickly, even early in a journey.',art:'art/living-coast-v209.webp',layout:'landscape'},
   {kind:'Living landscape',title:'The coast comes alive',detail:'Larger flocks, swimming fish and drifting cloud shadows animate without map redraws.',art:'art/living-coast-v209.webp',layout:'landscape'},
   {kind:'Desktop landscape',title:'Rich scenery, even when zoomed out',detail:'Sixteen previously portrait-only paintings now use small decoded sprites on wide maps.',art:'art/scenery-variant-b-v206.webp',layout:'square'},
