@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.14',
+ version:'2.15',
  cards:Object.freeze([
+  {kind:'Short roguelike expedition',title:'The Closing Gate',detail:'Clear the gate raiders, recover a relic and return to your city by turn 16.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
+  {kind:'Battlefield relationships',title:'Fight beside a sworn companion',detail:'Earn mutual bonds; a ready partner adds up to +8 attack once per turn.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Parallel Earth builds',title:'Three powerful tradition combinations',detail:'Match a world law, a tradition and real terrain or buildings for passive city bonuses.',art:'art/living-coast-v209.webp',layout:'landscape'},
   {kind:'Living landscape',title:'Sunlight through the clouds',detail:'Warm drifting light shares the same cloud-shadow layer. The cool terrain stays crisp.',art:'art/living-coast-v209.webp',layout:'landscape'},
   {kind:'Chrono gates',title:'A window into another world',detail:'Awakened gates glow with soft flowing mist and tiny motes. Dormant ruins remain quiet.',art:'art/home-atlantis-v26.webp',layout:'landscape'},
   {kind:'Battle feedback',title:'Feel the impact',detail:'Directional contact sparks replace rings, following the actual strike and counterattack.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},

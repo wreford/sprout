@@ -1,5 +1,6 @@
 // New location-first menus use deterministic offers. Old duration/route APIs
 // remain available for replaying saved worlds and older callers unchanged.
+import {closingGateRoute} from './closing-gate.js';
 import {BROKEN_UNION} from './broken-union.js';
 import {chapterSettings} from './atlas-saga.js?v=97-mastery';
 import {chronoDuration,chooseChronoJump,firstChronoRoute,CHRONO_JUMPS} from './chrono-jumps.js?v=99-harvest';
@@ -22,7 +23,8 @@ function profileFor(seed,history,region,route){
  if(route==='peril')return slot===0?'marathon':'epic';
  return profiles[slot];
 }
-const quote=j=>JSON.stringify([j.id,j.seed,j.history.id,j.duration.id,j.arrival.region,j.arrival.year,j.settings.size,j.settings.rivals,j.settings.difficulty,j.settings.pace,j.settings.turnLimit,j.goals,...(j.history.id===BROKEN_UNION?[j.settings.cityStateDensity,j.settings.cityStateStrength]:[])]);
+const withMicroChallenge=j=>j.duration.id==='micro'&&!j.history.era?{...j,route:closingGateRoute(j.route),goals:closingGateRoute(j.route).goals,settings:{...j.settings,frontierEncounters:1,frontierPressure:1,frontierTactics:1}}:j;
+const quote=j=>JSON.stringify([j.id,j.seed,j.history.id,j.duration.id,j.arrival.region,j.arrival.year,j.settings.size,j.settings.rivals,j.settings.difficulty,j.settings.pace,j.settings.turnLimit,j.goals,...(j.route?.trial?[j.route.trial]:[]),...(j.history.id===BROKEN_UNION?[j.settings.cityStateDensity,j.settings.cityStateStrength]:[])]);
 export function destinationJumpOptions(G,rootSeed,chapterId,baseSeed,profile=4){
  // A new explicitly chosen destination can have distinct historical divergence
  // even in an old archive. Already stored chapters and the old API never change.
@@ -47,7 +49,7 @@ export function firstDestinationOptions(G,rootSeed){
   const duration=chronoDuration(location),size=duration.size??'grand',rivals=duration.rivals??8,settings={id:'random',region,parallel:history.id,size,rivals,difficulty:'normal',pace:'marathon',turnLimit:duration.turnLimit};
   const arrival=actualArrival(G,seed,settings,history),place=history.name+'|'+arrival.region;
   if(places.has(place))continue;places.add(place);
-  const route={...firstChronoRoute(size,rivals,location),destinationVersion:1},dest={id:String(seed),seed,rootSeed,history,arrival,duration,settings,route,goals:route.goals,fresh:duration.fresh[1]};
+  const route={...firstChronoRoute(size,rivals,location),destinationVersion:1},dest=withMicroChallenge({id:String(seed),seed,rootSeed,history,arrival,duration,settings,route,goals:route.goals,fresh:duration.fresh[1]});
   offered.set(location,{...dest,quote:quote(dest)})
  }
  // New first arrivals append a dedicated optional location card for this

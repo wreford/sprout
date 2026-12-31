@@ -1,6 +1,7 @@
 // Atlas is the narrative constant. The civilization is not her inventory.
 // These definitions describe successor campaigns; the engine owns transition,
 // save migration, remapping unit ids and actual carryover effects.
+import {closingGateStatus} from './closing-gate.js';
 import {freedomStatus} from './broken-union.js';
 const chapters=[
  {id:'stranded',name:'I · Stranded',art:'saga-stranded-v88.webp',scenario:'random',era:'random',region:'random',size:'compact',rivals:3,
@@ -49,6 +50,8 @@ export function discoveryGoal(chapter,era,techs,eras){
  return Math.min(techs.length,Math.max(chapter.goals.find(([k])=>k==='discoveries')?.[1]??0,before+Math.min(4,techs.length-before)))
 }
 export function chapterProgress(s,id=s.sagaChapter??'stranded',{siteCount=Infinity,discoveryTarget=s.sagaDiscoveryGoal}={}){
+ const trial=closingGateStatus(s);
+ if(trial){const chapter=chapterOf(id),atlasAlive=(s.units??[]).some(u=>u.type==='traveler');return {chapter,goals:trial.goals,complete:atlasAlive&&trial.complete,atlasAlive,next:SAGA_CHAPTERS[SAGA_CHAPTERS.indexOf(chapter)+1]??null,trial}}
  const chapter=chapterOf(id),facts={...chapterFacts(s),turns:Math.max(0,(s.turn||1)-1)},
       duration=Number.isInteger(s.chronoJump?.goals?.turns)&&s.chronoJump?.duration==='epic'?s.chronoJump.goals.turns:0,
       entries=duration>0?[...chapter.goals,['turns',duration]]:chapter.goals;

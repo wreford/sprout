@@ -347,6 +347,9 @@ formation-strength : [neighbors bond |
   ((neighbors min 2) * 3) + ((bond min 3) * 2)
 ]
 
+-- Sworn partners each contribute at most one tandem strike per turn.
+bond-assist : [bond | (((bond min 3) - 1) max 0) * 4]
+
 -- The settlement is the investment, not the settler. Value known land and
 -- access while discounting distance, hostile pressure and late expansion.
 expansion-opportunity : [cities quality travel war |
@@ -815,6 +818,18 @@ world-law-yield : [food prod gold science law coast farms library |
     "continuity", [food, prod, gold, science + (library * 2)],
     "sea-league", [food, prod + coast, gold + (coast * 2), science],
     "green-covenant", [food + (farms min 3), prod, gold, science],
+    any, [food, prod, gold, science]
+  ]
+]
+
+-- One local world law plus one founding tradition can make an otherwise
+-- ordinary city work differently. No stacking per farm/fish/mountain, and
+-- never multiplied by the pantheon strength or awarded as a lump sum.
+world-law-combo : [food prod gold science law tradition library harbor granary coast mountain fish farms |
+  law match [
+    "continuity", [food, prod, gold + (if ((tradition = "stars") and (library > 0) and (mountain > 0)) [3, 0]), science],
+    "sea-league", [food, prod + (if ((tradition = "sea") and (harbor > 0) and (coast > 0) and (fish > 0)) [3, 0]), gold, science],
+    "green-covenant", [food, prod + (if ((tradition = "harvest") and (granary > 0) and (farms >= 2)) [3, 0]), gold, science],
     any, [food, prod, gold, science]
   ]
 ]

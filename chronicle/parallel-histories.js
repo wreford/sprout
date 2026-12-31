@@ -1,4 +1,5 @@
 import {BROKEN_UNION,UNION_ART,UNION_FACT,UNION_FICTION,newFreedomNetwork,freedomCourts} from './broken-union.js';
+import {closingGateMarks} from './closing-gate.js';
 import {caravanRescueReceipt} from './caravan-rescue.js';
 import {ruinExpeditionReceipt} from './ruin-encounters.js';
 import {riverCharterComplete} from './river-charter.js';
@@ -130,7 +131,9 @@ export function parallelMarks(s,chapter){
  if(s.riverStories===1&&riverCharterComplete(s))add('project',['river-charter']);
  if(ruinExpeditionReceipt(s))add('project',['ruin-expedition']);
  if(s.scenario?.parallel===BROKEN_UNION&&s.freedomNetwork?.version===1&&s.freedomNetwork.receipt?.key==='lantern-road')add('project',['lantern-road']);
+ if(s.bondTactics===1&&s.bondTandemReceipt===1)add('mastery',['tandem-strike']);
  if(caravanRescueReceipt(s))add('project',['caravan-rescue']);
+ for(const mark of closingGateMarks(s))seen.add(mark);
  return [...seen].sort()
 }
 export function parallelLegacy(completed={}){

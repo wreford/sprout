@@ -5,6 +5,10 @@ const read=readFileSync(new URL('game.sp',import.meta.url),'utf8')
 const trace=C.traceAot()
 const e=await createEngine(read,{cache:false,aot:false})
 const fixtures=[
+ ...[0,1,2,3].map(n=>['bond-assist',n]),
+ ['world-law-combo',[4,5,6,7,'continuity','stars',1,0,0,0,1,0,0]],
+ ['world-law-combo',[4,5,6,7,'sea-league','sea',0,1,0,1,0,1,0]],
+ ['world-law-combo',[4,5,6,7,'green-covenant','harvest',0,0,1,0,0,0,2]],
  ...[1,18,30,60].flatMap(h=>[false,true].map(f=>['frontier-pressure',[24,h,60,f]])),
  ...[0,21,30,31,60].map(h=>['frontier-parley',[h,60,16]]),
  ...[0,6,9,15].flatMap(n=>[0,55,97,100].map(h=>['equipment-healing',[n,h]])),

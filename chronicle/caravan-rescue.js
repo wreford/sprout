@@ -5,7 +5,7 @@ export const RESCUE_COST=10,RESCUE_TURNS=6;
 export function caravanRescueOffer(s,id){
  if(s.caravanRescue!==1||s.factionName||s.landing||s.victory||s.caravanContract||!s.cities?.length)return null;
  const target=frontierVisible(s).find(q=>q.id===id&&q.type==='frontier-raider');
- if(!target||target.hp!==frontierType(target).maxHP||!s.units.some(u=>u.type==='traveler'))return null;
+ if(!target||target.closingGateGuardian===1||target.hp!==frontierType(target).maxHP||!s.units.some(u=>u.type==='traveler'))return null;
  return {target:id,cost:RESCUE_COST,deadline:s.turn+RESCUE_TURNS,ready:s.gold>=RESCUE_COST};
 }
 export function startCaravanRescue(s,id,log){

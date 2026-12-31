@@ -63,3 +63,22 @@ test('new rules survive exact save, Watch and next jump while historical snapsho
  const old=G.newArchive(48221,true,{id:'random'}),saga=beginSaga(G,old,{parallel:true}).archive,failed=G.clone(G.current(saga));failed.units=failed.units.filter(q=>q.type!=='traveler');failed.victory='Defeat · Atlas fell';failed.turn=6;const saved=G.commit(saga,G.freeze(failed),true),before=JSON.stringify(saved);
  const crossed=advanceSaga(G,E,saved,{evacuate:true,tacticalRules:2,battlefieldRules:1});assert.equal(crossed.error,'');assert.equal(G.current(crossed.archive).battlefieldRules,1);assert.equal(JSON.stringify(saved),before);assert(!G.current(saved).battlefieldRules);
 });
+
+test('earned ready partners strike together once per turn; same preview, opponent rules and permanent receipt',async()=>{
+ const {s,map,enemy,from,hill,g}=field();s.bondTactics=1;
+ const a=unit(800,'archer',from,2,100,{bond:{id:801,level:3,turn:0}}),b=unit(801,'archer',hill,2,100,{bond:{id:800,level:3,turn:0}});s.units=[a,b];s.rivals[0].units=[unit(900,'shieldguard',enemy)];
+ assert.equal(g.distance(from,hill),1);assert(g.distance(hill,enemy)<=2);
+ const q=quote(s,map,a,900),legacy=G.clone(s);delete legacy.bondTactics;
+ assert.equal(q.bondAssist.bonus,8);assert.equal(q.damage,quote(legacy,map,a,900).damage+8);
+ const level2=G.clone(s);for(const u of level2.units)u.bond.level=2;assert.equal(quote(level2,map,level2.units[0],900).bondAssist.bonus,4);
+ for(const patch of [{mp:0},{tile:from},{bondAssistTurn:s.turn},{bond:{id:999,level:3}},{hp:0}]){
+  const other=G.clone(s);Object.assign(other.units[1],patch);assert.equal(quote(other,map,other.units[0],900).bondAssist,undefined)
+ }
+ const before=JSON.stringify(s);const out=attack(s,map,a,900);assert.equal(out.error,'');assert.equal(out.battle.damage,q.damage);assert.deepEqual(out.battle.presentation.bondAssist,q.bondAssist);assert.equal(JSON.stringify(s),before);
+ const ready=out.state.units.find(u=>u.id===801);assert.equal(ready.mp,2);assert.equal(ready.bondAssistTurn,s.turn);assert.equal(out.state.bondTandemReceipt,1);
+ assert.equal(quote(out.state,map,ready,900).bondAssist,undefined);
+ const second=attack(out.state,map,ready,900);assert.equal(second.error,'');assert(!second.battle.presentation.bondAssist);
+ const {parallelMarks}=await import('./parallel-histories.js');assert(parallelMarks(out.state,'stranded').includes('mastery:tandem-strike'));assert(!parallelMarks(s,'stranded').includes('mastery:tandem-strike'));
+ const next=G.clone(out.state);next.turn++;next.units.forEach(u=>u.mp=2);assert.equal(quote(next,map,next.units[0],900).bondAssist.bonus,8);
+ const rival=G.clone(s);rival.rivals[0].units=s.units.map(u=>({...u}));rival.units=[unit(900,'shieldguard',enemy)];const p=G.rivalPerspective(rival,0);assert.equal(p.bondTactics,1);const pq=quote(p,map,p.units[0],900);assert.equal(pq.bondAssist.bonus,8);assert.equal(attack(p,map,p.units[0],900).battle.damage,pq.damage);
+});

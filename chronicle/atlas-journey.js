@@ -1,3 +1,4 @@
+import {closingGateStatus} from './closing-gate.js';
 // Presentation/read model for Atlas, sharing the authoritative movement and
 // expedition rules. A selected gate is stable; no hidden map tiles, implicit
 // purchases, or completed expeditions are ever revealed/repeated.
@@ -54,12 +55,14 @@ function routeData(engine,s,map){
 }
 // `on` says she is on her way by herself; `danger` that an enemy holds her up.
 export function atlasJourneyStatus(engine,s,map,target=null){
- const {hero,charge,gates}=routeData(engine,s,map);target??=hero?.journey?.gate??null;const on=G.journeying(hero)&&target===hero.journey.gate,danger=on&&G.enemyNear(s,hero);
- const gate=gates.find(g=>g.tile===target)||gates.find(g=>!g.visited)||null;
- const title=gate?(gate.attuned?gate.name:'Ancient ruins'):'Find an ancient gate';
+ const {hero,charge,gates}=routeData(engine,s,map);const trial=closingGateStatus(s);target??=trial?.gate??hero?.journey?.gate??null;const on=G.journeying(hero)&&target===hero.journey.gate,danger=on&&G.enemyNear(s,hero);
+ const specific=gates.find(g=>g.tile===target),guardedUnknown=trial?.gate===target&&!specific&&!trial.complete;
+ const gate=specific||(!guardedUnknown?gates.find(g=>!g.visited):null)||null;
+ const title=gate?(trial?.gate===gate.tile&&!trial.complete?'Closing Gate':gate.attuned?gate.name:'Ancient ruins'):'Find an ancient gate';
  if(!hero)return {title:'Atlas unavailable',detail:'The relic satchel is at your capital.',gate:null,action:null,gates,charge};
  if(s.victory)return {title:'Journey complete',detail:'Continue in a new timeline.',gate,action:null,gates,charge};
  if(G.resting(hero))return {title:'Atlas is resting',detail:'Wake her to resume the journey.',gate,action:null,gates,charge};
+ if(guardedUnknown)return {title:'Closing Gate',detail:'Explore the nearby frontier to find the guarded gate.',gate:null,action:null,gates,charge};
  if(!gates.length)return {title,detail:charge?'Explore with a scout or use the Wayfinder to reveal ruins.':'Explore with a scout to reveal ruins.',gate:null,action:null,gates,charge};
  if(!gate)return {title:'Known worlds explored',detail:'Explore new land to discover another gate.',gate:null,action:null,gates,charge};
  const detail=gate.visited?'This world has already been explored. Select another gate.':gate.status+(gate.cooldown&&!gate.adjacent?' · '+gate.cooldown+' turn'+(gate.cooldown===1?'':'s')+' until ready':'');
@@ -86,7 +89,14 @@ export function atlasGatesMenu(engine,s,map,target=null){
 
 // The compact map inspector must fit without scrolling on an in-app phone
 // viewport. Full destination details remain one tap away in the gates menu.
+export function closingReturnOrder(engine,s,map,u=s.units.find(x=>x.type==='traveler')){
+ const q=closingGateStatus(s);if(!q?.artifact||!q.guard||q.complete||q.failed||u?.type!=='traveler'||!u.mp||G.resting(u)||u.tile===q.homeTile)return null;
+ const plan=G.travelPlan(engine,s,map,u.tile,{knownOnly:true,maxEdge:G.movement(u)}),route=plan.route(q.homeTile),tile=route?.filter(k=>k!==u.tile&&plan.dist.get(k)<=u.mp).at(-1);
+ return tile===undefined?null:{type:'move',unit:u.id,tile,knownOnly:true}
+}
 export function atlasCompactJourney(engine,s,map,target=null,{suppressStep=false}={}){
+ const trial=closingGateStatus(s);
+ if(trial?.artifact&&trial.guard&&!trial.complete&&!trial.failed&&target===null){const order=closingReturnOrder(engine,s,map);return '<div class="atlas-compact" aria-label="Closing Gate return"><button class="atlas-status" type="button" data-do="saga-show"><strong>Return to the first city</strong><small>'+esc(trial.remaining+' turns left · relic recovered')+'</small><span aria-hidden="true">›</span></button>'+(!suppressStep&&order?'<button class="atlas-step primary" data-do="closing-return">Return</button>':'')+'</div>'}
  const q=atlasJourneyStatus(engine,s,map,target),g=q.gate,remaining=q.gates.filter(x=>!x.visited).length,hero=routeData(engine,s,map).hero;
  const label=q.action?.type==='restore-gate'?'Restore':q.action?.type==='attune-gate'?'Awaken':q.action?.type==='expedition-open'?'Enter':q.action?.type==='move'?'Travel':q.planOrder?.wait?'Wait here':q.planOrder?'Auto travel':''
  const going=q.on&&(!q.action||q.action.type==='move'),auto=atlasExploring(hero),manualDecision=['restore-gate','expedition-open'].includes(q.action?.type);
@@ -100,7 +110,7 @@ export function atlasCompactJourney(engine,s,map,target=null,{suppressStep=false
   going?q.gate.adjacent?q.detail:Number.isFinite(g.cost)?counted(g.cost,'move')+' to go · auto':q.detail:
   q.action?.type==='move'?counted(g.cost,'move')+' to gate':q.action?.type==='restore-gate'?q.detail:q.action?.type==='attune-gate'?'Ready to awaken':q.action?.type==='expedition-open'?'Ready to enter':
   !q.gates.length?'Explore for ruins':g?.visited?'World explored':q.detail.replace('Atlas is resting','Resting').replace('Wake her to resume the journey.','Resting · wake to travel').replace('Explore new land to discover another gate.','Explore for another gate'));
- const heading=seeking?'Auto exploration':g?(g.attuned?g.name:'Ancient ruins'):'Gates'+(remaining?' '+remaining:'');
+ const heading=seeking?'Auto exploration':g?(trial?.gate===g.tile&&!trial.complete?'Closing Gate':g.attuned?g.name:'Ancient ruins'):'Gates'+(remaining?' '+remaining:'');
  const full=seeking?heading+' · '+short:q.title+' · '+q.detail+(g?' · '+g.x+', '+g.y:'');
  return '<div class="atlas-compact" aria-label="Atlas journey"><button class="atlas-status" type="button" data-do="atlas-gates" aria-label="Gates: '+esc(full)+'" title="'+esc(full)+'"><strong>'+esc(heading)+'</strong><small>'+esc(short)+'</small><span aria-hidden="true">›</span></button>'+(suppressStep||seeking?'':going&&auto?'':going?'<button class="atlas-step" type="button" data-do="atlas-journey-stop" aria-label="Stop the journey">Stop</button>':label?'<button class="atlas-step primary" type="button" data-do="atlas-gate-step" data-id="'+g.tile+'" title="'+esc(full)+'" aria-label="'+(q.planOrder?(q.planOrder.wait?'Wait for gate':'Travel automatically to gate'):label+' gate')+'">'+label+'</button>':'')+'</div>'
 }
@@ -151,6 +161,7 @@ export function atlasDecision(engine,s,map,u=s.units.find(x=>x.type==='traveler'
 // The main action answers what pressing it actually does. A named auto
 // order is explicit, and paid restoration or combat remain manual decisions.
 export function atlasNextAction(engine,s,map,u){
+ const home=closingReturnOrder(engine,s,map,u);if(home)return {kind:'return',label:'Return home',tile:home.tile};
  if(u?.type!=='traveler'||s.landing||s.victory||G.resting(u)||!u.mp||G.enemyNear(s,u))return {kind:'manual',label:'Order Atlas'};
  const decision=atlasDecision(engine,s,map,u);
  if(decision)return {kind:'enter',label:'Enter gate',tile:decision.tile};

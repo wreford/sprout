@@ -1,3 +1,4 @@
+import {closingGateFailed,closingGateEnabled,closingGateReturnReceipt} from './closing-gate.js';
 import {lifetimeMarks,ledgerOf,runKey} from './legacy-profile.js?v=99-harvest'
 import {jumpBonusMarks} from './chrono-jumps.js?v=99-harvest'
 // Atlas remembers the journey; each civilization starts over.
@@ -74,8 +75,9 @@ export function masteryStatus(archive){
  const available=earned-spent,id=archive?.saga?.active,current=archive?.branches?.[archive.active]?.history?.at(-1)
  // Show a preview of present achievements, not spendable marks. Reopened
  // chapters cannot preview or receive their award a second time.
- const emergency=!!current&&(current.victory?.startsWith('Defeat')||!current.units?.some(u=>u.type==='traveler'));
- const pendingMarks=enabled&&current&&id&&!Object.hasOwn(completed,id)&&!Object.hasOwn(ledgerOf(archive),runKey(archive.saga)+'|'+id)?parallelMarks(current,id).filter(m=>!emergency||!m.startsWith('crossing:')).length+(emergency?0:jumpBonusMarks(current,id).length):0
+ const emergency=!!current&&(current.victory?.startsWith('Defeat')||!current.units?.some(u=>u.type==='traveler')||closingGateFailed(current));
+ const unfinishedTrial=closingGateEnabled(current)&&!closingGateReturnReceipt(current);
+ const pendingMarks=enabled&&current&&id&&!Object.hasOwn(completed,id)&&!Object.hasOwn(ledgerOf(archive),runKey(archive.saga)+'|'+id)?parallelMarks(current,id).filter(m=>!(emergency||unfinishedTrial)||!m.startsWith('crossing:')).length+(emergency||unfinishedTrial?0:jumpBonusMarks(current,id).length):0
  return {enabled,legacy,lifetime,earned,spent,available,mastery,
   pendingMarks,pendingPoints:enabled?Math.floor((lifetime+pendingMarks)/MARKS_PER_MASTERY_POINT)-earned:0,
   nextAt:enabled?(earned+1)*MARKS_PER_MASTERY_POINT:null,

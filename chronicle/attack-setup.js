@@ -37,6 +37,7 @@ export function attackSetups(engine,s,map,u,targetTile=null){
    if(before&&before.remainingHP>0&&!(damageGain>=2&&hpGain>=-2||hpGain>=2&&damageGain>=-2))continue;
    const factors=[];
    if(before){
+    if(v.bondAssist&&!before.bondAssist)factors.push('Tandem strike');
     if(v.counter===0&&before.counter>0)factors.push('Avoid counter');
     else if((before.counterRiverExposure||0)>(v.counterRiverExposure||0))factors.push('Leave the ford');
     else if((v.counterTerrain||0)>(before.counterTerrain||0))factors.push('More cover');
