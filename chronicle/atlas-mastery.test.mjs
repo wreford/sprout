@@ -6,7 +6,7 @@ import {createEngine} from './engine.js'
 import {beginSaga,advanceSaga,openSagaChapter,sagaProgress} from './saga-engine.js'
 import {parallelMarks,parallelLegacy} from './parallel-histories.js'
 import {saveText,readSave} from './world-saves.js'
-import {MASTERY_PATHS,MASTERY_NODES,MASTERY_BY_ID,masteryStatus,buyMastery,masteryBuffs,masteryBenefitText,applyMasteryLanding} from './atlas-mastery.js'
+import {MASTERY_PATHS,MASTERY_NODES,MASTERY_BY_ID,masteryStatus,buyMastery,buyMasteryForLanding,masteryBuffs,masteryBenefitText,applyMasteryLanding} from './atlas-mastery.js'
 import {masteryHtml,masterySummaryHtml} from './atlas-mastery-view.js'
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),opts={id:'random',era:'foundations',rivals:3,pace:'marathon',culture:true}
 const newSaga=(parallel=true)=>beginSaga(G,G.newArchive(824201,true,opts),{parallel}).archive
@@ -140,3 +140,15 @@ test('mastery tree and CTA reveal earned points, provisional marks, real effects
 test('the mastery page always has a way back, also before the first parallel journey',()=>{
  for(const a of [G.newArchive(824201,true,opts),newSaga(false),newSaga()])assert.match(masteryHtml(a),/data-do="codex-close"/)
 })
+
+test('newly banked mastery can help the pristine next landing exactly once, then waits after founding',()=>{
+ let a=beginSaga(G,G.newArchive(824201,true,{...opts,gearTreeMode:1,equipmentMode:1}),{parallel:true,profile:5}).archive;
+ a={...a,legacyProfile:{version:1,receipts:{'earth:42|stranded':Array.from({length:28},(_,i)=>'discovery:earned-'+i)},mastery:{version:1,unlocked:[]}}};
+ const prior=G.current(a),science=prior.science;
+ for(const id of ['field-notebook','hard-lessons','memory-palace','marked-maps']){const r=buyMasteryForLanding(G,a,id);assert.equal(r.error,'');assert.equal(r.applied,true);a=r.archive}
+ const n=G.current(a);assert.equal(n.science,science+22);assert.equal(n.sagaMasteryArrival.science,22);assert.equal(n.units.find(u=>u.type==='traveler').xp,3);assert(n.explored.length>prior.explored.length);
+ const reject=buyMasteryForLanding(G,a,'field-notebook');assert(reject.error);assert.equal(reject.archive,a);
+ const found=G.transition(E,n,G.campaignMap(n),{type:'settle',unit:n.units.find(u=>u.type==='settler').id});assert.equal(found.error,'');a=G.commit(a,found.state);const priorWorld=G.current(a);
+ const r=buyMasteryForLanding(G,a,'pathfinders');assert.equal(r.error,'');assert(!r.applied);assert.equal(G.current(r.archive),priorWorld);assert(masteryStatus(r.archive).mastery.unlocked.includes('pathfinders'));
+ const restored=readSave(saveText(r.archive));assert.equal(G.current(restored).sagaMasteryArrival.science,22);
+});

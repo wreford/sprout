@@ -51,7 +51,7 @@ export function travelSettlers(engine,s,map){
 // `auto` is null when automatic orders are off, else {settings,overrides,skip}.
 // `skip` lists units the player has ordered or set aside for this turn only.
 export function automaticOrders(engine,s,map,auto,skip=auto?.skip){
- if(!auto||s.landing||s.victory)return {state:s,steps:[],motions:[],battles:[]};
+ if(!auto||s.landing||s.victory||s.cityless)return {state:s,steps:[],motions:[],battles:[]};
  return planAutomation(engine,s,map,auto.settings,new Set(skip||[]),auto.overrides||{},ORDER_LIMIT)
 }
 export function endTurn(engine,s,map,auto=null,{fresh=true}={}){

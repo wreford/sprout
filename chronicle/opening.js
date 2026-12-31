@@ -1,3 +1,5 @@
+import {firstHourEnabled} from './first-hour.js';
+import {singleCityFindChoice} from './single-city.js';
 import {geometryOf} from './world-geometry.js';
 import {ruinLoot,encounterLoot} from './atlas-pack.js?v=106-pack';
 import {RUIN_ENCOUNTERS,ruinEncounterReceipt,ruinExpeditionReceipt,encounterCostText,encounterBonusText} from './ruin-encounters.js';
@@ -141,7 +143,7 @@ export function addFind(s,key,kind,tile,{deferred=false,firstRuin=false}={}){
  s.fieldFinds=[...allFinds(s),{key,kind,tile,turn:s.turn}];return true
 }
 export function discoverFind(s,tile,seedOrder){
- if(s.openingTechBase===undefined)return false;
+ if(s.openingTechBase===undefined||(Array.isArray(s.ruinSites)&&!s.ruinSites.includes(tile)))return false;
  const delayed=s.openingPace===1&&Array.isArray(s.deferredRuins)?s.deferredRuins:[],used=[...allFinds(s).filter(q=>q.key.startsWith('ruin:')),...delayed];
  const key='ruin:'+tile;if(used.length>=RUINS.length||used.some(q=>q.key===key))return false;
  const remaining=RUINS.filter(k=>!used.some(q=>q.kind===k)),kind=remaining[Math.floor(seedOrder*remaining.length)];
@@ -162,7 +164,7 @@ function openDeferredRuin(s){
 }
 const aftermathKinds=Object.freeze({'frontier-wolves':'frontier-tracks','frontier-boar':'frontier-hunt','frontier-raider':'frontier-camp'});
 export function rememberFrontierAftermath(s,target){
- if(s.frontierStories!==1||s.factionName||target?.vaultGuardian===1||!target?.cleared||target.cleared.by!=='player')return;
+ if(s.frontierStories!==1||s.factionName||target?.vaultGuardian===1||!target?.cleared||target.cleared.by!=='player'||firstHourEnabled(s)&&s.firstHourTrail?.chart?.kind===target.type)return;
  const kind=aftermathKinds[target.type],key='aftermath:'+kind;
  if(!kind||allFinds(s).some(q=>q.key===key)||(s.deferredFrontier||[]).some(q=>q.key===key))return;
  s.deferredFrontier=[...(s.deferredFrontier||[]),{key,kind,tile:target.tile,seenTurn:s.turn,encounterId:target.id}];
@@ -182,7 +184,7 @@ export function openingMilestones(s,projectTypes){
  openDeferredFrontier(s);
  if(s.turn>50*gamePace(s).chapterScale)return;
  const count=s.techs.length-s.openingTechBase,worlds=(s.expeditions||[]).length;
- if(s.turn>=6*gamePace(s).chapterScale&&(s.cities.length>=2||count>=4||worlds>=2))addFind(s,'crossroads','crossroads',s.cities[0].tile);
+ if((s.turn>=6*gamePace(s).chapterScale&&(s.cities.length>=2||count>=4||worlds>=2))||(firstHourEnabled(s)&&s.turn>=8&&s.cities[0]?.pop>=3&&s.cities[0].buildings.includes('granary')))addFind(s,'crossroads','crossroads',s.cities[0].tile);
  const wonders=s.cities.reduce((n,c)=>n+c.buildings.filter(k=>projectTypes[k]?.type==='megaproject').length,0);
  if(s.turn>=15*gamePace(s).chapterScale&&(s.cities.length>=3||count>=8||worlds>=4||wonders))addFind(s,'horizon','horizon',s.cities[0].tile);
  if(s.turn>=25*gamePace(s).chapterScale&&(s.cities.length>=3&&count>=6||worlds>=3&&count>=5||wonders>=2))addFind(s,'exchange','exchange',s.cities[0].tile);
@@ -205,7 +207,7 @@ export function foundingChoiceText(s,q,p){
 export const findChartCount=(s,q,p)=>p?.radius&&q?.key?.startsWith('aftermath:')?geometryOf(s).around(q.tile,p.radius).filter(k=>!s.explored.includes(k)).length:0;
 export const findChoiceUseful=(s,q,p)=>!p?.radius||!!(findChartCount(s,q,p)||p.food||p.production||p.gold||p.science||p.recruit);
 export function findRewardText(p,projects,s=null,q=null){
- return [p.recruit&&projects[p.recruit].name+' joins',p.food&&'+'+p.food+' food',p.production&&'+'+p.production+' production',p.gold&&'+'+p.gold+' gold',p.science&&'+'+p.science+' science',p.radius&&(s&&q?'Chart '+findChartCount(s,q,p)+' new hexes':'Chart '+p.radius+'-hex radius')].filter(Boolean).join(' · ')
+ p=singleCityFindChoice(s,p);return [p.recruit&&projects[p.recruit].name+' joins',p.food&&'+'+p.food+' food',p.production&&'+'+p.production+' production',p.gold&&'+'+p.gold+' gold',p.science&&'+'+p.science+' science',p.radius&&(s&&q?'Chart '+findChartCount(s,q,p)+' new hexes':'Chart '+p.radius+'-hex radius')].filter(Boolean).join(' · ')
 }
 // Watch uses precisely the same offered choices and real reducer as the player.
 export function findOrder(engine,s,focus,projects,{onlyRuins=false,encounters=false}={}){
@@ -215,7 +217,7 @@ export function findOrder(engine,s,focus,projects,{onlyRuins=false,encounters=fa
  const choices=OPENING_FINDS[q.kind].choices;
  let best=0,value=-Infinity;
  for(let i=0;i<choices.length;i++){
-  const p=choices[i],count=s.units.filter(u=>u.type===p.recruit).length;
+  const p=singleCityFindChoice(s,choices[i]),count=s.units.filter(u=>u.type===p.recruit).length;
   if(!findChoiceUseful(s,q,p))continue;const charts=findChartCount(s,q,p);
   const n=engine.runPolicy('opening-find-value',[p.food||0,p.production||0,p.gold||0,p.science||0,p.recruit||'',p.recruit?pacedCost(engine,s,projects[p.recruit].cost,'production'):0,count,focus])+(charts?Math.min(12,charts)*(focus==='expansion'?2:1):0);
   if(n>value){value=n;best=i}

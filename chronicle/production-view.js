@@ -67,7 +67,7 @@ export function cityProductionAdvice(engine,s,map,c,{focus='balanced',view=null}
 // recommends. The card only points to the original illustrated choice; neither
 // claiming a reward nor selecting/changing production is implicit.
 export function expansionMilestoneOffer(s,c,advice,{planning=false,option=null}={}){
- if(!c||s.landing||s.victory||planning||c.id!==s.cities[0]?.id||advice?.key!=='settler'||option?.k!=='settler'||!option.enabled)return null;
+ if(G.singleCityEnabled(s)||!c||s.landing||s.victory||planning||c.id!==s.cities[0]?.id||advice?.key!=='settler'||option?.k!=='settler'||!option.enabled)return null;
  for(const q of G.pendingFinds(s)){
   if(!['crossroads','horizon','exchange'].includes(q.kind))continue;
   const f=G.OPENING_FINDS[q.kind],reward=f.choices.find(p=>p.recruit==='settler');
@@ -92,6 +92,7 @@ export function expansionMilestoneHtml(offer){
  return '<button class="choice expansion-milestone" type="button" data-do="opening-detail" data-key="'+esc(offer.key)+'" aria-label="Review earned milestone: '+esc(offer.title)+' · '+esc(offer.reward)+'"><span><strong>Earned milestone</strong><small>'+esc(offer.reward)+'</small></span><span aria-hidden="true">›</span></button>';
 }
 export function productionBlock(s,c,k,map,planning=false){
+ if(G.singleCityEnabled(s)&&k==='settler')return 'One city only';
  const p=G.PROJECTS[k];if(G.programOf(k)){if(planning)return 'Choose program now, not in a queue';if(c.project===k)return 'Running now';if(p.resource==='culture'&&!s.culture)return 'Begin civic development';return G.programAvailable(s,c,k)?'':'Requires '+(G.techById(p.req)?.name||p.req)}
  if(!p||p.fieldCare&&s.fieldCare!==1||p.mountainPass&&s.mountainPass!==1)return 'Unavailable';
  if(p.type!=='unit'&&c.buildings.includes(k))return 'Already built';
@@ -117,7 +118,7 @@ export function projectErrandLabel(s,key){
 }
 export function productionOptions(engine,s,map,c,category,planning,view){
  category=normalizeCategory(category);
- const entries=Object.keys(G.PROJECTS).filter(k=>projectCategory(k)===category&&(s.expandedArms===1||!EXPANDED_ARM_KEYS.includes(k))&&(s.expandedWorks===1||!G.PROJECTS[k].expandedWorks)&&(s.fieldCare===1||!G.PROJECTS[k].fieldCare)&&(s.mountainPass===1||!G.PROJECTS[k].mountainPass)),rate=view.get(c).prod;
+ const entries=Object.keys(G.PROJECTS).filter(k=>!(G.singleCityEnabled(s)&&k==='settler')&&projectCategory(k)===category&&(s.expandedArms===1||!EXPANDED_ARM_KEYS.includes(k))&&(s.expandedWorks===1||!G.PROJECTS[k].expandedWorks)&&(s.fieldCare===1||!G.PROJECTS[k].fieldCare)&&(s.mountainPass===1||!G.PROJECTS[k].mountainPass)),rate=view.get(c).prod;
  return entries.map(k=>{
   const p=G.PROJECTS[k],reason=productionBlock(s,c,k,map,planning),enabled=!reason;
   if(p.type==='program'){const output=G.programOutput(engine,s,c,k,rate);return {k,p,reason,enabled,benefit:null,cost:0,eta:null,current:c.project===k,program:output,programText:programRateText(output),replaces:'',errand:''}}

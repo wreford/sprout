@@ -27,7 +27,7 @@ export function pendingOrders(state,settings=DEFAULT_REMINDERS,waiting=new Set()
   if(!state||state.victory)return {units:[],cities:[],research:false,threats:[],count:0}
   const units=settings.units?state.units.filter(u=>unitNeedsOrder(state,u,waiting)):[]
   const cities=settings.cities?state.cities.filter(c=>!waiting.has('city:'+c.id)&&!urbanBlockedProject(state,c,c.project||queuedProjects(c)[0],map)&&(!c.project||!availableProject(state,c,c.project,map))):[]
-  const research=!!(!state.landing&&settings.research&&!waiting.has('research')&&!state.research&&techCatalog(state).some(t=>availableTech(state,t)))
+  const research=!!(!state.cityless&&!state.landing&&settings.research&&!waiting.has('research')&&!state.research&&techCatalog(state).some(t=>availableTech(state,t)))
   const threats=settings.threats?cityThreats(state).filter(c=>!waiting.has('threat:'+c.id)):[];return {units,cities,research,threats,count:units.length+cities.length+Number(research)+threats.length}
 }
 

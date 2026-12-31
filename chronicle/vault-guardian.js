@@ -11,7 +11,7 @@ export function vaultOffer(s,map,q,{geo,known,own,urban}){
  const occupied=new Set([...s.units,...s.cities,...s.rivals.flatMap(r=>[...(r.units||[]),...r.cities]),...(s.cityStates||[]),...(s.frontierSites||[])].map(u=>u.tile));
  // The monster must emerge onto visible, physically empty ground. Do not
  // erase deposits, gates, districts, settled territory or another encounter.
- const tiles=geo.adjacent(h.tile).filter(k=>geo.distance(k,q.tile)<=1&&known.has(k)&&!occupied.has(k)&&!urban.has(k)&&own[k]===-1&&['grass','forest','hill','desert','tundra'].includes(map[k]?.terrain)&&!map[k].site&&!map[k].resource&&!riverChannel(map[k])&&!s.improvements[k]);
+ const tiles=geo.adjacent(h.tile).filter(k=>geo.distance(k,q.tile)<=1&&known.has(k)&&!occupied.has(k)&&!urban.has(k)&&own[k]===-1&&['grass','forest','hill','desert','tundra'].includes(map[k]?.terrain)&&!map[k].site&&!map[k].ruin&&!map[k].resource&&!riverChannel(map[k])&&!s.improvements[k]);
  tiles.sort((a,b)=>geo.distance(q.tile,a)-geo.distance(q.tile,b)||a-b);
  const tile=tiles[0];if(tile===undefined)return null;
  const target={type:'frontier-boar',vaultGuardian:1},hp=frontierType(target).maxHP;

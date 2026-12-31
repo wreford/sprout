@@ -29,7 +29,7 @@ function context(s,map,geo,owner,projects,{neutralCities=s.cityStates||[],passOf
  const all=[s,...(s.rivals||[])].flatMap((g,faction)=>{const known=knownFor?knownFor(g):new Set(g.explored||[]);return (g.cities||[]).map(city=>({city,faction,id:keyOf(faction,city),known}))}).sort(cmp),centers=new Set([...all.map(q=>q.city.tile),...neutralCities.map(c=>c.tile)]),districts=new Map(),byId=new Map(),frontier=new Set(frontierLiving(s).map(q=>q.tile));
  // A physical tile is occupied by one city's district, not arbitrary shared
  // spots between cities. Four slots at the city centre, three per outer tile.
- const outer=(q,tile,existing=false)=>{const t=map[tile],d=geo.distance(q.city.tile,tile);return dry(t)&&d>0&&d<=(existing||q.city.pop>=URBAN_OUTER_POP?2:1)&&owner[tile]===q.faction&&!centers.has(tile)&&!frontier.has(tile)&&!t.resource&&!t.site&&!s.improvements?.[tile]&&(existing||q.known.has(tile))};
+ const outer=(q,tile,existing=false)=>{const t=map[tile],d=geo.distance(q.city.tile,tile);return dry(t)&&d>0&&d<=(existing||q.city.pop>=URBAN_OUTER_POP?2:1)&&owner[tile]===q.faction&&!centers.has(tile)&&!frontier.has(tile)&&!t.resource&&!t.site&&!t.ruin&&!s.improvements?.[tile]&&(existing||q.known.has(tile))};
  const coast=tile=>geo.adjacent(tile).some(k=>map[k]?.terrain==='water');
  const passOwned=(q,tile)=>owner[tile]===q.faction&&geo.adjacent(tile).some(k=>k!==q.city.tile&&owner[k]===q.faction&&dry(map[k]));
  const passLegal=(q,tile,existing=false)=>Number.isInteger(tile)&&map[tile]?.terrain==='mountain'&&geo.distance(q.city.tile,tile)===1&&(!centers.has(tile))&&(existing||owner[tile]===q.faction&&q.known.has(tile)&&geo.adjacent(tile).some(k=>k!==q.city.tile&&owner[k]===q.faction&&q.known.has(k)&&dry(map[k])));

@@ -5,16 +5,16 @@ import * as G from './game-model.js';
 import {createEngine} from './engine.js';
 import {firstDestinationOptions,destinationJumpOptions} from './chrono-destinations.js';
 import {beginSaga,restartAtDestination,sagaProgress,advanceSaga,sagaRetreatStatus,sagaSeed,emergencyRecovery} from './saga-engine.js';
-import {closingGateStatus,closingGateMarks,CLOSING_GATE,CLOSING_DEADLINE} from './closing-gate.js';
+import {closingGateStatus,closingGateMarks,CLOSING_GATE,CLOSING_GATE_LONG,CLOSING_DEADLINE} from './closing-gate.js';
 import {ledgerOf,bankUnfinished,mergeTravelProfiles} from './legacy-profile.js';
 import {masteryStatus,buyMastery} from './atlas-mastery.js';
 import {routeGoalText} from './saga-view.js';
 import {closingReturnOrder,atlasCompactJourney} from './atlas-journey.js';
 const E=await createEngine(readFileSync(new URL('game.sp',import.meta.url),'utf8')),flags={openingAdventure:1,openingPace:1,frontierEncounters:1,frontierStories:1,frontierPressure:1,frontierTactics:1,frontierParley:1,tacticalRules:2,spacedGates:1,riverNetworks:1,regionalClimate:1,foundingCouncil:1,firstRuin:1,gearTreeMode:1,equipmentMode:1,worldLaws:1,culture:true,caravanRescue:1};
 const prior=beginSaga(G,G.newArchive(1701,true,flags),{parallel:true,duration:'marathon'}).archive;
-function expedition(root=824201){
- const offers=firstDestinationOptions(G,root),offer=offers.find(q=>q.route.trial===CLOSING_GATE);assert(offer,'every new location menu offers one short challenge');assert.equal(offers.filter(q=>q.route.trial===CLOSING_GATE).length,1);
- const next=G.newArchive(offer.seed,true,{...offer.settings,...flags}),start=restartAtDestination(G,prior,next,offer);assert.equal(start.error,'');
+function expedition(root=824201,modern=false){
+ const trial=modern?CLOSING_GATE_LONG:CLOSING_GATE,profile=modern?5:4,offers=firstDestinationOptions(G,root,profile),offer=offers.find(q=>q.route.trial===trial);assert(offer,'every new location menu offers one short challenge');assert.equal(offers.filter(q=>q.route.trial===trial).length,1);
+ const next=G.newArchive(offer.seed,true,{...offer.settings,...flags}),start=restartAtDestination(G,prior,next,offer,{profileVersion:profile});assert.equal(start.error,'');
  let a=start.archive,s=G.current(a),map=G.campaignMap(s);
  const act=order=>{const r=G.transition(E,s,map,order);assert.equal(r.error,'',JSON.stringify(order)+' · '+r.error);s=r.state;a=G.commit(a,s,order.type==='turn');return s};
  return {offer,map,get s(){return s},get a(){return a},hero:()=>s.units.find(u=>u.type==='traveler'),act,turn:()=>act({type:'turn'})};
@@ -55,4 +55,15 @@ test('leaving at landing pays no invented trial rewards; direct forged stage lac
  const x=expedition();assert.deepEqual(closingGateMarks(x.s),[]);assert.equal(masteryStatus(x.a).pendingMarks,0);
  const f=G.clone(x.s);f.closingGate={version:1,stage:'complete',home:20,homeTile:142,guard:22,guardTile:160,gate:159,founded:1,returned:{turn:1,home:20,tile:142,atlas:18}};
  assert.deepEqual(closingGateMarks(f),[]);assert(!closingGateStatus(f).complete);
+});
+
+test('modern short run cannot exit victorious after the former single-portal objective',()=>{
+ const x=clearRealGuard(expedition(824201,true)),q=x.s.closingGate;
+ assert.match(routeGoalText(x.offer),/Turn 48/);assert.equal(x.offer.goals.worlds,3);
+ x.turn();x.act({type:'attune-gate',tile:q.gate,unit:x.hero().id});x.act({type:'expedition',tile:q.gate,unit:x.hero().id,choice:0,loot:'keep'});
+ x.turn();x.act({type:'move',unit:x.hero().id,tile:q.homeTile,knownOnly:true});
+ const status=closingGateStatus(x.s);
+ assert(status.guard&&status.artifact);assert.equal(status.goals.find(g=>g.key==='worlds').value,1);assert.equal(status.goals.find(g=>g.key==='worlds').target,3);
+ assert(!status.readyToReturn&&!status.complete);assert(!sagaProgress(G,x.a).complete);assert(advanceSaga(G,E,x.a,{}).error);
+ assert(!closingGateMarks(x.s).includes('project:closing-gate-return'));
 });

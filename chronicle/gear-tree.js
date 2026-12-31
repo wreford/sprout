@@ -4,10 +4,12 @@ import {lifetimeMarks} from './legacy-profile.js?v=99-harvest';
 import {WEARABLES,passiveStats,sumEquipment,passiveDescription} from './equipment.js';
 export const MARKS_PER_GEAR_POINT=8;
 const node=(type,cost,requires=[])=>Object.freeze({type,cost,requires:Object.freeze(requires),name:WEARABLES[type].name,benefit:passiveDescription(passiveStats({type,rarity:WEARABLES[type].rarity}))});
+// Capstones are one selected outfit, assembled from two real passive pieces.
+const setNode=(type,name,artType,pieces,requires)=>Object.freeze({type,name,artType,cost:3,requires:Object.freeze(requires),pieces:Object.freeze(pieces),benefit:passiveDescription(sumEquipment(pieces.map(t=>({type:t,rarity:WEARABLES[t].rarity}))))});
 export const GEAR_TREE_BRANCHES=Object.freeze([
- Object.freeze({id:'explorer',name:'Explorer',nodes:Object.freeze([node('wayfinder-hat',1),node('trail-boots',2,['wayfinder-hat'])])}),
- Object.freeze({id:'protector',name:'Protector',nodes:Object.freeze([node('warden-gloves',1),node('traveller-coat',2,['warden-gloves'])])}),
- Object.freeze({id:'scholar',name:'Scholar',nodes:Object.freeze([node('scholar-brooch',1),node('archivist-hood',2,['scholar-brooch'])])})
+ Object.freeze({id:'explorer',name:'Explorer',nodes:Object.freeze([node('wayfinder-hat',1),node('trail-boots',2,['wayfinder-hat']),setNode('pathfinder-kit','Pathfinder kit','survey-gloves',['wayfinder-hat','survey-gloves'],['trail-boots'])])}),
+ Object.freeze({id:'protector',name:'Protector',nodes:Object.freeze([node('warden-gloves',1),node('traveller-coat',2,['warden-gloves']),setNode('pilgrim-kit','Pilgrim kit','pilgrim-mantle',['warden-gloves','pilgrim-mantle'],['traveller-coat'])])}),
+ Object.freeze({id:'scholar',name:'Scholar',nodes:Object.freeze([node('scholar-brooch',1),node('archivist-hood',2,['scholar-brooch']),setNode('archive-kit','Archive kit','archivist-hood',['archivist-hood','scholar-brooch'],['archivist-hood'])])})
 ]);
 const nodes=GEAR_TREE_BRANCHES.flatMap(b=>b.nodes),byType=Object.freeze(Object.fromEntries(nodes.map(q=>[q.type,q])));
 export const gearTreeMode=s=>s?.gearTreeMode===1;
@@ -30,14 +32,15 @@ export function gearTreeStatus(archive){
  });
  return {enabled,marks,earned,spent,available,nextAt:(earned+1)*MARKS_PER_GEAR_POINT,tree,preparation,current:s?.gearTreeArrival?.type??null,nodes:rows};
 }
-export function gearTreeBonuses(s){
+export function gearTreeWearables(s){
  const q=gearTreeMode(s)?lookup(s.gearTreeArrival?.type):null;
- return sumEquipment(q?[{type:q.type,rarity:WEARABLES[q.type].rarity}]:[])
+ return q?(q.pieces||[q.type]).map(type=>({type,rarity:WEARABLES[type].rarity})):[];
 }
+export function gearTreeBonuses(s){return sumEquipment(gearTreeWearables(s))}
 // Only the archive's validated permanent points can install an outfit. A
 // landing can choose before its first real order, never after moving/settling.
 export function applyGearTreeLanding(s,archive){
- if(!gearTreeMode(s)||!s.landing||s.turn!==1||s.gearTreeLocked)return false;
+ if(!gearTreeMode(s)||!s.landing&&s.cityless?.version!==1||s.turn!==1||s.gearTreeLocked)return false;
  const hero=s.units?.find(u=>u.type==='traveler');if(!hero)return false;
  const type=gearTreeStatus(archive).tree.selected;s.gearTreeArrival={version:1,type};
  hero.equipment=gearTreeBonuses(s);hero.mp=Math.min(hero.mp??0,3+hero.equipment.movement);

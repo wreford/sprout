@@ -1,4 +1,7 @@
+import {firstHourMarks} from './first-hour.js';
+import {singleCityMarks} from './single-city.js';
 import {BROKEN_UNION,UNION_ART,UNION_FACT,UNION_FICTION,newFreedomNetwork,freedomCourts} from './broken-union.js';
+import {citylessProgress,citylessMarks} from './cityless-expedition.js';
 import {closingGateMarks} from './closing-gate.js';
 import {caravanRescueReceipt} from './caravan-rescue.js';
 import {ruinExpeditionReceipt} from './ruin-encounters.js';
@@ -62,6 +65,7 @@ function authoredForChapter(seed,chapter){
 // Versioned new expeditions guarantee a mixture without changing any stored
 // world. Fixed dated turning points stay authored. Other chapters may be wild.
 export function parallelForChapter(seed,chapter,profile=0){
+ if(profile===5)profile=4;
  if(profile===4&&chapter==='archive')return 'london-rebuilding';
  const authored=authoredForChapter(seed,chapter);if(![1,2,3,4].includes(profile)||['failed-summer','quiet-atom'].includes(authored))return authored;
  const i=CHAPTERS.indexOf(chapter),slot=mix(seed,'wild-slot')%3;
@@ -75,6 +79,7 @@ export function parallelForChapter(seed,chapter,profile=0){
 // Earth with a different inherited capital building. Nothing is rerolled by
 // opening a dialog, switching duration, or returning to an archived chapter.
 export function parallelForJump(seed,chapter,id='steady',profile=0){
+ if(profile===5)profile=4;
  const steady=parallelForChapter(seed,chapter,profile);
  if(![3,4].includes(profile)||id==='steady')return steady;
  const inherited=parallelHistory(steady).building;
@@ -119,6 +124,8 @@ export function grantParallelCapital(s,city){
 // can produce alternative history but never a second award for a chapter.
 // The bonuses are deliberately small arrivals, not accumulating city yields.
 export function parallelMarks(s,chapter){
+ const field=citylessProgress(s);
+ if(field)return [...citylessMarks(s,chapter),...(field.complete?['crossing:'+chapter]:[]),...(s.bondTandemReceipt===1?['mastery:tandem-strike']:[])].sort();
  const seen=new Set(['crossing:'+chapter]),add=(type,values)=>{for(const v of values||[])if(v!==undefined&&v!==null)seen.add(type+':'+String(v))};
  add('discovery',s.landing?[]:(s.techs||[]).slice(s.openingTechBase??0));
  add('world',(s.expeditions||[]).map(x=>x.world));
@@ -134,6 +141,7 @@ export function parallelMarks(s,chapter){
  if(s.bondTactics===1&&s.bondTandemReceipt===1)add('mastery',['tandem-strike']);
  if(caravanRescueReceipt(s))add('project',['caravan-rescue']);
  for(const mark of closingGateMarks(s))seen.add(mark);
+ for(const mark of singleCityMarks(s))seen.add(mark);for(const mark of firstHourMarks(s))seen.add(mark);
  return [...seen].sort()
 }
 export function parallelLegacy(completed={}){

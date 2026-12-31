@@ -1,3 +1,4 @@
+import {firstHourStatus} from './first-hour.js';
 import {vaultGuardianNews} from './vault-guardian.js';
 import {caravanRescueNews} from './caravan-rescue.js';
 import {ruinEncounterReceipt} from './ruin-encounters.js';
@@ -32,6 +33,7 @@ export function turnHeadline(before,after,result=null){
  if((after.campaign?.stages?.length||0)>(before.campaign?.stages?.length||0)){const line=after.log.find(l=>l.turn===after.turn&&l.text.startsWith('Gateway stage '));if(line)return {kind:'stage',text:line.text}}
  const vault=vaultGuardianNews(before,after);if(vault)return {kind:'rescue',text:vault};
  const rescue=caravanRescueNews(before,after);if(rescue)return {kind:'rescue',text:rescue};
+ if(firstHourStatus(after)?.mark&&!firstHourStatus(before)?.mark)return {kind:'rescue',text:'First expedition trail complete · +1 permanent travel mark.'};
  const found=completedDiscoveries(before,after);
  if(found.length)return {kind:'discovery',text:listed(found.map(t=>t.name))+' discovered'+(found.length===1?' · '+found[0].description.split(';')[0]:'')+'.'};
  const echo=after.cityEcho;if(echo?.claimedTurn!=null&&before.cityEcho?.claimedTurn==null)return {kind:'echo',text:'Echo of '+echo.city+' · +'+echo.science+' science.'};

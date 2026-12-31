@@ -1,3 +1,5 @@
+import {citylessProgress} from './cityless-expedition.js';
+import {singleCityRecruitType} from './single-city.js';
 import {closingGateFailed,closingGateEnabled,closingGateReturnReceipt} from './closing-gate.js';
 import {lifetimeMarks,ledgerOf,runKey} from './legacy-profile.js?v=99-harvest'
 import {jumpBonusMarks} from './chrono-jumps.js?v=99-harvest'
@@ -76,9 +78,9 @@ export function masteryStatus(archive){
  // Show a preview of present achievements, not spendable marks. Reopened
  // chapters cannot preview or receive their award a second time.
  const emergency=!!current&&(current.victory?.startsWith('Defeat')||!current.units?.some(u=>u.type==='traveler')||closingGateFailed(current));
- const unfinishedTrial=closingGateEnabled(current)&&!closingGateReturnReceipt(current);
+ const field=citylessProgress(current),unfinishedTrial=closingGateEnabled(current)&&!closingGateReturnReceipt(current)||!!field&&!field.complete;
  const pendingMarks=enabled&&current&&id&&!Object.hasOwn(completed,id)&&!Object.hasOwn(ledgerOf(archive),runKey(archive.saga)+'|'+id)?parallelMarks(current,id).filter(m=>!(emergency||unfinishedTrial)||!m.startsWith('crossing:')).length+(emergency||unfinishedTrial?0:jumpBonusMarks(current,id).length):0
- return {enabled,legacy,lifetime,earned,spent,available,mastery,
+ return {enabled,legacy,lifetime,earned,spent,available,mastery,preparation:enabled&&!!current?.landing&&current.turn===1&&current.gearTreeMode===1&&!current.gearTreeLocked&&!completed[id],
   pendingMarks,pendingPoints:enabled?Math.floor((lifetime+pendingMarks)/MARKS_PER_MASTERY_POINT)-earned:0,
   nextAt:enabled?(earned+1)*MARKS_PER_MASTERY_POINT:null,
   nodes:MASTERY_NODES.map(q=>({...q,...statusOf(q,held,available,enabled)}))
@@ -90,6 +92,13 @@ export function buyMastery(archive,id){
  if(!q)return reject('Unknown mastery.')
  if(!q.eligible)return reject(q.reason)
  return {archive:{...archive,saga:{...archive.saga,mastery:{version:1,unlocked:[...status.mastery.unlocked,id]}}},error:''}
+}
+// A purchase in the safe arrival window applies the newly learned difference
+// now; once a real move or founding occurs, ordinary future-jump semantics apply.
+export function buyMasteryForLanding(G,archive,id){
+ const result=buyMastery(archive,id);if(result.error||!masteryStatus(archive).preparation)return result;
+ const n=G.clone(G.current(result.archive));applyMasteryLanding(G,n,masteryStatus(result.archive).mastery,true);
+ return {...result,archive:G.commit(result.archive,G.freeze(n)),applied:true}
 }
 export function masteryBuffs(mastery){
  const {held}=clean(mastery),out={radius:3,relic:0,gold:0,science:0,culture:0,inspirations:0,heroXP:0,units:[]}
@@ -112,29 +121,32 @@ export function masteryBenefitText(mastery){
 // saga carryover. Store a receipt on the snapshot; a second call, a historical
 // load, or a reopened world can never grant these assets again. Caller passes
 // masteryStatus(archive).mastery so marks-budget checks precede this reducer.
-export function applyMasteryLanding(G,n,mastery){
- if(!n?.landing||n.turn!==1||n.sagaMasteryArrival)return n
+export function applyMasteryLanding(G,n,mastery,incremental=false){
+ if(!n||!n.landing&&n.cityless?.version!==1||n.turn!==1||n.sagaMasteryArrival&&!incremental||incremental&&n.gearTreeLocked)return n
  const {mastery:safe}=clean(mastery),hero=n.units?.find(u=>u.type==='traveler')
  if(!hero||!safe.unlocked.length)return n
  if(safe.unlocked.includes('embassy-kit'))n.diplomaticLicense=true;
- const b=masteryBuffs(safe),tile=hero.tile,receipt={version:1,unlocked:safe.unlocked,gold:b.gold,science:b.science,culture:0,relic:0,revealed:0,heroXP:0,units:[],inspired:[]}
+ const prior=incremental?n.sagaMasteryArrival:null,previous=masteryBuffs({unlocked:prior?.unlocked||[]}),b=masteryBuffs(safe),tile=hero.tile;
+ if(prior){for(const k of ['gold','science','culture','relic','inspirations'])b[k]=Math.max(0,b[k]-previous[k]);b.units=b.units.slice(previous.units.length)}
+ const receipt={version:1,unlocked:safe.unlocked,gold:(prior?.gold||0)+b.gold,science:(prior?.science||0)+b.science,culture:prior?.culture||0,relic:prior?.relic||0,revealed:prior?.revealed||0,heroXP:prior?.heroXP||0,units:[...(prior?.units||[])],inspired:[...(prior?.inspired||[])]}
  n.gold=(n.gold||0)+b.gold;n.science=(n.science||0)+b.science
- if(b.culture&&n.culture){n.culture={...n.culture,points:(n.culture.points||0)+b.culture};receipt.culture=b.culture}
+ if(b.culture&&n.culture){n.culture={...n.culture,points:(n.culture.points||0)+b.culture};receipt.culture+=b.culture}
  if(b.radius>3){
   const before=new Set(n.explored??[]),geo=G.geometryOf(n),seen=new Set([...before,...geo.around(tile,b.radius)])
-  n.explored=[...seen].sort((a,c)=>a-c);receipt.revealed=seen.size-before.size
+  n.explored=[...seen].sort((a,c)=>a-c);receipt.revealed+=seen.size-before.size
  }
  if(b.relic){
   const t=n.traveler??{anchor:hero.id,charge:6,max:6,used:0},max=Math.max(t.max,Math.min(8,t.max+b.relic)),extra=max-t.max
-  n.traveler={...t,max,charge:Math.min(max,t.charge+extra)};receipt.relic=extra
+  n.traveler={...t,max,charge:Math.min(max,t.charge+extra)};receipt.relic+=extra
  }
  if(b.heroXP){const xp=Math.max(hero.xp||0,b.heroXP);n.units=n.units.map(u=>u.id===hero.id?{...u,xp}:u);receipt.heroXP=xp}
  for(const spec of b.units){
   // Actual normal game units, no permanent movement/combat hacks.
-  const u={id:n.nextId++,type:spec.type,tile,mp:G.movement({type:spec.type})}
+  const type=n.cityless?.version===1?(spec.type==='settler'?'warrior':spec.type==='builder'?'scout':spec.type):singleCityRecruitType(n,spec.type);
+  const u={id:n.nextId++,type,tile,mp:G.movement({type})}
   if(G.isMilitary(u))u.hp=100
   if(spec.xp)u.xp=spec.xp
-  n.units=[...n.units,u];receipt.units.push({id:u.id,type:u.type,xp:u.xp??0})
+  n.units=[...n.units,u];receipt.units.push({id:u.id,type:u.type,xp:u.xp??0,...(type!==spec.type?{insteadOf:spec.type}:{})})
  }
  if(b.inspirations){
   const eligible=G.techCatalog(n).filter(t=>G.availableTech(n,t)&&!n.researchInsights?.[t.id]).sort((a,c)=>a.tier-c.tier||a.id.localeCompare(c.id))

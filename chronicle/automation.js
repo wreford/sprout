@@ -201,7 +201,7 @@ const plan=()=>full??=G.travelPlan(engine,s,map,u.tile,{knownOnly:true});
  }
  if(u.type==='scout'){
   const sight=G.sightRadius(u,engine);
-  const choices=[...reachable].map(([k,cost])=>{const fresh=geo.around(k,sight).filter(n=>!seen.has(n)).length;return {key:String(k).padStart(3,'0'),category:'expansion',priority:engine.runPolicy('scout-priority',[fresh,cost,!!map[k].site&&!s.sites.includes(k)]),fresh,order:{type:'move',unit:u.id,tile:k,knownOnly:true}}}).filter(q=>q.fresh>0)
+  const choices=[...reachable].map(([k,cost])=>{const fresh=geo.around(k,sight).filter(n=>!seen.has(n)).length;return {key:String(k).padStart(3,'0'),category:'expansion',priority:engine.runPolicy('scout-priority',[fresh,cost,!!(map[k].ruin||(!s.ruinSites&&map[k].site))&&!s.sites.includes(k)]),fresh,order:{type:'move',unit:u.id,tile:k,knownOnly:true}}}).filter(q=>q.fresh>0)
   const local=rankOrders(engine,choices,focus)[0]?.order;if(local)return local;
   const looksOut=G.frontier(s,sight),distant=nearestFirst(geo,u.tile,seen,k=>dry(map[k].terrain)&&looksOut(k));
   return towardKnown(engine,s,map,u,reachable,distant,plan)

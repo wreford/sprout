@@ -1,3 +1,4 @@
+import {firstHourRaiderTile} from './first-hour.js';
 import {riverChannel} from './rivers.js';
 import {closingGatePlan,initializeClosingGate,closingGateEnabled} from './closing-gate.js';
 // Small, finite territorial encounters. They are not civilizations, never
@@ -16,7 +17,7 @@ export const frontierTarget=u=>({...u,kind:'hostile',rival:-1});
 export function seedFrontier(s,map,geo,capital,rnd){
  if(s.frontierEncounters!==1||s.frontierSites)return;
  const cities=[...s.rivals.flatMap(r=>r.cities),...(s.cityStates||[])],units=[...s.units,...s.rivals.flatMap(r=>r.units||[])],used=new Set(units.map(u=>u.tile));
- const eligible=geo.around(capital,6).filter(k=>geo.distance(capital,k)>=3&&!['water','mountain'].includes(map[k].terrain)&&!riverChannel(map[k])&&!map[k].resource&&!map[k].site&&!s.improvements[k]&&!used.has(k)&&cities.every(c=>geo.distance(c.tile,k)>=3));
+ const eligible=geo.around(capital,6).filter(k=>geo.distance(capital,k)>=3&&!['water','mountain'].includes(map[k].terrain)&&!riverChannel(map[k])&&!map[k].resource&&!map[k].site&&!map[k].ruin&&!s.improvements[k]&&!used.has(k)&&cities.every(c=>geo.distance(c.tile,k)>=3));
  const stories=s.frontierStories===1,sites=[],count=stories?3+Math.floor(rnd(s.seed+17431)*2):2+Math.floor(rnd(s.seed+17431)*3);
  const plan=closingGatePlan(s,map,geo,capital,eligible,rnd);
  if(plan){const guard={id:s.nextId++,type:'frontier-raider',tile:plan.camp,hp:FRONTIER_TYPES['frontier-raider'].maxHP,closingGateGuardian:1};sites.push(guard);initializeClosingGate(s,plan,guard,s.cities.find(c=>c.tile===capital));}
@@ -27,7 +28,7 @@ export function seedFrontier(s,map,geo,capital,rnd){
   const valid=eligible.filter(k=>sites.every(q=>geo.distance(q.tile,k)>=2));
   valid.sort((a,b)=>(i===0?geo.distance(capital,a)-geo.distance(capital,b):0)||rnd(s.seed+a*173+i*919)-rnd(s.seed+b*173+i*919)||a-b);
   if(!valid.length)break;
-  const tile=valid[0];sites.push({id:s.nextId++,type,tile,hp:FRONTIER_TYPES[type].maxHP});
+  const tile=i===1?(firstHourRaiderTile(s,map,geo,capital,valid)??valid[0]):valid[0];sites.push({id:s.nextId++,type,tile,hp:FRONTIER_TYPES[type].maxHP});
  }
  // A fresh story world gets a finite, sparse set of further opportunities.
  // No spawn checks on movement or each turn: all sites are part of the real
@@ -35,7 +36,7 @@ export function seedFrontier(s,map,geo,capital,rnd){
  if(stories){
   const cap=geo.n<=285?6:geo.n<=1280?12:geo.n<=2880?18:24;
   const dry=k=>!['water','mountain'].includes(map[k].terrain)&&!riverChannel(map[k]);
-  const remote=map.map(t=>t.i).filter(k=>geo.distance(capital,k)>=7&&dry(k)&&!map[k].resource&&!map[k].site&&!s.improvements[k]&&!used.has(k)&&cities.every(c=>geo.distance(c.tile,k)>=3)&&geo.adjacent(k).filter(dry).length>=2)
+  const remote=map.map(t=>t.i).filter(k=>geo.distance(capital,k)>=7&&dry(k)&&!map[k].resource&&!map[k].site&&!map[k].ruin&&!s.improvements[k]&&!used.has(k)&&cities.every(c=>geo.distance(c.tile,k)>=3)&&geo.adjacent(k).filter(dry).length>=2)
    .sort((a,b)=>rnd(s.seed+a*9151+5227)-rnd(s.seed+b*9151+5227)||a-b);
   const kinds=['frontier-wolves','frontier-boar','frontier-raider'];
   for(const tile of remote){

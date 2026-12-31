@@ -1,6 +1,8 @@
+import {singleCityStatus} from './single-city.js';
 // Atlas is the narrative constant. The civilization is not her inventory.
 // These definitions describe successor campaigns; the engine owns transition,
 // save migration, remapping unit ids and actual carryover effects.
+import {citylessProgress,citylessGoals} from './cityless-expedition.js';
 import {closingGateStatus} from './closing-gate.js';
 import {freedomStatus} from './broken-union.js';
 const chapters=[
@@ -50,6 +52,9 @@ export function discoveryGoal(chapter,era,techs,eras){
  return Math.min(techs.length,Math.max(chapter.goals.find(([k])=>k==='discoveries')?.[1]??0,before+Math.min(4,techs.length-before)))
 }
 export function chapterProgress(s,id=s.sagaChapter??'stranded',{siteCount=Infinity,discoveryTarget=s.sagaDiscoveryGoal}={}){
+ const field=citylessProgress(s);
+ if(field){const chapter=chapterOf(id);return {chapter,goals:citylessGoals(s),complete:field.complete,atlasAlive:field.atlasAlive,next:SAGA_CHAPTERS[SAGA_CHAPTERS.indexOf(chapter)+1]??null,field}}
+ const single=singleCityStatus(s);if(single){const chapter=chapterOf(id),atlasAlive=(s.units??[]).some(u=>u.type==='traveler');return {chapter,goals:single.goals,complete:atlasAlive&&single.complete,atlasAlive,next:SAGA_CHAPTERS[SAGA_CHAPTERS.indexOf(chapter)+1]??null,singleCity:single}}
  const trial=closingGateStatus(s);
  if(trial){const chapter=chapterOf(id),atlasAlive=(s.units??[]).some(u=>u.type==='traveler');return {chapter,goals:trial.goals,complete:atlasAlive&&trial.complete,atlasAlive,next:SAGA_CHAPTERS[SAGA_CHAPTERS.indexOf(chapter)+1]??null,trial}}
  const chapter=chapterOf(id),facts={...chapterFacts(s),turns:Math.max(0,(s.turn||1)-1)},
@@ -72,7 +77,8 @@ export function chapterProgress(s,id=s.sagaChapter??'stranded',{siteCount=Infini
 // All memories are kept, even if the player takes only a limited set of tools.
 // Never pass these as new-world expeditions: those affect world-specific gates.
 export function journeyMemories(s){
- const artifacts=[...new Map([...(s.sagaCarryover?.artifacts??[]).map(e=>[e.id,e]),...(s.expeditions??[]).map(e=>[e.world,{id:e.world,artifact:e.artifact,choice:e.choice,turn:e.turn}])]).values()]
+ const field=citylessProgress(s),fieldArtifacts=(field?.earned||[]).map(r=>['field-'+r.id,{id:'field-'+r.id,artifact:r.name,choice:'field-cache',turn:r.turn}]);
+ const artifacts=[...new Map([...fieldArtifacts,...(s.sagaCarryover?.artifacts??[]).map(e=>[e.id,e]),...(s.expeditions??[]).map(e=>[e.world,{id:e.world,artifact:e.artifact,choice:e.choice,turn:e.turn}])]).values()]
  // A second encounter can recruit the same named companion. Prefer the
  // mastered individual, then the more experienced one, then journey progress.
  // Sort a fresh list; never alter the immutable chapter's unit ordering.

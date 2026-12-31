@@ -1,3 +1,4 @@
+import {firstHourStatus} from './first-hour.js';
 import {bestEquipmentUpgrade} from './atlas-pack.js';
 import {UNION_ART} from './broken-union.js';
 import {chooseRebuild,REBUILD_ART,REBUILD_ROUTES} from './rebuilding.js';
@@ -42,7 +43,7 @@ export function watchHeroOrder(engine,s,map,focus,stable=true){
  // Once known gateways are accounted for, explore the visible frontier.
  const shown=new Set(s.explored),reachable=knownReachable(engine,s,map,hero);
  const visited=new Set(s.sites||[]),sight=stable?G.sightRadius(hero,engine):2,geo=G.geometryOf(s),ranked=[...reachable].flatMap(([tile,cost])=>{
-  const fresh=geo.around(tile,sight).filter(k=>!shown.has(k)).length,site=!!map[tile].site&&(!stable||!visited.has(tile));
+  const fresh=geo.around(tile,sight).filter(k=>!shown.has(k)).length,site=!!(map[tile].ruin||(!s.ruinSites&&map[tile].site))&&(!stable||!visited.has(tile));
   return !stable||fresh||site?[{tile,score:engine.runPolicy('scout-priority',[fresh,cost,site])}]:[];
  }).filter(q=>q.score>0).sort((a,b)=>b.score-a.score||a.tile-b.tile);
  return ranked.length?{type:'move',unit:hero.id,tile:ranked[0].tile,knownOnly:true}:null
@@ -219,6 +220,7 @@ export function collectWatchEvents(before,after,map,battles=[]){
  if(after.romanCrisis?.choice&&!before.romanCrisis?.choice)add('rome',ROMAN_CHOICES[after.romanCrisis.choice].name,'The towns decide what to preserve after the empire.',capital,97);
  if(after.harvestCrisis?.choice&&!before.harvestCrisis?.choice)add('harvest',HARVEST_CHOICES[after.harvestCrisis.choice].name,'A council chose how to confront the failed summer.',capital,97);
  if(after.harvestCrisis&&before.turn<=after.harvestCrisis.ends&&after.turn>after.harvestCrisis.ends)add('harvest','The summer returns','Harvests recover. The crisis leaves its mark on this history.',capital,96);
+ if(firstHourStatus(after)?.mark&&!firstHourStatus(before)?.mark)add('first-hour','First expedition trail complete','A granary, a frontier victory and a gate crossing. One permanent travel mark earned.',capital,94);
  const knownBefore=new Set(G.knownCityStates(before).map(c=>c.id));
  for(const c of G.knownCityStates(after)){
   const specialty=G.cityStateSpecialty(after,map,c),extra={cityStateType:c.type,cityStateSpecialty:specialty},name=G.CITY_STATE_SPECIALTIES[specialty].name;
@@ -287,6 +289,6 @@ export function collectWatchEvents(before,after,map,battles=[]){
 export function sceneRecipe(event,state){
  const regional=G.ARRIVAL_STORIES[state.arrival?.region]?.art??0,variant=['peace','golden-age','resource-accord','domestic-commerce','domestic-rail','maritime-commerce','hero-command'].includes(event.kind)?3:event.kind==='chapter'&&['gardens','pyramid'].includes(event.chapter)?3:event.kind==='chapter'&&event.chapter==='library'?2:(state.seed+event.turn+event.tile)%3;
  const art=event.kind==='court'?{file:'envoy-exchange-v105.webp',index:0,cols:1,rows:1}:event.kind==='freedom'?{file:UNION_ART,index:0,cols:1,rows:1}:event.kind==='rebuilding'?{file:REBUILD_ART,index:0,cols:1,rows:1}:event.kind==='rome'?{file:ROME_ART,index:0,cols:1,rows:1}:event.kind==='harvest'?{file:HARVEST_ART,index:0,cols:1,rows:1}:event.kind==='civic'?{file:'civic-'+(event.civicBranch==='founding'?'governance':event.civicBranch)+'-v89.webp',index:0,cols:1,rows:1}:event.kind==='city-state'&&G.CITY_STATE_SPECIALTIES[event.cityStateSpecialty]?{file:'city-'+event.cityStateSpecialty+'-v93.webp',index:0,cols:1,rows:1}:event.kind==='city-state'&&G.CITY_STATE_TYPES[event.cityStateType]?{file:G.CITY_STATE_TYPES[event.cityStateType].art,index:0,cols:1,rows:1}:event.kind==='research'&&event.tech==='astronomy'?{file:'atlas-breakthrough-v72.webp',index:0,cols:1,rows:1}:event.kind==='research'&&Object.hasOwn(TECH_ART,event.tech)?{file:TECH_ART[event.tech],index:0,cols:1,rows:1}:event.kind==='research-insight'?{file:'atlas-insight-v68.webp',index:0,cols:1,rows:1}:event.kind==='opening-find'?(G.RUIN_ENCOUNTERS[event.encounter]?{...G.RUIN_ENCOUNTER_ART,index:G.RUIN_ENCOUNTERS[event.encounter].index}:{file:event.deepCache?'atlas-ruin-cache-v111.webp':G.OPENING_FINDS[event.find].art,index:0,cols:1,rows:1}):event.kind==='dimension'?G.dimensionImage(G.DIMENSIONS.find(w=>w.id===event.world)):
- ['rival','battle','capture','survey'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
+ ['rival','battle','capture','survey','first-hour'].includes(event.kind)?{file:'arrival-landscapes-v24.webp',index:regional,cols:2,rows:3}:null;
  return {art,variant:event.relicFamily||event.boonType||event.companion?3:variant,companion:G.COMPANIONS[event.companion]?.art??null,companionPortrait:companionPortrait(event.companion,G.COMPANIONS[event.companion]?.art),leader:event.leader||null,boon:event.boonType?['food','production','heal','survey'].indexOf(event.boonType):null,relic:event.relicFamily?G.RELIC_FAMILIES.findIndex(f=>f.id===event.relicFamily):null,atlas:event.kind==='chapter'?event.chapter:event.kind==='dimension'?'gate':['harvest','court','rome'].includes(event.kind)?null:(['rival','battle','capture','survey'].includes(event.kind)?null:event.kind),mapTile:event.tile}
 }

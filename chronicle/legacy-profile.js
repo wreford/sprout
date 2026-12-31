@@ -5,7 +5,7 @@ import {parallelMarks} from './parallel-histories.js?v=99-harvest'
 export const runKey=saga=>Number.isInteger(saga?.rootSeed)&&saga.rootSeed>=0&&saga.rootSeed<=2147483647?'earth:'+saga.rootSeed:null
 const validRun=id=>typeof id==='string'&&/^earth:\d{1,10}$/.test(id)&&Number(id.slice(6))<=2147483647
 const validChapter=id=>['stranded','first-gate','roads','archive','far-shore','home'].includes(id)
-const validMark=x=>typeof x==='string'&&x.length<=256&&/^(crossing|discovery|world|city|pact|mastery|project|jump):/.test(x)
+const validMark=x=>typeof x==='string'&&x.length<=256&&(/^(crossing|discovery|world|city|pact|mastery|project|jump):/.test(x)||/^field-cache:(stranded|first-gate|roads|archive|far-shore|home):(sun-seal|star-lens)$/.test(x)||/^field-return:(stranded|first-gate|roads|archive|far-shore|home)$/.test(x))
 export function ledgerOf(archive){
  const out={};
  function record(id,chapter,marks){

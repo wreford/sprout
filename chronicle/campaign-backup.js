@@ -1,3 +1,4 @@
+import {citylessContract} from './cityless-expedition.js';
 // Portable, full campaign backups. Never touches localStorage, network or the
 // live archive: only the caller may persist an explicitly confirmed import.
 import {packValue,unpackValue} from './world-saves.js?v=92-culture'
@@ -105,6 +106,7 @@ function validateState(s){
  assert(list(s.techs,4096)&&s.techs.every(x=>string(x,128))&&(s.research===null||string(s.research,128)),'Invalid research.')
  assert([s.gold,s.science,s.score].every(finite)&&string(s.victory,4096)&&list(s.log,2000)&&s.log.every(l=>record(l)&&integer(l.turn,1)&&string(l.text,8192)),'Invalid resources or chronicle.')
  if(own(s,'gateSites'))assert(list(s.gateSites,n)&&s.gateSites.every(tile),'Invalid gateway positions.')
+ if(own(s,'cityless'))assert(!!citylessContract(s)&&!s.cities.length&&!s.rivals.length&&!s.units.some(u=>u.type==='settler'),'Invalid cityless expedition.');
  if(own(s,'ruleKey'))assert(string(s.ruleKey,128),'Invalid rules reference.')
  // Older saves legitimately lack some optional systems. Do not migrate or
  // synthesize their fields during this purely informational preview.
@@ -151,7 +153,7 @@ export function campaignBackupStats(a){
   }
  }
  const s=a.branches[a.active].history.at(-1)
- assert(s.cities.length||s.landing||s.victory,'Backup has no readable current civilization.')
+ assert(s.cities.length||s.landing||s.victory||citylessContract(s),'Backup has no readable current civilization.')
  return Object.freeze({...stats,turn:s.turn,seed:s.seed,cityCount:s.cities.length,size:s.world?.size||'compact',chapter:a.saga?.active??null,branch:a.branches[a.active].name})
 }
 

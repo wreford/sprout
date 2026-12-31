@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import * as G from './game-model.js';
 import {createEngine} from './engine.js';
 import {beginSaga,restartParallelSaga,advanceSaga} from './saga-engine.js';
-import {gearTreeStatus,learnGearTree,selectGearTree,gearTreeBonuses} from './gear-tree.js';
+import {gearTreeStatus,learnGearTree,selectGearTree,gearTreeBonuses,gearTreeWearables} from './gear-tree.js';
 import {atlasOutfitIndex} from './atlas-equipment-art.js';
 import {expeditionDebriefHtml} from './last-expedition.js';
 import {gearTreeHtml} from './gear-tree-view.js';
@@ -43,12 +43,21 @@ test('old actual physical equipment remains owned when crossing to new blueprint
  const next=advanceSaga(G,E,a,{evacuate:true,gearTreeMode:1,jump:'steady',duration:'micro'});assert.equal(next.error,'');const n=G.current(next.archive);assert.equal(packItems(n).length,0);assert(stashItems(n).some(x=>x.id===item.id&&x.charges===item.charges));
  assert.deepEqual(packItems(initial)[0],item);assert.equal(gearTreeStatus(next.archive).current,null);assert.match(expeditionDebriefHtml(next.archive),/Gear unlocks/);
 });
-test('visual blueprint tree presents all six direct actions, real prerequisites, and earned links without changing state',()=>{
- const a=receipt(fresh(),8),before=JSON.stringify(a),html=gearTreeHtml(a),nodes=[...html.matchAll(/<button class="gear-tree-node ([^"]+)" data-do="([^"]+)" data-key="([^"]+)" data-tier="([12])"[^>]*>/g)];
- assert.deepEqual(nodes.map(x=>[x[1],x[3],x[4]]),[['ready','wayfinder-hat','1'],['ready','warden-gloves','1'],['ready','scholar-brooch','1'],['locked','trail-boots','2'],['locked','traveller-coat','2'],['locked','archivist-hood','2']]);
- assert.equal((html.match(/class="gear-tree-link"/g)||[]).length,3);assert.match(html,/Requires Warden gloves/);assert.match(html,/science per turn with a city/);assert.equal(JSON.stringify(a),before);
+test('visual blueprint tree presents all nine direct actions, real prerequisites, and earned links without changing state',()=>{
+ const a=receipt(fresh(),8),before=JSON.stringify(a),html=gearTreeHtml(a),nodes=[...html.matchAll(/<button class="gear-tree-node ([^"]+)" data-do="([^"]+)" data-key="([^"]+)" data-tier="([123])"[^>]*>/g)];
+ assert.deepEqual(nodes.map(x=>[x[1],x[3],x[4]]),[['ready','wayfinder-hat','1'],['ready','warden-gloves','1'],['ready','scholar-brooch','1'],['locked','trail-boots','2'],['locked','traveller-coat','2'],['locked','archivist-hood','2'],['locked','pathfinder-kit','3'],['locked','pilgrim-kit','3'],['locked','archive-kit','3']]);
+ assert.equal((html.match(/class="gear-tree-link"/g)||[]).length,6);assert.match(html,/Requires Warden gloves/);assert.match(html,/science per turn with a city/);assert.equal(JSON.stringify(a),before);
  const b=learnGearTree(G,a,'warden-gloves').archive,after=gearTreeHtml(b);
  assert.match(after,/gear-tree-node selected" data-do="gear-tree-select" data-key="warden-gloves"[^>]*aria-pressed="true" disabled/);
  assert.equal((after.match(/class="gear-tree-link earned"/g)||[]).length,1);
  assert.match(after,/data-key="traveller-coat"[^>]*disabled/);assert.match(after,/Need 2 more gear points/);assert.match(after,/data-do="gear-tree-select" data-key="">Travel without a blueprint/);
+});
+
+test('branch capstones cost six real banked points total, equip only their two actual passives and persist on next arrival',()=>{
+ for(const [root,mid,cap,want,art] of [['wayfinder-hat','trail-boots','pathfinder-kit',{movement:1,sight:1,defense:0,science:0},62],['warden-gloves','traveller-coat','pilgrim-kit',{movement:0,sight:0,defense:4,science:0,healing:6},63],['scholar-brooch','archivist-hood','archive-kit',{movement:0,sight:0,defense:0,science:4},null]]){
+  let a=receipt(fresh(),48);assert(learnGearTree(G,a,cap).error);a=learnGearTree(G,a,root).archive;a=learnGearTree(G,a,mid).archive;assert.equal(gearTreeStatus(a).available,3);a=learnGearTree(G,a,cap).archive;assert.equal(gearTreeStatus(a).available,0);const s=G.current(a),hero=s.units.find(u=>u.type==='traveler');assert.equal(gearTreeWearables(s).length,2);assert.deepEqual(gearTreeBonuses(s),want);assert.deepEqual(hero.equipment,want);assert.equal(atlasOutfitIndex(hero,s),art);
+  const landed=G.transition(E,s,G.campaignMap(s),{type:'settle',unit:s.units.find(u=>u.type==='settler').id});assert.equal(landed.error,'');a=G.commit(a,landed.state);
+  const selected=selectGearTree(G,a,root).archive;assert.deepEqual(gearTreeBonuses(G.current(selected)),want);
+  const next=restartParallelSaga(G,selected,G.newArchive(824202,true,options),{duration:'micro',profileVersion:4});assert.equal(next.error,'');assert.equal(gearTreeWearables(G.current(next.archive)).length,1);
+ }
 });

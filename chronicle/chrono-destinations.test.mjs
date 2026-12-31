@@ -54,3 +54,16 @@ test('legacy caller still chooses explicit length and seed exactly as before, wi
  const r=advanceSaga(G,E,a,{evacuate:true,jump:'steady',duration:'micro'});assert.equal(r.error,'');const s=G.current(r.archive)
  assert.equal(s.seed,old.seed);assert.deepEqual(s.chronoJump,old.route);assert.equal(s.chronoJump.destinationVersion,undefined);assert.deepEqual(chronoJumpOptions(a.saga.rootSeed,p.next.id,base,'micro',4).find(j=>j.id==='steady'),old);assert.equal(chronoDuration('micro').estimatedMinutes,20)
 })
+
+test('modern ordinary short destinations have substantive goals, not a speed slider',()=>{
+ let checked=0;
+ for(const seed of [1,2,7,17,824201,824239])for(const chapter of SAGA_CHAPTERS.slice(1)){
+  for(const j of destinationJumpOptions(G,seed,chapter.id,undefined,5)){
+   if(j.duration.id!=='micro'||j.route.specialRule)continue;checked++;
+   assert.equal(j.settings.pace,'marathon');assert(j.fresh>=5);
+   if(j.goals.cities!==undefined)assert(j.goals.cities>=2);
+   if(j.goals.worlds!==undefined)assert(j.goals.worlds>=2);
+  }
+ }
+ assert(checked>0)
+});

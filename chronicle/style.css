@@ -1396,3 +1396,33 @@ dialog#dialog .equipment-portrait::before{
  .map-motion-sentinel{display:none!important}
  .map-water-flow,.map-water-light,.map-fog-mist,.map-gate-light,.map-birds,.map-fish,.map-cloud-shadows,.map-foliage-wind,.map-grass-wind{display:none!important}
 }
+
+/* A cityless field contract needs only the map and journal. Ordinary worlds retain all six tabs. */
+#app[data-field-contract=true] .nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* Replace unused empire counters in field contracts, rather than add another
+   objectives panel. The normal HUD returns without recomputing its layout. */
+#app[data-field-contract=true] .hud>div:has(#gold-budget),
+#app[data-field-contract=true] .hud>div:has(#science-budget),
+#app[data-field-contract=true] .hud>div:has(#score-budget),
+#app[data-field-contract=true] #culture-cell{display:none!important}
+#app[data-field-contract=true] .hud #field-hud{flex:2 1 0;min-width:8rem;color:var(--atlas-gold,#ebd59c)}
+#app .hud #field-hud[hidden]{display:none!important}
+#app[data-field-contract=true] .hud{grid-template-columns:minmax(52px,72px) minmax(0,1fr);gap:4px}
+#app[data-field-contract=true] .hud #field-hud{min-width:0}
+#app[data-field-contract=true] #field-hud strong{white-space:nowrap;font-size:clamp(12px,3.6vw,15px);line-height:1.2;text-align:center}
+/* First landing: no empire dashboard until an empire exists. The native
+   landscape remains clear until the settler is deliberately set moving. */
+#app[data-landing=true] .nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app[data-landing=true] .hud>div:has(#science-budget),#app[data-landing=true] .hud>div:has(#score-budget),#app[data-landing=true] #culture-cell{display:none!important}
+#app[data-landing=true] .hud{grid-template-columns:repeat(2,minmax(0,1fr))}
+#app[data-landing=true] .hud #gold-rate{display:none}
+#app[data-landing=true] .landing-actions{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;margin-top:6px}
+#app[data-landing=true] .landing-actions .quick-action{min-width:63px;max-width:80px;padding-inline:8px}
+#app[data-landing=true] .landing-actions .founding-bonus-note{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 5px}
+#app[data-landing=true] .landing-actions .founding-bonus-note button{font-size:11px;white-space:normal;line-height:1.1;padding:4px 5px;max-width:65px}
+#app[data-landing=true] .landing-actions .founding-bonus-note strong{font-size:12px}
+#app[data-landing=true] .landing-selection .identity strong{font-size:clamp(17px,4.6vw,23px)}
+#home-screen[data-first-expedition=true] .home-story{display:block;min-height:0;font-size:14px;line-height:1.35;margin:12px 0 17px}
+#home-screen[data-first-expedition=true] .home-bottom{padding-top:18px;background:linear-gradient(transparent,#070b10ba 32%,#070b10e0);border-radius:10px}
+@media(max-width:359px){#app[data-landing=true] .landing-actions .founding-bonus-note strong{font-size:11px}#app[data-landing=true] .landing-actions .quick-action{min-width:66px;padding-inline:5px}}

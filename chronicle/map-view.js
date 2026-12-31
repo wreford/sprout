@@ -1136,6 +1136,7 @@ export function mountMap(canvas,callbacks,mini){
      else if(t.terrain==='tundra')prop(11,x,y+r*.28,r*1.35);
 
    }
+   if(t.ruin){if(tactical)label('◇',x,y-r*.15,Math.max(12,r*.30),'#d9caba');else prop(8,x,y+r*.2,r*.95)}
    const place=gateAt.get(k);
    if(place&&tactical){
     const lit=['awakened','restoration','restored'].includes(place.status);
@@ -1224,6 +1225,7 @@ export function mountMap(canvas,callbacks,mini){
   const {x,y,status}=p,lit=['awakened','restoration','restored'].includes(status);
   if(!ancientGateProp(p)){prop(8,x+r*.16,y+r*.19,r*(status==='dormant'||status==='visited'?.78:1.2));if(!regional)label(lit?'✦':status==='visited'?'◇':'✧',x,y-r*.38,Math.max(13,r*.36),lit?'#9bfff4':status==='waiting'?'#93baad':'#ffeb93')}
   else {paintGateAperture(ctx,p);gateTargets.push(p)}
+  if(world.state.cityless){const q=world.state.cityless,i=q.targets.findIndex(t=>t.tile===p.tile),text=q.refuge===p.tile?'Refuge':i>=0?'Cache '+(i+1)+(q.recovered.some(t=>t.tile===p.tile)?' ✓':''):'';if(text)label(text,x,y-r*1.42,Math.max(10,r*.25),'#f6e8b8')}
  }
  // Miniatures are composed in ground-shadow and depth-sorted figure passes.
  // Shadows stay attached to the moving unit rather than jumping to its destination.

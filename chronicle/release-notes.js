@@ -1,8 +1,16 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.15',
+ version:'2.17',
  cards:Object.freeze([
-  {kind:'Short roguelike expedition',title:'The Closing Gate',detail:'Clear the gate raiders, recover a relic and return to your city by turn 16.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
+  {kind:'Adventure clarity',title:'One gate, one purpose',detail:'Treasure ruins and time gates occupy distinct hexes. No duplicate gate adventure.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
+  {kind:'Short expedition overhaul',title:'A short journey, not a two-minute win',detail:'Build a Granary, defeat the gate raiders, explore three worlds, return by turn 48.',art:'art/atlas-gate-v29.webp',layout:'landscape'},
+  {kind:'First minute',title:'Start with one real decision',detail:'A scenic landing, one clear founding choice, then Atlas sets out immediately.',art:'art/atlas-first-council-v67.webp',layout:'landscape'},
+  {kind:'First hour',title:'Your first expedition trail',detail:'Develop a Granary, win a frontier fight and cross a gate to earn a permanent travel mark.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Permanent progression',title:'Three paths of mastery',detail:'Earn outfit synergies. New mastery applies before the first order; see what you banked.',art:'art/atlas-portrait-hat-coat-v196.webp',layout:'portrait'},
+  {kind:'Special rule · third jump',title:'The One-City Republic',detail:'Only one city. Grow a capital, build its civic core and forge peaceful treaties.',art:'art/saga-roads-v88.webp',layout:'landscape'},
+  {kind:'Special rule · sixth jump',title:'Two caches, no civilization',detail:'Atlas and her guards recover two guarded artifacts and reach refuge by turn 14.',art:'art/saga-home-v88.webp',layout:'landscape'},
+  {kind:'Interface refinement',title:'Only what the expedition needs',detail:'Cityless jumps have a map, journal, artifact counter and a return deadline.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Short roguelike expedition',title:'The Closing Gate',detail:'Clear the raiders, recover three relics, supply your first settlement and return by turn 48.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
   {kind:'Battlefield relationships',title:'Fight beside a sworn companion',detail:'Earn mutual bonds; a ready partner adds up to +8 attack once per turn.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Parallel Earth builds',title:'Three powerful tradition combinations',detail:'Match a world law, a tradition and real terrain or buildings for passive city bonuses.',art:'art/living-coast-v209.webp',layout:'landscape'},
   {kind:'Living landscape',title:'Sunlight through the clouds',detail:'Warm drifting light shares the same cloud-shadow layer. The cool terrain stays crisp.',art:'art/living-coast-v209.webp',layout:'landscape'},

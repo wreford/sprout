@@ -1,5 +1,9 @@
+import {firstHourCombatChart,updateFirstHour} from './first-hour.js';
+import {singleCityEnabled,singleCityRecruitType,singleCityFindChoice,initializeSingleCity,updateSingleCity,singleCityStatus} from './single-city.js';
+export {singleCityEnabled,singleCityFindChoice,singleCityStatus};
 import {closingGateEnabled,closingGateFailed,closingGateStatus,updateClosingGate} from './closing-gate.js';
 export {closingGateStatus};
+import {prepareCityless,citylessOrderError,citylessStep,citylessCheck,citylessContract} from './cityless-expedition.js';
 import {vaultOffer,beginVaultGuardian,updateVaultGuardian} from './vault-guardian.js';
 export {vaultGuardianText,vaultGuardianNews} from './vault-guardian.js';
 import {caravanRescueOffer,startCaravanRescue,recordCaravanStrike,updateCaravanRescue} from './caravan-rescue.js';
@@ -303,7 +307,28 @@ export function campaignMap(s){
  const sites=new Set(s.gateSites),map=ground.map(t=>sites.has(t.i)===t.site?t:freeze({...t,site:sites.has(t.i)}));
  // Place the drainage after the exact original ruins are chosen, so neither
  // ruins nor ore/grain/gems have to move for a river.
- if(s.riverNetworks!==1)return map;const neutral=(s.cityStates||[]).map(c=>c.tile),starts=[...(Number.isInteger(s.riverCradle)?[s.riverCradle]:[]),...(s.world?.starts||COMPACT_STARTS),...neutral];return riverMap(map,geometryOf(s),s.seed,starts,JSON.stringify([s.seed,s.world||null,s.arrival?.region||null,s.gateSites,s.riverCradle??null,neutral,...(s.regionalClimate===1?[1]:[])]))
+ const neutral=(s.cityStates||[]).map(c=>c.tile),starts=[...(Number.isInteger(s.riverCradle)?[s.riverCradle]:[]),...(s.world?.starts||COMPACT_STARTS),...neutral];
+ const terrain=s.riverNetworks!==1?map:riverMap(map,geometryOf(s),s.seed,starts,JSON.stringify([s.seed,s.world||null,s.arrival?.region||null,s.gateSites,s.riverCradle??null,neutral,...(s.regionalClimate===1?[1]:[])]));
+ if(!Array.isArray(s.ruinSites)||citylessContract(s))return terrain;
+ const ruins=new Set(s.ruinSites);return terrain.map(t=>ruins.has(t.i)&&!t.site?freeze({...t,ruin:true}):t)
+}
+// A gate is a doorway, not also a random treasure dungeon. Ordinary ruins
+// get their own dry, reachable, non-gate tiles; the chosen positions persist.
+export function ensureDistinctSites(old){
+ if(Array.isArray(old.ruinSites)||!Array.isArray(old.gateSites)||citylessContract(old))return old;
+ const s=clone(old),map=campaignMap(s),geo=geometryOf(s),home=s.riverCradle??originTile(s),seen=new Set([home]),queue=[home],blocked=new Set([...s.gateSites,...(s.sites||[]),...s.cities.map(c=>c.tile),...s.rivals.flatMap(r=>r.cities.map(c=>c.tile)),...(s.cityStates||[]).map(c=>c.tile),...(s.frontierSites||[]).map(q=>q.tile),...Object.keys(s.improvements||{}).map(Number)]);
+ for(let i=0;i<queue.length;i++)for(const k of geo.adjacent(queue[i]))if(!seen.has(k)&&!['water','mountain'].includes(map[k].terrain)){seen.add(k);queue.push(k)}
+ const pool=queue.filter(k=>!blocked.has(k)&&geo.distance(home,k)>=2&&!riverChannel(map[k])&&!map[k].resource),count={compact:4,large:7,grand:10,huge:14}[s.world?.size]||4,chosen=[];
+ const gap=k=>Math.min(...chosen.map(q=>geo.distance(k,q)),Infinity);
+ const order=(a,b)=>rnd(s.seed+a*911)-rnd(s.seed+b*911)||a-b;
+ while(chosen.length<count&&pool.length){pool.sort((a,b)=>chosen.length?Math.min(gap(b),5)-Math.min(gap(a),5)||geo.distance(home,a)-geo.distance(home,b)||order(a,b):geo.distance(home,a)-geo.distance(home,b)||order(a,b));chosen.push(pool.shift())}
+ s.ruinSites=chosen.sort((a,b)=>a-b);
+ // Old, already started investigations remain claimable; only unstarted
+ // duplicate gate offers are retired. Completed rewards are never revoked.
+ const duplicate=q=>q.key?.startsWith('ruin:')&&s.gateSites.includes(q.tile)&&q.resolved===undefined&&!q.encounter&&!Number.isInteger(q.searchTurn);
+ if(s.fieldFinds)s.fieldFinds=s.fieldFinds.filter(q=>!duplicate(q));
+ if(s.deferredRuins)s.deferredRuins=s.deferredRuins.filter(q=>!s.gateSites.includes(q.tile));
+ return freeze(s)
 }
 export const MILITARY=Object.freeze({traveler:{attack:20,defense:22,range:1,mp:3},warrior:{attack:34,defense:30,range:1,mp:2},archer:{attack:36,defense:16,range:2,mp:2},cavalry:{attack:39,defense:25,range:1,mp:3},...ARMS})
 export const isMilitary=u=>!!MILITARY[u?.type]
@@ -342,7 +367,7 @@ export function expeditionChoice(engine,s,world,index,tile=null,legendary=false)
  const next=counts.slice();next[fi]++;const unlocks=!flags[fi]&&!!engine.runPolicy('relic-resonance',next)[fi];
  const hero=s.units?.find(u=>u.type==='traveler'),capital=s.cities[0],charge=(pick.charge||1)+(special?.charge||0);
  const [food,craft,heal,radius]=pick.boon?engine.runPolicy('expedition-boon',[pick.boon,pick.amount,hero?health(hero):100,hp,!!capital]):[0,0,0,0];
- const revealed=radius&&tile!==null?geometryOf(s).around(tile,radius).filter(k=>!s.explored.includes(k)).length:0,recruit=capital&&pick.recruit?pick.recruit:null,companion=recruit&&COMPANIONS[world.id]?world.id:null;
+ const revealed=radius&&tile!==null?geometryOf(s).around(tile,radius).filter(k=>!s.explored.includes(k)).length:0,recruit=capital&&pick.recruit?singleCityRecruitType(s,pick.recruit):null,companion=recruit&&COMPANIONS[world.id]?world.id:null;
  const price=pick.price||0,short=price>(s.gold||0),detail=price?pick.detail+' Costs '+price+' gold'+(short?', and you have '+Math.max(0,Math.floor(s.gold||0)):'')+'.':pick.detail,errand=errandOffer(engine,errandFacts(s),s,classicErrandPick(s,world.id,index,pick),gamePace(s).chapterScale);
  return {...pick,...(special?{name:'Legendary · '+special.name,legendary:special}:{}),detail:special?special.detail:detail,price,errand,companion,perk:companion?companionPerk({companion},engine):null,science:science+(special?.science||0),gold,hp,production:capital?production+craft+(special?.production||0):0,food:food+(special?.food||0),heal,radius,revealed,recruit,charge,affordable:(s.traveler?.charge??0)>=charge&&!short,requiresCity:!!(pick.recruit||['food','production'].includes(pick.boon)||special?.food||special?.production)&&!capital,family:families[fi],unlocks}
 }
@@ -594,8 +619,10 @@ export const quietJourney=(s,u)=>journeying(u)&&!resting(u)&&!enemyNear(s,u);
 export const fortifiedThreat=(s,u)=>standingFortified(u)&&enemyNear(s,u);
 // Exact founding law shared with the CPU and the selected settler's preview.
 export function settlementReason(s,map,tile,own=null){
+ if(singleCityEnabled(s)&&(!s.landing||s.cities.length))return 'One-City Republic permits only the first settlement';
  if(!Number.isInteger(tile)||!map[tile]||['water','mountain'].includes(map[tile].terrain))return 'Choose dry land';
  if(riverChannel(map[tile]))return 'Found on a dry riverbank, not in the channel';
+ if(Array.isArray(s.ruinSites)&&(map[tile].site||map[tile].ruin))return 'Leave ancient sites accessible';
  const geo=geometryOf(s);
  if([...s.cities,...s.rivals.flatMap(r=>r.cities)].some(q=>geo.distance(q.tile,tile)<3))return 'Settle at least 3 hexes from other cities';
  if(!cityStateSettlementClear(s,tile,geo))return 'Settle at least 3 hexes from an independent city';
@@ -612,7 +639,7 @@ export function enemyNear(s,u){
  const {distance}=geometryOf(s),seen=new Set(s.explored);
  return s.rivals.some(r=>r.war&&!r.defeated&&(r.units||[]).some(v=>isMilitary(v)&&seen.has(v.tile)&&distance(u.tile,v.tile)<=2))
 }
-function unit(s,type,tile,home=s.cities?.[0]?.id){let variant=signature(s,type),u={id:s.nextId++,type,tile,...(home!=null?{home}:{}),...(variant?{variant}:{}),mp:movement({type,variant})};if(isMilitary(u))u.hp=100;return u}
+function unit(s,type,tile,home=s.cities?.[0]?.id){if(singleCityEnabled(s)&&type==='settler'&&(!s.landing||s.units.some(u=>u.type==='settler')))type=singleCityRecruitType(s,type);let variant=signature(s,type),u={id:s.nextId++,type,tile,...(home!=null?{home}:{}),...(variant?{variant}:{}),mp:movement({type,variant})};if(isMilitary(u))u.hp=100;return u}
 // A local guide is an ordinary scout, not rogue equipment or a companion.
 // The actual first defeated site owns the one-time receipt even if the guide
 // later dies. It joins on the cleared tile, ready next turn, on standing Auto.
@@ -627,7 +654,7 @@ function recruitFrontierGuide(s,target,attacker,map){
  delete guide.variant;guide.localGuide=1;guide.autoOrder=true;guide.mp=0;s.units.push(guide);target.cleared.guide=guide.id;return guide
 }
 
-export function combatTargets(s,u){if(!isMilitary(u)||!u.mp||!s.rivals.some(r=>r.war)&&!(s.frontierEncounters===1&&frontierLiving(s).length))return [];const {distance}=geometryOf(s);const seen=knownTiles(s),range=MILITARY[u.type].range;return [...s.rivals.flatMap((r,j)=>!r.war?[]:[...(r.units||[]).map(t=>({...t,kind:'unit'})),...r.cities.map(t=>({...t,kind:'city'}))].filter(t=>seen.has(t.tile)&&distance(u.tile,t.tile)<=range).filter(t=>t.kind!=='city'||(!(r.units||[]).some(v=>v.tile===t.tile&&isMilitary(v))&&(range===1||(t.hp??100)>1))).map(t=>({...t,rival:j}))),...frontierVisible(s,seen).filter(t=>distance(u.tile,t.tile)<=range).map(frontierTarget)]}
+export function combatTargets(s,u){if(!isMilitary(u)||!u.mp||!s.rivals.some(r=>r.war)&&!(s.frontierEncounters===1&&frontierLiving(s).length))return [];const {distance}=geometryOf(s);const seen=knownTiles(s),range=MILITARY[u.type].range;return [...s.rivals.flatMap((r,j)=>!r.war?[]:[...(r.units||[]).map(t=>({...t,kind:'unit'})),...r.cities.map(t=>({...t,kind:'city'}))].filter(t=>seen.has(t.tile)&&distance(u.tile,t.tile)<=range).filter(t=>t.kind!=='city'||(!singleCityEnabled(s)&&!(r.units||[]).some(v=>v.tile===t.tile&&isMilitary(v))&&(range===1||(t.hp??100)>1))).map(t=>({...t,rival:j}))),...frontierVisible(s,seen).filter(t=>distance(u.tile,t.tile)<=range).map(frontierTarget)]}
 
 // One enduring comrade per unit: proximity helps now, fighting together
 // deepens a bond. No support menus, chores or unbounded relationship tables.
@@ -733,7 +760,7 @@ function siegeBreach(s,u,t,damage,remaining,engine){
  return engine?.source?.includes('siege-breach :')?engine.runPolicy('siege-breach',[true,true,damage,remaining])===1:true
 }
 export function attackPreview(s,map,u,target,engine=null){
- const a=combatStats(u,engine);if(!a||!target)return null;
+ const a=combatStats(u,engine);if(!a||!target||singleCityEnabled(s)&&target.kind==='city')return null;
  const d=combatStats(target,engine),geo=geometryOf(s),dist=geo.distance(u.tile,target.tile),terrain=map[target.tile].terrain;
  const modern=tacticalRules(s)===2,fortDefense=fieldworkCover(s,target,engine),terrainDefense=terrainCover(terrain,target,engine)+fortDefense,allyFormation=formation(s.units,u,engine,geo);
  const enemyUnits=s.rivals[target.rival]?.units||[],seen=modern?knownTiles(s):null,visibleEnemyUnits=modern?enemyUnits.filter(q=>seen.has(q.tile)):enemyUnits,enemyFormation=formation(visibleEnemyUnits,target,engine,geo);
@@ -846,7 +873,7 @@ export function newLanding(seed=824199,options=null){
  if([3,4,5].includes(options?.rosterVersion))Object.assign(config,{rosterVersion:options.rosterVersion,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
  const world=config?.size?freeze(planWorld(config.size,seed,config.region==='random'?arrival.region:config.region,roster.slice(0,config.rivals))):null;
- const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.pincerRules===1)s.pincerRules=1;if(options?.frontierEncounters===1)s.frontierEncounters=1;if(options?.frontierEncounters===1&&options?.frontierStories===1)s.frontierStories=1;if(options?.frontierEncounters===1&&options?.frontierGuide===1)s.frontierGuide=1;if(options?.frontierEncounters===1&&options?.frontierParley===1)s.frontierParley=1;if(options?.riverNetworks===1&&options?.riverStories===1)s.riverStories=1;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.firstRuin===1&&options?.foundingCouncil===1)s.firstRuin=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.urbanSites===1)s.urbanSites=1;if(options?.gearTreeMode===1)s.gearTreeMode=1;if(options?.equipmentMode===1||options?.gearTreeMode===1){s.equipmentMode=1;s.wearableLoot=1;if(options?.wearableBuilds===1)s.wearableBuilds=1;}if(options?.riverNetworks===1)s.riverNetworks=1;if(options?.regionalClimate===1)s.regionalClimate=1;if(options?.spacedGates===1)s.spacedGates=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
+ const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;if(options?.singleCity===1)s.singleCity=1;if(options?.firstHour===1)s.firstHour=1;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.pincerRules===1)s.pincerRules=1;if(options?.frontierEncounters===1)s.frontierEncounters=1;if(options?.frontierEncounters===1&&options?.frontierStories===1)s.frontierStories=1;if(options?.frontierEncounters===1&&options?.frontierGuide===1)s.frontierGuide=1;if(options?.frontierEncounters===1&&options?.frontierParley===1)s.frontierParley=1;if(options?.riverNetworks===1&&options?.riverStories===1)s.riverStories=1;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.firstRuin===1&&options?.foundingCouncil===1)s.firstRuin=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.urbanSites===1)s.urbanSites=1;if(options?.gearTreeMode===1)s.gearTreeMode=1;if(options?.equipmentMode===1||options?.gearTreeMode===1){s.equipmentMode=1;s.wearableLoot=1;if(options?.wearableBuilds===1)s.wearableBuilds=1;}if(options?.riverNetworks===1)s.riverNetworks=1;if(options?.regionalClimate===1)s.regionalClimate=1;if(options?.spacedGates===1)s.spacedGates=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  if(options?.frontierPressure===1&&s.frontierEncounters===1)s.frontierPressure=1;
  if(options?.frontierTactics===1&&s.frontierPressure===1)s.frontierTactics=1;
  if(options?.vaultGuardians===1&&s.frontierEncounters===1&&s.gearTreeMode===1)s.vaultGuardians=1;
@@ -887,8 +914,9 @@ export function newLanding(seed=824199,options=null){
  if(s.riverNetworks===1)s.riverCradle=settler.tile;
  if(!s.gateSites){const base=campaignMap(s.riverNetworks===1?{...s,riverNetworks:undefined}:s);s.gateSites=s.spacedGates===1?spacedGateLayout(s,base,geometryOf(s),originTile(s),(a,b)=>rnd(seed+a*331)-rnd(seed+b*331),config?.id==='gateway'):openingSiteLayout(s,base);}
  if(config?.cityStateDensity&&config.cityStateDensity!=='off'){s.cityStates=planCityStates(s,campaignMap(s.riverNetworks===1?{...s,riverNetworks:undefined}:s),geometryOf(s),rnd);s.cityStatePacts=[];}
+ if(options?.distinctSites===1&&options?.citylessContract!==1)s.ruinSites=ensureDistinctSites(s).ruinSites;
  if(config&&config.id!=='gateway')s.campaign.gate=1;
- if(options?.culture===true)s.culture=initialCulture(true);if(options?.legendaryRoutes===1)s.legendaryRoutesVersion=1;if(options?.otherTraveller===1)s.otherTraveller={version:1,trust:0};const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);if(urbanSitesEnabled(s))persistUrbanSites(s,campaignMap(s));initEquipment(s);return sealDiplomacy(s)
+ if(options?.culture===true)s.culture=initialCulture(true);if(options?.legendaryRoutes===1)s.legendaryRoutesVersion=1;if(options?.otherTraveller===1)s.otherTraveller={version:1,trust:0};const divergence=prepareParallelLanding(s,techCatalog(s),unit,settler.tile,{laws:options?.worldLaws===1});s.traveler={anchor:hero.id,charge:6,max:6,used:0};if(options?.citylessContract===1){prepareCityless(s,campaignMap(s),geometryOf(s),hero,unit);log(s,'Field expedition · Recover two guarded artifacts and return to the refuge before the field window closes.');initEquipment(s);return sealDiplomacy(s)}log(s,'The gate opens in '+s.arrival.name+', '+formatYear(s.arrival.year)+'. Find a home.');if(divergence)log(s,divergence.name+' · '+divergence.cause);if(urbanSitesEnabled(s))persistUrbanSites(s,campaignMap(s));initEquipment(s);return sealDiplomacy(s)
 }
 export function ensureHero(old){
  if(old.units.some(u=>u.type==='traveler')||old.heroIntroduced||old.landing)return old;
@@ -1002,6 +1030,7 @@ export function demolitionOffer(engine,s,map,cityId,key){
 export const demolitionQuote=offer=>offer?.ready?JSON.stringify(offer):'';
 function baseAvailableProject(s,c,p,map=null){
  const project=PROJECTS[p];
+ if(singleCityEnabled(s)&&p==='settler')return false;
  // Programs are offered only by the explicit player chooser. Generic
  // historical AI/availability scans see them only when already selected.
  if(programOf(p))return c?.project===p&&programAvailable(s,c,p);
@@ -1887,7 +1916,7 @@ export const improvementFor=terrain=>terrain==='hill'?'mine':terrain==='desert'?
 export const IMPROVEMENT_NAMES=Object.freeze({farm:'Farm',mine:'Mine',trade:'Trading post',timber:'Timber camp',fort:'Frontier fort'});
 const LAND_USES=Object.keys(IMPROVEMENT_NAMES).filter(k=>k!=='fort');
 function fortSite(s,tile){
- return s.fieldworks===1&&s.techs.includes(FIELD_ENGINEERING.id)&&Number.isInteger(tile?.i)&&!!improvementFor(tile.terrain)&&!tile.resource&&!tile.site&&!s.improvements[tile.i]&&![...s.cities,...s.rivals.flatMap(r=>r.cities),...(s.cityStates||[])].some(c=>c.tile===tile.i);
+ return s.fieldworks===1&&s.techs.includes(FIELD_ENGINEERING.id)&&Number.isInteger(tile?.i)&&!!improvementFor(tile.terrain)&&!tile.resource&&!tile.site&&!tile.ruin&&!s.improvements[tile.i]&&![...s.cities,...s.rivals.flatMap(r=>r.cities),...(s.cityStates||[])].some(c=>c.tile===tile.i);
 }
 export function improvementKinds(engine,s,tile,includeFort=true){
  if(!tile||!improvementFor(tile.terrain)||urbanOccupiedTiles(s).has(tile.i))return [];
@@ -1914,7 +1943,7 @@ export function improvementPreview(engine,s,map,tile,kind=null){const choices=im
 const WAKING=new Set(['move','improve','attack','fortify','upgrade-unit','rally','ward','attune-gate','expedition','restore-gate']);
 // Founding and the ordinary discovery action apply the same real receipt.
 function claimOpeningFind(s,before,map,q,p,ruin,action,automatic=false){
- const founding=foundingChoice(before,q,p);
+ p=singleCityFindChoice(s,p);const founding=foundingChoice(before,q,p);
  const capital=s.cities[0];s.gold+=p.gold||0;s.science+=p.science||0;capital.food+=p.food||0;capital.production+=p.production||0;
  if(founding.project&&availableProject(s,capital,founding.project,map)){if(urbanSitesEnabled(s))selectProject(s,capital,founding.project,map);else capital.project=founding.project;}
  if(p.recruit){const recruit=unit(s,p.recruit,capital.tile,capital.id);if(founding.guard){recruit.fortified=true;recruit.standingFortify=true;recruit.mp=0}s.units.push(recruit)}
@@ -1942,6 +1971,7 @@ function claimOpeningFind(s,before,map,q,p,ruin,action,automatic=false){
 export function transition(engine,old,map,action){
  const input=old;old=directDiplomacyState(old);
  if(closingGateFailed(old)&&!['noop','sanctuary-build','sanctuary-craft','sanctuary-restore'].includes(action.type))return {state:input,error:'The Closing Gate has closed. Preserve earned memories and cross.'};
+ const fieldError=citylessOrderError(old,action);if(fieldError)return {state:input,error:fieldError};
  let buildingBatch=null;
  if(action.type==='bulk-order'){
   const plan=bulkOrderPlan(engine,old,map,action.kind,action.reserve),bad=error=>({state:input,error});
@@ -2026,7 +2056,7 @@ case 'move':{if(!u)return bad('Select a unit first');const standing=action.settl
  let p=standing?travelPlan(engine,old,map,u.tile,{to:action.tile,knownOnly:true,maxEdge:movement(u)}).route(action.tile):action.knownOnly?travelPlan(engine,old,map,u.tile,{to:action.tile,knownOnly:true}).route(action.tile):path(engine,old,map,u.tile,action.tile);
  if(!p||!p.length)return bad('No passable route');
  if(standing){if(settlementDanger(s,[u.tile,...p]))return bad('Danger on the settlement route');u.settlementTarget=action.tile;delete u.settlementArrived;u.autoOrder=false;}
- let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length,travel=travelCostReader(engine,old,map);for(const k of p){let cost=travel(u.tile,k);if(cost>u.mp)break;if(s.frontierEncounters===1&&frontierLiving(s).some(q=>q.tile===k)){reveal(s,k,0);break}u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;if(discoverFind(s,k,rnd(s.seed+k*71)))log(s,'A discovery awaits your decision.');const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}if(standing&&(enemyNear(s,u)||frontierVisible(s).some(q=>p.includes(q.tile)))){delete u.settlementTarget;log(s,'Settler stopped · danger on the route.');break}}if(!n)return bad('Not enough movement this turn');if(standing&&u.tile===action.tile){delete u.settlementTarget;u.settlementArrived=true}companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
+ let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length,travel=travelCostReader(engine,old,map);for(const k of p){let cost=travel(u.tile,k);if(cost>u.mp)break;if(s.frontierEncounters===1&&frontierLiving(s).some(q=>q.tile===k)){reveal(s,k,0);break}u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(citylessContract(s)){if(citylessStep(s,u,k,text=>log(s,text)))break}else if((Array.isArray(s.ruinSites)?map[k].ruin:map[k].site)&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;if(discoverFind(s,k,rnd(s.seed+k*71)))log(s,'A discovery awaits your decision.');const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}if(standing&&(enemyNear(s,u)||frontierVisible(s).some(q=>p.includes(q.tile)))){delete u.settlementTarget;log(s,'Settler stopped · danger on the route.');break}}if(!n)return bad('Not enough movement this turn');if(standing&&u.tile===action.tile){delete u.settlementTarget;u.settlementArrived=true}companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
 case 'ruin-search':{const why=beginRuinSearch(s,action.key);if(why)return bad(why);log(s,'Atlas searches the deeper chamber. The cache will be ready next turn.');break;}
 case 'vault-guardian':{
  const q=vaultGuardianOffer(s,map,action.key);if(!q?.ready||q.quote!==action.quote)return bad('The challenge changed. Inspect the workshop again.');
@@ -2255,7 +2285,7 @@ case 'attack':{
  if(!s.factionName||t.rival===0)log(s,battle.attackerFaction+' '+battle.attacker+' attacks '+(t.kind==='city'?t.name:battle.defenderFaction+' '+battle.defender)+' · '+v.damage+' damage, '+v.counter+' counter.');
  if(v.breach){target.fortified=false;delete target.standingFortify;if(!s.factionName||t.rival===0)log(s,unitTitle(target)+' defenses breached · no longer fortified.')}
  if(!u.hp)s.units=s.units.filter(x=>x.id!==u.id);
- if(!target.hp){if(wild){const receipt=clearFrontier(s,u,target);if(receipt)rememberFrontierAftermath(s,target);const guide=receipt&&recruitFrontierGuide(s,target,u,map);if(receipt&&(!s.factionName))log(s,unitTitle(target)+' cleared · +'+receipt.gold+' gold'+(receipt.food?', +'+receipt.food+' food':'')+(guide?' · Trail guide joins (Auto explore next turn)':'')+'.')}else if(t.kind==='unit')r.units=r.units.filter(x=>x.id!==t.id);
+ if(!target.hp){if(wild){const receipt=clearFrontier(s,u,target);if(receipt&&!firstHourCombatChart(s,target,reveal,text=>log(s,text)))rememberFrontierAftermath(s,target);const guide=receipt&&recruitFrontierGuide(s,target,u,map);if(receipt&&(!s.factionName))log(s,unitTitle(target)+' cleared · +'+receipt.gold+' gold'+(receipt.food?', +'+receipt.food+' food':'')+(guide?' · Trail guide joins (Auto explore next turn)':'')+'.')}else if(t.kind==='unit')r.units=r.units.filter(x=>x.id!==t.id);
  else if(MILITARY[u.type].range===1&&u.hp&&!(s.factionName&&t.rival!==0&&r.cities.length===1)){
    // Capture a city without changing object IDs; its saved ownership and infrastructure survive.
    r.units=r.units.filter(x=>x.tile!==t.tile);
@@ -2266,7 +2296,7 @@ case 'attack':{
  }else target.hp=1;
  }
  break;}
-case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');const why=settlementReason(s,map,u.tile);if(why)return bad(why);const first=s.landing&&s.foundingCouncil===1;if(action.councilChoice!==undefined&&(!first||!Number.isInteger(action.councilChoice)||!OPENING_FINDS.council.choices[action.councilChoice]))return bad('Choose a valid first council');let founded=city(s,u.tile);if(s.fieldworks===1&&s.improvements[u.tile]==='fort')delete s.improvements[u.tile];s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){grantParallelCapital(s,founded);s.openingTechBase=s.techs.length;if(first)addFind(s,'council','council',founded.tile,{deferred:true});else addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units){q.home=founded.id;if(s.openingAdventure===1&&q.type==='traveler')q.journey={gate:null,on:true,mode:'expedition'};}seedFrontier(s,map,geometryOf(s),founded.tile,rnd);const trial=closingGateStatus(s);if(trial){const h=s.units.find(q=>q.type==='traveler');if(h?.journey)h.journey={gate:trial.gate??null,on:false,mode:'expedition'};if(!Number.isSafeInteger(trial.gate))log(s,'No reachable guarded gate from this settlement. You may retreat after five turns and bank earned memories.');else log(s,'Closing Gate · clear Gate raiders, recover their gate relic, return here by Turn '+trial.deadline+'.');}}reveal(s,founded.tile,3);log(s,founded.name+' founded.');
+case 'settle':{if(!u||u.type!=='settler')return bad('Select a settler');const why=settlementReason(s,map,u.tile);if(why)return bad(why);const first=s.landing&&s.foundingCouncil===1;if(action.councilChoice!==undefined&&(!first||!Number.isInteger(action.councilChoice)||!OPENING_FINDS.council.choices[action.councilChoice]))return bad('Choose a valid first council');let founded=city(s,u.tile);initializeSingleCity(s,founded);if(s.fieldworks===1&&s.improvements[u.tile]==='fort')delete s.improvements[u.tile];s.cities.push(founded);s.units=s.units.filter(x=>x!==u);if(s.landing){grantParallelCapital(s,founded);s.openingTechBase=s.techs.length;if(first)addFind(s,'council','council',founded.tile,{deferred:true});else addFind(s,'council','council',founded.tile);s.landing=false;s.heroIntroduced=true;founded.project='builder';s.units.push(unit(s,'scout',founded.tile,founded.id));for(const q of s.units){q.home=founded.id;if(s.openingAdventure===1&&q.type==='traveler')q.journey={gate:null,on:true,mode:'expedition'};}seedFrontier(s,map,geometryOf(s),founded.tile,rnd);const trial=closingGateStatus(s);if(trial){const h=s.units.find(q=>q.type==='traveler');if(h?.journey)h.journey={gate:trial.gate??null,on:false,mode:'expedition'};if(!Number.isSafeInteger(trial.gate))log(s,'No reachable guarded gate from this settlement. You may retreat after five turns and bank earned memories.');else log(s,'Closing Gate · clear Gate raiders, recover their gate relic, return here by Turn '+trial.deadline+'.');}}reveal(s,founded.tile,3);log(s,founded.name+' founded.');
  if(first){const q=pendingFinds(s).find(v=>v.key==='council');if(q){const choice=action.councilChoice??0;claimOpeningFind(s,s,map,q,OPENING_FINDS.council.choices[choice],null,{choice,loot:'keep'},action.councilChoice===undefined)}}
  break;}
 case 'improve':{if(!u||u.type!=='builder')return bad('Select a builder');if(urbanOccupiedTiles(s).has(u.tile))return bad('This hex is reserved for city buildings');if(u.mp<1)return bad('Builder has worked this turn');if(s.improvements[u.tile])return bad('This tile already has an improvement');if(owners(s)[u.tile]!==0)return bad('Improve land inside your border');if(['water','mountain'].includes(map[u.tile].terrain))return bad('Choose dry land');const choices=improvementKinds(engine,s,map[u.tile]),kind=action.kind??choices[0];if(!choices.includes(kind))return bad('That improvement requires different land or discoveries');s.improvements[u.tile]=kind;u.mp=0;log(s,'A '+kind+' opens near your settlement.');
@@ -2326,6 +2356,11 @@ case 'harvest-choice':{const err=applyHarvestChoice(engine,s,action.key);if(err)
 case 'turn':{
  if(s.landing)return bad('Found your first city before ending the turn');
  s.turn++;delete s.autoSpending;
+ if(citylessContract(s)){
+  frontierPressureEvents=applyFrontierPressure(engine,s,map,{geo:geometryOf(s),own:owners(s),unitTitle,log:text=>log(s,text)});
+  for(const v of s.units){if(v.fortified&&v.tile===s.cityless.refuge)v.hp=Math.min(100,health(v)+20);v.fortified=!!v.standingFortify;delete v.rallied;delete v.rallyStrength;delete v.warded;v.mp=movement(v)}
+  citylessCheck(s,text=>log(s,text));break;
+ }
  if(s.frontierPressure===1)frontierPressureEvents=applyFrontierPressure(engine,s,map,{geo:geometryOf(s),own:owners(s),unitTitle,log:text=>log(s,text)});
  if(s.romanCrisis&&s.turn===s.romanCrisis.ends+1)log(s,'Trade stabilizes. The council’s legacy endures.');
  if(s.harvestCrisis&&s.turn===s.harvestCrisis.ends+1)log(s,'The failed summer is over. Harvests recover.');
@@ -2351,6 +2386,11 @@ case 'turn':{
  if(s.campaign?.claims||victoryRule(engine,s)){for(const text of settleClaims(engine,s,standings(engine,s,map)))log(s,text);const won=claimedVictory(engine,s);if(won?.by)s.rivals[won.by-1].victory=won.path}
  s.victory=campaignOutcome(engine,s,map);if(s.victory){const legacy={'Conquest victory':'All rival empires surrendered.','Celestial victory':'Your civilization has charted the skies.','Prestige victory':'Your civilization enters the annals of history.','A rival claims the era':'The chronicle ends. Fork history and try a new strategy.'};log(s,s.campaign?.version===2?s.victory+' · The chronicle ends.':legacy[s.victory]||s.victory)}break;}
 default:return bad('Unknown order');
+}
+if(citylessContract(s)){
+ if(WAKING.has(action.type)&&u?.held)delete u.held;
+ citylessCheck(s,text=>log(s,text));s.score=score(engine,s);
+ return {state:sealDiplomacy(s),error:'',...(motion?{motion}:{}),...(battle?{battle}:{}),...(frontierPressureEvents.length?{frontierPressureEvents}:{})};
 }
 if(urbanSitesEnabled(s)&&(URBAN_ORDER_RECONCILE.has(action.type)||urbanNeedsRepair(s)))persistUrbanSites(s,map,urbanStructureChanged(old,s));
 if(paid)s.autoSpending=recordPurchase(s,paid.city,paid.cost);
@@ -2378,6 +2418,7 @@ if(s.freedomNetwork)claimFreedomNetwork(s,text=>log(s,text));
 updateCaravanRescue(s,text=>log(s,text));
 updateVaultGuardian(s,text=>log(s,text));
 updateClosingGate(s,text=>log(s,text));
+updateSingleCity(s,text=>log(s,text));updateFirstHour(s,text=>log(s,text));
 if(gearTreeMode(s)&&old.landing&&['move','settle'].includes(action.type))s.gearTreeLocked=true;actionInsights(engine,old,s,map,action);openingMilestones(s,PROJECTS);if(s.riverStories===1)advanceRiverCharter(s,map,action,{plan:from=>travelPlan(engine,s,map,from,{knownOnly:true,maxCost:12}),hostiles:()=>frontierVisible(s,knownTiles(s)),addFind,log:text=>log(s,text)});const quest=arrivalQuest(s,map);if(quest?.complete&&!quest.claimed){s.arrivalQuestRewarded=true;s.gold+=6;s.science+=3;log(s,'Arrival milestone: '+quest.title+' · +6 gold, +3 science.');}s.score=score(engine,s);return {state:sealDiplomacy(s),error:'',...(buildingBatch?{bulk:{count:buildingBatch.orders.length,total:buildingBatch.total}}:{}),...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{}),...(frontierPressureEvents.length?{frontierPressureEvents}:{})};
 }
 export function newArchive(seed,landing=false,options=null){let state=landing?newLanding(seed,options):newWorld(seed);return {version:1,active:0,branches:[{name:'Origin',history:[state]}]}}
