@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.11',
+ version:'2.12',
  cards:Object.freeze([
+  {kind:'Performance',title:'Faster turns in large worlds',detail:'Rulers reuse district forecasts. Same rules and decisions, less computation.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Living character',title:'Wind in Atlas’s hair',detail:'Loose locks move in the breeze; her face, clothing, feet and equipment stay fixed.',art:'art/atlas-jackson.webp',layout:'portrait'},
   {kind:'Living landscape',title:'Leaves in the breeze',detail:'Real illustrated tree crowns flex in the wind. Trunks and ground stay firmly planted.',art:'art/living-coast-v209.webp',layout:'landscape'},
   {kind:'Living landscape',title:'Clouds you can actually see',detail:'Larger, darker cloud shadows cross known terrain twice as quickly, even early in a journey.',art:'art/living-coast-v209.webp',layout:'landscape'},

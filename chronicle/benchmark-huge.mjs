@@ -8,6 +8,7 @@
 //   node benchmark-huge.mjs --seeds 824201 --boosts 1 --memory     what it holds, with 100 turns of history as the page keeps
 //
 // Other choices: --turns 60,120  --focus balanced  --victory sandbox  --jobs 1  --no-worker  --no-emitted
+// --modern enables current Watch mechanics (rather than the historical performance baseline).
 // Each row has a process of its own. Use --jobs 1 for times worth quoting: rows run side by side slow
 // each other down. State hashes do not depend on the machine or on how many run at once.
 import {performance} from 'node:perf_hooks'
@@ -30,6 +31,8 @@ const sum=a=>a.reduce((x,y)=>x+y,0),ms=x=>Math.round(x*10)/10
 // Nearest rank: always a turn that was really played.
 export const percentile=(times,p)=>[...times].sort((a,b)=>a-b)[Math.max(0,Math.ceil(times.length*p)-1)]
 export const settings=(boost,victory='sandbox')=>({id:'random',size:'huge',pace:'marathon',rivals:12,victory,pantheonStrength:boost,cityStateDensity:'dense',cityStateStrength:boost})
+// Match the actual Watch start rules. The legacy baseline remains reproducible.
+export const modernSettings=(boost,victory,moreWorlds)=>({...settings(boost,victory),expandedArms:1,expandedWorks:1,openingPace:1,expandedRoster:true,culture:true,peacefulRefit:1,patternGear:1,worldsmith:1,tacticalRules:2,pincerRules:1,regionalNames:1,openingArtisans:2,foundingCouncil:1,firstRuin:1,unityRules:1,deliberateEconomy:1,urbanSites:1,equipmentMode:1,gearTreeMode:1,wearableBuilds:1,riverNetworks:1,regionalClimate:1,riverStories:1,spacedGates:1,relicRecharge:1,classicErrands:1,frontierEncounters:1,frontierStories:1,frontierGuide:1,frontierParley:1,frontierPressure:1,frontierTactics:1,vaultGuardians:1,caravanRescue:1,battlefieldRules:1,riverTactics:1,legendaryRoutes:1,otherTraveller:1,worldLaws:1,rosterVersion:5,fieldCare:1,companionTravel:1,pavedRoads:1,mountainPass:1,fieldworks:1,sanctuaryStar:1,moreWorlds,guardianAid:1});
 export const timing=times=>({turns:times.length,totalMs:Math.round(sum(times)),firstMs:ms(times[0]),lastMs:ms(times.at(-1)),p50Ms:ms(percentile(times,.5)),p90Ms:ms(percentile(times,.9)),slowestMs:ms(Math.max(...times)),lastTenAverageMs:ms(sum(times.slice(-10))/Math.min(10,times.length))})
 
 const counts=s=>({
@@ -60,7 +63,7 @@ async function workerCheck(engine,worker,source,s,map,turns=2){
 
 // Jobs that several functions share. A sample counts once for each job on its stack, so jobs overlap:
 // a route asked for by the look ahead is in both.
-export const JOBS={'choosing builds and research':['chooseDevelopment'],'unit orders':['unitOrder'],'finding routes':['travelPlan','search','route','get dist'],'border maps':['owners','readOwners'],'roads, sea lanes and supplies':['domesticNetwork','resourceStocks','supplyNetwork'],'copying and freezing the state':['cloneState','copyJSON','deepFreeze'],'exploring: new land and its edge':['reveal','frontier','looksOut','knownTiles'],'Sprout rules':['run engine.js','runPolicy'],'collecting garbage':['(garbage collector)']}
+export const JOBS={'choosing builds and research':['chooseDevelopment'],'unit orders':['unitOrder'],'finding routes':['travelPlan','search','route','get dist'],'border maps':['owners','readOwners'],'roads, sea lanes and supplies':['domesticNetwork','resourceStocks','supplyNetwork'],'urban districts':['prepareUrbanSitePlan','persistUrbanSites','getCandidateTiles'],'copying and freezing the state':['cloneState','copyJSON','deepFreeze'],'exploring: new land and its edge':['reveal','frontier','looksOut','knownTiles'],'Sprout rules':['run engine.js','runPolicy'],'collecting garbage':['(garbage collector)']}
 // Which rules the time is in: samples of the real run, counted once for each function on the stack.
 async function profiler(){
  const {Session}=await import('node:inspector/promises'),session=new Session();session.connect()
@@ -96,36 +99,36 @@ function memoryWatch(G,engine,first){
   async close(){archive=null;globalThis.gc?.();watch.disconnect();return Math.round(heap())}
  }
 }
-export async function playRow({seed,boost,turns=TURNS,focus='balanced',victory='sandbox',worker=true,emitted=true,profile=false,memory=false}){
+export async function playRow({seed,boost,turns=TURNS,focus='balanced',victory='sandbox',worker=true,emitted=true,profile=false,memory=false,modern=false}){
  const {createEngine}=await load('engine.js'),{watchStart,watchStep}=await load('watch-model.js'),G=await load('game-model.js')
- const source=read('game.sp'),engine=await createEngine(source,emitted?{}:{aot:false}),begin=performance.now(),start=watchStart(engine,seed,{scenario:settings(boost,victory)}),startMs=ms(performance.now()-begin)
- let s=start.state;const map=start.map,marks=[...turns].sort((a,b)=>a-b),times=[],trail=[],checkpoints=[],thread=worker?openWorker():null,states=[]
+ const source=read('game.sp'),engine=await createEngine(source,emitted?{}:{aot:false}),begin=performance.now(),start=watchStart(engine,seed,{scenario:modern?modernSettings(boost,victory,G.MORE_WORLDS):settings(boost,victory)}),startMs=ms(performance.now()-begin)
+ let s=start.state;const map=start.map,marks=[...turns].sort((a,b)=>a-b),times=[],cpuTimes=[],trail=[],checkpoints=[],thread=worker?openWorker():null,states=[]
  const world={hexes:G.geometryOf(s).n,rivals:s.rivals.length,pace:G.paceKey(s),independentCities:(s.cityStates||[]).length}
  const mark=target=>{
   if(held)held.collect();else globalThis.gc?.();const {calls,misses,runtimeMs}=engine.stats,rulesMs=Math.round(runtimeMs);states.push(s)
-  checkpoints.push({target,turn:s.turn,ended:s.victory||null,hash:sha(JSON.stringify(s)),...timing(times),heapMB:globalThis.gc?Math.round(process.memoryUsage().heapUsed/1e6):null,stateChars:JSON.stringify(s).length,rules:{calls,worked:misses,ms:rulesMs},...counts(s)})
+  checkpoints.push({target,turn:s.turn,ended:s.victory||null,hash:sha(JSON.stringify(s)),...timing(times),cpuMs:Math.round(sum(cpuTimes)),heapMB:globalThis.gc?Math.round(process.memoryUsage().heapUsed/1e6):null,stateChars:JSON.stringify(s).length,rules:{calls,worked:misses,ms:rulesMs},...counts(s)})
  }
  const stop=profile?await profiler():null,held=memory?memoryWatch(G,engine,s):null
  try{
   while(marks.length){
-   const t=performance.now();const next=watchStep(engine,s,map,focus).state;times.push(performance.now()-t);s=next
-   trail.push(sha(JSON.stringify(s)).slice(0,10));held?.turn(s)
+   const t=performance.now(),cpu=process.cpuUsage();const next=watchStep(engine,s,map,focus,modern?{encounters:true,adaptive:true,scienceRoute:true}:undefined).state;const elapsed=process.cpuUsage(cpu);cpuTimes.push((elapsed.user+elapsed.system)/1000);times.push(performance.now()-t);s=next
+   trail.push(sha(JSON.stringify(s)).slice(0,modern?64:10));held?.turn(s)
    const due=s.victory?marks.splice(0):times.length===marks[0]?[marks.shift()]:[]
    for(const target of due){mark(target);if(held)checkpoints.at(-1).memory=await held.mark()}
   }
   const hot=stop?await stop():null,withoutHistory=held?await held.close():null
   // After the timed run, so the second thread never shares the machine with it.
   const checked=[];if(thread)for(const state of [start.state,...new Set(states)])checked.push(...await workerCheck(engine,thread,source,state,map))
-  return {seed,boost,focus,victory,emitted,world,startMs,checkpoints,...(worker?{worker:checked}:{}),...(hot?{hot}:{}),...(held?{heldWithoutHistoryMB:withoutHistory}:{}),trail}
+  return {seed,boost,focus,victory,emitted,modern,world,startMs,checkpoints,...(worker?{worker:checked}:{}),...(hot?{hot}:{}),...(held?{heldWithoutHistoryMB:withoutHistory}:{}),trail}
  }finally{await thread?.close()}
 }
 
 export function compare(before,after){
- const key=r=>[r.seed,r.boost,r.focus,r.victory].join(' '),old=new Map(before.rows.map(r=>[key(r),r])),out=[]
+ const key=r=>[r.seed,r.boost,r.focus,r.victory,r.modern?'modern':'legacy'].join(' '),old=new Map(before.rows.map(r=>[key(r),r])),out=[]
  for(const r of after.rows){
   const b=old.get(key(r));if(!b){out.push({row:key(r),same:null,note:'not in the earlier file'});continue}
   const n=Math.min(b.trail.length,r.trail.length),at=r.trail.findIndex((h,i)=>i<n&&h!==b.trail[i]),same=at<0&&(b.trail.length===r.trail.length||!r.checkpoints.at(-1).ended&&!b.checkpoints.at(-1).ended)
-  out.push({row:key(r),same,...(same?{}:{note:at<0?'one game ended sooner':'first different after '+(at+1)+' turns'}),times:r.checkpoints.flatMap(c=>{const o=b.checkpoints.find(q=>q.target===c.target);return o?[{turns:c.turns,before:o.totalMs,after:c.totalMs,change:Math.round((c.totalMs/o.totalMs-1)*1000)/10,p90Before:o.p90Ms,p90After:c.p90Ms}]:[]})})
+  out.push({row:key(r),same,...(same?{}:{note:at<0?'one game ended sooner':'first different after '+(at+1)+' turns'}),times:r.checkpoints.flatMap(c=>{const o=b.checkpoints.find(q=>q.target===c.target);return o?[{turns:c.turns,before:o.totalMs,after:c.totalMs,change:Math.round((c.totalMs/o.totalMs-1)*1000)/10,p90Before:o.p90Ms,p90After:c.p90Ms,cpuBefore:o.cpuMs,cpuAfter:c.cpuMs}]:[]})})
  }
  return out
 }
@@ -138,10 +141,10 @@ const line=(r,c)=>[r.seed,r.boost+'x',c.turns,c.firstMs,c.lastMs,c.p50Ms,c.p90Ms
 export const table=rows=>['| Seed | Benefits | Turns | First ms | Last ms | p50 ms | p90 ms | Slowest ms | Total | Heap MB | Cities, player/rivals | Pacts, player/rivals | Ended early | State |','|'+'---|'.repeat(14),...rows.flatMap(r=>r.checkpoints.map(c=>'| '+line(r,c).join(' | ')+' |'))].join('\n')
 
 async function main(){
- const {values:v}=parseArgs({options:{row:{type:'string'},seeds:{type:'string'},boosts:{type:'string'},turns:{type:'string'},focus:{type:'string',default:'balanced'},victory:{type:'string',default:'sandbox'},jobs:{type:'string',default:'1'},out:{type:'string'},against:{type:'string'},profile:{type:'boolean',default:false},memory:{type:'boolean',default:false},'no-worker':{type:'boolean',default:false},'no-emitted':{type:'boolean',default:false}}})
+ const {values:v}=parseArgs({options:{row:{type:'string'},seeds:{type:'string'},boosts:{type:'string'},turns:{type:'string'},focus:{type:'string',default:'balanced'},victory:{type:'string',default:'sandbox'},jobs:{type:'string',default:'1'},out:{type:'string'},against:{type:'string'},profile:{type:'boolean',default:false},modern:{type:'boolean',default:false},memory:{type:'boolean',default:false},'no-worker':{type:'boolean',default:false},'no-emitted':{type:'boolean',default:false}}})
  if(v.row){process.stdout.write(JSON.stringify(await playRow(JSON.parse(v.row))));return}
  const list=(text,fallback)=>{const a=text?text.split(',').map(Number):fallback;if(!a.length||a.some(n=>!Number.isInteger(n)||n<1))throw Error('Whole numbers, please: '+text);return a}
- const todo=list(v.seeds,SEEDS).flatMap(seed=>list(v.boosts,BOOSTS).map(boost=>({seed,boost,turns:list(v.turns,TURNS),focus:v.focus,victory:v.victory,worker:!v['no-worker'],emitted:!v['no-emitted'],profile:v.profile,memory:v.memory}))),jobs=Math.max(1,+v.jobs||1)
+ const todo=list(v.seeds,SEEDS).flatMap(seed=>list(v.boosts,BOOSTS).map(boost=>({seed,boost,turns:list(v.turns,TURNS),focus:v.focus,victory:v.victory,worker:!v['no-worker'],emitted:!v['no-emitted'],profile:v.profile,memory:v.memory,modern:v.modern}))),jobs=Math.max(1,+v.jobs||1)
  const machine={node:process.version,cpu:cpus()[0]?.model||'',cores:cpus().length,rowsAtOnce:jobs,loadBefore:ms(loadavg()[0])},rows=new Array(todo.length);let next=0
  await Promise.all(Array.from({length:Math.min(jobs,todo.length)},async()=>{while(next<todo.length){const i=next++;rows[i]=await child(todo[i]);process.stderr.write('done '+todo[i].seed+' '+todo[i].boost+'x\n')}}))
  const result={machine,rows};if(v.out)writeFileSync(v.out,JSON.stringify(result)+'\n')

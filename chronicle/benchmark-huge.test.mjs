@@ -16,3 +16,12 @@ test('its times are nearest-rank, so p50 and p90 are turns that were played',()=
  const t=[5,1,4,2,3,10,9,8,7,6];assert.equal(percentile(t,.5),5);assert.equal(percentile(t,.9),9);assert.equal(percentile([7],.9),7);
  assert.deepEqual(timing(t),{turns:10,totalMs:55,firstMs:5,lastMs:6,p50Ms:5,p90Ms:9,slowestMs:10,lastTenAverageMs:5.5});
 });
+
+test('modern Huge benchmark uses the current city, encounter and economy rules, not the legacy baseline',async()=>{
+ const {modernSettings}=await import('./benchmark-huge.mjs'),opts=modernSettings(1,'sandbox',7);
+ assert.equal(opts.urbanSites,1);assert.equal(opts.riverTactics,1);assert.equal(opts.gearTreeMode,1);assert.equal(opts.frontierEncounters,1);assert.equal(opts.expandedArms,1);assert.equal(opts.expandedWorks,1);assert.equal(opts.openingPace,1);
+ const a=await short({turns:[1],worker:false,modern:true});
+ const b=await short({turns:[1],worker:false,modern:true,emitted:false});
+ assert.equal(a.modern,true);assert.equal(a.trail[0].length,64);assert.deepEqual(a.trail,b.trail);
+ assert(a.checkpoints[0].cpuMs>0);assert.equal(compare({rows:[{...a,modern:false}]},{rows:[b]})[0].same,null);
+});

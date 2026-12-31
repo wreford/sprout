@@ -51,7 +51,17 @@ function context(s,map,geo,owner,projects,{neutralCities=s.cityStates||[],passOf
   if(site.tile===q.city.tile){if(p.kind==='wonder')return false}else if(!q.known.has(site.tile)||!outer(q,site.tile,true))return false;
   return (!p.coastal||coast(site.tile))&&site.slot+p.span<=tileLimit(q,site.tile)&&(p.kind!=='wonder'||site.slot===0);
  }
- const getCandidateTiles=q=>geo.around(q.city.tile,2).filter(k=>outer(q,k)||districts.get(k)?.city===q.id&&q.known.has(k)&&outer(q,k,true)).sort((a,b)=>geo.distance(q.city.tile,a)-geo.distance(q.city.tile,b)||a-b);
+ // Map, ownership, charting and city population are fixed for this synchronous
+ // plan. Only district occupancy changes while allocating/releasing slots.
+ const candidateCache=new Map();
+ const getCandidateTiles=q=>{
+  let candidates=candidateCache.get(q.id);
+  if(!candidates){
+   candidates=geo.around(q.city.tile,2).filter(k=>q.known.has(k)&&outer(q,k,true)).map(k=>({tile:k,distance:geo.distance(q.city.tile,k)})).sort((a,b)=>a.distance-b.distance||a.tile-b.tile);
+   candidateCache.set(q.id,candidates);
+  }
+  return candidates.filter(c=>c.distance<2||q.city.pop>=URBAN_OUTER_POP||districts.get(c.tile)?.city===q.id).map(c=>c.tile);
+ };
  function open(q,key){
   const p=sitePolicy(projects[key]);if(!p)return null;
   if(p.kind==='pass'){
@@ -121,7 +131,7 @@ function buildPlan(s,map,geo,owner,projects,options={}){
  }
  for(const {q,key,status} of missingOrders){const view=x.byId.get(q.id),policy=sitePolicy(projects[key]);const site=!view.overCapacity&&x.open(q,key);if(!site){view.blocked.push({key,status,reason:view.overCapacity?'Existing buildings over capacity':policy.kind==='wonder'?'Needs an empty owned district':policy.kind==='pass'?'Needs an available charted pass':'No available city building site'});continue;}x.occupy(q,site);view.reserved.push({...site,status});}
  for(const q of x.all){const v=x.byId.get(q.id),order=[q.city.project,...readQueue(q.city)];v.reserved.sort((a,b)=>order.indexOf(a.key)-order.indexOf(b.key));}
- for(const q of x.all){const view=x.byId.get(q.id),possible=x.getCandidateTiles(q).filter(k=>!x.districts.has(k)||x.districts.get(k).city===q.id);view.capacity=URBAN_CORE_SLOTS+possible.length*URBAN_DISTRICT_SLOTS;view.occupied=view.built.concat(view.reserved).filter(r=>!r.protected&&r.kind!=='pass').reduce((n,r)=>n+r.span,0);view.physicalFree=Math.max(0,view.capacity-view.occupied);view.free=view.overCapacity?0:view.physicalFree;view.changed=readSites(q.city).length!==view.built.length||view.built.some(r=>!readSites(q.city).some(a=>sameRecord(a,r)));}
+ if(!options.recordsOnly)for(const q of x.all){const view=x.byId.get(q.id),possible=x.getCandidateTiles(q).filter(k=>!x.districts.has(k)||x.districts.get(k).city===q.id);view.capacity=URBAN_CORE_SLOTS+possible.length*URBAN_DISTRICT_SLOTS;view.occupied=view.built.concat(view.reserved).filter(r=>!r.protected&&r.kind!=='pass').reduce((n,r)=>n+r.span,0);view.physicalFree=Math.max(0,view.capacity-view.occupied);view.free=view.overCapacity?0:view.physicalFree;view.changed=readSites(q.city).length!==view.built.length||view.built.some(r=>!readSites(q.city).some(a=>sameRecord(a,r)));}
  return x;
 }
 export function planUrbanSites(s,map,geo,owner,projects,options={}){

@@ -926,12 +926,26 @@ export function coastalCity(s,c,map=null){
 // The new site rules are opt-in; old snapshots never call the planner or
 // acquire fields. All consumers, including CPU and forecasts, share this quote.
 const urbanPlans=new WeakMap(),urbanLandCache=new WeakMap(),urbanPlanOrder=[],urbanLandOrder=[];
+// Forecast copies never change charting, terrain, outlying rivals or neutral
+// cities. A site's eligibility only changes when the local city structure
+// changes. Network-aware mountain pass orders are deliberately excluded.
+const forecastUrbanPlans=new WeakMap();
+const hasPassOrder=c=>c.project==='mountain-pass'||queuedProjects(c).includes('mountain-pass');
+function forecastUrbanKey(s){
+ const entry=forecastUrbanPlans.get(s);
+ if(!entry||entry.rivalPass||s.cities.some(hasPassOrder))return null;
+ return JSON.stringify(s.cities.map(c=>[c.id,c.tile,c.pop,c.buildings,c.project,c.queue,c.passTile,c.buildingSites,c.siteReservations]));
+}
 function cacheUrban(map,order,key,value,limit=8){if(!map.has(key))order.push(key);map.set(key,value);while(order.length>limit)map.delete(order.shift());}
-function preparedUrban(s,map,repairProtected=false){
+function preparedUrban(s,map,repairProtected=false,recordsOnly=false){
  if(!urbanSitesEnabled(s))return null;
- map??=campaignMap(s);const cached=Object.isFrozen(s)&&!repairProtected?urbanPlans.get(s):null;if(cached?.map===map)return cached.plan;
- const own=owners(s),plan=prepareUrbanSitePlan(s,map,geometryOf(s),own,PROJECTS,{neutralCities:cityStates(s),repairProtected,knownFor:g=>Array.isArray(g.explored)?knownTiles(g):new Set(),passOffer:(c,faction)=>{if(!faction)return mountainPassPlan(s,map,c,own);if(!s.rivals[faction-1]?.explored)return null;const p=rivalPerspective(s,faction-1);return mountainPassPlan(p,map,c,owners(p))}});
- if(Object.isFrozen(s)&&!repairProtected){for(const view of plan.byId.values())freeze(view);cacheUrban(urbanPlans,urbanPlanOrder,s,{map,plan});}return plan;
+ map??=campaignMap(s);const cached=Object.isFrozen(s)&&!repairProtected&&!recordsOnly?urbanPlans.get(s):null;if(cached?.map===map)return cached.plan;
+ const forecastKey=!repairProtected?forecastUrbanKey(s):null,forecast=forecastKey===null?null:forecastUrbanPlans.get(s);
+ if(forecast?.key===forecastKey&&forecast.map===map){if(forecast.full)return forecast.full;if(recordsOnly&&forecast.records)return forecast.records;}
+ const own=owners(s),plan=prepareUrbanSitePlan(s,map,geometryOf(s),own,PROJECTS,{neutralCities:cityStates(s),repairProtected,recordsOnly,knownFor:g=>Array.isArray(g.explored)?knownTiles(g):new Set(),passOffer:(c,faction)=>{if(!faction)return mountainPassPlan(s,map,c,own);if(!s.rivals[faction-1]?.explored)return null;const p=rivalPerspective(s,faction-1);return mountainPassPlan(p,map,c,owners(p))}});
+ if(Object.isFrozen(s)&&!repairProtected&&!recordsOnly){for(const view of plan.byId.values())freeze(view);cacheUrban(urbanPlans,urbanPlanOrder,s,{map,plan});}
+ if(forecast){if(forecast.key!==forecastKey||forecast.map!==map){forecast.key=forecastKey;forecast.map=map;forecast.full=null;forecast.records=null;}forecast[recordsOnly?'records':'full']=plan;}
+ return plan;
 }
 export function urbanCityPlan(s,map,c){return preparedUrban(s,map)?.byId.get('0:'+c.id)||null}
 export function urbanConstructionOffer(s,map,c,key,mode='now'){
@@ -942,7 +956,7 @@ export function urbanConstructionOffer(s,map,c,key,mode='now'){
 const siteRecord=r=>({key:r.key,tile:r.tile,slot:r.slot,span:r.span,kind:r.kind,...(r.protected?{protected:true}:{})});
 function persistUrbanSites(s,map,repair=false,localOnly=!!s.factionName){
  if(!urbanSitesEnabled(s))return;
- const plan=preparedUrban(s,map,repair);for(const [faction,group] of [s,...s.rivals].entries()){if(localOnly&&faction)break;for(const c of group.cities){const v=plan.byId.get(faction+':'+c.id);if(!v)continue;c.buildingSites=v.built.map(siteRecord);c.siteReservations=v.reserved.map(siteRecord);c.everBuilt=[...new Set([...(c.everBuilt||[]),...c.buildings])]}}
+ const plan=preparedUrban(s,map,repair,true);for(const [faction,group] of [s,...s.rivals].entries()){if(localOnly&&faction)break;for(const c of group.cities){const v=plan.byId.get(faction+':'+c.id);if(!v)continue;c.buildingSites=v.built.map(siteRecord);c.siteReservations=v.reserved.map(siteRecord);c.everBuilt=[...new Set([...(c.everBuilt||[]),...c.buildings])]}}
 }
 function urbanNeedsRepair(s){return [s,...(s.factionName?[]:s.rivals)].some(q=>q.cities.some(c=>!Array.isArray(c.buildingSites)||!Array.isArray(c.siteReservations)||!Array.isArray(c.everBuilt)||c.buildingSites.length!==new Set(c.buildings).size||c.buildings.some(k=>!c.buildingSites.some(r=>r.key===k)||!c.everBuilt.includes(k))));}
 const URBAN_ORDER_RECONCILE=new Set(['project','stop-program','repeat-project','queue-project','queue-remove','queue-up','settle','turn','attack','buy-buildings','demolish-building','opening-find']);
@@ -1697,7 +1711,7 @@ function advanceEconomy(engine,s,map,forecastCache=null,onComplete=null){
  if(!forecastCache&&fieldCareEnabled(s)){const care=applyFieldCare(physicianGame,engine,s,map,own);if(care.length)log(s,'Field care · +'+care.reduce((n,r)=>n+r.gain,0)+' HP across '+care.length+' '+(care.length===1?'soldier':'soldiers')+'.')}
  for(let q of s.cities){if((queuedProjects(q).length||repeatingProject(q))&&(!q.project||!availableProject(s,q,q.project,map)))startQueued(s,q,map);let e=forecastCache?forecastYield(engine,s,map,q,own,forecastCache,supply,network,common):economy(engine,s,map,q,own,s.turn,supply,network);s.gold+=e.gold;science+=e.science;let [pop,food]=nextGrowth(engine,q,e.food,s);if(pop>q.pop){log(s,q.name+' grew to '+pop+' population.');urbanGrowth=true;}q.pop=pop;q.food=food;
  if(e.program){if(e.program.resource==='culture')programCulture+=e.program.amount;/* all new production is spent; stored effort stays untouched */}
- else if(q.project&&availableProject(s,q,q.project,map)){let item=PROJECTS[q.project],site=urbanSitesEnabled(s)&&item.type!=='unit'?urbanConstructionOffer(s,map,q,q.project,'current').site:null,done=engine.run('production',[q.production,e.prod,projectCost(engine,s,q.project)]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {completeBuilding(s,q,q.project,map,!forecastCache,site);if(forecastCache)common=forecastFacts(s,forecastCache,supply,network)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(urbanSitesEnabled(s))persistUrbanSites(s,map,true,!!forecastCache||!!s.factionName);if(queuedProjects(q).length||repeatingProject(q))startQueued(s,q,map);}}
+ else if(q.project&&baseAvailableProject(s,q,q.project,map)){let item=PROJECTS[q.project],offer=urbanSitesEnabled(s)&&sitePolicy(item)?urbanConstructionOffer(s,map,q,q.project,'current'):null;if(offer&&!offer.ready){q.production+=e.prod;continue;}let site=offer?.site??null,done=engine.run('production',[q.production,e.prod,projectCost(engine,s,q.project)]);q.production=done[1];if(done[0]){if(item.type==='unit')s.units.push(unit(s,q.project,q.tile,q.id));else {completeBuilding(s,q,q.project,map,!forecastCache,site);if(forecastCache)common=forecastFacts(s,forecastCache,supply,network)}log(s,q.name+' finished '+projectTitle(s,q.project)+'.');if(onComplete)onComplete(q.id,q.project);q.project=null;if(urbanSitesEnabled(s))persistUrbanSites(s,map,true,!!forecastCache||!!s.factionName);if(queuedProjects(q).length||repeatingProject(q))startQueued(s,q,map);}}
  else q.production+=e.prod;
  }
  economicInsights(engine,s);if(s.pavedRoads===1&&hasInsights(s)&&!s.techs.includes(PAVED_ROADS.id)&&!earnedInsight(s,PAVED_ROADS.id)){const road=network.routes.find(r=>r.kind==='road');if(road)insight(engine,s,PAVED_ROADS.id,road.tiles[0])}if(hasInsights(s)&&s.cities.length){const {adjacent}=geometryOf(s);for(const [tech,tile] of eraSparks(s,map,id=>s.techs.includes(id)||!!earnedInsight(s,id),c=>({near:adjacent(c.tile),own,links:network.counts[c.id]||0,military:isMilitary})))insight(engine,s,tech,tile)}s.science+=science+extraScience(s,engine);if(queuedResearch(s).length)startQueuedResearch(s);if(s.research){let t=techById(s.research),cost=researchQuote(engine,s,t).cost;if(s.science>=cost){s.science-=cost;s.techs.push(t.id);s.research=null;log(s,t.name+' discovered.');if(queuedResearch(s).length)startQueuedResearch(s);}}
@@ -1750,7 +1764,7 @@ const LINK_BUILDINGS=['market','harbor','lighthouse','railway'];
 export function forecastDevelopment(engine,initial,map,orders=[],horizon=8,forecastCache=new Map()){
  // Projection never mutates rival states, improvements, fog, sites or global
  // geometry. Clone only the owned mutable economy rather than the full snapshot.
- const s={...initial,cities:initial.cities.map(c=>({...c,buildings:[...c.buildings],...(urbanSitesEnabled(initial)?{buildingSites:clone(c.buildingSites||[]),siteReservations:clone(c.siteReservations||[]),everBuilt:[...(c.everBuilt||c.buildings)]}:{})})),units:initial.units.map(u=>({...u})),techs:[...initial.techs],society:initial.society?clone(initial.society):undefined,log:[],victory:''};const deadlines={};if(urbanSitesEnabled(s))persistUrbanSites(s,map,false,true);let researchOrders=[];
+ const s={...initial,cities:initial.cities.map(c=>({...c,buildings:[...c.buildings],...(urbanSitesEnabled(initial)?{buildingSites:clone(c.buildingSites||[]),siteReservations:clone(c.siteReservations||[]),everBuilt:[...(c.everBuilt||c.buildings)]}:{})})),units:initial.units.map(u=>({...u})),techs:[...initial.techs],society:initial.society?clone(initial.society):undefined,log:[],victory:''};const deadlines={};if(urbanSitesEnabled(s)){forecastUrbanPlans.set(s,{rivalPass:s.rivals.some(r=>r.cities.some(hasPassOrder))});persistUrbanSites(s,map,false,true);}let researchOrders=[];
  for(const order of orders){
    if(order.type==='research')researchOrders.push(order.tech);
    else if(order.type==='project'){const c=s.cities.find(c=>c.id===order.city);if(c)selectProject(s,c,order.project,map)}

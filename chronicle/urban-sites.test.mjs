@@ -73,3 +73,17 @@ test('perspective changes preserve physical claims and same rules for a rival ci
  // full-map pass for each city or order; visits are bounded to nearby rings.
  const big=geometryFor(106,66),tiles=Array.from({length:big.n},(_,i)=>({i,terrain:'grass',resource:'',site:false})),seen=tiles.map(t=>t.i),cities=Array.from({length:35},(_,i)=>({...town(i+1,big.id(5+(i%7)*14,5+Math.floor(i/7)*11),6,['market','granary','library']),project:'workshop',queue:['academy','foundry']}));let reads=0;const counted=new Proxy(tiles,{get(t,k){if(/^\d+$/.test(String(k)))reads++;return t[k]}}),h=fixture(cities,{explored:seen});const result=planUrbanSites(h,counted,big,seen.map(()=>0),G.PROJECTS);assert.equal(result.cities.size,35);assert([...result.cities.values()].every(v=>v.built.length===3&&v.reserved.length===3));assert(reads<30000,'bounded nearby reads: '+reads);
 });
+
+test('record-only reconciliation preserves every built site and reservation, with fewer map reads',async()=>{
+ const {prepareUrbanSitePlan}=await import('./urban-sites.js');
+ const g=geometryFor(106,66),tiles=Array.from({length:g.n},(_,i)=>({i,terrain:'grass',resource:'',site:false})),seen=tiles.map(t=>t.i);
+ const cities=Array.from({length:30},(_,i)=>({...town(i+1,g.id(5+(i%6)*15,5+Math.floor(i/6)*11),i%2?6:3,['market','granary','library']),project:'workshop',queue:['academy','foundry']}));
+ const s=fixture(cities,{explored:seen}),own=seen.map(()=>0),read=()=>{let n=0;return {map:new Proxy(tiles,{get(t,k){if(/^\d+$/.test(String(k)))n++;return t[k]}}),count:()=>n}};
+ const first=read(),a=prepareUrbanSitePlan(s,first.map,g,own,G.PROJECTS);
+ const established={...s,cities:cities.map(c=>({...c,buildingSites:a.byId.get('0:'+c.id).built,siteReservations:a.byId.get('0:'+c.id).reserved}))};
+ for(const repairProtected of [false,true]){
+   const full=read(),compact=read(),x=prepareUrbanSitePlan(established,full.map,g,own,G.PROJECTS,{repairProtected}),y=prepareUrbanSitePlan(established,compact.map,g,own,G.PROJECTS,{repairProtected,recordsOnly:true});
+   for(const [k,v] of x.byId){const w=y.byId.get(k);for(const prop of ['built','reserved','blocked','protected','overCapacity'])assert.deepEqual(w[prop],v[prop],k+' '+prop);}
+   assert(compact.count()<full.count(),JSON.stringify({compact:compact.count(),full:full.count()}));
+ }
+});
