@@ -1,3 +1,5 @@
+import {fishSchools,createFishLayer} from './map-fish.js';
+import {cloudShadowSample,createCloudShadowLayer} from './map-cloud-shadows.js';
 import {birdFlightSample,createBirdLayer} from './map-birds.js';
 import {createAtlasFog,chartedEdges,chartedEdgePath,shadeChartedEdge,inkChartedEdge} from './atlas-fog.js';
 import {WATER_ART,waterKind,waterMaterialBase,wrapWaterTexture} from './water-material.js';
@@ -431,7 +433,7 @@ export function mountMap(canvas,callbacks,mini){
  let maritimeArt=new Image(),maritimeRequested=false;maritimeArt.onload=()=>schedule();
  function maritime(i,x,y,size,paint=ctx){if(!maritimeRequested){maritimeRequested=true;maritimeArt.src='./art/map-maritime-v61.webp'}if(!maritimeArt.complete||!maritimeArt.naturalWidth)return false;const n=maritimeArt.naturalWidth/2;paint.drawImage(maritimeArt,(i%2)*n,Math.floor(i/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],yieldTargets=[],gateTargets=[],buildingTargets=[],reachable=new Set(),settlementHint=null,waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas),mistLayer=createFogMistLayer(canvas),gateLayer=createGateLightLayer(canvas),birdLayer=createBirdLayer(canvas);let motion=null,work=null,battleFX=[],battleExpiryTimer=null,eventFX=[],eventExpiryTimer=null,friendMotion=new Map(),rivalMotion=new Map();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas),mistLayer=createFogMistLayer(canvas),gateLayer=createGateLightLayer(canvas),birdLayer=createBirdLayer(canvas),fishLayer=createFishLayer(canvas);let motion=null,work=null,battleFX=[],battleExpiryTimer=null,eventFX=[],eventExpiryTimer=null,friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  // Target selection belongs to the miniature itself. One cached alpha-mask
  // canvas, pulsed by the compositor only; no extra map frames or new hit-boxes.
@@ -467,15 +469,16 @@ export function mountMap(canvas,callbacks,mini){
   ctx.drawImage(resourceArt,cell.sx,cell.sy,cell.sw,cell.sh,draw.x,draw.y,draw.w,draw.h);ctx.restore();return true;
  }
 
- reduced.addEventListener?.('change',()=>{waterLayer.hide();mistLayer.hide();gateLayer.hide();birdLayer.hide();hideAim();clearBattleFX();schedule()});
+ reduced.addEventListener?.('change',()=>{waterLayer.hide();mistLayer.hide();gateLayer.hide();birdLayer.hide();fishLayer.hide();hideAim();clearBattleFX();schedule()});
  // A hidden page or non-map game pane must not run a background compositor.
  const app=canvas.closest?.('#app'),mapVisible=()=>!document.hidden&&!app?.inert&&(!app?.dataset.screen||app.dataset.screen==='orders');
  const idleCamera=createMapIdleCamera(canvas,{app,dialog:document.getElementById?.('dialog'),reduced,blocked:()=>!world||!!aimTarget||!!motion||!!work||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0||eventFX.some(e=>!e.still)});
- document.addEventListener?.('visibilitychange',()=>{if(mapVisible())schedule();else{waterLayer.hide();mistLayer.hide();gateLayer.hide();birdLayer.hide();hideAim();clearBattleFX()}});
- if(app&&typeof MutationObserver!=='undefined'){let visible=mapVisible();new MutationObserver(()=>{const next=mapVisible();if(next===visible)return;visible=next;if(next)schedule();else{waterLayer.hide();mistLayer.hide();gateLayer.hide();birdLayer.hide();hideAim();clearBattleFX()}}).observe(app,{attributes:true,attributeFilter:['data-screen','inert']})}
+ document.addEventListener?.('visibilitychange',()=>{if(mapVisible())schedule();else{waterLayer.hide();mistLayer.hide();gateLayer.hide();birdLayer.hide();fishLayer.hide();hideAim();clearBattleFX()}});
+ if(app&&typeof MutationObserver!=='undefined'){let visible=mapVisible();new MutationObserver(()=>{const next=mapVisible();if(next===visible)return;visible=next;if(next)schedule();else{waterLayer.hide();mistLayer.hide();gateLayer.hide();birdLayer.hide();fishLayer.hide();hideAim();clearBattleFX()}}).observe(app,{attributes:true,attributeFilter:['data-screen','inert']})}
 
  const mapDialog=document.getElementById?.('dialog');
- if(mapDialog&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(mapDialog.open)birdLayer.hide();else if(mapVisible())schedule()}).observe(mapDialog,{attributes:true,attributeFilter:['open']});
+ const cloudShadowLayer=createCloudShadowLayer(canvas,{reduced,app,dialog:mapDialog});
+ if(mapDialog&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(mapDialog.open){birdLayer.hide();fishLayer.hide()}else if(mapVisible())schedule()}).observe(mapDialog,{attributes:true,attributeFilter:['open']});
 
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
  let gemTradingPost=null,fortArt=null,oreMine=null;
@@ -747,7 +750,7 @@ export function mountMap(canvas,callbacks,mini){
   for(const [id,tiles] of routes)rivalMotion.set(id,{id,tiles,offset:unitOffset(before,id,tiles[0]),start,duration:Math.min(1100,Math.max(350,(tiles.length-1)*220))});
   if(rivalMotion.size)schedule()
  }
- function clearMotion(){waterLayer.hide();mistLayer.hide();gateLayer.hide();motion=null;work=null;clearBattleFX();eventFX=[];if(eventExpiryTimer!==null){clearTimeout(eventExpiryTimer);eventExpiryTimer=null;}friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
+ function clearMotion(){cloudShadowLayer.hide();fishLayer.hide();waterLayer.hide();mistLayer.hide();gateLayer.hide();motion=null;work=null;clearBattleFX();eventFX=[];if(eventExpiryTimer!==null){clearTimeout(eventExpiryTimer);eventExpiryTimer=null;}friendMotion.clear();rivalMotion.clear();previewTile=-1;previewPath=[]}
  function friendlyPosition(m,t){
   const f=t*t*(3-2*t),z=t*(m.tiles.length-1),i=Math.floor(z),p=pos(m.tiles[i]),q=pos(m.tiles[i+1]),v=z-i;
   const end=unitOffset(world.state,m.id,m.tiles.at(-1)),sx=m.offset[0]+(end[0]-m.offset[0])*f,sy=m.offset[1]+(end[1]-m.offset[1])*f;
@@ -1338,6 +1341,14 @@ export function mountMap(canvas,callbacks,mini){
   const extra=selection>=0?[{x:pos(selection)[0]-r,y:pos(selection)[1]-r,w:2*r,h:2*r}]:[];
   mistLayer.show(fogMistSample({visible:onScreen(2),seen,pos,r,w,h,obstacles:[...figureBoxes,...badgeBoxes,...leaderBoxes,...extra]}),w,h,dpr)
  }
+ // A fixed alpha mask and independent drifting shadow banks darken only
+ // charted ground. The compositor never shifts the mask or repaints the map.
+ if(!mapVisible()||mode!=='landscape'||reduced.matches||mapDialog?.open||aimTarget||motion||friends.size||rivals.size||work||battleFX.length||eventFX.length||drag?.moved||pin||previewPath.length)cloudShadowLayer.hide();
+ else{
+  const clear=[...figureBoxes,...badgeBoxes,...leaderBoxes,...chromeBoxes,...cityTargets,...buildingTargets,...gates.map(p=>({x:p.x-r*.86,y:p.y-r*1.36,w:r*1.72,h:r*1.70})),...visibleCities.map(c=>{const [x,y]=pos(c.tile);return {x:x-r*1.04,y:y-r*1.08,w:r*2.08,h:r*1.65}})];
+  if(selection>=0){const [x,y]=pos(selection);clear.push({x:x-r,y:y-r*TILT,w:2*r,h:2*r*TILT})}
+  cloudShadowLayer.show(cloudShadowSample({visible:onScreen(1),seen,pos,r,w,h,obstacles:clear,seed:world.state.seed}));
+ }
  // A rare overhead flock finds a clear charted air lane. The layer is
  // underneath detached figure art and UI; reserve every raster label, unit,
  // structure and route hitbox too, rather than flying over the controls.
@@ -1347,6 +1358,14 @@ export function mountMap(canvas,callbacks,mini){
   if(selection>=0){const [x,y]=pos(selection);occupied.push({x:x-r*.65,y:y-r*.55,w:r*1.3,h:r*1.1})}
   birdLayer.show(birdFlightSample({visible:onScreen(1),seen,map:world.map,pos,r,w,h,obstacles:occupied,seed:world.state.seed}));
  }
+ // Shoals are purely a water detail, never a fish resource indicator.
+ if(regional||!mapVisible()||mode!=='landscape'||reduced.matches||mapDialog?.open||aimTarget||motion||friends.size||rivals.size||work||battleFX.length||eventFX.length||drag?.moved||pin||previewPath.length)fishLayer.hide();
+ else{
+  const excluded=new Set([...ambientRoutes,...reachable.keys(),...unitGroups.keys(),selection]);
+  for(const k of cityTiles)if(seen.has(k)){excluded.add(k);for(const n of adjacent(k))excluded.add(n)}
+  fishLayer.show(fishSchools({visible:onScreen(1),seen,map:world.map,pos,r,w,h,excluded,obstacles:[...figureBoxes,...badgeBoxes,...leaderBoxes,...chromeBoxes,...buildingTargets],seed:world.state.seed}));
+ }
+
  let vg=ctx.createLinearGradient(0,0,0,h);vg.addColorStop(0,'#081e2933');vg.addColorStop(.16,'#081e2900');vg.addColorStop(.84,'#081e2900');vg.addColorStop(1,'#081e2940');ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
  }
  function zoom(f,x=w/2,y=h/2){if(!world)return;manualView=true;if(motion)motion.follow=false;const min=regionalMapMinRadius(w,h,world.geo);let nr=Math.max(min,Math.min(Math.max(78,localMapMinRadius(w,h)*1.35),view.r*f)),rat=nr/view.r;view.x=x-(x-view.x)*rat;view.y=y-(y-view.y)*rat;view.r=nr;clampView();schedule()}
