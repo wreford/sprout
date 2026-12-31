@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {newWorld,clone,TECHS} from './game-model.js'
-import {pendingOrders,unitNeedsOrder,newAlarms,nextOrder,canDirectMove,DEFAULT_REMINDERS} from './turn-review.js'
+import {compactPrimaryLabel,pendingOrders,unitNeedsOrder,newAlarms,nextOrder,canDirectMove,DEFAULT_REMINDERS} from './turn-review.js'
 test('turn review respects movement, deliberate waits, idle production and research',()=>{
  const s=clone(newWorld())
  s.units[1].mp=0;s.cities[0].project=null;s.research=null
@@ -172,3 +172,15 @@ test('quoted routine Treasury purchases are one step, while reserve use, caution
  const u={id:998,type:'warrior',tile:s.cities[0].tile,mp:2,hp:83,xp:2,variant:'qin',fortified:true,standingFortify:true};s.units=[u];s.techs=[...new Set([...G.TECHS.map(t=>t.id),G.PROJECTS.spearman.req])];const caution=goldOptions(E,s,map,0).find(x=>x.kind==='upgrade');assert(caution);assert(!caution.recommendable);assert.equal(treasuryPurchaseMode(caution,treasuryQuote(caution)),'review');
  const action=treasuryAction(q),before=G.freeze(s),actual=G.transition(E,before,map,action);assert.equal(actual.error,'');assert.equal(actual.state.gold,q.remaining);const book=G.commit(G.newArchive(s.seed),actual.state),entry=makeUndoRecord(before,actual.state,action,{book,source:'same',selection:{},waiting:[],autoDone:null});assert(canUndoOrder(entry,actual.state,book,'same'));assert.equal(entry.before,before);assert.equal(entry.before.gold,500);assert.equal(entry.before.cities[0].production,0);
 })
+
+test('map seal compacts only long captions without losing the action or changing queue semantics',()=>{
+ assert.equal(compactPrimaryLabel('unit','Atlas: Auto explore'),'Atlas auto explore');
+ assert.equal(compactPrimaryLabel('unit','Atlas: Enter gate'),'Enter gate');
+ assert.equal(compactPrimaryLabel('unit','Atlas: Awaken gate'),'Awaken gate');
+ assert.equal(compactPrimaryLabel('unit','Order Atlas'),'Order Atlas');
+ assert.equal(compactPrimaryLabel('unit','Order Field physician'),'Unit orders');
+ assert.equal(compactPrimaryLabel('unit','Order Scout'),'Order Scout');
+ assert.equal(compactPrimaryLabel('city','Choose production'),'City build');
+ assert.equal(compactPrimaryLabel('research','Choose research'),'Research');
+ for(const [kind,label] of [['turn','Next turn'],['battle-move','Move'],['battle-attack','Attack'],['guard','Guard here']])assert.equal(compactPrimaryLabel(kind,label),label);
+});

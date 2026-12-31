@@ -4,6 +4,20 @@ export function cityThreats(state){
  const {distance}=geometryOf(state),seen=new Set(state.explored),enemies=state.rivals.flatMap(r=>r.war?(r.units||[]).filter(u=>seen.has(u.tile)&&isMilitary(u)):[])
  return state.cities.flatMap(c=>{const nearby=enemies.filter(u=>distance(c.tile,u.tile)<=2);return nearby.length?[{id:c.id,name:c.name,tile:c.tile,enemies:nearby}]:[]})
 }
+// The round map seal has room for two short lines. Keep complete labels in
+// its title/accessibility name and on the wider journal control. These are
+// display-only abbreviations, never new action kinds or altered queue order.
+export function compactPrimaryLabel(kind,label){
+ if(label==='Atlas: Auto explore')return 'Atlas auto explore';
+ if(label==='Atlas: Enter gate')return 'Enter gate';
+ if(label==='Atlas: Awaken gate')return 'Awaken gate';
+ if(kind==='city'&&label==='Choose production')return 'City build';
+ if(kind==='research'&&label==='Choose research')return 'Research';
+ if(kind==='unit'&&label.startsWith('Order ')){
+  const unit=label.slice(6);if(unit.length>8||unit.includes(' '))return 'Unit orders';
+ }
+ return label;
+}
 // Standing orders are deliberate. Danger is presented separately (city warnings
 // and the newAlarms headline), never as an instruction to wake a resting unit.
 export function unitNeedsOrder(state,u,waiting=new Set()){

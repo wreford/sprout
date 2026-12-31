@@ -60,7 +60,7 @@ export const OPENING_FINDS=Object.freeze({
   choice('Refit the equipment','Equip the capital’s builders with useful material.',{production:12}),
   choice('Return the trade goods','Exchange the recovered goods for gold.',{gold:12})
  ]),
- 'river-charter':find('The River Charter','A river community has lost its home to the rising waters. Atlas can chart a safe refuge and aid its people.','atlas-first-council-v67.webp',[
+ 'river-charter':find('The River Charter','A river community has lost its home to the rising waters. Atlas can chart a safe refuge and aid its people.','atlas-river-charter-v199.webp',[
   choice('Send provisions','Pay for immediate relief.',{food:8}),
   choice('Escort the survivors','Guide the community home.',{food:12})
  ]),
@@ -128,9 +128,15 @@ export function beginRuinEncounter(s,key){
  s.fieldFinds=s.fieldFinds.map(v=>v===q?{...v,encounter:{route:d.id,started:s.turn,ready:s.turn+d.turns}}:v);
  return '';
 }
-export function addFind(s,key,kind,tile,{deferred=false}={}){
+export function addFind(s,key,kind,tile,{deferred=false,firstRuin=false}={}){
  if(!s.arrival||s.factionName||(!deferred&&s.turn>50*gamePace(s).chapterScale)||!s.cities.length||allFinds(s).some(q=>q.key===key))return false;
- const gap=gamePace(s).findGap,last=allFinds(s).at(-1);if(gap&&last&&s.turn-last.turn<gap)return false;
+ const gap=gamePace(s).findGap,last=allFinds(s).at(-1);
+ // The founding council is already resolved, not a field adventure. A new
+ // player who walks onto their first real ruin on turns 1–3 may investigate
+ // it immediately. Keep the one ordinary receipt and restart the normal
+ // discovery gap from this earned visit; every subsequent event waits.
+ const early=firstRuin&&s.firstRuin===1&&s.turn<=3&&key==='ruin:'+tile&&RUINS.includes(kind)&&s.sites?.includes(tile)&&s.explored?.includes(tile)&&allFinds(s).length===1&&last?.kind==='council'&&last.resolved!==undefined;
+ if(gap&&last&&s.turn-last.turn<gap&&!early)return false;
  s.fieldFinds=[...allFinds(s),{key,kind,tile,turn:s.turn}];return true
 }
 export function discoverFind(s,tile,seedOrder){
@@ -138,7 +144,7 @@ export function discoverFind(s,tile,seedOrder){
  const delayed=s.openingPace===1&&Array.isArray(s.deferredRuins)?s.deferredRuins:[],used=[...allFinds(s).filter(q=>q.key.startsWith('ruin:')),...delayed];
  const key='ruin:'+tile;if(used.length>=RUINS.length||used.some(q=>q.key===key))return false;
  const remaining=RUINS.filter(k=>!used.some(q=>q.kind===k)),kind=remaining[Math.floor(seedOrder*remaining.length)];
- if(addFind(s,key,kind,tile))return true;
+ if(addFind(s,key,kind,tile,{firstRuin:used.length===0}))return true;
  // Visiting a site during a quiet interval should not destroy its encounter.
  // Keep a bounded real receipt; it is not an alert until the ordinary gap ends.
  if(earlyPacing(s)&&s.arrival&&!s.factionName&&s.cities.length&&s.turn<=50*gamePace(s).chapterScale){

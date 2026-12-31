@@ -74,6 +74,17 @@ export function expansionMilestoneOffer(s,c,advice,{planning=false,option=null}=
  }
  return null
 }
+// A one-tap ordinary project for an explicitly idle city. Never replace work
+// the player ordered, a standing program, permanent calling/wonder, or an
+// earned free Settler. The actual adviser and legal-project rules stay shared.
+export function idleProjectShortcut(engine,s,map,c,{focus='balanced',view=null,waiting=false}={}){
+ if(waiting||!c||s.landing||s.victory||c.project||G.queuedProjects(c).length||G.repeatingProject(c))return null;
+ const advice=cityProductionAdvice(engine,s,map,c,{focus,view}),p=G.PROJECTS[advice?.key];
+ if(!p||!['unit','building'].includes(p.type)||p.group||productionBlock(s,c,advice.key,map))return null;
+ if(expansionMilestoneOffer(s,c,advice,{option:{k:advice.key,enabled:true}}))return null;
+ const cost=G.projectCost(engine,s,advice.key),rate=(view||G.economyView(engine,s,map)).get(c).prod,eta=G.projectEstimate(engine,c.production,rate,cost);
+ return {...advice,title:(p.type==='unit'?'Train ':'Build ')+G.projectTitle(s,advice.key),cost,eta}
+}
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export function expansionMilestoneHtml(offer){
  if(!offer)return '';

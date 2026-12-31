@@ -1,14 +1,19 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'1.98',
+ version:'1.99',
  cards:Object.freeze([
+  {kind:'Opening adventure',title:'A real adventure on turn one',detail:'Visit your first ruin in turns 1–3 and choose its reward immediately, not ten turns later.',art:'art/atlas-ruin-cache-v111.webp',layout:'landscape'},
+  {kind:'Frontier reward',title:'A local trail guide joins',detail:'Win your first real frontier encounter to recruit an automatic scout for this world.',art:'art/frontier-wolves-v190.webp',layout:'landscape'},
+  {kind:'Original illustration',title:'Atlas and the river refugees',detail:'An original portrait of Atlas guiding displaced families, reused in the real quest.',art:'art/atlas-river-charter-v199.webp',layout:'portrait'},
+  {kind:'City command',title:'Start recommended work in one tap',detail:'Only genuinely idle cities offer a named, legal project. Manual choice remains.',art:'art/atlas-forge-v41.webp',layout:'landscape'},
+  {kind:'Interface refinement',title:'Commands fit the brass seal',detail:'Short, clear map command labels fit the original touch target, even on narrow phones.',art:'art/atlas-portrait-hat-coat-v196.webp',layout:'portrait'},
   {kind:'Frontier tactics',title:'A wounded camp can stand down',detail:'Accept a reduced bounty without injury, or fight for the full reward.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
   {kind:'Map interaction',title:'Inspect a hostile directly',detail:'Tap a charted enemy or its hex to inspect health, terrain, rewards and ready attackers.',art:'art/frontier-wolves-v190.webp',layout:'landscape'},
   {kind:'Living settlements',title:'Ore mines look different',detail:'Worked ore deposits have a new grounded timber adit. Ordinary quarries keep their own appearance.',art:'art/ore-mine-map-v198.webp',layout:'landscape'},
   {kind:'Sound refinement',title:'The river and the woods',detail:'Optional terrain sounds fade when leaving the map and respect the audio cooldown.',art:'art/home-forest-v26.webp',layout:'landscape'},
   {kind:'Hero builds',title:'Five new wearable discoveries',detail:'Trade sight, defence, movement and science for different strengths. One mantle heals naturally.',art:'art/atlas-equipment-v196.webp',layout:'landscape'},
   {kind:'Passive combinations',title:'Gear that works together',detail:'Two matching gear pairs give real bounded movement or science benefits without extra actions.',art:'art/atlas-equipment-v196.webp',layout:'landscape'},
-  {kind:'New expedition quest',title:'The River Charter',detail:'Find a downstream refuge, then send provisions or escort survivors home. Earn a lasting legacy.',art:'art/home-ravenna-v175.webp',layout:'portrait'},
+  {kind:'New expedition quest',title:'The River Charter',detail:'Find a downstream refuge, then send provisions or escort survivors home. Earn a lasting legacy.',art:'art/atlas-river-charter-v199.webp',layout:'portrait'},
   {kind:'Interface refinement',title:'Physical expedition instruments',detail:'Etched brass controls and recessed gear sockets feel tactile without hiding the terrain.',art:'art/atlas-portrait-hat-coat-v196.webp',layout:'portrait'},
   {kind:'Adventure interface',title:'A hero, not a backpack',detail:'Illustrated Atlas paper doll, six real gear slots and a single passive-stat strip.',art:'art/atlas-portrait-hat-coat-v196.webp',layout:'portrait'},
   {kind:'Illustrated discovery',title:'Choose research directly',detail:'Larger illustrated technology cards show real effects, prerequisites, cost and time.',art:'art/atlas-library-v49.webp',layout:'landscape'},

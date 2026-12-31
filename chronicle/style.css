@@ -1269,3 +1269,16 @@ dialog#dialog .equipment-portrait::before{
 @media(prefers-reduced-transparency:reduce){
  #app[data-screen=orders] .inspector:not(.expanded){background:#101419}
 }
+
+/* The command seal is still a full-size target. Short map-only captions keep
+   the two-line label in the inner face, not over its carved lower rim. */
+#app[data-screen=orders] #next svg{width:22px;height:19px;flex:none;margin-bottom:1px}
+#app[data-screen=orders] #next-text{max-width:52px;line-height:1.1;overflow-wrap:normal}
+@media(max-width:359px){#app[data-screen=orders] #next-text{max-width:49px}}
+
+/* Replace the old next-idle shortcut, not an extra city-card row. */
+.sheet .city-idle-recommend{border-color:#ae925a;min-height:48px}
+.sheet .city-idle-recommend>span:first-child{min-width:0;text-align:left}
+.sheet .city-idle-recommend strong{display:block;line-height:1.2;overflow-wrap:anywhere}
+.sheet .city-idle-recommend small{display:block;line-height:1.25;color:#d3be91}
+.sheet .city-idle-recommend>span:last-child{white-space:nowrap;color:#e6cc92}
