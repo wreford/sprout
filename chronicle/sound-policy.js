@@ -1,3 +1,4 @@
+import {fieldRewardCue} from './field-feedback.js';
 // Sound follows actual actions/state deltas, not every render or AI order.
 import {visibleBattles,battleCueFor,strongestBattle} from './battle-presentation.js';
 import {riverChannel,riverBank} from './rivers.js';
@@ -158,6 +159,7 @@ export function actionCue(type,terrain,automated=false,before=null,after=null,re
  if(!automated){const pressure=pressurePriority(before,after,result,type);if(pressure)return pressure;}
  const gate=gatePriority(before,after,result);if(gate)return gate;
  const quest=questPriority(before,after,result,type);if(quest)return quest;
+ const field=fieldRewardCue(before,after);if(field&&!result.error&&!result.battle&&!result.battles?.length)return field;
  if(automated)return null;
  if(after?.victory&&!before?.victory)return outcomeCue(after.victory);
  if(result.battle||result.battles?.length)return battleCue(after,result,before);
@@ -202,6 +204,7 @@ export function turnCue(old,next,result={},turnChime=false){
  const study=studyCue(old,next);if(study)return study;
  const quest=questPriority(old,next,result);if(quest)return quest;
  const battle=battleCue(next,result,old);if(battle)return battle;
+ const field=fieldRewardCue(old,next);if(field&&!result.error)return field;
  const landmark=landmarkCue(old,next);if(landmark)return landmark;
  const rare=rareGearCue(old,next);if(rare)return rare;
  // The existing preference controls all routine end-turn feedback, not

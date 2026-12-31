@@ -1,7 +1,8 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.19',
+ version:'2.20',
  cards:Object.freeze([
+  {kind:'Tactile sound and animation',title:'Every relic feels earned',detail:'Four distinct material sounds and a brief sparkle when a real artifact or safe return is earned.',art:'art/field-sun-seal-v219.webp',layout:'portrait'},
   {kind:'Field expedition',title:'Three guarded artifacts',detail:'Recover three distinct relics, defeat their guardians and return to the refuge by turn 36.',art:'art/field-hourglass-v219.webp',layout:'portrait'},
   {kind:'Original map art',title:'Real ruins, not more portals',detail:'Sun shrine, observatory, hourglass ruins and refuge, each with unique illustrated scenery.',art:'art/field-star-lens-v219.webp',layout:'portrait'},
   {kind:'Journey UI',title:'Choose an illustrated Earth',detail:'Every location has its own art, compact goals and estimated time. One tap begins the journey.',art:'art/mastery-gate-v97.webp',layout:'landscape'},

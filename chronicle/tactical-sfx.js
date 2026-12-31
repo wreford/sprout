@@ -3,7 +3,7 @@
 // melody, recording, gameplay timing, or network dependency. Seeded variants
 // avoid the identical repeated clack without using simulation randomness.
 const TAU=2*Math.PI,SR=24000;
-const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33,move:.29,'forest-step':.31,'stone-step':.29,'sand-step':.31,sail:.40,'frontier-warning':.40,'frontier-strike':.48,'battle-wolves':.56,'battle-boar':.61,'battle-frontier-clear':.63,'battle-breach':.65,'battle-ranged-counter':.66,'battle-frontier-clear-ranged':.65,'battle-unit-lost':.67,'ford-step':.40,'bridge-step':.35});
+const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33,move:.29,'forest-step':.31,'stone-step':.29,'sand-step':.31,sail:.40,'frontier-warning':.40,'frontier-strike':.48,'battle-wolves':.56,'battle-boar':.61,'battle-frontier-clear':.63,'battle-breach':.65,'battle-ranged-counter':.66,'battle-frontier-clear-ranged':.65,'battle-unit-lost':.67,'ford-step':.40,'bridge-step':.35,'field-sun':.72,'field-lens':.78,'field-hourglass':.84,'field-home':.82});
 export const TACTICAL_VARIANTS=3;
 export const tacticalCue=key=>Object.hasOwn(cueDurations,key);
 export const movementCue=key=>['move','forest-step','stone-step','sand-step','sail','ford-step','bridge-step'].includes(key);
@@ -39,6 +39,21 @@ export function renderTacticalCue(key,variant=0,rate=SR){
  const relic=()=>{texture(.025,.20,.22,170,1500,'swell');layer(.06,.19,(t,x)=>.10*Math.sin(TAU*(190*t+840*t*t))*Math.sin(Math.PI*x));texture(.18,.08,.16,1000,3400)};
  const settle=at=>{texture(at,.18,.36,100,850);weight(at,.19,.18);texture(at+.08,.12,.11,850,1800)};
  switch(key){
+ // Authentic tactile material cues: a heavy bronze engravure, a vibrating
+ // glass lens, dry sand sliding through the hourglass, tent canvas settling.
+ // A moment of sound, not another tune or a sustained ambient loop.
+ case 'field-sun':
+  texture(.02,.18,.21,450,1600,'swell');weight(.16,.16,.14);
+  object(.16,.50,.28,[[257,.38,9],[631,.28,15],[1129,.19,20],[1807,.15,28]]);texture(.41,.19,.09,900,2200);break;
+ case 'field-lens':
+  texture(.018,.12,.19,480,2400,'swell');object(.135,.62,.30,[[417,.38,9],[882,.29,14],[1411,.19,19],[2583,.14,28]]);
+  texture(.30,.24,.08,1200,5000,'swell');break;
+ case 'field-hourglass':
+  texture(.015,.48,.31,170,2400,'swell');object(.135,.39,.21,[[203,.46,11],[529,.30,17],[1337,.24,24]]);
+  weight(.38,.15,.15);texture(.40,.36,.15,500,2650,'swell');break;
+ case 'field-home':
+  texture(.02,.27,.27,180,1400,'swell');weight(.19,.13,.15);object(.22,.48,.22,[[184,.48,9],[461,.34,15],[1093,.18,25]]);
+  texture(.41,.26,.10,480,2050,'swell');break;
  case 'battle-melee':swing();impact(.164);texture(.255,.12,.12,350,1300);break;
  case 'battle-clash':swing();shield(.164);texture(.24,.08,.20,400,1900,'swell');impact(.325,.88);break;
  case 'battle-ranged':arrow();impact(.252,.76);texture(.31,.10,.14,600,2100);break;

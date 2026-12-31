@@ -1,9 +1,10 @@
+import {fieldFeedback} from './field-feedback.js';
 // Transient presentation follows actual state changes; never a repeated
 // particle loop, guessed achievement, turn lock, or mutation.
-export const EVENT_DURATION=Object.freeze({awaken:860,return:760,restore:880,loot:740,research:680,construction:640,growth:580,promotion:680})
+export const EVENT_DURATION=Object.freeze({awaken:860,return:760,restore:880,loot:740,research:680,construction:640,growth:580,promotion:680,'field-relic':820,'field-home':860})
 export function mapEventEffects(before,after,action){
  if(!before||!after)return []
- const effects=[]
+ const effects=['move','turn','attack'].includes(action)?fieldFeedback(before,after).map(({cue,...e})=>e):[]
  if(action==='attune-gate'||action==='turn'){
   const known=new Set(before.attunedGates??[])
   for(const tile of after.attunedGates??[])if(!known.has(tile))effects.push({kind:'awaken',tile})

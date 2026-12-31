@@ -759,14 +759,14 @@ export function mountMap(canvas,callbacks,mini){
   const now=performance.now(),still=reduced.matches,hero=world.state.units.find(u=>u.type==='traveler');
   const travel=afterTravel&&hero?(motion?.id===hero.id?motion:friendMotion.get(hero.id)):null;
   const visible=events.filter(e=>{
-   if(!world.seen.has(e.tile)||!EVENT_DURATION[e.kind]||still&&!GATE_EVENT_KINDS.includes(e.kind)&&e.kind!=='promotion')return false;
+   if(!world.seen.has(e.tile)||!EVENT_DURATION[e.kind]||still&&!GATE_EVENT_KINDS.includes(e.kind)&&e.kind!=='promotion'&&!e.kind.startsWith('field-'))return false;
    if(e.kind!=='promotion')return true;
    const u=world.state.units.find(u=>u.id===e.unit&&u.tile===e.tile),[x,y]=pos(e.tile),r=view.r;
    return !!u&&x>=-r&&x<=w+r&&y>=-r&&y<=h+r;
   }).map(e=>{
-   const gate=GATE_EVENT_KINDS.includes(e.kind),promotion=e.kind==='promotion',actor=promotion&&afterTravel?(motion?.id===e.unit?motion:friendMotion.get(e.unit)):null,arrival=gate?travel:actor;
+   const gate=GATE_EVENT_KINDS.includes(e.kind),field=e.kind.startsWith('field-'),promotion=e.kind==='promotion',actor=field?travel:promotion&&afterTravel?(motion?.id===e.unit?motion:friendMotion.get(e.unit)):null,arrival=gate?travel:actor;
    const start=arrival?Math.max(now,arrival.start+arrival.duration):now;
-   return {...e,start,duration:EVENT_DURATION[e.kind],still:still&&(gate||promotion)}
+   return {...e,start,duration:EVENT_DURATION[e.kind],still:still&&(gate||promotion||field)}
   });
   eventFX=[...eventFX,...visible].slice(-3);if(!eventFX.length)return;
   if(eventExpiryTimer!==null)clearTimeout(eventExpiryTimer);
@@ -1152,7 +1152,7 @@ export function mountMap(canvas,callbacks,mini){
  if(!tactical){const shade=ctx.createRadialGradient(w*.5,h*.46,Math.min(w,h)*.30,w*.5,h*.46,Math.hypot(w,h)*.59);shade.addColorStop(0,'rgba(9,13,15,0)');shade.addColorStop(1,'rgba(8,18,32,.19)');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h)}
  // Short local effects stay below figures, labels and resource markers.
  if(eventFX.length){const now=performance.now();for(const event of eventFX){
-  const q=mapEventFrame(event.kind,now-event.start);if(!q)continue
+  const q=mapEventFrame(event.kind,now-event.start);if(!q||event.kind.startsWith('field-'))continue
   const [x,y]=pos(event.tile);if(x<-r||x>w+r||y<-r||y>h+r)continue
   if(event.kind==='promotion'){
    const p=promotionEventFrame(now-event.start,event.still||reduced.matches),u=world.state.units.find(u=>u.id===event.unit&&u.tile===event.tile);if(!p||!u)continue;
@@ -1226,6 +1226,14 @@ export function mountMap(canvas,callbacks,mini){
   const {x,y,status}=p,field=status==='field'||status==='field-cleared',lit=['awakened','restoration','restored'].includes(status);
   if(!ancientGateProp(p)){prop(8,x+r*.16,y+r*.19,r*(status==='dormant'||status==='visited'?.78:1.2));if(!regional&&!field)label(lit?'✦':status==='visited'?'◇':'✧',x,y-r*.38,Math.max(13,r*.36),lit?'#9bfff4':status==='waiting'?'#93baad':'#ffeb93')}
   else {paintGateAperture(ctx,p);gateTargets.push(p)}
+  // A brief, local sparkle over the actual recovered object, with no rings
+  // or HUD clutter. Units and labels are still painted afterwards.
+  if(field&&eventFX.length){const e=eventFX.find(v=>v.tile===p.tile&&v.kind.startsWith('field-'));const q=e&&mapEventFrame(e.kind,performance.now()-e.start);if(q){
+   const a=e.still?.86:q.fade,t=e.still?.58:q.ease,colors={ 'sun-seal':'255,219,139','star-lens':'177,231,255',hourglass:'253,170,106'},color=colors[e.relic]||'201,245,207';
+   ctx.save();ctx.lineCap='round';
+   for(let i=0;i<6;i++){const ang=i*Math.PI*2/6+.43,dist=p.size*(.14+.28*t),px=p.cx+Math.cos(ang)*dist,py=p.cy+Math.sin(ang)*dist*.47-p.size*.13*t,z=Math.max(1.6,p.size*.042*(i%2?1:.70));ctx.strokeStyle='rgba('+color+','+(a*.90)+')';ctx.lineWidth=Math.max(1,z*.32);ctx.beginPath();ctx.moveTo(px-z,py);ctx.lineTo(px+z,py);ctx.moveTo(px,py-z);ctx.lineTo(px,py+z);ctx.stroke()}
+   ctx.restore()
+  }}
   if(world.state.cityless){const q=world.state.cityless,i=q.targets.findIndex(t=>t.tile===p.tile),text=q.refuge===p.tile?'Refuge':i>=0?(q.version===2?(q.targets[i].id==='hourglass'?'Hourglass':q.targets[i].name):'Cache '+(i+1))+(q.recovered.some(t=>t.tile===p.tile)?' ✓':''):'';if(text)label(text,x,y-r*(q.version===2?1.0:1.42),Math.max(10,r*.25),'#f6e8b8')}
  }
  // Miniatures are composed in ground-shadow and depth-sorted figure passes.
