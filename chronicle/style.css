@@ -1367,3 +1367,12 @@ dialog#dialog .equipment-portrait::before{
 
 /* Illustrated optional map key, not an overlay or extra gameplay control. */
 .river-crossing-key{align-items:center;gap:10px}.river-crossing-key img{width:100px;height:67px;object-fit:cover;flex:none;border-radius:4px;border:1px solid #7c6a43}.river-crossing-key span{min-width:0}
+
+/* Passive media sentinel for the shared map preference. If a browser omits
+   its MediaQueryList event, a zero-area transition notifies the renderer's
+   existing pause handlers. Decorative surfaces also disappear immediately.
+   Atlas's independent hair raster is excluded: a map draw restores her body. */
+@media(prefers-reduced-motion:reduce){
+ .map-motion-sentinel{display:none!important}
+ .map-water-flow,.map-water-light,.map-fog-mist,.map-gate-light,.map-birds,.map-fish,.map-cloud-shadows,.map-foliage-wind,.map-grass-wind{display:none!important}
+}

@@ -1,6 +1,9 @@
+import {createMapMotionPreference} from './map-motion-preference.js';
+import {grassPatches,createGrassWindLayer} from './map-grass-wind.js';
 import {createAtlasHairLayer,HAIR_ART} from './atlas-hair-wind.js';
 import {foliagePatch,foliageBudget,foliageScreenBox,foliageClear,foliageNeighborBounds,cutFoliagePath,createFoliageWindLayer} from './map-foliage-wind.js';
 import {fishSchools,createFishLayer} from './map-fish.js';
+import {waterFlowSample,createWaterFlowLayer} from './map-water-flow.js';
 import {cloudShadowSample,createCloudShadowLayer} from './map-cloud-shadows.js';
 import {birdFlightSample,createBirdLayer} from './map-birds.js';
 import {createAtlasFog,chartedEdges,chartedEdgePath,shadeChartedEdge,inkChartedEdge} from './atlas-fog.js';
@@ -370,7 +373,7 @@ export function mountMap(canvas,callbacks,mini){
  // Every tile question goes to the world on screen, whatever its size.
  const xy=k=>world.geo.xy(k),id=(x,y)=>world.geo.id(x,y),distance=(a,b)=>world.geo.distance(a,b),adjacent=k=>world.geo.adjacent(k);
  const ctx=canvas.getContext('2d',{alpha:false});let view={r:40,x:0,y:0},w=1,h=1,dpr=1,chromeBoxes=[],world=null,selection=-1,selectedUnit=null,mode='landscape',lastCentre=null,showRoutes=false,manualView=false,aimTarget=null;
- let atlas=new Image(),atlasVariety=true;atlas.onload=()=>{terrainCache.clear();patternTiles.clear();schedule()};atlas.onerror=()=>{if(atlasVariety){atlasVariety=false;atlas.src='./art/terrain-atlas.webp?v=7'}};atlas.src='./art/terrain-variety-v75.webp';
+ let atlas=new Image(),atlasVariety=true;atlas.onload=()=>{terrainCache.clear();patternTiles.clear();clearTerrainFacts();schedule()};atlas.onerror=()=>{if(atlasVariety){atlasVariety=false;clearTerrainFacts();atlas.src='./art/terrain-atlas.webp?v=7'}};atlas.src='./art/terrain-variety-v75.webp';
  // Use a second texture material atlas only for the dry river-basin palette.
  // Never invalidate simulation data or load both regional assets repeatedly.
  let regionalAtlas=new Image(),regionalRequested=false,regionalActive=false;
@@ -378,12 +381,12 @@ export function mountMap(canvas,callbacks,mini){
   const file=regionalTerrainAtlas(region);
   if(file&&!regionalRequested){regionalRequested=true;regionalAtlas.src='./art/'+file}
   const enabled=!!(file&&regionalAtlas.complete&&regionalAtlas.naturalWidth);
-  if(enabled!==regionalActive){regionalActive=enabled;terrainCache.clear();patternTiles.clear()}
+  if(enabled!==regionalActive){regionalActive=enabled;terrainCache.clear();patternTiles.clear();clearTerrainFacts()}
  }
  regionalAtlas.onload=()=>{useRegionalTerrain(world?.state.arrival?.region);schedule()};
- regionalAtlas.onerror=()=>{regionalActive=false;terrainCache.clear();patternTiles.clear();schedule()};
+ regionalAtlas.onerror=()=>{regionalActive=false;terrainCache.clear();patternTiles.clear();clearTerrainFacts();schedule()};
  const variantAtlases=new Map();
- function variantAtlas(sheet){if(!sheet)return null;if(!variantAtlases.has(sheet)){const image=new Image();variantAtlases.set(sheet,image);image.onload=()=>{terrainCache.clear();patternTiles.clear();schedule()};image.src='./art/terrain-variant-'+(sheet===1?'a':'b')+'-v191.webp'}return variantAtlases.get(sheet)}
+ function variantAtlas(sheet){if(!sheet)return null;if(!variantAtlases.has(sheet)){const image=new Image();variantAtlases.set(sheet,image);image.onload=()=>{terrainCache.clear();patternTiles.clear();clearTerrainFacts();schedule()};image.src='./art/terrain-variant-'+(sheet===1?'a':'b')+'-v191.webp'}return variantAtlases.get(sheet)}
  function readyAppearance(id){const sheet=materialSheet(id);if(!sheet)return id;const image=variantAtlas(sheet);return image.complete&&image.naturalWidth?id:id-sheet*16}
  const terrainSource=material=>{
   if(regionalActive&&(material===undefined||regionalMaterial(material)||!atlasVariety||!atlas.complete||!atlas.naturalWidth))return regionalAtlas;
@@ -435,7 +438,7 @@ export function mountMap(canvas,callbacks,mini){
  let maritimeArt=new Image(),maritimeRequested=false;maritimeArt.onload=()=>schedule();
  function maritime(i,x,y,size,paint=ctx){if(!maritimeRequested){maritimeRequested=true;maritimeArt.src='./art/map-maritime-v61.webp'}if(!maritimeArt.complete||!maritimeArt.naturalWidth)return false;const n=maritimeArt.naturalWidth/2;paint.drawImage(maritimeArt,(i%2)*n,Math.floor(i/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],yieldTargets=[],gateTargets=[],buildingTargets=[],reachable=new Set(),settlementHint=null,waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas),mistLayer=createFogMistLayer(canvas),gateLayer=createGateLightLayer(canvas),birdLayer=createBirdLayer(canvas),fishLayer=createFishLayer(canvas);let motion=null,work=null,battleFX=[],battleExpiryTimer=null,eventFX=[],eventExpiryTimer=null,friendMotion=new Map(),rivalMotion=new Map();
+ const reduced=createMapMotionPreference(canvas),waterFlowLayer=createWaterFlowLayer(canvas),waterLayer=waterFlowLayer||createWaterLayer(canvas),mistLayer=createFogMistLayer(canvas),gateLayer=createGateLightLayer(canvas),birdLayer=createBirdLayer(canvas),fishLayer=createFishLayer(canvas);let motion=null,work=null,battleFX=[],battleExpiryTimer=null,eventFX=[],eventExpiryTimer=null,friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  // Target selection belongs to the miniature itself. One cached alpha-mask
  // canvas, pulsed by the compositor only; no extra map frames or new hit-boxes.
@@ -480,12 +483,13 @@ export function mountMap(canvas,callbacks,mini){
 
  const mapDialog=document.getElementById?.('dialog');
  const cloudShadowLayer=createCloudShadowLayer(canvas,{reduced,app,dialog:mapDialog}),hairLayer=createAtlasHairLayer(canvas,schedule,{reduced,app,dialog:mapDialog});
- const foliageWind=createFoliageWindLayer(canvas,{reduced,app,dialog:mapDialog,schedule});let foliageFrame=null;
- if(mapDialog&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(mapDialog.open){birdLayer.hide();fishLayer.hide()}else if(mapVisible())schedule()}).observe(mapDialog,{attributes:true,attributeFilter:['open']});
+ const foliageWind=createFoliageWindLayer(canvas,{reduced,app,dialog:mapDialog,schedule});let foliageFrame=null;const grassWind=createGrassWindLayer(canvas,{reduced,app,dialog:mapDialog});let grassScenery=null;
+ if(mapDialog&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(mapDialog.open){birdLayer.hide();fishLayer.hide();waterLayer.hide()}else if(mapVisible())schedule()}).observe(mapDialog,{attributes:true,attributeFilter:['open']});
 
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
  let gemTradingPost=null,fortArt=null,oreMine=null;
  function landProp(kind,tile,x,y,size,alpha=1){
+  grassScenery?.push({x:x-size/2-3,y:y-size*.78-3,w:size+6,h:size+6});
   if(kind==='fort'){
    if(!fortArt){fortArt=new Image();fortArt.onload=()=>schedule();fortArt.src='./art/frontier-fort-map-v178.webp'}
    ctx.save();ctx.globalAlpha=alpha;
@@ -564,12 +568,12 @@ export function mountMap(canvas,callbacks,mini){
   if(!naturalRequested){naturalRequested=true;naturalArt.src='./art/scenery-variety-v75.webp'}
   if(variant===1&&!naturalVariant){naturalVariant=new Image();naturalVariant.onload=()=>schedule();naturalVariant.src='./art/scenery-variant-a-v191.webp'}
   const wide=variant===2&&!terrainThirdKitAllowed(w,h),cell=variant===2?feature.sheetIndex??feature.i:feature.i;
-  if(wide){if(!wideThirdCells)return false;const {size,top}=terrainPropVariant(feature.i,r*feature.scale,2,cell),left=x+r*feature.x-size/2,upper=y+r*feature.y+top,draw=()=>ctx.drawImage(wideThirdCells[cell],left,upper,size,size);if(!windCanopy(windTile,2,cell,left,upper,size,draw))draw();return true}
+  if(wide){if(!wideThirdCells)return false;const {size,top}=terrainPropVariant(feature.i,r*feature.scale,2,cell),left=x+r*feature.x-size/2,upper=y+r*feature.y+top,draw=()=>ctx.drawImage(wideThirdCells[cell],left,upper,size,size);grassScenery?.push(foliageNeighborBounds(2,cell,left,upper,size));if(!windCanopy(windTile,2,cell,left,upper,size,draw))draw();return true}
   if(variant===2&&!naturalThird){naturalThird=new Image();naturalThird.onload=()=>schedule();naturalThird.onerror=()=>schedule();naturalThird.src='./art/scenery-variant-b-v206.webp'}
   const active=variant===2&&naturalThird?.complete&&naturalThird.naturalWidth?2:variant===1&&naturalVariant?.complete&&naturalVariant.naturalWidth?1:0,art=active===2?naturalThird:active===1?naturalVariant:naturalArt;
   if(!art.complete||!art.naturalWidth)return false
   const sourceCell=active===2?cell:feature.i,sw=art.naturalWidth/4,sh=art.naturalHeight/4,original=r*feature.scale,{size,top}=active?terrainPropVariant(feature.i,original,active,sourceCell):{size:original,top:-original*.78};
-  const left=x+r*feature.x-size/2,upper=y+r*feature.y+top,draw=()=>ctx.drawImage(art,(sourceCell%4)*sw,Math.floor(sourceCell/4)*sh,sw,sh,left,upper,size,size);if(!windCanopy(windTile,active,sourceCell,left,upper,size,draw))draw()
+  const left=x+r*feature.x-size/2,upper=y+r*feature.y+top,draw=()=>ctx.drawImage(art,(sourceCell%4)*sw,Math.floor(sourceCell/4)*sh,sw,sh,left,upper,size,size);grassScenery?.push(foliageNeighborBounds(active,sourceCell,left,upper,size));if(!windCanopy(windTile,active,sourceCell,left,upper,size,draw))draw()
   return true
  }
  function naturalPart(part,values,k,x,y,r,sheet,windTile=null){
@@ -598,7 +602,7 @@ export function mountMap(canvas,callbacks,mini){
   if(!passArt.complete||!passArt.naturalWidth)return false;
   const size=r*1.75;ctx.drawImage(passArt,x-size/2,y-size*.72,size,size);return true
  }
- function prop(n,x,y,size,alpha=1){if(!scenery.complete||!scenery.naturalWidth)return false;const sw=scenery.naturalWidth/4,sh=scenery.naturalHeight/3;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(scenery,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size*.78,size,size);ctx.restore();return true}
+ function prop(n,x,y,size,alpha=1){grassScenery?.push({x:x-size/2-3,y:y-size*.78-3,w:size+6,h:size+6});if(!scenery.complete||!scenery.naturalWidth)return false;const sw=scenery.naturalWidth/4,sh=scenery.naturalHeight/3;ctx.save();ctx.globalAlpha=alpha;ctx.drawImage(scenery,(n%4)*sw,Math.floor(n/4)*sh,sw,sh,x-size/2,y-size*.78,size,size);ctx.restore();return true}
  function unitOffset(s,id,tile){
   const seen=new Set(s.explored),peers=[...s.units,...s.rivals.flatMap(q=>(q.units||[]).filter(u=>seen.has(u.tile)))].filter(u=>u.tile===tile),ix=peers.findIndex(u=>u.id===id);
   if(ix<0)return [0,.11];return unitStackOffset(ix,peers.length,s.cities.some(c=>c.tile===tile)||s.rivals.some(q=>q.cities.some(c=>c.tile===tile))||cityStates(s).some(c=>c.tile===tile));
@@ -925,7 +929,12 @@ export function mountMap(canvas,callbacks,mini){
  }
 
  function edgeNeighbors(k){const [x,y]=xy(k),d=y&1;return [[x+d,y-1],[x+1,y],[x+d,y+1],[x+d-1,y+1],[x-1,y],[x+d-1,y-1]].map(p=>id(...p))}
- const visualFrame=new Map(),materialFrame=new Map();let appearanceSeed=null,appearanceGeometry=null,appearanceChoices=null;
+ // Terrain facts are view-independent and remain fixed as the camera pans.
+ // Clear them on every world update and on any asynchronous change in art
+ // availability; keep the existing bitmap LRU and exact fog/shoreline keys.
+ const visualFrame=new Map(),materialFrame=new Map(),terrainFacts=new Map();
+ function clearTerrainFacts(){visualFrame.clear();materialFrame.clear();terrainFacts.clear()}
+ let appearanceSeed=null,appearanceGeometry=null,appearanceChoices=null;
  function appearance(k,base){
   if(appearanceSeed!==world.state.seed||appearanceGeometry!==world.geo){appearanceSeed=world.state.seed;appearanceGeometry=world.geo;appearanceChoices=new Uint8Array(world.geo.n)}
   let value=appearanceChoices[k];if(!value){const [x,y]=xy(k);value=terrainAppearance(0,appearanceSeed,x,y)+1;appearanceChoices[k]=value}
@@ -956,7 +965,7 @@ export function mountMap(canvas,callbacks,mini){
     // Retain only the old canonical water pair used by rivers. The variant
     // sea stamps are no longer needed once this long surface is present.
     for(const key of patternTiles.keys())if(key!==13&&key!==14&&waterKind(materialBase(key))===kind)patternTiles.delete(key);
-    terrainCache.clear();schedule()}}catch{/* retain existing atlas fallback */}};
+    terrainCache.clear();clearTerrainFacts();schedule()}}catch{/* retain existing atlas fallback */}};
    image.src='./art/'+WATER_ART[kind]
   }
   return null
@@ -971,7 +980,9 @@ export function mountMap(canvas,callbacks,mini){
  function riverWaterMaterials(){const src=terrainSource();if(!src.complete||!src.naturalWidth)return null;const scale=view.r/TR,pattern=a=>{const material=materialSource(a,true);let p=riverPatternCache.get(material);if(!p){p=ctx.createPattern(material,'repeat');if(p)riverPatternCache.set(material,p)}if(p?.setTransform)p.setTransform(new DOMMatrix([scale,0,0,scale*TILT,view.x,view.y]));return p};return {shallow:pattern(hasTerrainVariety()?14:6),deep:pattern(hasTerrainVariety()?13:6)}}
  function paintMaterial(g,a,wx,wy){const source=materialSource(a),[sx,sy]=materialSampleOrigin(a,wx,wy);const pat=g.createPattern(source,'repeat');g.save();g.translate(-sx,-sy);g.fillStyle=pat;g.fillRect(sx,sy,TEX,TEX);g.restore()}
  function terrainImage(k){
-   let mt=material(k),ns=edgeNeighbors(k),adj=ns.map(n=>n>=0&&world.seen.has(n)?material(n):-1),heights=ns.map(n=>n>=0&&world.seen.has(n)?LAND_HEIGHT[world.map[n].terrain]:-1),height=LAND_HEIGHT[world.map[k].terrain],frost=harvestFrost(world.state,world.map[k]),key=k+':'+mt+':'+adj.join('.')+':'+heights.join('.')+(frost?':f':'');
+   let facts=terrainFacts.get(k);
+   if(!facts){const mt=material(k),ns=edgeNeighbors(k),adj=ns.map(n=>n>=0&&world.seen.has(n)?material(n):-1),heights=ns.map(n=>n>=0&&world.seen.has(n)?LAND_HEIGHT[world.map[n].terrain]:-1),height=LAND_HEIGHT[world.map[k].terrain],frost=harvestFrost(world.state,world.map[k]),key=k+':'+mt+':'+adj.join('.')+':'+heights.join('.')+(frost?':f':'');facts={mt,adj,heights,height,frost,key};terrainFacts.set(k,facts)}
+   const {mt,adj,heights,height,frost,key}=facts;
    const small=smallTiles(),name=small?'s'+key:key;let c=terrainCache.get(name);if(c){terrainCache.delete(name);terrainCache.set(name,c);return c}
    if(paintBudget<=0){if(!drag?.moved&&!pin&&!motion&&!friendMotion.size&&!rivalMotion.size)schedule();return null}paintBudget--;
    c=small?terrainScratch??=makeCanvas(TEX):makeCanvas(TEX);const g=c.getContext('2d',{alpha:false}),[tx,ty]=xy(k),wx=mapX(tx,ty,TR)-TR,wy=ty*1.5*TR-TR;
@@ -1044,7 +1055,7 @@ export function mountMap(canvas,callbacks,mini){
  const activeUnit=world.state.units.find(u=>u.id===selectedUnit),{targets:aimed,keys:aimKeys}=combatTargetMarks(combatTargets(world.state,activeUnit),aimTarget,seen);
  const canAim=beginAim(aimed.some(t=>t.kind==='unit'||t.kind==='hostile')&&mapVisible()&&!phase&&!motion&&!rivals.size&&!work&&!battleFX.length&&!eventFX.length&&!drag?.moved&&!pin);
  unitTargets=[];cityTargets=[];resourceTargets=[];yieldTargets=[];gateTargets=[];buildingTargets=[];
- paintBudget=world.geo.compact?Infinity:tactical?0:regional&&(drag?.moved||pin||motion||friends.size||rivals.size)?0:60;visualFrame.clear();materialFrame.clear();const regionalPatterns=new Map();
+ paintBudget=world.geo.compact?Infinity:tactical?0:regional&&(drag?.moved||pin||motion||friends.size||rivals.size)?0:60;const regionalPatterns=new Map();
  const regionalFill=(tile,x,y)=>{const source=terrainSource();if(!source.complete||!source.naturalWidth){ctx.fillStyle=color(tile);ctx.fillRect(x-r,y-r,2*r,2*r);return}const a=material(tile.i);let pattern=regionalPatterns.get(a);if(!pattern){pattern=ctx.createPattern(materialSource(a),'repeat');if(pattern?.setTransform){const scale=r/TR;pattern.setTransform(new DOMMatrix([scale,0,0,scale*TILT,view.x,view.y]))}regionalPatterns.set(a,pattern)}ctx.fillStyle=pattern||color(tile);ctx.fillRect(x-r,y-r,2*r,2*r);return !!pattern?.setTransform};
  for(const k of onScreen(1)){let [x,y]=pos(k);if(x<-r||x>w+r||y<-r||y>h+r)continue;const known=seen.has(k);
  // Landscape fog already forms one continuous chart below the known land.
@@ -1084,7 +1095,7 @@ export function mountMap(canvas,callbacks,mini){
  const cityTiles=new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities),...cityStates(world.state)].map(c=>c.tile)),passTiles=world.state.mountainPass===1?new Set([...world.state.cities,...world.state.rivals.flatMap(q=>q.cities)].filter(c=>c.buildings.includes('mountain-pass')).map(c=>c.passTile)):null;
  const gates=revealedGatePlaces({visible:onScreen(2),seen,map:world.map,state:world.state,pos,r,w,h,adjacent}),gateAt=new Map(gates.map(p=>[p.tile,p]));
  if(!tactical)for(const place of gates)paintGateGround(ctx,place);
- foliageFrame=null;
+ foliageFrame=null;grassScenery=null;
  if(!regional&&r>=30&&mapVisible()&&mode==='landscape'&&!reduced.matches&&!mapDialog?.open&&!aimTarget&&!motion&&!friends.size&&!rivals.size&&!work&&!battleFX.length&&!eventFX.length&&!drag?.moved&&!pin&&!previewPath.length){
   const obstacles=[...chromeBoxes];
   const reserve=(k,rx,up,down)=>{if(!seen.has(k))return;const [x,y]=pos(k);if(x+rx*r<0||x-rx*r>w||y+down*r<0||y-up*r>h)return;obstacles.push({x:x-rx*r,y:y-up*r,w:rx*2*r,h:(up+down)*r})};
@@ -1092,10 +1103,11 @@ export function mountMap(canvas,callbacks,mini){
   for(const k of cityTiles)reserve(k,2.0,2.1,1.10);
   for(const p of gates)obstacles.push({x:p.left-5,y:p.top-5,w:p.size+10,h:p.size+10});
   for(const k of urban?.byTile.keys()||[])reserve(k,1.15,1.5,.65);
+  for(const k of passTiles||[])reserve(k,1.1,1.5,.65);
   for(const k of onScreen(1))if(seen.has(k)&&world.map[k].resource)reserve(k,.70,.45,.78);
   if(selection>=0)reserve(selection,1,1.1,.9);
   for(const k of reachable.keys())reserve(k,.25,.65,.12);
-  foliageFrame={budget:foliageBudget(w,h),obstacles,records:[]};
+  foliageFrame={budget:foliageBudget(w,h),obstacles,records:[]};grassScenery=[];
  }
  let fortOccupants=null;
  for(const k of onScreen(2)){if(!seen.has(k))continue;let [x,y]=pos(k);if(x<-2*r||x>w+2*r||y<-2*r||y>h+2*r)continue;
@@ -1357,15 +1369,23 @@ export function mountMap(canvas,callbacks,mini){
   const geometry=resourceArtGeometry(bx,by,br);if(!resourceSprite(kind,bx,by,br))resourceGlyph(kind,bx,by,Math.max(2.6,geometry.draw.w*.53));
   resourceTargets.push({tile,x:bx,y:by,r:geometry.r,mandatory,exact:geometry.exact})
  }
- // Living water is composited independently from map frames. Reserve
- // actual occupied tiles and all annotation hitboxes; hide during motion or
- // in tactical mode. Cities can have a harbor in the neighboring sea.
- if(tactical||reduced.matches||r<26||motion||friends.size||rivals.size||work||battleFX.length||eventFX.length||drag?.moved||pin)waterLayer.hide();
+ // Both decorative water systems share the actual occupied map geometry.
+ // Shoal tiles are reserved before surface glints so the two never collide.
+ const waterQuiet=!regional&&mapVisible()&&mode==='landscape'&&!reduced.matches&&!mapDialog?.open&&!aimTarget&&!motion&&!friends.size&&!rivals.size&&!work&&!battleFX.length&&!eventFX.length&&!drag?.moved&&!pin&&!previewPath.length;
+ let shoals=[];
+ if(!waterQuiet||r<26)waterLayer.hide();
  else{
   const excluded=new Set([...ambientRoutes,...reachable.keys(),...previewPath,...unitGroups.keys(),selection]);
   for(const k of cityTiles)if(seen.has(k)){excluded.add(k);for(const n of adjacent(k))excluded.add(n)}
   for(const t of aimed)excluded.add(t.tile)
-  waterLayer.show(waterGlints({visible:onScreen(1),seen,map:world.map,pos,r,w,h,excluded,obstacles:[...figureBoxes,...badgeBoxes]}),w,h,dpr)
+  const obstacles=[...figureBoxes,...badgeBoxes,...leaderBoxes,...chromeBoxes,...buildingTargets,...cityTargets];
+  shoals=fishSchools({visible:onScreen(1),seen,map:world.map,pos,r,w,h,excluded,obstacles,seed:world.state.seed});
+  for(const f of shoals)excluded.add(f.tile);
+  // Actual bridges and built bank parcels remain opaque over the current.
+  for(const k of onScreen(2))if(seen.has(k)&&world.state.improvements[k])excluded.add(k);
+  const options={visible:onScreen(2),seen,map:world.map,pos,r,w,h,excluded,obstacles,seed:world.state.seed,riverNetworks:world.state.riverNetworks===1,ownership:own};
+  if(waterFlowLayer)waterLayer.show(waterFlowSample(options));
+  else waterLayer.show(waterGlints(options),w,h,dpr)
  }
  // Gate light uses the same cached camera geometry, never another map tick.
  if(regional||!mapVisible()||tactical||reduced.matches||motion||friends.size||rivals.size||work||battleFX.length||eventFX.length||drag?.moved||pin)gateLayer.hide();
@@ -1400,15 +1420,19 @@ export function mountMap(canvas,callbacks,mini){
   if(selection>=0){const [x,y]=pos(selection);occupied.push({x:x-r*.65,y:y-r*.55,w:r*1.3,h:r*1.1})}
   birdLayer.show(birdFlightSample({visible:onScreen(1),seen,map:world.map,pos,r,w,h,obstacles:occupied,seed:world.state.seed}));
  }
- // Shoals are purely a water detail, never a fish resource indicator.
- if(regional||!mapVisible()||mode!=='landscape'||reduced.matches||mapDialog?.open||aimTarget||motion||friends.size||rivals.size||work||battleFX.length||eventFX.length||drag?.moved||pin||previewPath.length)fishLayer.hide();
- else{
-  const excluded=new Set([...ambientRoutes,...reachable.keys(),...unitGroups.keys(),selection]);
-  for(const k of cityTiles)if(seen.has(k)){excluded.add(k);for(const n of adjacent(k))excluded.add(n)}
-  fishLayer.show(fishSchools({visible:onScreen(1),seen,map:world.map,pos,r,w,h,excluded,obstacles:[...figureBoxes,...badgeBoxes,...leaderBoxes,...chromeBoxes,...buildingTargets],seed:world.state.seed}));
- }
+ // Shoals remain decorative silhouettes; their reserved cells have no
+ // overlapping surface animation and share the same quiet-state gate.
+ if(waterQuiet)fishLayer.show(shoals);else fishLayer.hide();
 
  foliageWind.show(foliageFrame?.records||[]);
+ // A few grounded blades on unobstructed charted meadow. Natural scenery
+ // was recorded while painted, so a forward hill/tree never gets grass over it.
+ if(!grassScenery)grassWind.hide();
+ else{
+  const excluded=new Set([...ambientRoutes,...reachable.keys(),...unitGroups.keys(),selection,...cityTiles,...gateAt.keys(),...Object.keys(world.state.improvements).map(Number),...urban?.byTile.keys()||[]]);
+  const clear=[...foliageFrame.obstacles,...grassScenery,...figureBoxes,...badgeBoxes,...leaderBoxes,...cityArtBoxes,...buildingTargets,...yieldTargets];
+  grassWind.show(grassPatches({visible:onScreen(1),seen,map:world.map,pos,r,w,h,excluded,obstacles:clear,seed:world.state.seed}));
+ }
  let vg=ctx.createLinearGradient(0,0,0,h);vg.addColorStop(0,'#081e2933');vg.addColorStop(.16,'#081e2900');vg.addColorStop(.84,'#081e2900');vg.addColorStop(1,'#081e2940');ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
  }
  function zoom(f,x=w/2,y=h/2){if(!world)return;manualView=true;if(motion)motion.follow=false;const min=regionalMapMinRadius(w,h,world.geo);let nr=Math.max(min,Math.min(Math.max(78,localMapMinRadius(w,h)*1.35),view.r*f)),rat=nr/view.r;view.x=x-(x-view.x)*rat;view.y=y-(y-view.y)*rat;view.r=nr;clampView();schedule()}
@@ -1471,5 +1495,5 @@ export function mountMap(canvas,callbacks,mini){
   if(selection>=0){const [x,y]=miniPoint(selection,r);c.beginPath();c.arc(x,y,compact?4:3,0,Math.PI*2);c.fillStyle='#f7d58c';c.fill()}
  }
  if(mini)mini.addEventListener('click',e=>{if(!world)return;const box=mini.getBoundingClientRect(),r=miniScale(),x=(e.clientX-box.left)*MINI_W/box.width,y=(e.clientY-box.top)*MINI_H/box.height;let nearest=-1,best=Infinity;for(const k of world.seen){const [px,py]=miniPoint(k,r),d=(x-px)**2+(y-py)**2;if(d<best){best=d;nearest=k}}if(nearest>=0)center(nearest,true)});
- return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null,settleHint=null,battleTarget=null){const moved=!!world&&world.geo!==geometryOf(s);miniCache.invalidate(s,map);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}const previous=world;world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};world.neighborhood=previous?.state===s&&previous.map===map?previous.neighborhood:physicalUrbanMap(s,map,world.geo,world.owner,world.seen)||planCityNeighborhoods([...s.cities.map(c=>({...c,faction:0})),...s.rivals.flatMap((q,j)=>q.cities.map(c=>({...c,faction:j+1}))),...cityStates(s).map(c=>({...c,neutral:true,faction:-1}))],map,world.geo,world.owner,world.seen,s.improvements);if(previous?.state===s&&previous.map===map)world.settledGround=previous.settledGround;useRegionalTerrain(s.arrival?.region);yieldCache.update(s,map,callbacks.yieldVersion?.());selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;settlementHint=settleHint;aimTarget=battleTarget;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(localMapMinRadius(w,h),35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,animateEvents,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
+ return {setRoutes(value){showRoutes=!!value;if(world)draw()},setMode(value){mode=mapStyle(value);if(world)draw();return mode},getMode:()=>mode,update(s,map,sel,unit,destinations=new Set(),waitSet=new Set(),network=null,settleHint=null,battleTarget=null){const moved=!!world&&world.geo!==geometryOf(s);miniCache.invalidate(s,map);if(lastTerrainMap!==map){lastTerrainMap=map;terrainCache.clear();clearMotion()}const previous=world;clearTerrainFacts();world={state:s,map,geo:geometryOf(s),seen:new Set(s.explored),owner:owners(s),network};world.neighborhood=previous?.state===s&&previous.map===map?previous.neighborhood:physicalUrbanMap(s,map,world.geo,world.owner,world.seen)||planCityNeighborhoods([...s.cities.map(c=>({...c,faction:0})),...s.rivals.flatMap((q,j)=>q.cities.map(c=>({...c,faction:j+1}))),...cityStates(s).map(c=>({...c,neutral:true,faction:-1}))],map,world.geo,world.owner,world.seen,s.improvements);if(previous?.state===s&&previous.map===map)world.settledGround=previous.settledGround;useRegionalTerrain(s.arrival?.region);yieldCache.update(s,map,callbacks.yieldVersion?.());selection=sel;selectedUnit=unit;reachable=destinations;waiting=waitSet;settlementHint=settleHint;aimTarget=battleTarget;previewTile=-1;previewPath=[];if(lastCentre===null){view.r=Math.max(localMapMinRadius(w,h),35,Math.min(59,w/9.2));center(originTile(s))}else if(moved)center(lastCentre<world.geo.n?lastCentre:originTile(s));draw();drawMini()},center,zoom,draw,drawMini,animateUnit,animateFriendlies,animateRivals,animateWork,animateBattles,animateEvents,clearMotion,isAnimating:()=>!!motion||friendMotion.size>0||rivalMotion.size>0,isPresenting:()=>!!motion||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0};
 }

@@ -1,7 +1,10 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.12',
+ version:'2.13',
  cards:Object.freeze([
+  {kind:'Living landscape',title:'Water in motion',detail:'Sea glints drift and river ripples follow the current. Shores and crossings stay clear.',art:'art/living-coast-v209.webp',layout:'landscape'},
+  {kind:'Living landscape',title:'A breeze across the grass',detail:'Grass blades bend in small patches. The landscape and your units stay planted.',art:'art/living-coast-v209.webp',layout:'landscape'},
+  {kind:'Performance',title:'Smoother map movement',detail:'Reuse unchanged terrain and shoreline facts while panning. The same crisp paintings.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Performance',title:'Faster turns in large worlds',detail:'Rulers reuse district forecasts. Same rules and decisions, less computation.',art:'art/world-grand-v69.webp',layout:'landscape'},
   {kind:'Living character',title:'Wind in Atlas’s hair',detail:'Loose locks move in the breeze; her face, clothing, feet and equipment stay fixed.',art:'art/atlas-jackson.webp',layout:'portrait'},
   {kind:'Living landscape',title:'Leaves in the breeze',detail:'Real illustrated tree crowns flex in the wind. Trunks and ground stay firmly planted.',art:'art/living-coast-v209.webp',layout:'landscape'},

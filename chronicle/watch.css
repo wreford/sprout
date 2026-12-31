@@ -13,3 +13,8 @@
 .scene-portrait.relic-portrait{width:65px;height:65px;border-color:#d3b875;background-color:#121c26e8;box-shadow:0 0 14px #52d2c048}
 
 #scene-thought{margin:6px 0 0;color:#ebd9ab;font:italic 13px/1.35 Georgia,serif}#scene-thought[hidden]{display:none}.watch-intro #scene-thought{font-size:15px;color:#f0dca7}
+
+@media(prefers-reduced-motion:reduce){
+ .map-motion-sentinel{display:none!important}
+ .map-water-flow,.map-water-light,.map-fog-mist,.map-gate-light,.map-birds,.map-fish,.map-cloud-shadows,.map-foliage-wind,.map-grass-wind{display:none!important}
+}
