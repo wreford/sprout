@@ -14,7 +14,7 @@ import {CITY_NEIGHBORHOOD_ART,HOUSING_ART,housingVariant,neighborhoodDetail,plan
 import {BATTLE_DURATION,BATTLE_LIMIT,visibleBattles,battlePriority,battleFrame} from './battle-presentation.js';
 import {shorelineWavelets,waterGlints,createWaterLayer,fogMistSample,createFogMistLayer} from './map-atmosphere.js?v=96-journeys';
 import {EVENT_DURATION,mapEventFrame,gateEventFrame,GATE_EVENT_KINDS,promotionEventFrame} from './map-events.js?v=92-culture';
-import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,regionalTerrainAtlas,regionalMaterial,terrainAppearance,materialBase,materialBitmap,materialSheet,materialSampleOrigin,terrainPropVariant,terrainPropSheet,terrainThirdKitAllowed,terrainPropCell,terrainComposition} from './terrain-style.js?v=99-harvest';
+import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,regionalTerrainAtlas,regionalMaterial,terrainAppearance,materialBase,materialBitmap,materialSheet,materialSampleOrigin,terrainPropVariant,terrainPropSheet,terrainThirdKitAllowed,cropThirdScenery,terrainPropCell,terrainComposition} from './terrain-style.js?v=99-harvest';
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
 import {MAP_CIVILIZATION_ART} from './map-civilization-art.js';
 import {MAP_EXPANSION_ART} from './map-expansion-art.js';
@@ -522,16 +522,30 @@ export function mountMap(canvas,callbacks,mini){
   if(art===fallback&&image!==fallback)Object.assign(p,gatePlaceGeometry(p.x,p.y,p.r,'ancient-gate-map-v182.webp',p.status),{art:'ancient-gate-map-v182.webp'});
   ctx.drawImage(art,p.left,p.top,p.size,p.size);return p;
  }
- let naturalArt=new Image(),naturalRequested=false;naturalArt.onload=()=>schedule();let naturalVariant=null,naturalThird=null
+ let naturalArt=new Image(),naturalRequested=false;naturalArt.onload=()=>schedule();let naturalVariant=null,naturalThird=null,wideThirdRequested=false,wideThirdCells=null
+ // Wide maps use separately decoded 320px crops, never direct draws from a
+ // large RGBA sheet. The entire kit is bounded to 1.64 million source pixels.
+ // While loading (or on error) retain exact prior two-sheet choices.
+ function requestWideThird(){
+  if(wideThirdRequested)return;wideThirdRequested=true;
+  if(typeof createImageBitmap!=='function')return;
+  const img=new Image();img.onload=async()=>{
+   const cells=await cropThirdScenery(img,(image,...rect)=>createImageBitmap(image,...rect));
+   if(cells){wideThirdCells=cells;schedule()}
+  };
+  img.src='./art/scenery-variant-b-v206.webp'
+ }
  function naturalProp(feature,x,y,r,variant=0){
   if(feature.i<0)return true
   if(!naturalRequested){naturalRequested=true;naturalArt.src='./art/scenery-variety-v75.webp'}
   if(variant===1&&!naturalVariant){naturalVariant=new Image();naturalVariant.onload=()=>schedule();naturalVariant.src='./art/scenery-variant-a-v191.webp'}
+  const wide=variant===2&&!terrainThirdKitAllowed(w,h),cell=variant===2?feature.sheetIndex??feature.i:feature.i;
+  if(wide){if(!wideThirdCells)return false;const {size,top}=terrainPropVariant(feature.i,r*feature.scale,2,cell);ctx.drawImage(wideThirdCells[cell],x+r*feature.x-size/2,y+r*feature.y+top,size,size);return true}
   if(variant===2&&!naturalThird){naturalThird=new Image();naturalThird.onload=()=>schedule();naturalThird.onerror=()=>schedule();naturalThird.src='./art/scenery-variant-b-v206.webp'}
   const active=variant===2&&naturalThird?.complete&&naturalThird.naturalWidth?2:variant===1&&naturalVariant?.complete&&naturalVariant.naturalWidth?1:0,art=active===2?naturalThird:active===1?naturalVariant:naturalArt;
   if(!art.complete||!art.naturalWidth)return false
-  const cell=active===2?feature.sheetIndex??feature.i:feature.i,sw=art.naturalWidth/4,sh=art.naturalHeight/4,original=r*feature.scale,{size,top}=active?terrainPropVariant(feature.i,original,active,cell):{size:original,top:-original*.78};
-  ctx.drawImage(art,(cell%4)*sw,Math.floor(cell/4)*sh,sw,sh,x+r*feature.x-size/2,y+r*feature.y+top,size,size)
+  const sourceCell=active===2?cell:feature.i,sw=art.naturalWidth/4,sh=art.naturalHeight/4,original=r*feature.scale,{size,top}=active?terrainPropVariant(feature.i,original,active,sourceCell):{size:original,top:-original*.78};
+  ctx.drawImage(art,(sourceCell%4)*sw,Math.floor(sourceCell/4)*sh,sw,sh,x+r*feature.x-size/2,y+r*feature.y+top,size,size)
   return true
  }
  function naturalPart(part,values,k,x,y,r,sheet){
@@ -542,7 +556,9 @@ export function mountMap(canvas,callbacks,mini){
   return naturalProp({...part,sheetIndex:terrainPropCell({...values,riverBank},part.i,sheet)},x,y,r,sheet);
  }
  function naturalLandscape(k,x,y,r,regional){
-  const values=landscape(k),feature=terrainFeature(values),variant=terrainPropSheet(world.state.seed,...xy(k),terrainThirdKitAllowed(w,h));
+  const values=landscape(k),feature=terrainFeature(values),portrait=terrainThirdKitAllowed(w,h),chosen=terrainPropSheet(world.state.seed,...xy(k),true);
+  if(!portrait&&!wideThirdCells&&feature.i>=0&&chosen===2)requestWideThird();
+  const variant=portrait||wideThirdCells?chosen:terrainPropSheet(world.state.seed,...xy(k),false);
   // Only charted, unimproved nearby woodland may affect forest composition.
   // Fogged geography never influences the silhouette or requests extra art.
   if(regional||values.terrain!=='forest')return naturalPart(feature,values,k,x,y,r,variant);

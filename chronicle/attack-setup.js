@@ -38,6 +38,7 @@ export function attackSetups(engine,s,map,u,targetTile=null){
    const factors=[];
    if(before){
     if(v.counter===0&&before.counter>0)factors.push('Avoid counter');
+    else if((before.counterRiverExposure||0)>(v.counterRiverExposure||0))factors.push('Leave the ford');
     else if((v.counterTerrain||0)>(before.counterTerrain||0))factors.push('More cover');
     else if((v.highGround||0)>(before.highGround||0))factors.push('Better elevation');
     else if((v.pincer||0)>(before.pincer||0))factors.push('Flanking attack');

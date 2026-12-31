@@ -1364,3 +1364,6 @@ dialog#dialog .equipment-portrait::before{
  box-shadow:0 0 0 2px #211313,0 0 0 3px #a3574a,0 3px 0 2px #220d10,0 5px 9px #000b,inset 0 2px 2px #f1b3a045;
 }
 #app[data-screen=orders] #next[data-kind=battle-attack][data-fatal=true]::before{background:repeating-conic-gradient(from 7deg,#c87c7077 0deg 2deg,transparent 2deg 15deg)}
+
+/* Illustrated optional map key, not an overlay or extra gameplay control. */
+.river-crossing-key{align-items:center;gap:10px}.river-crossing-key img{width:100px;height:67px;object-fit:cover;flex:none;border-radius:4px;border:1px solid #7c6a43}.river-crossing-key span{min-width:0}

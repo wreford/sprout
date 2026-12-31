@@ -30,6 +30,9 @@ research-cost : [tier | tier * 8 + 8]
 -- Riverbanks still need actual farms; shallow channels remain passable.
 river-farm-yield : [food prod gold | [food + 1, prod, gold]]
 river-ford-cost : [cost | cost max 2]
+-- Wading units are open to a stronger hit. Real bridges negate the exposure;
+-- both direct attacks and legal return fire add this same pure modifier.
+river-exposure : [bridged | if bridged [0, 8]]
 
 -- Presentation policy: evaluated only when display density/rules change.
 -- Maximum native sprite raster pixels; terrain remains independently capped.

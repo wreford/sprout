@@ -11,12 +11,12 @@ test('original mono tactile effects are finite, bounded, short, reproducible and
  }}
  assert.equal(distinct.size,keys.length*TACTICAL_VARIANTS);assert(!tacticalCue('rare-loot'));assert.equal(renderTacticalCue('bad'),null);
 });
-test('movement uses five distinct quiet finite texture families with three deterministic variants',()=>{
- const keys=['move','forest-step','stone-step','sand-step','sail'],distinct=new Set();
+test('movement uses seven distinct quiet finite texture families with three deterministic variants',()=>{
+ const keys=['move','forest-step','stone-step','sand-step','sail','ford-step','bridge-step'],distinct=new Set();
  for(const key of keys)for(let i=0;i<TACTICAL_VARIANTS;i++){
   assert(movementCue(key));const a=renderTacticalCue(key,i),q=stats(a.samples);assert(a.samples.length<=a.rate*.40);assert(q.peak>.08&&q.peak<.28);assert(q.rms>.012&&q.rms<.05);assert(a.samples.every(Number.isFinite));assert.equal(hash(a.samples),hash(renderTacticalCue(key,i).samples));distinct.add(hash(a.samples))
  }
- assert.equal(distinct.size,15);assert(!movementCue('battle-clash'));
+ assert.equal(distinct.size,21);assert(!movementCue('battle-clash'));
  assert(!movementCue('battle-wolves'));
 });
 test('contact lands near actual visible melee and projectile impact, later counter is distinct',()=>{

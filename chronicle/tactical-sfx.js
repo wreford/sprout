@@ -3,10 +3,10 @@
 // melody, recording, gameplay timing, or network dependency. Seeded variants
 // avoid the identical repeated clack without using simulation randomness.
 const TAU=2*Math.PI,SR=24000;
-const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33,move:.29,'forest-step':.31,'stone-step':.29,'sand-step':.31,sail:.40,'frontier-warning':.40,'frontier-strike':.48,'battle-wolves':.56,'battle-boar':.61,'battle-frontier-clear':.63,'battle-breach':.65,'battle-ranged-counter':.66,'battle-frontier-clear-ranged':.65,'battle-unit-lost':.67});
+const cueDurations=Object.freeze({'battle-melee':.43,'battle-clash':.56,'battle-ranged':.51,'battle-relic':.53,'battle-decisive':.64,'battle-decisive-ranged':.65,'battle-decisive-relic':.65,fortify:.33,move:.29,'forest-step':.31,'stone-step':.29,'sand-step':.31,sail:.40,'frontier-warning':.40,'frontier-strike':.48,'battle-wolves':.56,'battle-boar':.61,'battle-frontier-clear':.63,'battle-breach':.65,'battle-ranged-counter':.66,'battle-frontier-clear-ranged':.65,'battle-unit-lost':.67,'ford-step':.40,'bridge-step':.35});
 export const TACTICAL_VARIANTS=3;
 export const tacticalCue=key=>Object.hasOwn(cueDurations,key);
-export const movementCue=key=>['move','forest-step','stone-step','sand-step','sail'].includes(key);
+export const movementCue=key=>['move','forest-step','stone-step','sand-step','sail','ford-step','bridge-step'].includes(key);
 function random(seed){let n=seed>>>0;return()=>{n^=n<<13;n^=n>>>17;n^=n<<5;return (n>>>0)/4294967296*2-1}}
 export function renderTacticalCue(key,variant=0,rate=SR){
  if(!tacticalCue(key)||!Number.isInteger(rate)||rate<8000||rate>48000)return null;
@@ -73,6 +73,17 @@ export function renderTacticalCue(key,variant=0,rate=SR){
  case 'sand-step':
   texture(0,.125,.21,160,940,'swell');texture(.02,.105,.15,470,1600);weight(.03,.068,.075);
   texture(.141,.127,.19,165,1100,'swell');texture(.157,.115,.13,650,1850);weight(.17,.052,.065);break;
+ // A foot entering a shallow channel sounds wet and weighty, not like
+ // distant ocean surf. Two short splashes with irregular little droplets.
+ case 'ford-step':
+  weight(.017,.092,.075);texture(.018,.092,.31,290,2350);texture(.047,.096,.23,930,4400,'swell');
+  texture(.154,.102,.24,250,1950);weight(.161,.062,.075);texture(.183,.118,.17,820,4000,'swell');
+  texture(.283,.078,.07,1100,4900);break;
+ // A real built crossing resonates under two brief wooden foot contacts.
+ case 'bridge-step':
+  texture(.009,.057,.25,190,2300);object(.012,.105,.15,[[189,.62,36],[461,.24,45],[823,.14,62]]);weight(.015,.075,.065);
+  texture(.145,.068,.23,210,1900);object(.148,.12,.12,[[221,.58,32],[578,.31,47],[1169,.11,60]]);weight(.151,.07,.072);
+  texture(.236,.09,.067,980,2700,'swell');break;
  case 'sail':
   texture(0,.25,.24,120,780,'swell');texture(.039,.17,.14,500,1800,'swell');
   texture(.153,.19,.19,160,1120,'swell');texture(.205,.13,.12,870,2500,'swell');break;

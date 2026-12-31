@@ -83,7 +83,7 @@ test('actual action entry plays one cue for successful discoveries, no error cue
   const body=js.split("case '"+kind+"':")[1].split("case '")[0];
   assert.doesNotMatch(body,/playSound\(/);
  }
- assert.match(js,/actionCue\(a.type,map\[(?:a.tile\?\?getUnit\(\)\?\.tile|soundTile)\]\?\.terrain,automated,old,state,out\)/);
+ assert.match(js,/actionCue\(a.type,map\[(?:a.tile\?\?getUnit\(\)\?\.tile|soundTile)\]\?\.terrain,automated,old,state,out,map\)/);
  assert.match(js,/\['unwritten','The Unwritten Maps'\]/);assert.match(js,/\['doorway','Doorway Beneath the Stars'\]/);assert.match(js,/\['river','The River Keeps Time'\]/);
 });
 

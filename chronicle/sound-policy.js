@@ -136,7 +136,25 @@ function pressurePriority(before,after,result,type){
  if(pressure==='frontier-strike')return pressure;
  return gateCue(before,after)||pressure;
 }
-export function actionCue(type,terrain,automated=false,before=null,after=null,result={}){
+// Use only actually entered channel hexes (including a multi-step path
+// that ends on dry ground), rather than a planned route, nearby riverbank,
+// failed move, or hidden geography. One cue per committed player action.
+// A bridge requires a physical trade crossing. The abstract railway travel
+// discount is not evidence of a bridge, so leave its usual movement cue.
+export function riverMovementCue(map,before,after,result={}){
+ const tiles=result.motion?.tiles;
+ if(!Array.isArray(tiles)||tiles.length<2||!map||!before||!after||result.error)return null;
+ const seen=new Set(after.explored||[]),unit=after.units?.find(u=>u.id===result.motion.unit),prior=before.units?.find(u=>u.id===result.motion.unit);
+ if(!unit||!prior||prior.tile!==tiles[0]||unit.tile!==tiles.at(-1))return null;
+ const rail=before.cities?.some(c=>c.buildings?.includes('railway'));
+ for(const k of tiles.slice(1).reverse()){
+  if(!seen.has(k)||!riverChannel(map[k])||!seen.has(map[k].riverTo))continue;
+  if(before.improvements?.[k]==='trade')return 'bridge-step';
+  if(!rail)return 'ford-step';
+ }
+ return null
+}
+export function actionCue(type,terrain,automated=false,before=null,after=null,result={},map=null){
  if(!automated){const pressure=pressurePriority(before,after,result,type);if(pressure)return pressure;}
  const gate=gatePriority(before,after,result);if(gate)return gate;
  const quest=questPriority(before,after,result,type);if(quest)return quest;
@@ -152,7 +170,7 @@ export function actionCue(type,terrain,automated=false,before=null,after=null,re
   const spent=(before.backpack?.items||[]).some(i=>i.type==='patternwheel'&&(after.backpack?.items?.find(q=>q.id===i.id)?.charges??0)<i.charges);
   if(spent&&Number.isInteger(tile)&&!before.improvements?.[tile]&&after.improvements?.[tile])return 'pattern-wheel';
  }
- if(type==='move')return terrain==='water'?'sail':terrain==='forest'?'forest-step':terrain==='hill'||terrain==='mountain'?'stone-step':terrain==='desert'?'sand-step':'move';
+ if(type==='move')return riverMovementCue(map,before,after,result)||(terrain==='water'?'sail':terrain==='forest'?'forest-step':terrain==='hill'||terrain==='mountain'?'stone-step':terrain==='desert'?'sand-step':'move');
  return ACTION_CUES[type]||null;
 }
 export function outcomeCue(outcome){

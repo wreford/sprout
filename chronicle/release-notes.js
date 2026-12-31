@@ -1,11 +1,14 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.07',
+ version:'2.08',
  cards:Object.freeze([
+  {kind:'Desktop landscape',title:'Rich scenery, even when zoomed out',detail:'Sixteen previously portrait-only paintings now use small decoded sprites on wide maps.',art:'art/scenery-variant-b-v206.webp',layout:'square'},
+  {kind:'Battlefield tactics',title:'Fight from the riverbank',detail:'Unbridged fords expose troops to up to 8 extra damage. Find dry ground or a bridge.',art:'art/atlas-river-crossing-v208.webp',layout:'landscape'},
+  {kind:'Environmental sound',title:'Footsteps across the water',detail:'Actual fords splash; built bridge planks sound different. One quiet cue per move.',art:'art/atlas-river-crossing-v208.webp',layout:'landscape'},
   {kind:'New parallel Earth',title:'The Broken Union · 1874',detail:'A Confederate victory leaves America divided. Help the freedom network open the Lantern Road.',art:'art/atlas-broken-union-v208.webp',layout:'landscape'},
   {kind:'Living landscape',title:'Birds over the atlas',detail:'Tiny flocks cross charted woodland and water, with independent wingbeats and no map repaint.',art:'art/home-forest-v26.webp',layout:'landscape'},
   {kind:'A new tactical quest',title:'The Boar in the Vault',detail:'Lure the guardian into the open and finish the fight with Atlas to earn a lasting mark.',art:'art/atlas-boar-vault-v206.webp',layout:'landscape'},
-  {kind:'Landscape art',title:'Sixteen new scenery paintings',detail:'New mountain, rock and woodland silhouettes enrich portrait maps; desktop stays unchanged.',art:'art/scenery-variant-b-v206.webp',layout:'square'},
+  {kind:'Landscape art',title:'Sixteen new scenery paintings',detail:'New mountain, rock and woodland silhouettes enrich the original landscape.',art:'art/scenery-variant-b-v206.webp',layout:'square'},
   {kind:'Combat clarity',title:'Fatal attacks look dangerous',detail:'A certain loss is marked on the attack control itself. No extra confirmation or clicks.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Combat audio',title:'When a friend falls',detail:'A fallen friendly unit gets a distinct original impact sound, never the sound of victory.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Frontier tactics',title:'Raider archers fight back',detail:'Exposed units face warned two-hex volleys. Woodland blocks the distant fire.',art:'art/frontier-raider-v190.webp',layout:'portrait'},

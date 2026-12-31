@@ -99,8 +99,8 @@ export function terrainPropVariant(index,size,variant=1,cell=index){
 // Exactly one third of cells can use it, never two adjacent cells, so the
 // new large silhouettes do not produce duplicate neighbouring stamps.
 // The other two-thirds retain their prior seeded choices exactly.
-// Keep the existing desktop renderer untouched when the small portrait
-// backing store cannot afford the additional scenery texture.
+// The small portrait path retains the proven direct-sheet rendering.
+// Wide views use separately cropped bitmaps when available, otherwise binary.
 export const terrainThirdKitAllowed=(w,h)=>w<=600&&h>=w*.85;
 export function terrainPropSheet(seed,x,y,allowThird=true){
  const prior=unit(seed^0x62a9cd,x,y)<.5?0:1;if(!allowThird)return prior;
@@ -132,4 +132,25 @@ export function terrainComposition(values,feature,variant,knownForestNeighbors=0
   ];
  }
  return [{...feature,scale:feature.scale*(.88+detail*.20),x:feature.x*1.35,y:feature.y+(offset-.5)*.075,variant}];
+}
+
+// A separate bitmap for each original 320px square avoids sampling the
+// entire 1280px RGBA atlas in every wide-view draw operation.
+export const THIRD_SCENERY_CELL_SIZE=320;
+export const THIRD_SCENERY_PIXELS=16*THIRD_SCENERY_CELL_SIZE**2;
+export function thirdSceneryCropPlan(width,height){
+ const n=THIRD_SCENERY_CELL_SIZE;if(width!==4*n||height!==4*n)return [];
+ return Array.from({length:16},(_,i)=>[(i%4)*n,Math.floor(i/4)*n,n,n]);
+}
+export async function cropThirdScenery(image,decode){
+ const plan=thirdSceneryCropPlan(image?.naturalWidth,image?.naturalHeight);
+ if(!plan.length||typeof decode!=='function')return null;
+ // Decode every crop exactly once. Only activate new terrain choices when
+ // all sixteen are ready; a partial failure must not change the world art.
+ const results=await Promise.allSettled(plan.map(rect=>Promise.resolve().then(()=>decode(image,...rect))));
+ if(results.some(r=>r.status!=='fulfilled'||r.value?.width!==THIRD_SCENERY_CELL_SIZE||r.value?.height!==THIRD_SCENERY_CELL_SIZE)){
+  for(const r of results)if(r.status==='fulfilled')r.value?.close?.();
+  return null
+ }
+ return results.map(r=>r.value)
 }

@@ -95,7 +95,7 @@ test('third original scenery sheet keeps actual grounded cells and seeded one-th
 });
 
 
-test('small portrait maps may use the third kit; wide and rotated views keep their legacy seeded art',async()=>{
+test('small portrait maps use the direct sheet; wide and rotated maps fall back to legacy choices before independent crops are ready',async()=>{
  const {terrainPropSheet,terrainThirdKitAllowed}=await import('./terrain-style.js');
  for(const [w,h] of [[393,852],[393,700],[320,568],[430,932]])assert(terrainThirdKitAllowed(w,h));
  for(const [w,h] of [[1280,800],[852,393],[700,900],[393,300]])assert(!terrainThirdKitAllowed(w,h));
@@ -103,5 +103,19 @@ test('small portrait maps may use the third kit; wide and rotated views keep the
  // fixed fallback choice on the cells that would get the new kit.
  const original=(seed,x,y)=>{let n=((seed^0x62a9cd)|0)^Math.imul(x|0,0x9e3779b1)^Math.imul(y|0,0x85ebca77);n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);return ((n^(n>>>16))>>>0)/4294967296<.5?0:1};
  for(let x=0;x<50;x++)for(let y=0;y<40;y++)assert.equal(terrainPropSheet(824201,x,y,false),original(824201,x,y));
- const source=readFileSync(new URL('map-view.js',import.meta.url),'utf8');assert.match(source,/terrainPropSheet\(world\.state\.seed,\.\.\.xy\(k\),terrainThirdKitAllowed\(w,h\)\)/);
+ const source=readFileSync(new URL('map-view.js',import.meta.url),'utf8');assert.match(source,/portrait=terrainThirdKitAllowed\(w,h\),chosen=terrainPropSheet/);
+ assert.match(source,/variant=portrait\|\|wideThirdCells\?chosen:terrainPropSheet\(world\.state\.seed,\.\.\.xy\(k\),false\)/);
+ assert.match(source,/if\(wide\)\{if\(!wideThirdCells\)return false;/);
+ assert.match(source,/ctx\.drawImage\(wideThirdCells\[cell\],x\+r\*feature\.x-size\/2,y\+r\*feature\.y\+top,size,size\)/);
+ assert.match(source,/feature\.i>=0&&chosen===2\)requestWideThird/);
+});
+
+test('wide scenery crops are exact aligned cells, bounded to 1.64M source pixels and atomic on decode failure',async()=>{
+ const {thirdSceneryCropPlan,cropThirdScenery,THIRD_SCENERY_PIXELS}=await import('./terrain-style.js');
+ const plan=thirdSceneryCropPlan(1280,1280);assert.equal(plan.length,16);assert.equal(THIRD_SCENERY_PIXELS,1638400);assert.deepEqual(plan[0],[0,0,320,320]);assert.deepEqual(plan[15],[960,960,320,320]);assert.deepEqual(thirdSceneryCropPlan(1280,1279),[]);
+ const image={naturalWidth:1280,naturalHeight:1280},called=[],closed=[];
+ const decode=async (src,...rect)=>{assert.equal(src,image);called.push(rect);return {width:320,height:320,close:()=>closed.push(rect)}};
+ const good=await cropThirdScenery(image,decode);assert.equal(good.length,16);assert.deepEqual(called,plan);assert.equal(closed.length,0);
+ const bad=await cropThirdScenery(image,async(src,...rect)=>{if(rect[0]===320&&rect[1]===0)throw Error('broken crop');return decode(src,...rect)});assert.equal(bad,null);assert.equal(closed.length,15);
+ assert.equal(await cropThirdScenery(image,null),null);assert.equal(await cropThirdScenery({naturalWidth:99,naturalHeight:99},decode),null)
 });
