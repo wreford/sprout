@@ -1,7 +1,9 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.06',
+ version:'2.07',
  cards:Object.freeze([
+  {kind:'New parallel Earth',title:'The Broken Union · 1874',detail:'A Confederate victory leaves America divided. Help the freedom network open the Lantern Road.',art:'art/atlas-broken-union-v208.webp',layout:'landscape'},
+  {kind:'Living landscape',title:'Birds over the atlas',detail:'Tiny flocks cross charted woodland and water, with independent wingbeats and no map repaint.',art:'art/home-forest-v26.webp',layout:'landscape'},
   {kind:'A new tactical quest',title:'The Boar in the Vault',detail:'Lure the guardian into the open and finish the fight with Atlas to earn a lasting mark.',art:'art/atlas-boar-vault-v206.webp',layout:'landscape'},
   {kind:'Landscape art',title:'Sixteen new scenery paintings',detail:'New mountain, rock and woodland silhouettes enrich portrait maps; desktop stays unchanged.',art:'art/scenery-variant-b-v206.webp',layout:'square'},
   {kind:'Combat clarity',title:'Fatal attacks look dangerous',detail:'A certain loss is marked on the attack control itself. No extra confirmation or clicks.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},

@@ -5,6 +5,7 @@ import {unityText} from './cohesion-view.js';
 import * as G from './game-model.js?v=99-harvest';
 import {EXPANDED_ARM_KEYS,UPGRADES} from './military.js?v=92-culture';
 import {productionChoices,rankOrders,FOCUS_LABELS} from './automation-policy.js?v=92-culture';
+import {freedomProject} from './broken-union.js';
 import {rebuildProject} from './rebuilding.js';
 import {openErrands,errandReward} from './expedition-errands.js?v=99-harvest';
 const calling=k=>G.PROJECTS[k]?.group==='specialty';
@@ -38,7 +39,7 @@ export function cityProductionAdvice(engine,s,map,c,{focus='balanced',view=null}
  focus=Object.hasOwn(FOCUS_LABELS,focus)?focus:'balanced';
  const {defenders,enemies}=knownDefense(s,c),guard=defenders===0,reinforce=enemies>0&&enemies>=defenders;
  const militaryAdvice=guard||reinforce||focus==='military'&&defenders<2;
- const links=view||G.economyView(engine,s,map),assigned=rebuildProject(G,s,map,c);
+ const links=view||G.economyView(engine,s,map),assigned=freedomProject(G,s,map,c)||rebuildProject(G,s,map,c);
  const legal=Object.entries(G.PROJECTS).filter(([k])=>
   (s.expandedArms===1||!EXPANDED_ARM_KEYS.includes(k))&&
   !productionBlock(s,c,k,map,false)&&

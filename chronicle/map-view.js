@@ -1,3 +1,4 @@
+import {birdFlightSample,createBirdLayer} from './map-birds.js';
 import {createAtlasFog,chartedEdges,chartedEdgePath,shadeChartedEdge,inkChartedEdge} from './atlas-fog.js';
 import {WATER_ART,waterKind,waterMaterialBase,wrapWaterTexture} from './water-material.js';
 import {terrainBlendMasks} from './terrain-continuity.js';
@@ -430,7 +431,7 @@ export function mountMap(canvas,callbacks,mini){
  let maritimeArt=new Image(),maritimeRequested=false;maritimeArt.onload=()=>schedule();
  function maritime(i,x,y,size,paint=ctx){if(!maritimeRequested){maritimeRequested=true;maritimeArt.src='./art/map-maritime-v61.webp'}if(!maritimeArt.complete||!maritimeArt.naturalWidth)return false;const n=maritimeArt.naturalWidth/2;paint.drawImage(maritimeArt,(i%2)*n,Math.floor(i/2)*n,n,n,x-size/2,y-size/2,size,size);return true}
  const pointers=new Map();let drag=null,pin=null,dirty=false;const staticCache=new Map();let unitTargets=[],cityTargets=[],resourceTargets=[],yieldTargets=[],gateTargets=[],buildingTargets=[],reachable=new Set(),settlementHint=null,waiting=new Set(),previewTile=-1,previewPath=[],raf=0;
- const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas),mistLayer=createFogMistLayer(canvas),gateLayer=createGateLightLayer(canvas);let motion=null,work=null,battleFX=[],battleExpiryTimer=null,eventFX=[],eventExpiryTimer=null,friendMotion=new Map(),rivalMotion=new Map();
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)'),waterLayer=createWaterLayer(canvas),mistLayer=createFogMistLayer(canvas),gateLayer=createGateLightLayer(canvas),birdLayer=createBirdLayer(canvas);let motion=null,work=null,battleFX=[],battleExpiryTimer=null,eventFX=[],eventExpiryTimer=null,friendMotion=new Map(),rivalMotion=new Map();
  const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
  // Target selection belongs to the miniature itself. One cached alpha-mask
  // canvas, pulsed by the compositor only; no extra map frames or new hit-boxes.
@@ -466,12 +467,15 @@ export function mountMap(canvas,callbacks,mini){
   ctx.drawImage(resourceArt,cell.sx,cell.sy,cell.sw,cell.sh,draw.x,draw.y,draw.w,draw.h);ctx.restore();return true;
  }
 
- reduced.addEventListener?.('change',()=>{waterLayer.hide();mistLayer.hide();gateLayer.hide();hideAim();clearBattleFX();schedule()});
+ reduced.addEventListener?.('change',()=>{waterLayer.hide();mistLayer.hide();gateLayer.hide();birdLayer.hide();hideAim();clearBattleFX();schedule()});
  // A hidden page or non-map game pane must not run a background compositor.
  const app=canvas.closest?.('#app'),mapVisible=()=>!document.hidden&&!app?.inert&&(!app?.dataset.screen||app.dataset.screen==='orders');
  const idleCamera=createMapIdleCamera(canvas,{app,dialog:document.getElementById?.('dialog'),reduced,blocked:()=>!world||!!aimTarget||!!motion||!!work||friendMotion.size>0||rivalMotion.size>0||battleFX.length>0||eventFX.some(e=>!e.still)});
- document.addEventListener?.('visibilitychange',()=>{if(mapVisible())schedule();else{mistLayer.hide();gateLayer.hide();hideAim();clearBattleFX()}});
- if(app&&typeof MutationObserver!=='undefined'){let visible=mapVisible();new MutationObserver(()=>{const next=mapVisible();if(next===visible)return;visible=next;if(next)schedule();else{mistLayer.hide();gateLayer.hide();hideAim();clearBattleFX()}}).observe(app,{attributes:true,attributeFilter:['data-screen','inert']})}
+ document.addEventListener?.('visibilitychange',()=>{if(mapVisible())schedule();else{waterLayer.hide();mistLayer.hide();gateLayer.hide();birdLayer.hide();hideAim();clearBattleFX()}});
+ if(app&&typeof MutationObserver!=='undefined'){let visible=mapVisible();new MutationObserver(()=>{const next=mapVisible();if(next===visible)return;visible=next;if(next)schedule();else{waterLayer.hide();mistLayer.hide();gateLayer.hide();birdLayer.hide();hideAim();clearBattleFX()}}).observe(app,{attributes:true,attributeFilter:['data-screen','inert']})}
+
+ const mapDialog=document.getElementById?.('dialog');
+ if(mapDialog&&typeof MutationObserver!=='undefined')new MutationObserver(()=>{if(mapDialog.open)birdLayer.hide();else if(mapVisible())schedule()}).observe(mapDialog,{attributes:true,attributeFilter:['open']});
 
  let landArt=new Image(),landArtRequested=false;landArt.onload=()=>schedule();
  let gemTradingPost=null,fortArt=null,oreMine=null;
@@ -1317,6 +1321,15 @@ export function mountMap(canvas,callbacks,mini){
  else{
   const extra=selection>=0?[{x:pos(selection)[0]-r,y:pos(selection)[1]-r,w:2*r,h:2*r}]:[];
   mistLayer.show(fogMistSample({visible:onScreen(2),seen,pos,r,w,h,obstacles:[...figureBoxes,...badgeBoxes,...leaderBoxes,...extra]}),w,h,dpr)
+ }
+ // A rare overhead flock finds a clear charted air lane. The layer is
+ // underneath detached figure art and UI; reserve every raster label, unit,
+ // structure and route hitbox too, rather than flying over the controls.
+ if(regional||!mapVisible()||mode!=='landscape'||reduced.matches||mapDialog?.open||aimTarget||motion||friends.size||rivals.size||work||battleFX.length||eventFX.length||drag?.moved||pin||previewPath.length)birdLayer.hide();
+ else{
+  const occupied=[...figureBoxes,...badgeBoxes,...leaderBoxes,...chromeBoxes,...buildingTargets,...gates.map(p=>({x:p.x-r*.86,y:p.y-r*1.36,w:r*1.72,h:r*1.70})),...visibleCities.map(c=>{const [x,y]=pos(c.tile);return {x:x-r*1.04,y:y-r*1.08,w:r*2.08,h:r*1.65}})];
+  if(selection>=0){const [x,y]=pos(selection);occupied.push({x:x-r*.65,y:y-r*.55,w:r*1.3,h:r*1.1})}
+  birdLayer.show(birdFlightSample({visible:onScreen(1),seen,map:world.map,pos,r,w,h,obstacles:occupied,seed:world.state.seed}));
  }
  let vg=ctx.createLinearGradient(0,0,0,h);vg.addColorStop(0,'#081e2933');vg.addColorStop(.16,'#081e2900');vg.addColorStop(.84,'#081e2900');vg.addColorStop(1,'#081e2940');ctx.fillStyle=vg;ctx.fillRect(0,0,w,h);
  }

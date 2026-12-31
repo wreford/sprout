@@ -1,3 +1,4 @@
+import {UNION_ART} from './broken-union.js';
 import {unityText} from './cohesion-view.js';
 import {portraitPosition} from './companion-portraits.js';
 import {parallelSummary} from './parallel-histories.js?v=99-harvest';
@@ -44,7 +45,7 @@ function intro(){
  const places={nile:['nile'],andes:['andes'],aegean:['aegean'],anatolia:['aegean','valley'],indus:['valley'],mesopotamia:['valley'],mekong:['forest','valley'],'yellow-river':['valley','forest'],'great-lakes':['forest','winter'],peten:['forest','valley'],vistula:['forest','valley'],thames:['valley','forest'],baltic:['forest','winter'],rift:['valley'],sahel:['valley']};
  const choices=(state.romanCrisis?['roman-crossroads']:state.harvestCrisis?['failed-summer']:(places[state.arrival.region]||['valley'])).map(id=>HOME_SCENES.findIndex(s=>s.id===id));const fresh=choices.filter(i=>i!==introIndex);const eligible=fresh.length?fresh:choices;introIndex=eligible[Math.floor(Math.random()*eligible.length)];
  const scene=HOME_SCENES[introIndex];panel.classList.add('watch-intro');panel.dataset.variant='intro';
- art.style.backgroundImage='url("art/'+scene.file+'")';art.style.backgroundSize='cover';art.style.backgroundPosition='center';
+ art.style.backgroundImage='url("art/'+(state.freedomNetwork?UNION_ART:scene.file)+'")';art.style.backgroundSize='cover';art.style.backgroundPosition='center';
  $('scene-portrait').hidden=true;$('scene-time').textContent='A NEW WORLD · '+G.formatYear(G.campaignYear(state));
  $('scene-thought').hidden=!$('watch-thoughts').checked;$('scene-thought').textContent='“'+voiceLine(state.seed,'arrival','arrival')+'”';$('scene-title').textContent='ATLAS: CHRONOEXPLORER';$('scene-detail').textContent=state.arrival.name+' · '+(parallelSummary(state)?.name||'Atlas Jackson arrives in a new age.');
  panel.hidden=false;sceneClock();

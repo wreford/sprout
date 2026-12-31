@@ -15,6 +15,7 @@ export const REGIONAL_CITY_NAMES=Object.freeze({
  mesopotamia:[['Twin Rivers','Clay Shore','Date Island','Reed Marsh','Lion Ford','Silt Terrace','Willow Canal','Copper Bluff'],['Brick Court','Date Market','River Gate','Canal Quay']],
  baltic:[['Amber Shore','Pine Bay','Silver Birch','Moss Vale','Crane Lake','Frost Heath','Linden Ford','Flint Cape'],['Amber Quay','Pine Crossing','Linden Gate','Birch Market']],
  italy:[['Cypress Hill','Oak Ford','Olive Grove','Marble Ridge','Wolf Spring','Laurel Shore','Fig Cape','Vine Vale'],['Marble Court','Laurel Gate','Olive Market','Cypress Quay']],
+ ohio:[['Maple Landing','Sycamore Bend','Black Walnut Creek','Ash Ford','Willow Bluff','Beech Hollow','Cedar Springs','Hickory Ridge'],['Freeport','Hope Landing','New Dawn','Mill Crossing']],
  thames:[['Willow Ford','Alder Fen','Chalk Hill','Oak Bend','Heron Marsh','Reed Isle','Hazel Vale','Fox Grove'],['Willow Bridge','Chalk Quay','Alder Market','Oak Gate']],
  peten:[['Ceiba Grove','Quetzal Lake','Jade Spring','Rain Canopy','Jaguar Hill','Limestone Cave','Cacao Vale','Macaw Pool'],['Jade Court','Ceiba Gate','Cacao Market','Rain Terrace']],
  vistula:[['Linden Hill','Bison Glen','Birch Ford','Pine Bend','Crane Meadow','Amber Bank','Hazel Marsh','Oak Spring'],['Linden Market','Birch Crossing','Oak Gate','Amber Quay']]

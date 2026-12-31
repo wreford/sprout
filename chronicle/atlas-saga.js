@@ -1,6 +1,7 @@
 // Atlas is the narrative constant. The civilization is not her inventory.
 // These definitions describe successor campaigns; the engine owns transition,
 // save migration, remapping unit ids and actual carryover effects.
+import {freedomStatus} from './broken-union.js';
 const chapters=[
  {id:'stranded',name:'I · Stranded',art:'saga-stranded-v88.webp',scenario:'random',era:'random',region:'random',size:'compact',rivals:3,
   intro:'The gate falls silent. Atlas must convince people who have never seen her world that tomorrow is worth building.',
@@ -60,6 +61,7 @@ export function chapterProgress(s,id=s.sagaChapter??'stranded',{siteCount=Infini
   const note=key==='pacts'&&need<routeTarget?(need===0?'No surviving rivals. Diplomacy milestone waived.':'Only '+max+' surviving rival'+(max===1?'':'s')+'; peace with each is enough.'):key==='discoveries'&&facts[key]<need?((need-facts[key])+' more '+(need-facts[key]===1?'discovery':'discoveries')+' to learn.'):''
   return {key,label:labels[key],value:facts[key],target:need,done:facts[key]>=need,...(note?{note}:{})}
  })
+ const freedom=freedomStatus(s);if(freedom)goals.push({key:'freedom',label:'Open the Lantern Road',value:freedom.progress,target:3,done:freedom.complete,note:freedom.complete?'Sanctuary network established.':'Build Granary + Market in your first city; sign Lantern Ferry compact.'});
  const atlasAlive=(s.units??[]).some(u=>u.type==='traveler'),complete=atlasAlive&&goals.every(q=>q.done)
  const idx=SAGA_CHAPTERS.indexOf(chapter)
  return {chapter,goals,complete,atlasAlive,next:SAGA_CHAPTERS[idx+1]??null}

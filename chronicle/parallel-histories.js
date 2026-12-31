@@ -1,3 +1,4 @@
+import {BROKEN_UNION,UNION_ART,UNION_FACT,UNION_FICTION,newFreedomNetwork,freedomCourts} from './broken-union.js';
 import {caravanRescueReceipt} from './caravan-rescue.js';
 import {ruinExpeditionReceipt} from './ruin-encounters.js';
 import {riverCharterComplete} from './river-charter.js';
@@ -16,6 +17,7 @@ const worlds=[
  {id:'failed-summer',name:'The Summer That Failed',art:HARVEST_ART,cause:HARVEST_FACT+' '+HARVEST_FICTION,effect:'1816 · All capitals inherit a Granary. For 12 turns cities lose 3 food; invest in shared reserves or grain exchange. Rivals face the same shortage and make their own choice.',techs:['irrigation','pottery'],building:'granary',science:0,gold:0,unit:'scout',diplomaticLicense:true,focus:'growth',rivalGold:4,era:'industrial',year:1816},
  {id:'roman-crossroads',name:'After the Empire',art:ROME_ART,cause:ROME_FACT+' '+ROME_FICTION,effect:'476 CE · 12 turns of disrupted trade. Invest in roads or records for permanent benefits and a small legacy for the next world.',techs:['masonry','currency','writing'],building:'market',science:0,gold:0,unit:'scout',diplomaticLicense:true,focus:'commerce',rivalGold:6,era:'classical',year:476,region:'italy'},
  {id:'london-rebuilding',name:'London Reimagined',art:REBUILD_ART,cause:REBUILD_FACT+' '+REBUILD_FICTION,effect:'1666 · Your capital inherits a Workshop. Choose a reconstruction plan and complete its two real municipal works. Rivals rebuild too.',techs:['masonry','currency','writing'],building:'workshop',science:0,gold:0,unit:'builder',focus:'industry',rivalGold:0,era:'renaissance',year:1666,region:'thames'},
+ {id:BROKEN_UNION,name:'The Broken Union',art:UNION_ART,cause:UNION_FACT+' '+UNION_FICTION,effect:'Fictional Confederate victory. Build a Granary + Market and sign the Lantern Ferry compact. Open a sanctuary; earn one travel mark.',techs:['masonry','currency','writing'],building:'workshop',science:0,gold:0,unit:'builder',focus:'commerce',rivalGold:0,era:'industrial',year:1874,region:'ohio'},
  {id:'quiet-atom',name:'The Quiet Atomic Age',art:'atlas-observatory-v56.webp',cause:'At the close of the Second World War, this Earth’s scientific institutions chose an international compact for peaceful atomic research. Laboratories and civilian knowledge became the measure of prestige.',effect:'The year is 1945. All capitals inherit an Academy and know Mathematics and Writing; Atlas gains +18 science and scientific rivals compete through knowledge. This world introduces no weapon mechanics.',techs:['mathematics','writing'],building:'academy',science:18,gold:0,unit:null,focus:'science',rivalGold:0,era:'modern',year:1945}
 ];
 export const PARALLEL_HISTORIES=Object.freeze(worlds.map(h=>Object.freeze({...h,techs:Object.freeze(h.techs)})));
@@ -44,7 +46,7 @@ export const parallelHistory=id=>PARALLEL_HISTORIES.find(x=>x.id===id)||procedur
 export const parallelChoice=value=>value==='random'||parallelHistory(value)?value:null;
 const mix=(seed,key)=>{let n=(Number(seed)>>>0)^0x6c8e9cf5;for(const c of String(key))n=Math.imul(n^c.charCodeAt(0),0x45d9f3b)>>>0;n=Math.imul(n^(n>>>16),0x45d9f3b)>>>0;return (n^(n>>>16))>>>0};
 export function chooseParallel(seed,choice,era){
- const known=parallelHistory(choice),eligible=PARALLEL_HISTORIES.filter(h=>h.id!=='roman-crossroads'&&h.id!=='london-rebuilding'&&(!h.era||h.era===era));
+ const known=parallelHistory(choice),eligible=PARALLEL_HISTORIES.filter(h=>h.id!=='roman-crossroads'&&h.id!=='london-rebuilding'&&h.id!==BROKEN_UNION&&(!h.era||h.era===era));
  return known||(choice==='random'?eligible[mix(seed,'landing')%eligible.length]:null)
 }
 // Each of the five later chapters sees a different Earth, but the same root
@@ -101,14 +103,16 @@ export function prepareParallelLanding(s,techs,makeUnit,tile,{laws=false}={}){
  if(h.unit)s.units.push(makeUnit(s,h.unit,tile));if(h.diplomaticLicense)s.diplomaticLicense=true;
  if(h.id==='roman-crossroads'){s.romanCrisis=newRomanCrisis();for(const r of s.rivals)r.romanCrisis=newRomanCrisis();}
  if(h.id==='london-rebuilding'){s.rebuilding=newRebuild();for(const r of s.rivals)r.rebuilding=newRebuild(r.cities[0]?.id??null);}
+ if(h.id===BROKEN_UNION)s.freedomNetwork=newFreedomNetwork(s);
  if(h.id==='failed-summer'){s.harvestCrisis=newHarvest();for(const r of s.rivals)r.harvestCrisis=newHarvest();}
  if(h.culture&&s.culture)s.culture={...s.culture,points:(s.culture.points||0)+h.culture};
  for(const r of s.rivals){grantTechs(r,h.techs,techs);r.tier=r.techs.length;r.gold=Math.max(0,(r.gold||0)+h.rivalGold);r.focus=h.id==='roman-crossroads'?(['commerce','science','industry'][s.rivals.indexOf(r)%3]):h.focus;const city=r.cities[0];if(city&&!city.buildings.includes(h.building))city.buildings.push(h.building)}
+ if(h.id===BROKEN_UNION)freedomCourts(s);
  return parallelSummary(s)
 }
 export function grantParallelCapital(s,city){
  const h=parallelSummary(s);if(!h||!s.landing||city.buildings.includes(h.building))return false;
- city.buildings.push(h.building);if(s.rebuilding?.version===1&&s.rebuilding.capital===null)s.rebuilding={...s.rebuilding,capital:city.id};return true
+ city.buildings.push(h.building);if(s.freedomNetwork?.version===1&&s.freedomNetwork.capital===null)s.freedomNetwork={...s.freedomNetwork,capital:city.id};if(s.rebuilding?.version===1&&s.rebuilding.capital===null)s.rebuilding={...s.rebuilding,capital:city.id};return true
 }
 // Permanent travel marks only come from archived completed chapters; a fork
 // can produce alternative history but never a second award for a chapter.
@@ -125,6 +129,7 @@ export function parallelMarks(s,chapter){
  if(s.harvestCrisis?.choice&&s.turn>s.harvestCrisis.ends)add('project',['summer-'+s.harvestCrisis.choice]);
  if(s.riverStories===1&&riverCharterComplete(s))add('project',['river-charter']);
  if(ruinExpeditionReceipt(s))add('project',['ruin-expedition']);
+ if(s.scenario?.parallel===BROKEN_UNION&&s.freedomNetwork?.version===1&&s.freedomNetwork.receipt?.key==='lantern-road')add('project',['lantern-road']);
  if(caravanRescueReceipt(s))add('project',['caravan-rescue']);
  return [...seen].sort()
 }

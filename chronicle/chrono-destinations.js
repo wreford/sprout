@@ -1,5 +1,6 @@
 // New location-first menus use deterministic offers. Old duration/route APIs
 // remain available for replaying saved worlds and older callers unchanged.
+import {BROKEN_UNION} from './broken-union.js';
 import {chapterSettings} from './atlas-saga.js?v=97-mastery';
 import {chronoDuration,chooseChronoJump,firstChronoRoute,CHRONO_JUMPS} from './chrono-jumps.js?v=99-harvest';
 import {parallelForChapter,parallelHistory} from './parallel-histories.js?v=99-harvest';
@@ -21,7 +22,7 @@ function profileFor(seed,history,region,route){
  if(route==='peril')return slot===0?'marathon':'epic';
  return profiles[slot];
 }
-const quote=j=>JSON.stringify([j.id,j.seed,j.history.id,j.duration.id,j.arrival.region,j.arrival.year,j.settings.size,j.settings.rivals,j.settings.difficulty,j.settings.pace,j.settings.turnLimit,j.goals]);
+const quote=j=>JSON.stringify([j.id,j.seed,j.history.id,j.duration.id,j.arrival.region,j.arrival.year,j.settings.size,j.settings.rivals,j.settings.difficulty,j.settings.pace,j.settings.turnLimit,j.goals,...(j.history.id===BROKEN_UNION?[j.settings.cityStateDensity,j.settings.cityStateStrength]:[])]);
 export function destinationJumpOptions(G,rootSeed,chapterId,baseSeed,profile=4){
  // A new explicitly chosen destination can have distinct historical divergence
  // even in an old archive. Already stored chapters and the old API never change.
@@ -49,6 +50,13 @@ export function firstDestinationOptions(G,rootSeed){
   const route={...firstChronoRoute(size,rivals,location),destinationVersion:1},dest={id:String(seed),seed,rootSeed,history,arrival,duration,settings,route,goals:route.goals,fresh:duration.fresh[1]};
   offered.set(location,{...dest,quote:quote(dest)})
  }
- return [...offered.values()].sort((a,b)=>a.arrival.name.localeCompare(b.arrival.name)||a.history.name.localeCompare(b.history.name)||a.seed-b.seed);
+ // New first arrivals append a dedicated optional location card for this
+ // authored world. Older random/history pools and saved route IDs stay intact.
+ const seed=seedFor(rootSeed,'landing-broken-union'),history=parallelHistory(BROKEN_UNION),duration=chronoDuration('session'),size=duration.size,rivals=duration.rivals,
+ settings={id:'random',region:history.region,parallel:history.id,size,rivals,difficulty:'normal',pace:'marathon',turnLimit:duration.turnLimit,cityStateDensity:'normal',cityStateStrength:1},
+ arrival=actualArrival(G,seed,settings,history),route={...firstChronoRoute(size,rivals,duration.id),destinationVersion:1},
+ dest={id:'broken-union-'+seed,seed,rootSeed,history,arrival,duration,settings,route,goals:route.goals,fresh:duration.fresh[1]};
+ offered.set(BROKEN_UNION,{...dest,quote:quote(dest)});
+ return [...offered.values()].sort((a,b)=>Number(b.history.id===BROKEN_UNION)-Number(a.history.id===BROKEN_UNION)||a.arrival.name.localeCompare(b.arrival.name)||a.history.name.localeCompare(b.history.name)||a.seed-b.seed);
 }
 export const existingLocationDuration=(G,s)=>({compact:'micro',large:'session',grand:'marathon',huge:'epic'})[G.sizeOf(s).id]||'marathon';

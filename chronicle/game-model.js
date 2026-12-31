@@ -16,6 +16,7 @@ import {pressureRisk,applyFrontierPressure,frontierReach} from './frontier-press
 export {frontierThreatDescription} from './frontier-pressure.js';
 import {CITY_PROGRAMS,programOf,programAvailable,programOutput} from './city-programs.js';
 import {ordinaryBuilding as ordinaryBuildingProject} from './ordinary-building.js';
+import {BROKEN_UNION,claimFreedomNetwork} from './broken-union.js';
 import {chooseRebuild,applyRebuildChoice,claimRebuild,REBUILD_ROUTES} from './rebuilding.js';
 import {otherTravellerOffer} from './other-traveller.js';
 import {legendaryOffer} from './legendary-routes.js';
@@ -229,6 +230,7 @@ export const REGIONS=Object.freeze([
  {key:'italy',name:'Italian peninsula',w:[.37,.26,.25,.03,.01,.08],coast:.75,authored:true},
  {key:'thames',name:'Thames valley',w:[.46,.32,.14,.01,.04,.03],coast:.66,authored:true},
  {key:'peten',name:'Petén lowlands',w:[.30,.50,.14,.01,.02,.03],coast:.40,authored:true},
+ {key:'ohio',name:'Ohio River valley',w:[.42,.39,.15,.01,.01,.02],coast:.16,authored:true},
  {key:'vistula',name:'Vistula basin',w:[.42,.36,.14,.01,.04,.03],coast:.55,authored:true}
 ]);
 export function arrivalForSeed(seed){const randomRegions=REGIONS.filter(r=>!r.authored),region=randomRegions[Math.floor(rnd(seed+17237)*randomRegions.length)];let year=Math.floor(-6200+rnd(seed+729349)*7650);if(year===0)year=-1;return {region:region.key,name:region.name,year}}
@@ -240,6 +242,7 @@ export const ARRIVAL_STORIES=Object.freeze({
  aegean:{art:2,title:'Beyond the coast',text:'Across the glittering water, other shores wait.',goal:'coast',objective:'Find open water and establish a city.'},
  peten:{art:5,title:'Cities in the green',text:'Deep forest shelters the foundations of a new city.',goal:'explore',objective:'Reveal at least 55 hexes.'},
  vistula:{art:3,title:'The river of scholars',text:'A fertile valley and wooded roads await new settlements.',goal:'farm',objective:'Establish a farm within your borders.'},
+ ohio:{art:3,title:'Chart the Ohio valley',text:'In this fictional 1874, the Confederacy won. Freedom-seekers and abolitionists organize a network of sanctuary towns.',goal:'explore',objective:'Reveal at least 55 hexes.'},
  thames:{art:3,title:'After the fire',text:'A new city rises along the Thames. What will you preserve?',goal:'trade',objective:'Establish a trading post or a trade agreement.'},
  italy:{art:2,title:'The old road',text:'Stone roads still connect the towns of the western empire.',goal:'trade',objective:'Establish a trading post or a trade agreement.'},
  anatolia:{art:2,title:'Roads of stone',text:'Ridges and open plains invite a settlement at an ancient crossroads.',goal:'mine',objective:'Build a mine within your borders.'},
@@ -815,6 +818,7 @@ export const patronAvailable=(s,key)=>Object.hasOwn(LEADERS,key)&&rulerInRoster(
 export function newLanding(seed=824199,options=null){
  // Historical rulers pulled into the same age by the fictional gateway.
  const config=options?scenarioSettings(options,REGIONS.map(r=>r.key)):null,arrival=arrivalForSeed(seed);
+ if(config?.parallel===BROKEN_UNION&&!['normal','dense'].includes(config.cityStateDensity)){config.cityStateDensity='normal';config.cityStateStrength=1;}
  // Scenario normalization intentionally stays untouched; fresh v3–v5 worlds persist the roster marker here.
  if([3,4,5].includes(options?.rosterVersion))Object.assign(config,{rosterVersion:options.rosterVersion,expandedRoster:true});
  const roster=historicalRoster(seed,!!config?.expandedRoster,rnd,config?.rosterVersion);
@@ -1821,7 +1825,7 @@ function advanceRival(engine,s,map,j,motions,battles){
  migrateRival(s,j);const r=s.rivals[j];if(!r.cities.length||r.defeated)return;
  const existingCityIds=new Set([s.cities,...s.rivals.map(q=>q.cities)].flatMap(cs=>cs.map(c=>c.id)));
  if(r.war&&r.warSince===undefined)r.warSince=s.turn-8; // migrate ongoing wars once
- if((r.leaderId?['military','expansion'].includes(r.focus):j===2)&&s.turn>=18*gamePace(s).chapterScale&&!r.war&&!r.treaty&&s.turn>=(r.peaceUntil||0)&&rivalTies(s,j).wars.length<2&&r.units.some(isMilitary)&&s.cities.some(c=>r.explored.includes(c.tile))&&r.units.filter(isMilitary).length>=s.units.filter(isMilitary).length+1){r.war=true;r.warSince=s.turn;log(s,r.name+' declares war.')}
+ if(((r.leaderId||r.civilCourt)?['military','expansion'].includes(r.focus):j===2)&&s.turn>=18*gamePace(s).chapterScale&&!r.war&&!r.treaty&&s.turn>=(r.peaceUntil||0)&&rivalTies(s,j).wars.length<2&&r.units.some(isMilitary)&&s.cities.some(c=>r.explored.includes(c.tile))&&r.units.filter(isMilitary).length>=s.units.filter(isMilitary).length+1){r.war=true;r.warSince=s.turn;log(s,r.name+' declares war.')}
  const was=rivalPerspective(s,j);let p=cloneState(was);if(p.leaderId)for(const c of p.cities)if(!c.workPolicy){c.workPolicy=({growth:'growth',industry:'industry',commerce:'commerce',science:'science',military:'industry',wonders:'industry',expansion:'growth'})[p.focus]||'balanced';c.workPolicyAuto=true}if(!p.society?.worldview&&p.cities.some(c=>c.pop>=3)){p.society={...society(p),worldview:['plural','secular','spiritual'][j%3],values:[['exchange','stewardship'],['inquiry','craft'],['craft','solidarity']][j%3],claim:{key:['shade','soil','stars'][j%3],adopted:p.turn,tested:false}}}if(p.scenario?.pantheonStrength!==undefined&&!pantheonOf(p)){p.society={...society(p),pantheon:bestPantheon(p,map,r.focus,engine)}}{const order=chooseHarvest(engine,p);if(order)applyHarvestChoice(engine,p,order.key)}{const order=chooseRomanPolicy(engine,p,p.focus);if(order)applyRomanPolicy(engine,p,order.key)}{const order=chooseRebuild(engine,p,p.focus);if(order)applyRebuildChoice(engine,p,order.key)}advanceEconomy(engine,p,map);keepVows(engine,was,p,{type:'turn'});if(p.society?.claim?.tested&&!CLAIMS[p.society.claim.key][1])p.society.claim=null;
  const settings={...DEFAULT_AUTO,research:true,production:true,scouts:true,builders:true,settlers:true,allowTrade:true,train:true,military:true,attack:true,patrol:true,heal:true,trainMilitary:true,focus:r.war||rivalTies(s,j).wars.length?'military':r.focus};
  const plan=planAutomation(engine,freeze(p),map,settings,new Set(),{},64);
@@ -2325,6 +2329,7 @@ if(action.type==='trade'&&!s.factionName){
 if(!s.factionName&&s.cityStates?.length&&old.explored!==s.explored){const prev=knownTiles(old);for(const q of knownCityStates(s,knownTiles(s)))if(!prev.has(q.tile))log(s,'Contact: '+q.name+', an independent city.');}
 if(!s.factionName&&s.cityStatePacts?.length)QUESTS.advanceCityStateQuests(engine,s,map,action.type,text=>log(s,text));
 if(action.type==='turn')FRIENDS.settleCityStateFriends(engine,s,text=>log(s,text));
+if(s.freedomNetwork)claimFreedomNetwork(s,text=>log(s,text));
 updateCaravanRescue(s,text=>log(s,text));
 updateVaultGuardian(s,text=>log(s,text));
 if(gearTreeMode(s)&&old.landing&&['move','settle'].includes(action.type))s.gearTreeLocked=true;actionInsights(engine,old,s,map,action);openingMilestones(s,PROJECTS);if(s.riverStories===1)advanceRiverCharter(s,map,action,{plan:from=>travelPlan(engine,s,map,from,{knownOnly:true,maxCost:12}),hostiles:()=>frontierVisible(s,knownTiles(s)),addFind,log:text=>log(s,text)});const quest=arrivalQuest(s,map);if(quest?.complete&&!quest.claimed){s.arrivalQuestRewarded=true;s.gold+=6;s.science+=3;log(s,'Arrival milestone: '+quest.title+' · +6 gold, +3 science.');}s.score=score(engine,s);return {state:sealDiplomacy(s),error:'',...(buildingBatch?{bulk:{count:buildingBatch.orders.length,total:buildingBatch.total}}:{}),...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{}),...(frontierPressureEvents.length?{frontierPressureEvents}:{})};

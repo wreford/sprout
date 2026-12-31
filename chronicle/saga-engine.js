@@ -210,7 +210,7 @@ export function restartParallelSaga(G,archive,newBook,{duration='marathon',profi
 // A restart chooses a specific offered Earth, not a generic length or a rerolled seed.
 export function restartAtDestination(G,archive,newBook,selection){
  const q=firstDestinationOptions(G,selection?.rootSeed).find(o=>o.id===selection?.id),s=G.current(newBook);
- if(!q||q.quote!==selection.quote||!s?.landing||s.seed!==q.seed||s.scenario?.parallel!==q.history.id||s.arrival?.region!==q.arrival.region||s.arrival?.year!==q.arrival.year||G.sizeOf(s).id!==q.settings.size||s.rivals.length!==q.settings.rivals||G.paceKey(s)!=='marathon'||s.scenario?.turnLimit!==q.settings.turnLimit||s.scenario?.difficulty!==q.settings.difficulty)return reject(archive,'The landing destination changed. Choose it again.');
+ if(!q||q.quote!==selection.quote||!s?.landing||s.seed!==q.seed||s.scenario?.parallel!==q.history.id||s.arrival?.region!==q.arrival.region||s.arrival?.year!==q.arrival.year||G.sizeOf(s).id!==q.settings.size||s.rivals.length!==q.settings.rivals||G.paceKey(s)!=='marathon'||s.scenario?.turnLimit!==q.settings.turnLimit||s.scenario?.difficulty!==q.settings.difficulty||q.settings.cityStateDensity!==undefined&&(s.scenario.cityStateDensity!==q.settings.cityStateDensity||s.scenario.cityStateStrength!==q.settings.cityStateStrength))return reject(archive,'The landing destination changed. Choose it again.');
  const result=restartParallelSaga(G,archive,newBook,{duration:q.duration.id,profileVersion:4});
  if(result.error)return result;
  const next=G.clone(G.current(result.archive));if(!next.chronoJump)return reject(archive,'The new expedition profile is unavailable.');

@@ -1,4 +1,5 @@
 import {ordinaryBuilding} from './ordinary-building.js';
+import {freedomProject} from './broken-union.js';
 import {rebuildProject} from './rebuilding.js';
 import {budgetFor,spendPermission,purchaseMandate,spendingRoom} from './automation-budget.js';
 // Player automation is a pure, deterministic planner over actual immutable
@@ -314,10 +315,10 @@ export function chooseDevelopment(engine,s,map,choices,settings,cache=new Map())
 // An existing legal queued/repeating order is a standing player commitment.
 const committedProject=(s,c,map)=>[c.project,...G.queuedProjects(c),G.repeatingProject(c)].filter(Boolean).find(k=>G.availableProject(s,c,k,map)||G.urbanBlockedProject(s,c,k,map))||null;
 function cityDevelopment(engine,s,map,c,settings,cache=new Map()){
- const rebuild=rebuildProject(G,s,map,c),assigned=settings.buildingsOnly&&!ordinaryBuilding(G.PROJECTS[rebuild])?null:rebuild;
+ const freedom=freedomProject(G,s,map,c),rebuild=freedom||rebuildProject(G,s,map,c),assigned=settings.buildingsOnly&&!ordinaryBuilding(G.PROJECTS[rebuild])?null:rebuild;
  const list=Object.entries(G.PROJECTS).filter(([k,p])=>(!settings.buildingsOnly||ordinaryBuilding(p))&&G.availableProject(s,c,k,map)&&(!assigned||k===assigned));
  const plan=chooseDevelopment(engine,s,map,productionChoices(engine,s,c,list,{...settings,careNeed:settings.buildingsOnly?null:G.fieldPhysicianDemand(s,map,c),passNeed:list.some(([k])=>k==='mountain-pass')?G.mountainPassPlan(s,map,c):null}),settings,cache);
- if(assigned&&plan.choice)plan.choice={...plan.choice,rebuilding:true};
+ if(assigned&&plan.choice)plan.choice={...plan.choice,...(freedom?{freedom:true}:{rebuilding:true})};
  return plan
 }
 export function developmentAgenda(engine,s,map,settings=DEFAULT_AUTO){
@@ -410,6 +411,6 @@ export function cityAdvisor(engine,s,map,city,settings=DEFAULT_AUTO,waiting=new 
  const choice=development?.choice;
  // Report precisely what the shared policy evaluated, not invented tactical
  // reasoning or a guarantee about future enemy moves.
- const rationale=committed?'Keep your existing production order.':choice?choice.rebuilding?'Completes a work in your chosen rebuilding plan.':choice.site?'Known land offers a reachable settlement prospect.':choice.race!==undefined?'Observed rival wonder production was considered.':choice.estimate!==null&&choice.estimate!==undefined?'Highest ranked of '+development.alternatives.length+' forecast options for '+focus+'.':'Top legal Sprout-ranked option for '+focus+'.':buildings?'Waiting for another ordinary building.':'No legal new project.';
+ const rationale=committed?'Keep your existing production order.':choice?choice.freedom?'Supplies the Lantern Road sanctuary.':choice.rebuilding?'Completes a work in your chosen rebuilding plan.':choice.site?'Known land offers a reachable settlement prospect.':choice.race!==undefined?'Observed rival wonder production was considered.':choice.estimate!==null&&choice.estimate!==undefined?'Highest ranked of '+development.alternatives.length+' forecast options for '+focus+'.':'Top legal Sprout-ranked option for '+focus+'.':buildings?'Waiting for another ordinary building.':'No legal new project.';
  return {development,committed,rationale,defenseFirst:!!plan.defenseFirst,budget:room,remaining:after?.available??null,steps:plan.steps,state:plan.state,units:s.units.filter(u=>homeCity(s,u)?.id===city.id),focus}
 }
