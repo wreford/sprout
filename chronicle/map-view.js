@@ -13,7 +13,7 @@ import {CITY_NEIGHBORHOOD_ART,HOUSING_ART,housingVariant,neighborhoodDetail,plan
 import {BATTLE_DURATION,BATTLE_LIMIT,visibleBattles,battlePriority,battleFrame} from './battle-presentation.js';
 import {shorelineWavelets,waterGlints,createWaterLayer,fogMistSample,createFogMistLayer} from './map-atmosphere.js?v=96-journeys';
 import {EVENT_DURATION,mapEventFrame,gateEventFrame,GATE_EVENT_KINDS,promotionEventFrame} from './map-events.js?v=92-culture';
-import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,regionalTerrainAtlas,regionalMaterial,terrainAppearance,materialBase,materialBitmap,materialSheet,materialSampleOrigin,terrainPropVariant,terrainPropSheet,terrainComposition} from './terrain-style.js?v=99-harvest';
+import {landscapeNoise,terrainTexture,terrainFeature,isSeaTexture,harvestFrost,regionalTerrainAtlas,regionalMaterial,terrainAppearance,materialBase,materialBitmap,materialSheet,materialSampleOrigin,terrainPropVariant,terrainPropSheet,terrainThirdKitAllowed,terrainPropCell,terrainComposition} from './terrain-style.js?v=99-harvest';
 import {MAP_ART,MAP_ART_SIZE} from './map-art.js?v=96-journeys';
 import {MAP_CIVILIZATION_ART} from './map-civilization-art.js';
 import {MAP_EXPANSION_ART} from './map-expansion-art.js';
@@ -518,26 +518,36 @@ export function mountMap(canvas,callbacks,mini){
   if(art===fallback&&image!==fallback)Object.assign(p,gatePlaceGeometry(p.x,p.y,p.r,'ancient-gate-map-v182.webp',p.status),{art:'ancient-gate-map-v182.webp'});
   ctx.drawImage(art,p.left,p.top,p.size,p.size);return p;
  }
- let naturalArt=new Image(),naturalRequested=false;naturalArt.onload=()=>schedule();let naturalVariant=null
+ let naturalArt=new Image(),naturalRequested=false;naturalArt.onload=()=>schedule();let naturalVariant=null,naturalThird=null
  function naturalProp(feature,x,y,r,variant=0){
   if(feature.i<0)return true
   if(!naturalRequested){naturalRequested=true;naturalArt.src='./art/scenery-variety-v75.webp'}
-  if(variant&&!naturalVariant){naturalVariant=new Image();naturalVariant.onload=()=>schedule();naturalVariant.src='./art/scenery-variant-a-v191.webp'}
-  const alt=variant&&naturalVariant?.complete&&naturalVariant.naturalWidth,art=alt?naturalVariant:naturalArt;if(!art.complete||!art.naturalWidth)return false
-  const sw=art.naturalWidth/4,sh=art.naturalHeight/4,original=r*feature.scale,{size,top}=alt?terrainPropVariant(feature.i,original):{size:original,top:-original*.78};
-  ctx.drawImage(art,(feature.i%4)*sw,Math.floor(feature.i/4)*sh,sw,sh,x+r*feature.x-size/2,y+r*feature.y+top,size,size)
+  if(variant===1&&!naturalVariant){naturalVariant=new Image();naturalVariant.onload=()=>schedule();naturalVariant.src='./art/scenery-variant-a-v191.webp'}
+  if(variant===2&&!naturalThird){naturalThird=new Image();naturalThird.onload=()=>schedule();naturalThird.onerror=()=>schedule();naturalThird.src='./art/scenery-variant-b-v206.webp'}
+  const active=variant===2&&naturalThird?.complete&&naturalThird.naturalWidth?2:variant===1&&naturalVariant?.complete&&naturalVariant.naturalWidth?1:0,art=active===2?naturalThird:active===1?naturalVariant:naturalArt;
+  if(!art.complete||!art.naturalWidth)return false
+  const cell=active===2?feature.sheetIndex??feature.i:feature.i,sw=art.naturalWidth/4,sh=art.naturalHeight/4,original=r*feature.scale,{size,top}=active?terrainPropVariant(feature.i,original,active,cell):{size:original,top:-original*.78};
+  ctx.drawImage(art,(cell%4)*sw,Math.floor(cell/4)*sh,sw,sh,x+r*feature.x-size/2,y+r*feature.y+top,size,size)
   return true
  }
+ function naturalPart(part,values,k,x,y,r,sheet){
+  if(sheet!==2)return naturalProp(part,x,y,r,sheet);
+  // The willow is drawn only by a real neighbouring revealed river. Do not
+  // query hidden geography or modify the ground material/phase pipeline.
+  const riverBank=part.i===9&&values.terrain==='forest'&&!!world.map[k].riverBank&&edgeNeighbors(k).some(n=>world.seen.has(n)&&riverChannel(world.map[n]));
+  return naturalProp({...part,sheetIndex:terrainPropCell({...values,riverBank},part.i,sheet)},x,y,r,sheet);
+ }
  function naturalLandscape(k,x,y,r,regional){
-  const values=landscape(k),feature=terrainFeature(values),variant=terrainPropSheet(world.state.seed,...xy(k));
+  const values=landscape(k),feature=terrainFeature(values),variant=terrainPropSheet(world.state.seed,...xy(k),terrainThirdKitAllowed(w,h));
   // Only charted, unimproved nearby woodland may affect forest composition.
   // Fogged geography never influences the silhouette or requests extra art.
-  if(regional||values.terrain!=='forest')return naturalProp(feature,x,y,r,variant);
+  if(regional||values.terrain!=='forest')return naturalPart(feature,values,k,x,y,r,variant);
   const neighbors=values.detail>.54?edgeNeighbors(k).filter(n=>world.seen.has(n)&&world.map[n]?.terrain==='forest'&&!world.state.improvements[n]).length:0;
   const group=terrainComposition(values,feature,variant,neighbors,regional);
-  let drawn=false;for(const part of group)drawn=naturalProp(part,x,y,r,part.variant)||drawn;
+  let drawn=false;for(const part of group)drawn=naturalPart(part,values,k,x,y,r,part.variant)||drawn;
   return drawn;
  }
+
  let passArt=null;
  function mountainPassProp(x,y,r){
   if(!passArt){passArt=new Image();passArt.onload=()=>schedule();passArt.onerror=()=>schedule();passArt.src='./art/mountain-pass-map-v170.webp'}

@@ -1,6 +1,7 @@
 // Sound follows actual actions/state deltas, not every render or AI order.
 import {visibleBattles,battleCueFor,strongestBattle} from './battle-presentation.js';
 import {riverChannel,riverBank} from './rivers.js';
+import {playerFactionName} from './city-names.js';
 import {PROJECTS} from './game-model.js?v=99-harvest';
 import {gearStats,packItems,stashItems} from './atlas-pack.js';
 export const SCORE_TRACKS=Object.freeze({journey:'./audio/theme.mp3?v=19',quiet:'./audio/quiet-v83.mp3',unwritten:'./audio/unwritten-v120.mp3',doorway:'./audio/doorway-stars-v152.mp3',river:'./audio/river-keeps-time-v160.mp3'});
@@ -55,10 +56,18 @@ export function gateCue(before,after){
 // One cue for a committed batch. Actual receipts with known coordinates must
 // be on charted land; generic legacy tests/callers without coordinates keep
 // their old neutral attack cue, never a guessed ranged or decisive cue.
-export function battleCue(after,result={}){
+export function battleCue(after,result={},before=null){
  const events=[...(result.battle?[result.battle]:[]),...(result.battles||[])];
  if(!events.length)return null;
  const visible=visibleBattles(events,new Set(after?.explored||[])),b=strongestBattle(visible);
+ // A player loss is not a win, even when the enemy also falls. Keep the
+ // neutral legacy cue if no before-state is available. Match actual player
+ // IDs and faction, require disappearance, and never announce hidden combat.
+ if(before&&after&&visible.length){
+  const faction=playerFactionName(before),prior=new Set((before.units||[]).map(u=>u.id)),remaining=new Set((after.units||[]).map(u=>u.id));
+  const gone=id=>Number.isInteger(id)&&prior.has(id)&&!remaining.has(id);
+  if(visible.some(e=>e.presentation&&(e.attackerFaction===faction&&e.presentation.attackerLost&&gone(e.presentation.attackerId)||e.defenderFaction===faction&&e.presentation.defenderKind==='unit'&&e.presentation.defenderLost&&gone(e.presentation.defenderId))))return 'battle-unit-lost';
+ }
  const cue=battleCueFor(b);
  // An actual loss/capture in the same visual batch outranks a neutral clear.
  if(cue?.startsWith('battle-frontier-clear')){const loss=visible.map(battleCueFor).find(c=>c?.startsWith('battle-decisive'));if(loss)return loss}
@@ -67,7 +76,7 @@ export function battleCue(after,result={}){
 function gatePriority(before,after,result){
  const gate=gateCue(before,after);if(!gate)return null;
  if(after.victory&&!before.victory)return outcomeCue(after.victory);
- return battleCue(after,result)||gate
+ return battleCue(after,result,before)||gate
 }
 // Completion is the paid receipt carried by the expedition, never a log,
 // progress counter, opened quest screen, or the crossing itself.
@@ -85,7 +94,7 @@ function questPriority(before,after,result,type){
  if(!questCue(before,after))return null;
  if(after.victory&&!before.victory)return outcomeCue(after.victory);
  if(type==='war'||result.events?.some(e=>e.kind==='capture')||before.cities?.some(c=>!after.cities?.some(n=>n.id===c.id)))return 'danger';
- const battle=battleCue(after,result);if(battle)return battle;
+ const battle=battleCue(after,result,before);if(battle)return battle;
  if(type==='attack'&&!result.battle&&!result.battles?.length)return 'attack';
  return studyCue(before,after)||'quest-complete';
 }
@@ -123,7 +132,7 @@ function pressurePriority(before,after,result,type){
  const pressure=frontierPressureCue(result);if(!pressure)return null;
  if(after?.victory&&!before?.victory)return outcomeCue(after.victory);
  if(type==='war'||result.events?.some(e=>e.kind==='capture')||(before&&after&&newDanger(before,after)))return 'danger';
- const battle=battleCue(after,result);if(battle)return battle;
+ const battle=battleCue(after,result,before);if(battle)return battle;
  if(pressure==='frontier-strike')return pressure;
  return gateCue(before,after)||pressure;
 }
@@ -133,7 +142,7 @@ export function actionCue(type,terrain,automated=false,before=null,after=null,re
  const quest=questPriority(before,after,result,type);if(quest)return quest;
  if(automated)return null;
  if(after?.victory&&!before?.victory)return outcomeCue(after.victory);
- if(result.battle||result.battles?.length)return battleCue(after,result);
+ if(result.battle||result.battles?.length)return battleCue(after,result,before);
  if(type!=='expedition'&&rareGearCue(before,after))return studyCue(before,after)||'rare-loot';
  if(before&&after&&['gear-equip','gear-keep','gear-discard','gear-take','gear-replace'].includes(type))return gearChangeCue(type,before,after);
  // The wheel's construction is a committed improvement at Atlas's current
@@ -169,11 +178,12 @@ function landmarkCue(old,next){
 export function turnCue(old,next,result={},turnChime=false){
  if(next.victory&&!old.victory)return outcomeCue(next.victory);
  if(newDanger(old,next))return 'danger';
+ if(battleCue(next,result,old)==='battle-unit-lost')return 'battle-unit-lost';
  const pressure=pressurePriority(old,next,result);if(pressure)return pressure;
  const gate=gatePriority(old,next,result);if(gate)return gate;
  const study=studyCue(old,next);if(study)return study;
  const quest=questPriority(old,next,result);if(quest)return quest;
- const battle=battleCue(next,result);if(battle)return battle;
+ const battle=battleCue(next,result,old);if(battle)return battle;
  const landmark=landmarkCue(old,next);if(landmark)return landmark;
  const rare=rareGearCue(old,next);if(rare)return rare;
  // The existing preference controls all routine end-turn feedback, not
@@ -189,8 +199,9 @@ export const watchGateCue=(before,next,result={})=>gatePriority(before,next,resu
 export function watchFrameCue(before,next,result={}){
  if(!before||!next)return null;
  if(next.victory&&!before.victory)return outcomeCue(next.victory);
+ if(!newDanger(before,next)&&battleCue(next,result,before)==='battle-unit-lost')return 'battle-unit-lost';
  const pressure=pressurePriority(before,next,result);if(pressure)return pressure;
- return (newDanger(before,next)&&battleCue(next,result)?'danger':null)||watchGateCue(before,next,result)||studyCue(before,next)||questPriority(before,next,result)||battleCue(next,result)||rareGearCue(before,next);
+ return (newDanger(before,next)&&battleCue(next,result,before)?'danger':null)||watchGateCue(before,next,result)||studyCue(before,next)||questPriority(before,next,result)||battleCue(next,result,before)||rareGearCue(before,next);
 }
 export function sceneCue(event){
  const kinds={capture:'danger','opening-find':'discovery','research-insight':'discovery','hero-command':'banner','companion-mastery':'banner','golden-age':'tradition',foundation:'settle',dimension:'return',gate:'gate-awaken',research:'research','domestic-rail':'complete','domestic-commerce':'treaty','maritime-commerce':'sail',chapter:'complete',wonder:'complete','resource-accord':'treaty',trade:'treaty',peace:'treaty'};

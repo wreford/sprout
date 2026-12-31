@@ -1,3 +1,4 @@
+import {vaultGuardianReceipt} from './vault-guardian.js';
 // Authored, optional field encounters. Versioned route IDs identify immutable
 // reward rules: the same ruin receipt can never roll a second item.
 const route=(id,index,title,text,cost,turns,type,affix,bonus,artLabel)=>Object.freeze({id,index,title,text,cost:Object.freeze(cost),turns,type,affix,bonus:Object.freeze(bonus),artLabel});
@@ -25,5 +26,5 @@ export function encounterBonusText(d){
 // starting, waiting, repeating a route or merely showing the offer.
 export function ruinExpeditionReceipt(s){
  if(s?.gearTreeMode!==1)return null;
- return (s.fieldFinds||[]).find(q=>{const r=ruinEncounterReceipt(q);return r&&Number.isSafeInteger(q.tile)&&q.key==='ruin:'+q.tile&&s.sites?.includes(q.tile)&&s.explored?.includes(q.tile)&&Number.isSafeInteger(q.resolved)&&q.resolved>=r.ready&&q.resolved<=s.turn&&Number.isSafeInteger(q.choice)&&q.choice>=0&&q.choice<3;})||null;
+ return (s.fieldFinds||[]).find(q=>{const r=ruinEncounterReceipt(q);return r&&Number.isSafeInteger(q.tile)&&q.key==='ruin:'+q.tile&&s.sites?.includes(q.tile)&&s.explored?.includes(q.tile)&&Number.isSafeInteger(q.resolved)&&q.resolved>=r.ready&&q.resolved<=s.turn&&Number.isSafeInteger(q.choice)&&q.choice>=0&&q.choice<3;})||vaultGuardianReceipt(s)||null;
 }

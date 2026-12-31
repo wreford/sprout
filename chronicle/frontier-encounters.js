@@ -6,7 +6,8 @@ export const FRONTIER_TYPES=Object.freeze({
  'frontier-boar':Object.freeze({name:'Wild boar',file:'frontier-boar-v190.webp',maxHP:40,attack:24,defense:12,range:1,gold:4,food:8,marker:'B',bounds:[39,36,433,369]}),
  'frontier-raider':Object.freeze({name:'Raider camp',file:'frontier-raider-v190.webp',maxHP:60,attack:34,defense:19,range:1,gold:16,food:0,marker:'R',bounds:[69,34,373,371]})
 });
-export const frontierType=u=>Object.hasOwn(FRONTIER_TYPES,u?.type)?FRONTIER_TYPES[u.type]:null;
+const VAULT_BOAR=Object.freeze({...FRONTIER_TYPES['frontier-boar'],name:'Vault boar'});
+export const frontierType=u=>u?.type==='frontier-boar'&&u.vaultGuardian===1?VAULT_BOAR:Object.hasOwn(FRONTIER_TYPES,u?.type)?FRONTIER_TYPES[u.type]:null;
 export const frontierLiving=s=>s.frontierEncounters===1?(s.frontierSites||[]).filter(u=>u.hp>0):[];
 export const frontierVisible=(s,seen=null)=>{const sites=frontierLiving(s);if(!sites.length)return sites;return sites.filter(u=>seen?seen.has(u.tile):s.explored.includes(u.tile))};
 export const frontierTarget=u=>({...u,kind:'hostile',rival:-1});

@@ -1,3 +1,4 @@
+import {vaultGuardianNews} from './vault-guardian.js';
 import {caravanRescueNews} from './caravan-rescue.js';
 import {ruinEncounterReceipt} from './ruin-encounters.js';
 // The one line shown when a turn ends. It is chosen from what changed for the
@@ -24,11 +25,12 @@ export function turnHeadline(before,after,result=null){
   if(hit)return {kind:'threat',text:hit.name+' strikes '+hit.unitName+' · '+hit.damage+' HP lost'+(hit.lost?' · unit lost':'')+'.'};
   if(warn)return {kind:'threat',text:warn.name+' threatens '+warn.unitName+(warn.volley?' · arrows in range':'')+' · retreat or risk '+warn.damage+' HP next turn.',focusUnit:warn.unitId};
   // Old callers inspecting historic turns may have no presentation result.
-  if(!result){const strike=after.log.find(l=>l.turn===after.turn&&/^(Wolf pack|Wild boar|Raider camp) strikes /.test(l.text));if(strike)return {kind:'threat',text:strike.text}}
+  if(!result){const strike=after.log.find(l=>l.turn===after.turn&&/^(Wolf pack|Wild boar|Vault boar|Raider camp) strikes /.test(l.text));if(strike)return {kind:'threat',text:strike.text}}
  }
  // A new or nearly finished claim to a peaceful victory; a rival's is danger.
  const claim=after.log.find(l=>l.turn===after.turn&&/^(Victory claim · |5 turns left · |You claim |Your .* claim (is lost|has lapsed))/.test(l.text));if(claim)return {kind:'threat',text:claim.text};
  if((after.campaign?.stages?.length||0)>(before.campaign?.stages?.length||0)){const line=after.log.find(l=>l.turn===after.turn&&l.text.startsWith('Gateway stage '));if(line)return {kind:'stage',text:line.text}}
+ const vault=vaultGuardianNews(before,after);if(vault)return {kind:'rescue',text:vault};
  const rescue=caravanRescueNews(before,after);if(rescue)return {kind:'rescue',text:rescue};
  const found=completedDiscoveries(before,after);
  if(found.length)return {kind:'discovery',text:listed(found.map(t=>t.name))+' discovered'+(found.length===1?' · '+found[0].description.split(';')[0]:'')+'.'};

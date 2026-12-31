@@ -1,3 +1,5 @@
+import {vaultOffer,beginVaultGuardian,updateVaultGuardian} from './vault-guardian.js';
+export {vaultGuardianText,vaultGuardianNews} from './vault-guardian.js';
 import {caravanRescueOffer,startCaravanRescue,recordCaravanStrike,updateCaravanRescue} from './caravan-rescue.js';
 export {caravanRescueOffer};
 import {regionalClimate} from './regional-climate.js';
@@ -610,9 +612,9 @@ function unit(s,type,tile,home=s.cities?.[0]?.id){let variant=signature(s,type),
 // The actual first defeated site owns the one-time receipt even if the guide
 // later dies. It joins on the cleared tile, ready next turn, on standing Auto.
 export function frontierGuideAvailable(s,target,map){
- if(s.frontierGuide!==1||s.factionName||!s.cities.length||!target||!frontierType(target)||!map?.[target.tile]||['water','mountain'].includes(map[target.tile].terrain))return false;
+ if(s.frontierGuide!==1||s.factionName||target?.vaultGuardian===1||!s.cities.length||!target||!frontierType(target)||!map?.[target.tile]||['water','mountain'].includes(map[target.tile].terrain))return false;
  const actual=(s.frontierSites||[]).find(q=>q.id===target.id);if(!actual||actual.tile!==target.tile||actual.type!==target.type||actual.cleared?.guide!==undefined||actual.cleared?.method==='parley'||(actual.hp<=0&&actual.cleared?.by!=='player'))return false;
- return !(s.frontierSites||[]).some(q=>q.id!==target.id&&q.cleared?.by==='player'&&q.cleared.method!=='parley')
+ return !(s.frontierSites||[]).some(q=>q.id!==target.id&&q.vaultGuardian!==1&&q.cleared?.by==='player'&&q.cleared.method!=='parley')
 }
 function recruitFrontierGuide(s,target,attacker,map){
  if(!frontierGuideAvailable(s,target,map)||!target.cleared||target.hp!==0||target.cleared.by!=='player')return null;
@@ -753,6 +755,11 @@ export function frontierWithdrawal(engine,s,map,u,reachable=null){
  const safe=[...dist].filter(([k,cost])=>k!==u.tile&&cost<=u.mp&&known.has(k)&&!pressureRisk(engine,s,map,{...u,tile:k},{geo,own,known,sites})).sort((a,b)=>Number(own[b[0]]===0)-Number(own[a[0]]===0)||a[1]-b[1]||a[0]-b[0])[0];
  return safe?{type:'move',unit:u.id,tile:safe[0],knownOnly:true}:null
 }
+export function vaultGuardianOffer(s,map,key){
+ const q=pendingFinds(s).find(v=>v.key===key),r=q&&ruinAdventure(s,q);
+ if(!r?.rogue||r.markEarned||r.otherRoute||r.searched||r.encounter?.started)return null;
+ return vaultOffer(s,map,q,{geo:geometryOf(s),known:knownTiles(s),own:owners(s),urban:urbanOccupiedTiles(s)});
+}
 export function frontierParleyOffer(engine,s,map,u,targetId){
  if(s.frontierParley!==1||s.victory||!u?.mp||!isMilitary(u)||resting(u)||health(u)<35)return null;
  const t=frontierVisible(s).find(t=>t.id===targetId&&t.type==='frontier-raider');
@@ -815,6 +822,7 @@ export function newLanding(seed=824199,options=null){
  const {distance,adjacent,around}=geometryOf({world}),s=clone(newWorld(seed,world)),start=s.world?.starts[0]??id(7,9);s.cities=[];s.units=[];s.research=null;s.score=0;s.landing=true;s.log=[];s.arrival=arrival;s.campaign={version:2,turnLimit:120};if(options?.tacticalRules===2)s.tacticalRules=2;if(options?.pincerRules===1)s.pincerRules=1;if(options?.frontierEncounters===1)s.frontierEncounters=1;if(options?.frontierEncounters===1&&options?.frontierStories===1)s.frontierStories=1;if(options?.frontierEncounters===1&&options?.frontierGuide===1)s.frontierGuide=1;if(options?.frontierEncounters===1&&options?.frontierParley===1)s.frontierParley=1;if(options?.riverNetworks===1&&options?.riverStories===1)s.riverStories=1;if(options?.regionalNames===1)s.regionalNames=1;if(options?.openingArtisans===2)s.openingArtisans=2;if(options?.foundingCouncil===1)s.foundingCouncil=1;if(options?.firstRuin===1&&options?.foundingCouncil===1)s.firstRuin=1;if(options?.unityRules===1)s.unityRules=1;if(options?.deliberateEconomy===1)s.deliberateEconomy=1;if(options?.urbanSites===1)s.urbanSites=1;if(options?.gearTreeMode===1)s.gearTreeMode=1;if(options?.equipmentMode===1||options?.gearTreeMode===1){s.equipmentMode=1;s.wearableLoot=1;if(options?.wearableBuilds===1)s.wearableBuilds=1;}if(options?.riverNetworks===1)s.riverNetworks=1;if(options?.regionalClimate===1)s.regionalClimate=1;if(options?.spacedGates===1)s.spacedGates=1;if(options?.relicRecharge===1)s.relicRecharge=1;if(options?.classicErrands===1)s.classicErrands=1;if(options?.fieldCare===1)s.fieldCare=1;if(options?.companionTravel===1)s.companionTravel=1;if(options?.pavedRoads===1)s.pavedRoads=1;if(options?.mountainPass===1)s.mountainPass=1;if(options?.fieldworks===1)s.fieldworks=1;if(options?.sanctuaryStar===1)s.sanctuaryStar=1;if(options?.guardianAid===1)s.guardianAid=1;if(options?.rareGear===1)s.rareGear=1;if(options?.peacefulRefit===1)s.peacefulRefit=1;if(options?.patternGear===1)s.patternGear=1;if(options?.worldsmith===1)s.worldsmith=1;s.researchInsights={};for(const r of s.rivals)r.researchInsights={};
  if(options?.frontierPressure===1&&s.frontierEncounters===1)s.frontierPressure=1;
  if(options?.frontierTactics===1&&s.frontierPressure===1)s.frontierTactics=1;
+ if(options?.vaultGuardians===1&&s.frontierEncounters===1&&s.gearTreeMode===1)s.vaultGuardians=1;
  if(options?.caravanRescue===1&&s.gearTreeMode===1&&s.frontierEncounters===1)s.caravanRescue=1;
  if(options?.battlefieldRules===1&&tacticalRules(s)===2)s.battlefieldRules=1;
  const settler=unit(s,'settler',start),hero=unit(s,'traveler',start);
@@ -1976,6 +1984,10 @@ case 'move':{if(!u)return bad('Select a unit first');const standing=action.settl
  if(standing){if(settlementDanger(s,[u.tile,...p]))return bad('Danger on the settlement route');u.settlementTarget=action.tile;delete u.settlementArrived;u.autoOrder=false;}
  let n=0,route=[u.tile],sight=sightRadius(u,engine),beforeSight=s.explored.length,travel=travelCostReader(engine,old,map);for(const k of p){let cost=travel(u.tile,k);if(cost>u.mp)break;if(s.frontierEncounters===1&&frontierLiving(s).some(q=>q.tile===k)){reveal(s,k,0);break}u.mp-=cost;u.tile=k;route.push(k);n++;reveal(s,k,sight);if(map[k].site&&!s.sites.includes(k)){s.sites.push(k);s.gold+=15;s.science+=6;if(discoverFind(s,k,rnd(s.seed+k*71)))log(s,'A discovery awaits your decision.');const relic=Object.keys(RELICS)[Math.floor(rnd(s.seed+k*53)*4)];if(!(s.relics||[]).includes(relic)){s.relics=[...(s.relics||[]),relic];log(s,'Relic discovered: '+RELICS[relic][0]+'. '+RELICS[relic][1]+'.')}else log(s,'An ancient site reveals lost knowledge and 15 gold.')}if(standing&&(enemyNear(s,u)||frontierVisible(s).some(q=>p.includes(q.tile)))){delete u.settlementTarget;log(s,'Settler stopped · danger on the route.');break}}if(!n)return bad('Not enough movement this turn');if(standing&&u.tile===action.tile){delete u.settlementTarget;u.settlementArrived=true}companionAdvance(engine,s,u,'reveal',s.explored.length-beforeSight);motion={unit:u.id,tiles:route};break;}
 case 'ruin-search':{const why=beginRuinSearch(s,action.key);if(why)return bad(why);log(s,'Atlas searches the deeper chamber. The cache will be ready next turn.');break;}
+case 'vault-guardian':{
+ const q=vaultGuardianOffer(s,map,action.key);if(!q?.ready||q.quote!==action.quote)return bad('The challenge changed. Inspect the workshop again.');
+ const why=beginVaultGuardian(s,q,text=>log(s,text));if(why)return bad(why);break;
+}
 case 'ruin-encounter':{
  const why=beginRuinEncounter(s,action.key);if(why)return bad(why);
  const q=allFinds(s).find(v=>v.key===action.key),d=ruinAdventure(s,q).encounter;
@@ -2314,6 +2326,7 @@ if(!s.factionName&&s.cityStates?.length&&old.explored!==s.explored){const prev=k
 if(!s.factionName&&s.cityStatePacts?.length)QUESTS.advanceCityStateQuests(engine,s,map,action.type,text=>log(s,text));
 if(action.type==='turn')FRIENDS.settleCityStateFriends(engine,s,text=>log(s,text));
 updateCaravanRescue(s,text=>log(s,text));
+updateVaultGuardian(s,text=>log(s,text));
 if(gearTreeMode(s)&&old.landing&&['move','settle'].includes(action.type))s.gearTreeLocked=true;actionInsights(engine,old,s,map,action);openingMilestones(s,PROJECTS);if(s.riverStories===1)advanceRiverCharter(s,map,action,{plan:from=>travelPlan(engine,s,map,from,{knownOnly:true,maxCost:12}),hostiles:()=>frontierVisible(s,knownTiles(s)),addFind,log:text=>log(s,text)});const quest=arrivalQuest(s,map);if(quest?.complete&&!quest.claimed){s.arrivalQuestRewarded=true;s.gold+=6;s.science+=3;log(s,'Arrival milestone: '+quest.title+' · +6 gold, +3 science.');}s.score=score(engine,s);return {state:sealDiplomacy(s),error:'',...(buildingBatch?{bulk:{count:buildingBatch.orders.length,total:buildingBatch.total}}:{}),...(motion?{motion}:{}),...(rivalMotions.length?{rivalMotions}:{}),...(battle?{battle}:{}),...(battles.length?{battles}:{}),...(frontierPressureEvents.length?{frontierPressureEvents}:{})};
 }
 export function newArchive(seed,landing=false,options=null){let state=landing?newLanding(seed,options):newWorld(seed);return {version:1,active:0,branches:[{name:'Origin',history:[state]}]}}

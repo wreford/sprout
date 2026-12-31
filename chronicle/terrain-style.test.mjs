@@ -65,7 +65,7 @@ test('three material sheets and four phases are deterministic and coherent, with
 test('fresh natural props preserve measured ground contact and avoid giant silhouettes',async()=>{
  const {terrainPropVariant,terrainPropSheet}=await import('./terrain-style.js');const bases=[239,238,237,237,230,230,229,230,233,233,232,233,239,236,237,234];
  for(let i=0;i<16;i++){const r=terrainPropVariant(i,100);assert(r.size>60&&r.size<=100);assert(Math.abs(r.top+r.size*bases[i]/256-100*((i===8?.922:.927)-.78))<1e-9);}
- const variants=new Set();for(let x=0;x<30;x++)variants.add(terrainPropSheet(824201,x,12));assert.equal(variants.size,2);
+ const variants=new Set();for(let x=0;x<30;x++)variants.add(terrainPropSheet(824201,x,12));assert.equal(variants.size,3);
  for(const filename of ['terrain-variant-a-v191.webp','terrain-variant-b-v191.webp','scenery-variant-a-v191.webp']){const bytes=readFileSync(new URL('art/'+filename,import.meta.url));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');assert(bytes.length<550000);}
 });
 
@@ -73,11 +73,35 @@ test('fresh natural props preserve measured ground contact and avoid giant silho
 test('connected known woodland composes stable grounded asymmetrical groves; isolated and regional remain simple',async()=>{
  const {terrainComposition}=await import('./terrain-style.js');let pairs=0,one=0;
  for(let x=0;x<60;x++)for(let y=0;y<15;y++){
-  const values={terrain:'forest',region:'great-lakes',...landscapeNoise(824201,x,y)},feature=terrainFeature(values),variant=x%2;
+  const values={terrain:'forest',region:'great-lakes',...landscapeNoise(824201,x,y)},feature=terrainFeature(values),variant=x%3;
   const isolated=terrainComposition(values,feature,variant,0),connected=terrainComposition(values,feature,variant,3),regional=terrainComposition(values,feature,variant,3,true);
   assert.equal(isolated.length,1);assert.deepEqual(regional,[{...feature,variant}]);assert.deepEqual(connected,terrainComposition(values,feature,variant,3));
-  if(connected.length===2){pairs++;assert(connected[0].y<connected[1].y);assert(connected[0].x*connected[1].x<0);assert.notEqual(connected[0].variant,connected[1].variant);assert(connected.every(p=>p.scale<feature.scale&&p.i===feature.i));}else one++;
+  if(connected.length===2){pairs++;assert(connected[0].y<connected[1].y);assert(connected[0].x*connected[1].x<0);assert.notEqual(connected[0].variant,connected[1].variant);assert(connected.every(p=>p.variant>=0&&p.variant<=2));assert(connected.every(p=>p.scale<feature.scale&&p.i===feature.i));}else one++;
  }
  assert(pairs>200&&one>200);assert.deepEqual(terrainComposition({terrain:'hill'},{i:4,scale:1.5,x:0,y:.29},1,3),[{i:4,scale:1.5,x:0,y:.29,variant:1}]);
  const source=readFileSync(new URL('map-view.js',import.meta.url),'utf8');assert.match(source,/world\.seen\.has\(n\)&&world\.map\[n\]\?\.terrain==='forest'/);
+});
+
+
+test('third original scenery sheet keeps actual grounded cells and seeded one-third variety',async()=>{
+ const {terrainPropVariant,terrainPropCell,terrainPropSheet,PROP_THIRD_BOUNDS,landscapeNoise}=await import('./terrain-style.js');
+ const bytes=readFileSync(new URL('art/scenery-variant-b-v206.webp',import.meta.url));assert.equal(bytes.subarray(0,4).toString(),'RIFF');assert.equal(bytes.subarray(8,12).toString(),'WEBP');assert.equal(bytes.subarray(12,16).toString(),'VP8X');assert.equal(1+bytes.readUIntLE(24,3),1280);assert.equal(1+bytes.readUIntLE(27,3),1280);assert(bytes.length<850000);
+ assert.equal(PROP_THIRD_BOUNDS.length,16);
+ for(let i=0;i<16;i++){const cell=i===5?4:i,r=terrainPropVariant(i,120,2,cell),bottom=PROP_THIRD_BOUNDS[cell][1]/320;assert(r.size>60&&r.size<=120);assert(Math.abs(r.top+r.size*bottom-120*((i===8?.922:.927)-.78))<1e-9)}
+ const willow=terrainPropVariant(9,100,2,5);assert(Math.abs(willow.top+willow.size*PROP_THIRD_BOUNDS[5][1]/320-100*(.927-.78))<1e-9);
+ assert.equal(terrainPropCell({terrain:'hill',riverBank:true},5,2),4);assert.equal(terrainPropCell({terrain:'forest',riverBank:false},9,2),9);assert.equal(terrainPropCell({terrain:'forest',riverBank:true},9,2),5);assert.equal(terrainPropCell({terrain:'forest',riverBank:true},9,1),9);assert.equal(terrainPropCell({terrain:'forest',riverBank:true},10,2),10);
+ const count=[0,0,0];for(let x=0;x<100;x++)for(let y=0;y<80;y++){const v=terrainPropSheet(824201,x,y);assert.equal(v,terrainPropSheet(824201,x,y));count[v]++;if(v===2){const d=y&1,neighbors=[[x+d,y-1],[x+1,y],[x+d,y+1],[x+d-1,y+1],[x-1,y],[x+d-1,y-1]];assert(neighbors.every(([a,b])=>terrainPropSheet(824201,a,b)!==2));}}for(const n of count)assert(n>2400&&n<3000);
+ const source=readFileSync(new URL('map-view.js',import.meta.url),'utf8');assert.match(source,/riverBank=part\.i===9&&values\.terrain==='forest'&&!!world\.map\[k\]\.riverBank&&edgeNeighbors\(k\)\.some\(n=>world\.seen\.has\(n\)&&riverChannel\(world\.map\[n\]\)\)/);assert.match(source,/naturalThird\.src='\.\/art\/scenery-variant-b-v206\.webp'/);
+});
+
+
+test('small portrait maps may use the third kit; wide and rotated views keep their legacy seeded art',async()=>{
+ const {terrainPropSheet,terrainThirdKitAllowed}=await import('./terrain-style.js');
+ for(const [w,h] of [[393,852],[393,700],[320,568],[430,932]])assert(terrainThirdKitAllowed(w,h));
+ for(const [w,h] of [[1280,800],[852,393],[700,900],[393,300]])assert(!terrainThirdKitAllowed(w,h));
+ // The original two-sheet seeded function is preserved, not replaced by a
+ // fixed fallback choice on the cells that would get the new kit.
+ const original=(seed,x,y)=>{let n=((seed^0x62a9cd)|0)^Math.imul(x|0,0x9e3779b1)^Math.imul(y|0,0x85ebca77);n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b);return ((n^(n>>>16))>>>0)/4294967296<.5?0:1};
+ for(let x=0;x<50;x++)for(let y=0;y<40;y++)assert.equal(terrainPropSheet(824201,x,y,false),original(824201,x,y));
+ const source=readFileSync(new URL('map-view.js',import.meta.url),'utf8');assert.match(source,/terrainPropSheet\(world\.state\.seed,\.\.\.xy\(k\),terrainThirdKitAllowed\(w,h\)\)/);
 });

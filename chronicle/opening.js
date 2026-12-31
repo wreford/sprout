@@ -96,7 +96,7 @@ export function ruinAdventure(s,q){
  const searched=Number.isInteger(q.searchTurn)&&q.searchTurn>=q.turn&&q.searchTurn<=s.turn;
  const hero=s.units?.find(u=>u.type==='traveler'),better=ruinLoot(s,q,true),meaningful=gear.affix!==better.affix||gear.gemAward!==better.gemAward;
  const nearby=!!hero&&Number.isInteger(q.tile)&&q.tile>=0&&q.tile<geometryOf(s).n&&geometryOf(s).distance(hero.tile,q.tile)<=1,located=!!s.sites?.includes(q.tile);
- const rogue=s.gearTreeMode===1,markEarned=!!ruinExpeditionReceipt(s),otherRoute=rogue&&allFinds(s).some(v=>v!==q&&v.resolved===undefined&&ruinEncounterReceipt(v));
+ const rogue=s.gearTreeMode===1,markEarned=!!ruinExpeditionReceipt(s),otherRoute=rogue&&(s.vaultGuardian?.stage==='active'||allFinds(s).some(v=>v!==q&&v.resolved===undefined&&ruinEncounterReceipt(v)));
  const route=RUIN_ENCOUNTERS[q.kind],receipt=ruinEncounterReceipt(q),remaining=receipt?Math.max(0,receipt.ready-s.turn):0;
  const searchWaiting=searched&&s.turn<=q.searchTurn,waiting=searchWaiting||remaining>0;
  let encounter=null;
@@ -162,7 +162,7 @@ function openDeferredRuin(s){
 }
 const aftermathKinds=Object.freeze({'frontier-wolves':'frontier-tracks','frontier-boar':'frontier-hunt','frontier-raider':'frontier-camp'});
 export function rememberFrontierAftermath(s,target){
- if(s.frontierStories!==1||s.factionName||!target?.cleared||target.cleared.by!=='player')return;
+ if(s.frontierStories!==1||s.factionName||target?.vaultGuardian===1||!target?.cleared||target.cleared.by!=='player')return;
  const kind=aftermathKinds[target.type],key='aftermath:'+kind;
  if(!kind||allFinds(s).some(q=>q.key===key)||(s.deferredFrontier||[]).some(q=>q.key===key))return;
  s.deferredFrontier=[...(s.deferredFrontier||[]),{key,kind,tile:target.tile,seenTurn:s.turn,encounterId:target.id}];

@@ -1,7 +1,11 @@
 // The home folio is deliberately presentation-only. Never added to save state.
 export const RELEASE_FOLIO=Object.freeze({
- version:'2.05',
+ version:'2.06',
  cards:Object.freeze([
+  {kind:'A new tactical quest',title:'The Boar in the Vault',detail:'Lure the guardian into the open and finish the fight with Atlas to earn a lasting mark.',art:'art/atlas-boar-vault-v206.webp',layout:'landscape'},
+  {kind:'Landscape art',title:'Sixteen new scenery paintings',detail:'New mountain, rock and woodland silhouettes enrich portrait maps; desktop stays unchanged.',art:'art/scenery-variant-b-v206.webp',layout:'square'},
+  {kind:'Combat clarity',title:'Fatal attacks look dangerous',detail:'A certain loss is marked on the attack control itself. No extra confirmation or clicks.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
+  {kind:'Combat audio',title:'When a friend falls',detail:'A fallen friendly unit gets a distinct original impact sound, never the sound of victory.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Frontier tactics',title:'Raider archers fight back',detail:'Exposed units face warned two-hex volleys. Woodland blocks the distant fire.',art:'art/frontier-raider-v190.webp',layout:'portrait'},
   {kind:'Tactical command',title:'Withdraw in one tap',detail:'A threatened unit can retreat to a reachable hex outside the known danger.',art:'art/atlas-frontline-v116.webp',layout:'landscape'},
   {kind:'Map resolution',title:'Native portrait painting',detail:'Phone-sized maps paint at up to 3× density within a bounded pixel budget.',art:'art/world-grand-v69.webp',layout:'landscape'},

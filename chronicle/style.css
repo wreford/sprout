@@ -1356,3 +1356,11 @@ dialog#dialog .equipment-portrait::before{
 #app #map-toast.actionable{padding:0;pointer-events:auto;border-color:#b88a64;box-shadow:0 2px 9px #03050599}
 #app #map-toast.actionable button{display:block;min-height:44px;width:100%;padding:7px 12px;border:0;background:transparent;color:inherit;font:inherit;line-height:1.35;text-align:center}
 #app #map-toast.actionable button:focus-visible{outline:2px solid #e2ca87;outline-offset:2px}
+
+/* Make a provably fatal direct attack read as danger, not a glowing reward.
+   No extra confirmation, new button or change to valid attack rules. */
+#app[data-screen=orders]:not([aria-busy=true]) #next[data-kind=battle-attack][data-fatal=true]:not(:disabled):not([aria-busy=true]){
+ background:radial-gradient(ellipse at 33% 24%,#773b35,#4b1f23 68%,#241218);color:#fff0da;border-color:#ef9f8e;
+ box-shadow:0 0 0 2px #211313,0 0 0 3px #a3574a,0 3px 0 2px #220d10,0 5px 9px #000b,inset 0 2px 2px #f1b3a045;
+}
+#app[data-screen=orders] #next[data-kind=battle-attack][data-fatal=true]::before{background:repeating-conic-gradient(from 7deg,#c87c7077 0deg 2deg,transparent 2deg 15deg)}

@@ -86,12 +86,35 @@ export function harvestFrost(state,tile){
 // use the old ground plane. A 10% taller allowance avoids giant hills.
 const PROP_OLD_TOP=[.271,.245,.359,.312,.391,.380,.396,.396,.224,.255,.245,.214,.271,.323,.250,.385];
 const PROP_NEW_BOUNDS=[[38,239],[50,238],[65,237],[45,237],[47,230],[43,230],[67,229],[45,230],[18,233],[24,233],[21,232],[19,233],[37,239],[45,236],[27,237],[63,234]];
-export function terrainPropVariant(index,size){
- const bounds=PROP_NEW_BOUNDS[index],top=bounds[0]/256,base=bounds[1]/256,oldBase=index===8?.922:.927;
+// The third original sheet preserves its actual 320px cell sampling and
+// measured alpha bounds. The old feature's foot plane and height cap still
+// apply even when a different botanical/rock composition is selected.
+export const PROP_THIRD_BOUNDS=Object.freeze([[29,293],[36,296],[39,291],[33,295],[61,286],[38,286],[54,286],[47,286],[16,291],[20,292],[18,288],[17,292],[47,289],[80,288],[19,293],[82,288]].map(Object.freeze));
+export function terrainPropVariant(index,size,variant=1,cell=index){
+ const dim=variant===2?320:256,bounds=variant===2?PROP_THIRD_BOUNDS[cell]:PROP_NEW_BOUNDS[index],top=bounds[0]/dim,base=bounds[1]/dim,oldBase=index===8?.922:.927;
  const adjusted=size*Math.min(1,(oldBase-PROP_OLD_TOP[index])/(base-top)*1.10);
  return {size:adjusted,top:size*(oldBase-.78)-adjusted*base};
 }
-export const terrainPropSheet=(seed,x,y)=>unit(seed^0x62a9cd,x,y)<.5?0:1;
+// One seeded colour of the triangular hex lattice gets the third sheet.
+// Exactly one third of cells can use it, never two adjacent cells, so the
+// new large silhouettes do not produce duplicate neighbouring stamps.
+// The other two-thirds retain their prior seeded choices exactly.
+// Keep the existing desktop renderer untouched when the small portrait
+// backing store cannot afford the additional scenery texture.
+export const terrainThirdKitAllowed=(w,h)=>w<=600&&h>=w*.85;
+export function terrainPropSheet(seed,x,y,allowThird=true){
+ const prior=unit(seed^0x62a9cd,x,y)<.5?0:1;if(!allowThird)return prior;
+ const color=((x-Math.floor(y/2)-y)%3+3)%3,chosen=Math.floor(unit(seed^0x754c3f,0,0)*3);
+ return color===chosen?2:prior;
+}
+export function terrainPropCell(values,index,variant){
+ if(variant!==2)return index;
+ // The genuine willow/stream illustration belongs on a charted wooded
+ // riverbank. A grassy hill must still look like a hill, not a false channel.
+ if(index===5&&values.terrain==='hill')return 4;
+ if(index===9&&values.terrain==='forest'&&values.riverBank)return 5;
+ return index;
+}
 
 // Visual-only woodland composition. Keep the single foreground sprite for
 // isolated trees and regional views; in already-charted connected woods,
@@ -104,7 +127,7 @@ export function terrainComposition(values,feature,variant,knownForestNeighbors=0
   // Use a different existing original painting behind the front grove;
   // both represent this same actual forest tile, not a new terrain feature.
   return [
-   {...feature,scale:feature.scale*(.58+spread*.10),x:side*.26,y:.10,variant:1-variant},
+   {...feature,scale:feature.scale*(.58+spread*.10),x:side*.26,y:.10,variant:variant===2?(offset<.5?0:1):1-variant},
    {...feature,scale:feature.scale*(.78+spread*.08),x:-side*.13,y:.30,variant}
   ];
  }
