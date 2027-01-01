@@ -1,19 +1,20 @@
-import {makeMesh,deform,VERT,FRAG} from './body-rig.js?v=duality3';
-import {readProfile,saveProfile} from './character-profile.js?v=duality3';
+import {makeMesh,deform,VERT,FRAG} from './body-rig.js?v=duality4';
+import {readProfile,saveProfile,chooseIdentity,identityIndex,people,identities} from './character-profile.js?v=duality4';
+import {sampleMotion} from './motion-score.js';
 const profile=readProfile();
 const $=id=>document.getElementById(id),canvas=$('body'),audio=$('music'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let cpuCache=null,cpuKey="",cpuLast=0,cpuBuffers=[];
-let mix=profile.identity,top=profile.top,bottom=profile.bottom,bend=0,reach=0,sway=0,playing=false,ready=false,raf=0,draws=0,gl=null,p=null,locations={},textures=[],fallback=null,images=[];
-const mesh=makeMesh(),cpuMesh=makeMesh(22,44),names=['flight','street','copper','nocturne','base'],avatars=['android','cyborg'],assets=avatars.flatMap(a=>names.map(n=>'body-'+a+'-'+n+'.webp'));
+let mix=profile.identity,pair=profile.pair.slice(),top=profile.top,bottom=profile.bottom,bend=0,reach=0,sway=0,playing=false,ready=false,raf=0,draws=0,gl=null,p=null,locations={},textures=[],fallback=null,images=[];
+let mesh=makeMesh(64,128,pair.map(identityIndex)),cpuMesh=makeMesh(22,44,pair.map(identityIndex)),vb=null;const names=['flight','street','copper','nocturne','base'],avatars=identities,assets=avatars.flatMap(a=>names.map(n=>'body-'+a+'-'+n+'.webp'));let allImages=[];const galaAligned=()=>pair.join('|')==='android|cyborg';
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 function setup(){
  gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false});
  if(!gl){fallback=canvas.getContext('2d',{alpha:false});return}
  p=gl.createProgram();gl.attachShader(p,shader(gl.VERTEX_SHADER,VERT));gl.attachShader(p,shader(gl.FRAGMENT_SHADER,FRAG));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
- const vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);
+ vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);
  for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,2,gl.FLOAT,false,24,i*8)}
  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
- for(const k of ['identity','bend','reach','sway','topOutfit','bottomOutfit'])locations[k]=gl.getUniformLocation(p,k);
+ for(const k of ['identity','bend','reach','sway','topOutfit','bottomOutfit','alignedGala'])locations[k]=gl.getUniformLocation(p,k);
  for(const [i,k] of ['vFlight','vStreet','vCopper','vNocturne','vBase','lFlight','lStreet','lCopper','lNocturne','lBase'].entries()){
   const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -49,7 +50,7 @@ function cpuRender(){
  const ctx=fallback,w=canvas.width,h=canvas.height,scale=w/887,tex=clothing();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050507';ctx.fillRect(0,0,w,h);
  if((mix===0||mix===1)&&bend===0&&reach===0&&sway===0){ctx.drawImage(tex[mix],0,0,w,h);return}
  const src=[[],[]],dst=[],v=cpuMesh.vertices;
- for(let i=0;i<v.length;i+=6){const a=[v[i],v[i+1]],b=[v[i+2],v[i+3]],r=[v[i+4],v[i+5]];if(top===3){const x=Math.max(0,Math.min(1,(r[1]-300)/150)),t=.84*x*x*(3-2*x);b[0]+=(a[0]-b[0])*t;b[1]+=(a[1]-b[1])*t}src[0].push(a);src[1].push(b);dst.push(deform(a,b,r,mix,bend,reach,sway))}
+ for(let i=0;i<v.length;i+=6){const a=[v[i],v[i+1]],b=[v[i+2],v[i+3]],r=[v[i+4],v[i+5]];if(top===3&&galaAligned()){const x=Math.max(0,Math.min(1,(r[1]-300)/150)),t=.84*x*x*(3-2*x);b[0]+=(a[0]-b[0])*t;b[1]+=(a[1]-b[1])*t}src[0].push(a);src[1].push(b);dst.push(deform(a,b,r,mix,bend,reach,sway))}
  // Identity layers are first drawn opaque into separate buffers. Compositing
  // whole buffers avoids over-opacity at overlapping antialiased triangle edges.
  const renderLayer=(id,alpha)=>{
@@ -65,7 +66,7 @@ function render(){
  if(gl){
   gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(.02,.02,.027,1);gl.clear(gl.COLOR_BUFFER_BIT);
   for(const [k,v] of Object.entries({identity:mix,bend,reach,sway}))gl.uniform1f(locations[k],v);
-  gl.uniform1i(locations.topOutfit,top);gl.uniform1i(locations.bottomOutfit,bottom);gl.drawElements(gl.TRIANGLES,mesh.indices.length,gl.UNSIGNED_SHORT,0)
+  gl.uniform1i(locations.topOutfit,top);gl.uniform1i(locations.bottomOutfit,bottom);gl.uniform1i(locations.alignedGala,Number(galaAligned()));gl.drawElements(gl.TRIANGLES,mesh.indices.length,gl.UNSIGNED_SHORT,0)
  }else{cpuRender()
  }
 }
@@ -74,11 +75,25 @@ function resize(){
  const w=Math.min(r.width,r.height/2),pixels=Math.round(w*dpr);if(pixels<1)return;
  canvas.width=pixels;canvas.height=pixels*2;canvas.style.width=w+'px';canvas.style.height=w*2+'px';$('quality').textContent=canvas.width+' × '+canvas.height;render()
 }
-function setMix(v){mix=Math.max(0,Math.min(1,v));saveProfile({identity:mix});$('blend').value=Math.round(mix*100);$('identity-label').textContent=mix===0?'VESPER / ANDROID':mix===1?'LUMI / CYBORG':Math.round((1-mix)*100)+'% VESPER · '+Math.round(mix*100)+'% LUMI';render()}
-function stop(){const was=playing;playing=false;audio.pause();if(raf)cancelAnimationFrame(raf);raf=0;$('dance').textContent='Perform';sway=0;if(was)resize();else render()}
-function loop(){if(!playing)return;const t=audio.currentTime*Math.PI*2*104/60;bend=.44*Math.sin(t/2);reach=.53+.35*Math.sin(t/4);sway=.7*Math.sin(t/2);$('bend').value=Math.round(bend*100);if(gl||performance.now()-cpuLast>65){cpuLast=performance.now();render()}raf=requestAnimationFrame(loop)}
+function updatePair(){
+ images=pair.flatMap(id=>allImages.slice(identityIndex(id)*5,identityIndex(id)*5+5));
+ mesh=makeMesh(64,128,pair.map(identityIndex));cpuMesh=makeMesh(22,44,pair.map(identityIndex));cpuCache=null;cpuKey='';
+ if(gl&&vb){gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);
+ for(let i=0;i<textures.length;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,textures[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,images[i])}}
+}
+function setMix(v){mix=Math.max(0,Math.min(1,v));saveProfile({identity:mix,pair});$('blend').value=Math.round(mix*100);
+ $('blend-left').textContent=people[pair[0]];$('blend-right').textContent=people[pair[1]];
+ const one=mix===0?pair[0]:mix===1?pair[1]:null;
+ $('identity-label').textContent=one?people[one].toUpperCase()+(one==='vale'?' / ANDROID':one==='android'?' / ANDROID':' / CYBORG'):people[pair[0]].toUpperCase()+' '+Math.round((1-mix)*100)+'% · '+people[pair[1]].toUpperCase()+' '+Math.round(mix*100)+'%';
+ for(const b of document.querySelectorAll('[data-character]'))b.setAttribute('aria-pressed',String(b.dataset.character===one));render()
+}
+function stop(){const was=playing;playing=false;audio.pause();if(raf)cancelAnimationFrame(raf);raf=0;$('dance').textContent='Perform';sway=0;if(was){document.body.dataset.light=lights[lightIndex];resize()}else render()}
+function loop(){if(!playing)return;const beat=audio.currentTime*86/60,q=sampleMotion(beat);bend=q.bend;reach=q.reach;sway=q.sway;
+ $('bend').value=Math.round(bend*100);const light=lights[q.light];if(document.body.dataset.light!==light)document.body.dataset.light=light;
+ if(gl||performance.now()-cpuLast>65){cpuLast=performance.now();render()}raf=requestAnimationFrame(loop)
+}
 const lights=['moon','ember','noir'];let lightIndex=profile.lighting;function updateLight(){document.body.dataset.light=lights[lightIndex];$('lighting').textContent=['Moonlight','Ember','Noir'][lightIndex];saveProfile({lighting:lightIndex})}updateLight();$('lighting').onclick=()=>{lightIndex=(lightIndex+1)%lights.length;updateLight()};
-$('blend').oninput=e=>setMix(+e.target.value/100);$('vesper').onclick=()=>setMix(0);$('lumi').onclick=()=>setMix(1);
+$('blend').oninput=e=>{if(ready)setMix(+e.target.value/100)};for(const b of document.querySelectorAll('[data-character]'))b.onclick=()=>{if(!ready)return;stop();const next=chooseIdentity(pair,mix,b.dataset.character),changed=next.pair.join('|')!==pair.join('|');pair=next.pair;if(changed)updatePair();setMix(next.identity)};
 function outfit(key,n){
  if(n>=3||top>=3||bottom>=3){top=n;bottom=n}else if(key==='top')top=n;else bottom=n;
  saveProfile({top,bottom});for(const [id,v] of [['top',top],['bottom',bottom]])for(const x of $(id).querySelectorAll('button'))x.setAttribute('aria-pressed',String(+x.dataset.outfit===v));
@@ -92,8 +107,8 @@ audio.onended=stop;document.addEventListener('visibilitychange',()=>{if(document
 let drag=null;canvas.addEventListener('pointerdown',e=>{stop();drag={x:e.clientX,y:e.clientY,bend};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;bend=Math.max(-1,Math.min(1,drag.bend+(e.clientX-drag.x)/80));reach=Math.max(0,Math.min(1,Math.abs(e.clientY-drag.y)/100));$('bend').value=Math.round(bend*100);render()});for(const event of ['pointerup','pointercancel'])canvas.addEventListener(event,()=>{drag=null});
 new ResizeObserver(resize).observe($('stage'));
 async function init(){try{
- images=await Promise.all(assets.map(async src=>{const i=new Image();i.src=src;await i.decode();if(i.naturalWidth!==887||i.naturalHeight!==1774)throw Error('Unregistered body image');return i}));
- setup();ready=true;$('loading').hidden=true;setMix(mix);for(const [id,v] of [['top',top],['bottom',bottom]])for(const x of $(id).querySelectorAll('button'))x.setAttribute('aria-pressed',String(+x.dataset.outfit===v));$('readout').textContent=top===3?'NOCTURNE · MATCHED GALA SET':top===4?'BASE · FITTING REFERENCE':'EXPERIMENT 01 · CHARACTER SYNTHESIS';resize()
+ allImages=await Promise.all(assets.map(async src=>{const i=new Image();i.src=src;await i.decode();if(i.naturalWidth!==887||i.naturalHeight!==1774)throw Error('Unregistered body image');return i}));
+ updatePair();setup();ready=true;$('loading').hidden=true;setMix(mix);for(const [id,v] of [['top',top],['bottom',bottom]])for(const x of $(id).querySelectorAll('button'))x.setAttribute('aria-pressed',String(+x.dataset.outfit===v));$('readout').textContent=top===3?'NOCTURNE · MATCHED GALA SET':top===4?'BASE · FITTING REFERENCE':'EXPERIMENT 01 · CHARACTER SYNTHESIS';resize()
  }catch(e){$('loading').textContent='Could not open the body rig. Reload to retry.';console.error(e)}}
-window.bodyQA=()=>({ready,gpu:!!gl,dimensions:[canvas.width,canvas.height],assets:images.map(i=>[i.naturalWidth,i.naturalHeight]),blend:mix,top,bottom,bend,reach,draws,playing,meshVertices:(gl?mesh:cpuMesh).vertices.length/6,triangles:(gl?mesh:cpuMesh).indices.length/3});
+window.bodyQA=()=>({ready,gpu:!!gl,dimensions:[canvas.width,canvas.height],assets:allImages.map(i=>[i.naturalWidth,i.naturalHeight]),pair:pair.slice(),blend:mix,top,bottom,bend,reach,draws,playing,meshVertices:(gl?mesh:cpuMesh).vertices.length/6,triangles:(gl?mesh:cpuMesh).indices.length/3});
 init();

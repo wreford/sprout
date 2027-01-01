@@ -8,7 +8,9 @@ export function mergeCompatibility(a,b){
 // Vertical anatomical correspondences measured on the source portraits.
 // The larger mismatches are at eyes, nose, lips and chin; outer frame stays fixed.
 export const LANDMARKS=Object.freeze([[0,0],[130,130],[420,380],[621,598],[680,655],[730,705],[836,807],[911,877],[947,914],[978,942],[1080,1049],[1160,1150],[1280,1260],[1490,1490],[1774,1774]]);
-export function registerStrips(mix,height){
+const VALE=[0,130,390,585,646,700,789,866,903,936,1046,1138,1250,1490,1774];
+export function registerStrips(mix,height,pair=[0,1]){
  const y=(a,b)=>Math.round((a+(b-a)*mix)*height/1774),source=v=>Math.round(v*height/1774);
- return LANDMARKS.slice(0,-1).map((p,i)=>{const q=LANDMARKS[i+1],dy=y(...p),dh=y(...q)-dy;return {dy,dh,src:[{y:source(p[0]),h:source(q[0])-source(p[0])},{y:source(p[1]),h:source(q[1])-source(p[1])}]}})
+ const points=LANDMARKS.map((p,i)=>pair.map(id=>id===2?VALE[i]:p[id]));
+ return points.slice(0,-1).map((p,i)=>{const q=points[i+1],dy=y(...p),dh=y(...q)-dy;return {dy,dh,src:[{y:source(p[0]),h:source(q[0])-source(p[0])},{y:source(p[1]),h:source(q[1])-source(p[1])}]}})
 }

@@ -29,15 +29,38 @@ function rowX(r,x,id){const a=r[2],b=r[3],avg=a.map((v,i)=>(v+b[i])/2);
  return lerp(q[i],q[i+1],(x-avg[i])/(avg[i+1]-avg[i]))
 }
 export function register(x,y,id){
+ if(id===2)return registerVale(x,y);
  let i=0;const py=r=>(r[0]+r[1])/2;
  while(i<rows.length-2&&y>py(rows[i+1]))i++;
  const a=rows[i],b=rows[i+1],t=(y-py(a))/(py(b)-py(a));
  return [lerp(rowX(a,x,id),rowX(b,x,id),t),lerp(a[id],b[id],t)]
 }
-export function makeMesh(nx=64,ny=128){
+// Vale's independently observed anchors on the full-body Flight master.
+const valeRows=[
+ [0,[0,443,887]],[38,[0,337,441,548,887]],[114,[0,336,391,443,492,548,887]],
+ [185,[0,325,368,408,443,476,518,557,887]],[222,[0,330,377,421,443,466,508,554,887]],
+ [250,[0,334,379,418,443,469,507,551,887]],[277,[0,355,394,443,493,537,887]],
+ [324,[0,301,388,443,498,582,887]],[378,[0,250,303,367,443,521,585,633,887]],
+ [483,[0,243,309,321,443,564,578,637,887]],
+ [624,[0,226,283,303,342,443,543,582,609,654,887]],
+ [733,[0,203,250,274,317,443,568,611,635,681,887]],
+ [842,[0,179,231,260,289,443,596,627,655,706,887]],
+ [977,[0,180,232,268,296,420,443,465,597,628,654,715,887]],
+ [1152,[0,320,371,416,443,469,515,561,887]],
+ [1234,[0,311,369,408,443,480,522,577,887]],
+ [1502,[0,331,361,393,443,499,529,557,887]],
+ [1684,[0,314,360,399,443,486,529,574,887]],[1774,[0,443,887]]
+];
+function registerVale(x,y){
+ const py=r=>(r[0]+r[1])/2;let i=0;while(i<rows.length-2&&y>py(rows[i+1]))i++;
+ const t=(y-py(rows[i]))/(py(rows[i+1])-py(rows[i]));
+ const mapX=(r,v)=>{const avg=r[2].map((a,j)=>(a+r[3][j])/2),q=v[1];let j=0;while(j<avg.length-2&&x>avg[j+1])j++;return lerp(q[j],q[j+1],(x-avg[j])/(avg[j+1]-avg[j]))};
+ return [lerp(mapX(rows[i],valeRows[i]),mapX(rows[i+1],valeRows[i+1]),t),lerp(valeRows[i][0],valeRows[i+1][0],t)]
+}
+export function makeMesh(nx=64,ny=128,pair=[0,1]){
  const v=[],indices=[];
  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-  const x=i*W/nx,y=j*H/ny,a=register(x,y,0),b=register(x,y,1);
+  const x=i*W/nx,y=j*H/ny,a=register(x,y,pair[0]),b=register(x,y,pair[1]);
   v.push(a[0],a[1],b[0],b[1],x,y)
  }
  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*(nx+1)+i;indices.push(k,k+1,k+nx+1,k+1,k+nx+2,k+nx+1)}
@@ -50,11 +73,11 @@ layout(location=0) in vec2 aV;
 layout(location=1) in vec2 aL;
 layout(location=2) in vec2 aRig;
 uniform float identity,bend,reach,sway;
-uniform int topOutfit;
+uniform int topOutfit,alignedGala;
 out vec2 uvV;out vec2 uvL;out vec2 rig;
 vec2 rotateAt(vec2 p,vec2 c,float t){float s=sin(t),k=cos(t);vec2 q=p-c;return c+mat2(k,s,-s,k)*q;}
 void main(){
- vec2 registeredL=topOutfit==3?mix(aL,aV,.84*smoothstep(300.,450.,aRig.y)):aL;
+ vec2 registeredL=topOutfit==3&&alignedGala==1?mix(aL,aV,.84*smoothstep(300.,450.,aRig.y)):aL;
  uvV=aV/vec2(887.,1774.);uvL=registeredL/vec2(887.,1774.);rig=aRig;
  vec2 p=mix(aV,registeredL,identity);
  float side=rig.x<443.5?-1.:1.;

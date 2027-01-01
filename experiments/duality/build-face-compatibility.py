@@ -17,7 +17,7 @@ groups=[
     dict(name='Right eye',tiles=group([5,6],[4,5]),states=[0,1,2,0,4,0,0,0,8,9,10,11]),
     dict(name='Mouth and cheeks',tiles=group([7,8,9],[2,3,4,5]),states=[0,1,2,3,0,5,6,7,8,9,10,11])
 ]
-for avatar in ['android','cyborg']:
+for avatar in ['android','cyborg','vale']:
  data=[]
  for name in names:
      im=Image.open(Path('.')/f'{avatar}-{name.lower()}.webp').convert('RGB')

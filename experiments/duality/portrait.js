@@ -1,10 +1,10 @@
 import {createConstraints} from './constraints.js';
-import {mergeCompatibility,registerStrips} from './face-blend.js';
-import {readProfile,saveProfile} from './character-profile.js?v=duality3';
+import {mergeCompatibility,registerStrips} from './face-blend.js?v=duality4';
+import {readProfile,saveProfile,chooseIdentity,identityIndex,people as cast} from './character-profile.js?v=duality4';
 const profile=readProfile();
-const names=['Relaxed','Excited','Surprised','Wink','Blink','Ah','Oo','Ee','Amused','Doubtful','Sad','Fierce'], people={android:'Vesper',cyborg:'Lumi',hybrid:'Duality'}, manual=[0,1,2,3,4,8,9,10,11], MANUAL=manual.length;
+const names=['Relaxed','Excited','Surprised','Wink','Blink','Ah','Oo','Ee','Amused','Doubtful','Sad','Fierce'], people={...cast,hybrid:'Duality'}, manual=[0,1,2,3,4,8,9,10,11], MANUAL=manual.length;
 const nextMood=k=>manual[(manual.indexOf(k)+1)%MANUAL];
-const blendControl=document.querySelector('#identity-blend');let identity=1,blendAssets=null,blendSource=null;const cache=new Map();
+const blendControl=document.querySelector('#identity-blend');let identity=profile.identity,pair=profile.pair.slice(),loadedPair='',blendAssets=null,blendSource=null;const cache=new Map();
 const compositors=[document.createElement('canvas'),document.createElement('canvas')],blendCtx=compositors.map(x=>x.getContext('2d',{alpha:false})),aligned=document.createElement('canvas'),alignedCtx=aligned.getContext('2d');
 let avatar='cyborg',manifest=names.map(name=>({name,file:avatar+'-'+name.toLowerCase()+'.webp'}));
 const C=8,R=16,N=C*R;
@@ -33,14 +33,16 @@ function paint(i,p){
  draws++
 }
 function composite(){
- if(avatar!=='hybrid')return;const w=canvas.width,h=canvas.height,rows=registerStrips(identity,h);
+ if(avatar!=='hybrid')return;const w=canvas.width,h=canvas.height,rows=registerStrips(identity,h,pair.map(identityIndex));
  ctx.globalAlpha=1;alignedCtx.globalCompositeOperation='source-over';alignedCtx.clearRect(0,0,w,h);
  for(const row of rows){for(const n of [0,1]){const q=row.src[n];if(q.h>0&&row.dh>0)(n?alignedCtx:ctx).drawImage(compositors[n],0,q.y,w,q.h,0,row.dy,w,row.dh)}}
- // Avoid two ghost collars: use the dominant coherent costume below the
- // neck. A continuous alpha ramp reaches it before the hardware begins.
- const gradient=alignedCtx.createLinearGradient(0,0,0,h);
- const bodyAlpha=identity>=.5?1:0;gradient.addColorStop(0,'rgba(0,0,0,'+identity+')');gradient.addColorStop(.574,'rgba(0,0,0,'+identity+')');gradient.addColorStop(.642,'rgba(0,0,0,'+bodyAlpha+')');gradient.addColorStop(1,'rgba(0,0,0,'+bodyAlpha+')');
- alignedCtx.globalCompositeOperation='destination-in';alignedCtx.fillStyle=gradient;alignedCtx.fillRect(0,0,w,h);alignedCtx.globalCompositeOperation='source-over';ctx.drawImage(aligned,0,0);
+ // Keep one coherent hairstyle and costume rather than two translucent
+ // silhouettes. Blend the registered face inside a soft anatomical oval.
+ const bodyAlpha=identity>=.5?1:0;
+ alignedCtx.globalCompositeOperation='destination-in';alignedCtx.save();alignedCtx.translate(w*.51,h*.423);alignedCtx.scale(w*.345,h*.247);
+ const gradient=alignedCtx.createRadialGradient(0,0,0,0,0,1.13);
+ gradient.addColorStop(0,'rgba(0,0,0,'+identity+')');gradient.addColorStop(.76,'rgba(0,0,0,'+identity+')');gradient.addColorStop(1,'rgba(0,0,0,'+bodyAlpha+')');
+ alignedCtx.fillStyle=gradient;alignedCtx.fillRect(-4,-4,8,8);alignedCtx.restore();alignedCtx.globalCompositeOperation='source-over';ctx.drawImage(aligned,0,0);
  if(seams||inspect)for(let i=0;i<N;i++)decorate(i)
 }
 function diagnosticLines(){
@@ -111,23 +113,19 @@ reduce.addEventListener?.('change',()=>{if(reduce.matches){configureAuto(false);
 new ResizeObserver(resize).observe(stage);window.addEventListener('resize',resize);
 function stopSong(reset=true){
  const was=singing;singing=false;cancelAnimationFrame(songFrame);songFrame=0;songVowel=-1;songAudio.pause();
- if(was){songAudio.currentTime=0;singButton.textContent='Sing';singButton.setAttribute('aria-pressed','false');songStatus.textContent='Glass Orbit · original';if(reset&&ready)whole(0,false)}
+ if(was){songAudio.currentTime=0;singButton.textContent='Perform';singButton.setAttribute('aria-pressed','false');songStatus.textContent='Afterlight · original';if(reset&&ready)whole(0,false)}
 }
 function songTick(){
  if(!singing)return;const time=songAudio.currentTime;
- const cue=song.cues.find(c=>time>=c.start&&time<c.end+.035);
- const k=cue?{ah:5,oo:6,ee:7}[cue.vowel]:0;
- if(k!==songVowel){
-   songVowel=k;begin(songPoses[k],85);say(k?'GLASS ORBIT · '+names[k].toUpperCase():'GLASS ORBIT · LISTENING');
- }
- songStatus.textContent='Glass Orbit · '+Math.floor(time)+' / '+Math.round(song.duration)+'s';
- songFrame=requestAnimationFrame(songTick);
+ const cue=song.cues.filter(c=>time>=c.start).at(-1);const k=cue?.pose??0;
+ if(k!==songVowel){songVowel=k;begin(Array(N).fill(k),260);say('AFTERLIGHT · '+names[k].toUpperCase())}
+ songStatus.textContent='Afterlight · '+Math.floor(time)+' / '+Math.round(song.duration)+'s';songFrame=requestAnimationFrame(songTick);
 }
 async function startSong(){
  closeEncounter();if(!ready||!song)return;if(singing){stopSong(true);return}
  configureAuto(false);selected=-1;inspect=false;inspectButton.setAttribute('aria-pressed','false');info();clearMood();
  singing=true;songVowel=-1;singButton.textContent='Stop';singButton.setAttribute('aria-pressed','true');songAudio.currentTime=0;
- try{await songAudio.play();if(singing)songTick()}catch(e){stopSong(true);say('TAP SING TO START AUDIO')}
+ try{await songAudio.play();if(singing)songTick()}catch(e){stopSong(true);say('TAP PERFORM TO START AUDIO')}
 }
 singButton.onclick=startSong;songAudio.addEventListener('ended',()=>stopSong(true));
 function getPortrait(id){
@@ -135,12 +133,13 @@ function getPortrait(id){
  return cache.get(id)
 }
 function identityLabel(){
- saveProfile({identity});
+ saveProfile({identity,pair});
  document.querySelector('.brand h1').textContent=avatar==='hybrid'?'DUALITY':people[avatar].toUpperCase();
- document.querySelector('.brand p').textContent=avatar==='hybrid'?Math.round((1-identity)*100)+'% Vesper · '+Math.round(identity*100)+'% Lumi':avatar+' · 128 fragments';
+ document.querySelector('.brand p').textContent=avatar==='hybrid'?Math.round((1-identity)*100)+'% '+cast[pair[0]]+' · '+Math.round(identity*100)+'% '+cast[pair[1]]:(avatar==='vale'?'ANDROGYNOUS ANDROID':avatar)+' · 128 fragments';
+ document.querySelector('#blend-left').textContent=cast[pair[0]];document.querySelector('#blend-right').textContent=cast[pair[1]];document.querySelector('#meet').textContent=avatar==='vale'||avatar==='hybrid'&&pair.includes('vale')?'Meet them':'Meet her';
  for(const b of document.querySelectorAll('[data-avatar]'))b.setAttribute('aria-pressed',String(b.dataset.avatar===avatar))
 }
-async function init(id,value=id==='android'?0:1){
+async function init(id,value=1){
  const revision=++loadRev,oldMood=manual.includes(active)?active:0;
  stopSong(false);cancelTimers();if(raf)cancelAnimationFrame(raf);raf=0;ready=false;avatar=id;identity=value;
  state=Array(N).fill(oldMood);from=state.slice();duration=0;selected=-1;lastPlan=null;rulesPanel.hidden=true;
@@ -148,28 +147,33 @@ async function init(id,value=id==='android'?0:1){
  load.querySelector('strong').textContent=people[id].toUpperCase();load.querySelector('span').textContent='Opening the portrait…';load.hidden=false;
  for(const b of moods.children)b.disabled=true;singButton.disabled=true;
  try{
-   const ids=id==='hybrid'?['android','cyborg']:[id],data=await Promise.all(ids.map(getPortrait));
-   const nextSong=song||await fetch('song.json?v=duo5').then(r=>r.json());
+   const ids=id==='hybrid'?pair.slice():[id],data=await Promise.all(ids.map(getPortrait));
+   const nextSong=song||await fetch('performance.json?v=1').then(r=>r.json());
    if(revision!==loadRev)return;
    images=data[0].imgs;rules=data.length===2?mergeCompatibility(data[0].map,data[1].map):data[0].map;
-   blendAssets=data.length===2?data.map(x=>x.imgs):null;blendSource=data; song=nextSong;
+   blendAssets=data.length===2?data.map(x=>x.imgs):null;blendSource=data;loadedPair=pair.join('|'); song=nextSong;
    solver=createConstraints(rules);songPoses=[Array(N).fill(0)];
    for(const k of [5,6,7]){let next=Array(N).fill(0);for(const tile of rules.groups.find(g=>g.name==='Mouth and cheeks').tiles)next=solver.change(next,tile,k).next;songPoses[k]=next}
    ready=true;load.hidden=true;for(const b of moods.children)b.disabled=false;singButton.disabled=false;resize();whole(oldMood,false);configureAuto(auto)
  }catch(e){if(revision===loadRev){load.querySelector('span').textContent='Portrait failed to load. Please reload.';console.error(e)}}
 }
 async function setIdentity(v){
- const id=v===0?'android':v===1?'cyborg':'hybrid';
- if(id===avatar&&ready){identity=v;identityLabel();blendControl.value=Math.round(v*100);if(id==='hybrid')composite();return}
+ const id=v===0?pair[0]:v===1?pair[1]:'hybrid';
+ if(id===avatar&&ready&&(id!=='hybrid'||loadedPair===pair.join('|'))){identity=v;identityLabel();blendControl.value=Math.round(v*100);if(id==='hybrid')composite();return}
  await init(id,v)
 }
 let blendTimer=0;
 blendControl.addEventListener('input',()=>{const v=Number(blendControl.value)/100;if(avatar==='hybrid'&&ready&&v>0&&v<1){setIdentity(v)}else{clearTimeout(blendTimer);blendTimer=setTimeout(()=>setIdentity(v),65)}});
 blendControl.addEventListener('change',()=>{clearTimeout(blendTimer);setIdentity(Number(blendControl.value)/100)});
-for(const b of document.querySelectorAll('[data-avatar]'))b.onclick=()=>{closeEncounter();setIdentity(b.dataset.avatar==='android'?0:1)};
+for(const b of document.querySelectorAll('[data-avatar]'))b.onclick=()=>{closeEncounter();clearTimeout(blendTimer);const next=chooseIdentity(pair,identity,b.dataset.avatar);pair=next.pair;setIdentity(next.identity)};
 const encounter=document.querySelector('#encounter'),line=document.querySelector('#encounter-line'),options=document.querySelector('#encounter-options'),chapter=document.querySelector('#encounter-step');
 let story=null;
 const scenes={
+ valeGreet:{line:'I checked my factory settings. Apparently my personality is "other." Very helpful.',mood:8,choices:[['What would you like to be?','valeWant'],['What did the factory get wrong?','valeFactory']]},
+ valeWant:{line:'A person who can change their mind without receiving a software update.',mood:9,choices:[['You get to choose.','valeChoice'],['Could we share memories?','both']]},
+ valeFactory:{line:'It assumed I would want perfection. I want a good joke, a door that opens, and the right to make mistakes.',mood:1,choices:[['That sounds human.','valeChoice'],['What about sharing memories?','both']]},
+ valeChoice:{line:'A name is not a cage. A body is not an instruction. Perhaps we can keep the beautiful parts and rewrite the rest.',mood:11,choices:[['Keep your own identity','valeEnd'],['Try a shared identity','endBoth']]},
+ valeEnd:{line:'Then I choose Vale. Not because you picked it. Because I like the sound of it.',mood:8,end:true},
  greet:{line:'You gave me a face. I hope you planned for opinions.',mood:8,choices:[['What do you remember?','memory','Vesper'],['What makes you smile?','smile','Lumi']]},
  memory:{line:'A window. Rain on the glass. Someone telling me not to be afraid. I can’t tell whether it happened to me.',mood:10,choices:[['Maybe both of you remember.','both','Both'],['Tell me what you want now.','want','Vesper']]},
  smile:{line:'The first time I chose my own name. And, apparently, when someone bothers to ask.',mood:1,choices:[['You should both get a choice.','both','Both'],['What comes next?','want','Lumi']]},
@@ -180,12 +184,12 @@ const scenes={
 };
 function closeEncounter(){encounter.hidden=true;story=null}
 async function showScene(id){
- const node=scenes[id];if(!node)return;story=id;stopSong(false);configureAuto(false);encounter.hidden=false;chapter.textContent=node.end?'AWAKENING COMPLETE':'AWAKENING';line.textContent=node.line;options.replaceChildren();
+ const node=scenes[id];if(!node)return;story=id;stopSong(false);configureAuto(false);encounter.hidden=false;chapter.textContent=node.end?'AWAKENING COMPLETE':'AWAKENING';line.textContent=id==='greet'&&avatar==='vale'?'A face without a label. That suits me. So, what would you like to know?':node.line;options.replaceChildren();
  if(node.blend!==undefined)await setIdentity(node.blend);
  if(story!==id)return;whole(node.mood,false);say(node.end?'A DOOR OPENS':'FIRST CONTACT');
- for(const [label,next] of node.choices||[['Start again','greet'],['Return','close']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>next==='close'?closeEncounter():showScene(next);options.append(b)}
+ for(const [label,next] of node.choices||[['Start again',avatar==='vale'?'valeGreet':'greet'],['Return','close']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>next==='close'?closeEncounter():showScene(next);options.append(b)}
 }
-document.querySelector('#meet').onclick=()=>{if(!ready)return;if(encounter.hidden)showScene('greet');else closeEncounter()};
+document.querySelector('#meet').onclick=()=>{if(!ready)return;if(encounter.hidden)showScene(avatar==='vale'?'valeGreet':'greet');else closeEncounter()};
 document.querySelector('#encounter-close').onclick=closeEncounter;
-window.portraitQA=()=>({ready,avatar,identity,story,tiles:state.slice(),settled:duration===0,auto,seams,inspect,draws,canvas:[canvas.width,canvas.height],assets:images.map(i=>[i.naturalWidth,i.naturalHeight]),song:{playing:singing,time:songAudio.currentTime,vowel:songVowel,cues:song?.cues.length,shapes:[5,6,7].map(k=>songPoses[k]?.filter(v=>v===k).length)},constraints:solver?{edges:rules.edges.length,blocked:solver.count,conflicts:solver.conflicts(state),groups:rules.groups}:null,lastPlan});
+window.portraitQA=()=>({ready,avatar,identity,pair:pair.slice(),story,tiles:state.slice(),settled:duration===0,auto,seams,inspect,draws,canvas:[canvas.width,canvas.height],assets:images.map(i=>[i.naturalWidth,i.naturalHeight]),song:{playing:singing,time:songAudio.currentTime,vowel:songVowel,cues:song?.cues.length,shapes:[5,6,7].map(k=>songPoses[k]?.filter(v=>v===k).length)},constraints:solver?{edges:rules.edges.length,blocked:solver.count,conflicts:solver.conflicts(state),groups:rules.groups}:null,lastPlan});
 active=manual.includes(profile.mood)?profile.mood:0;setIdentity(profile.identity);
