@@ -11,6 +11,7 @@ export const KEEP = ["2", "notes", "category", "tag", "pmp-field-drill", "icons"
 // noindex but must not be redirected. All other old pages remain gated.
 const PUBLIC_GAME_ENTRIES = new Set([
   "experiments/games/index.html",
+  "experiments/games/figures-of-fate/index.html",
   "chronicle/index.html",
   "atlas-parametric/index.html",
   "atlas-jackson/index.html",
