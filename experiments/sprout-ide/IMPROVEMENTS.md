@@ -398,3 +398,14 @@ Verification: exact markup equality against prior full renderer for multiline st
 272. Clear console messages without resetting completion or the active game-profile context.
 
 Verification: seven paired Node samples on a generated 2,200-line file, five repeated outline/structure requests per sample: uncached median 245.24 ms, cached 51.67 ms (4.75×; initial read included; no browser or physical iPhone speed claim). Full result equality, changed source/name, malformed input, eviction and exact rewrite passed. Actual offline Chromium at 393×852 DPR3, 393×630 DPR3 and desktop: opening Structure twice generated one authoritative read, one outline, one span extraction; invalid edit recovered, clearing console preserved Games 0.8 completion. Five viewport alignment cases, standalone workspace preservation, 62-input three-engine replay and packed-field differential tests passed. Pinned hashes remain exact. This is exact-source caching, not partial re-parsing of edited text.
+
+## Live Studio application API 0.4 · word assistance
+
+273. Author the actual word-completion and definition result list in live Sprout source, including profile labels, prefix feedback, empty states and distinct actions.
+274. Author the selected word's signature, source location, annotation, code excerpt and allowed insertion controls in Sprout.
+275. Extend the constrained node renderer with bounded candidate action identifiers, scoped completion classes and plain accessibility labels; no arbitrary HTML, URLs or handlers.
+276. Guard asynchronous detail rendering against stale cursor/source/request revisions and bind actions only to the returned list's existing parsed candidates.
+277. Append the new application contracts to older saved Studio sources and workspace drafts without replacing existing edits; version the application draft schema.
+278. Validate both completion and definition modes plus empty results during isolated candidate application startup, so an invalid live edit cannot replace a working editor.
+
+Verification: actual 393×852 DPR3, 393×630 DPR3 and desktop Chromium offline sessions loaded a customized older Studio source, retained its custom title, migrated its editable draft, opened word assistance, read a real local signature, changed the visible completion heading by editing Sprout itself, inserted a real word, and rejected an unsafe onclick attribute while preserving the active application. Reader cache, standalone workspace and bracket regression pass. Application view source is now 184 lines of live Sprout; browser host 550 JS lines plus 33-line constrained renderer (physical LOC, not a percentage of logic; host also contains the game preview and storage). The pinned runtime and prior measured kernel results are unchanged.
