@@ -46,3 +46,24 @@ Evidence: tested offline on desktop 1440×900 and phone 393×852; both engines, 
 28. Playable Courier example entirely in Sprout: wall collision, key pickup, gated exit and terminal state. No browser-side game rules.
 
 Evidence: 8 Courier fixtures pass on both engines at 1440×900 and 393×852. A complete 36-input imported route reaches the exit, retains the victory state and verifies all 37 frames on the alternate engine; tampered final state rejected without replacing the current game. Older replay schema with seed zero works. Invalid batch input or a later invalid frame rolls back the entire batch. 100 × 90 KB frames exceed the replay limit and roll back; a 50-frame branch remains within the budget. On one local Chromium run, 100 trivial worker-mediated ticks took 49.5 ms individually vs 4.9 ms batched on compiled, 49.3 vs 7.5 ms reference; both engines produced the same state and 101 matching frames. These timings measure one workload including worker messages, not a universal language speedup. Existing game-host, fixture and baseline regression suites rerun. Exact r220 language core unchanged.
+
+## Batch 5 — Sprout Games 0.1 language profile (45/1000)
+29. Independently versioned, opt-in fourth library ring: literal `#game-ring : "0.1"` in source selects Games 0.1, including in game/replay execution. Both pinned r220 engines and three original rings remain exact; previously illustrated clamp, interpolation, easing, distance, overlap and seeded-roll routines are now reusable library words rather than copied templates (not counted a second time).
+30. Bounded scalar approach toward a target (`g-approach`).
+31. Half-open wrapping with negative input support (`g-wrap`).
+32. Reusable 2D vector addition.
+33. Reusable 2D vector scaling.
+34. Fixed-step semi-implicit Euler integration, returning position and velocity as explicit cells.
+35. Row-major one-based grid coordinate to index conversion.
+36. Row-major index to coordinate conversion.
+37. Saturating cooldown countdown in simulation ticks.
+38. Stable due/pending event queue partition; events are data, not ambient effects.
+39. Seeded selection of a list element, returning updated seed and result.
+40. Games library browser sourced from all 17 actual annotations, with runnable opt-in examples.
+41. Enable Games profile in the current file with a single editor action.
+42. Runtime profile indicator in syntax and live-game status.
+43. Physics well example: interactive acceleration, gravity, clamping and floor bounce implemented in Sprout using the shared ring.
+44. Ring test bench template with all 29 portable expected-result cases executable in Studio on both engines.
+45. Preserve explicit zero seed in regular Studio execution, instead of replacing it with the default.
+
+Evidence: all 29 ring fixtures and 17 documentation examples matched on compiled and reference engines; unsupported profiles and invalid ranges rejected; baseline cannot see specialty words, and the original library index remains 255 notes. Actual 1440×900 and 393×852 offline UI: game-ring browse/try, 29-case ring bench, four physics cases, 10-step simulation, alternate-engine verification and saved replay import. Reconstructed profile is read from source. Fixed-step position/velocity benchmark: 2,000 updates (10 × 200) produced [[200,-4725],[2,-97]] for compiled, reference and handwritten JS. An isolated local run took 120.2 ms compiled, 484 ms reference, 1.1 ms direct JS; a concurrent run was noisier (235.2 ms, 1,054.9 ms, 15.2 ms). No claim of beating JS; this identifies cell/vector allocation and interpreter overhead as a next optimization target. All legacy host, fixture and baseline tests rerun; exact original ten hashes and independently rebuilt offline HTML verified. This is a real language-library profile, not a forked compiler or native physics engine.
