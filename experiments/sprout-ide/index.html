@@ -5,14 +5,80 @@
 @media(max-width:800px){.shell{grid-template-rows:auto auto auto minmax(0,1fr) 24px}.top{flex-wrap:wrap}.toolbar{width:100%;flex-basis:100%}.tools-right{margin-left:0}.workbar{overflow-x:auto;min-height:32px}.mobile-switch{display:flex;background:#161719;border-bottom:1px solid var(--line)}.mobile-switch button{flex:1;background:none;border:0;border-radius:0;border-bottom:2px solid transparent}.mobile-switch .active{border-color:var(--accent)}.main{display:block;position:relative}.main .left,.main .center,.main .right{position:absolute;inset:0;display:none}.main[data-mobile="files"] .left,.main[data-mobile="editor"] .center,.main[data-mobile="output"] .right{display:flex}.editor-wrap .code,.editor-wrap .highlight{font-size:12px;line-height:20px}.gutter{font-size:12px;line-height:20px;width:38px;flex-basis:38px}.highlight .line{min-height:20px}.console{height:110px}.foot{font-size:9px}}
 #completion-panel{max-height:220px;overflow:auto;background:var(--panel);border-top:1px solid var(--line);padding:7px 9px}#completion-panel[hidden]{display:none}#completion-panel .completion-list{display:grid;gap:3px}#completion-panel .completion-list button{text-align:left;display:flex;gap:8px;align-items:center;justify-content:space-between;min-width:0}#completion-panel .completion-list button small{color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#completion-panel pre{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}#completion-panel .metricrow{margin:3px 0}#completion-panel h4{margin:4px 0}#game-sound-history-list{max-height:180px;overflow:auto}.cue-row{display:block;width:100%;text-align:left;margin:3px 0}.cue-row.chosen{border-color:#9ab6d8}#game-sound-panel[hidden]{display:none}#game-sound-level{max-width:105px}#game-bank-title{cursor:pointer;margin:8px 0}.asset-row{display:flex;align-items:center;gap:8px;padding:5px;border-bottom:1px solid var(--line)}.asset-row img{width:42px;height:42px;object-fit:contain;background:#252a33}#game-art summary{cursor:pointer;margin:8px 0}#game-up,#game-down,#game-left,#game-right{touch-action:none;user-select:none}.right[data-mode="game"] .callbox{display:none}.right[data-mode="game"] .resultpane{padding:12px}.right[data-mode="game"] .metricrow{gap:5px}.right[data-mode="game"] #game-stage{max-height:260px!important}@media(max-width:800px){.right[data-mode="game"] #game-stage{max-height:230px!important}.right[data-mode="game"] .resultpane h3{margin-top:0}.right[data-mode="game"] .resultpane .empty{margin:7px 0 10px}}
 #structure-panel{max-height:215px;overflow:auto;background:var(--panel);border-top:1px solid var(--line);padding:7px 9px}#structure-panel[hidden]{display:none}#structure-panel h3{margin:2px 0 5px;font-size:13px}#structure-panel .empty{font-size:11px;color:var(--dim);margin:3px 0 6px}#structure-panel pre{font:11px var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;color:var(--accent)}#structure-panel .metricrow{margin:4px 0}#structure-panel button{font-size:11px;padding:4px 7px}#bracket-status{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;color:var(--dim)}.sp-bracket{font-weight:600}.sp-bracket.depth-0{color:#b7d0f0}.sp-bracket.depth-1{color:#e4c989}.sp-bracket.depth-2{color:#cab0ec}.sp-bracket.depth-3{color:#afb9cb}.sp-bracket.bracket-active{background:#4c6584;color:#f4f5f6;outline:1px solid #acc7ec;outline-offset:-1px}.sp-bracket.bracket-bad{color:#eea5a0;text-decoration:underline wavy #eea5a0}.sp-bracket.bracket-parent{border-bottom:1px solid #737b88}@media(max-width:800px){#bracket-status{max-width:85px}.editor-bottom{gap:5px}#structure-panel{max-height:185px}.console .section-title{padding:4px 6px}.console .section-title button{font-size:10px;padding:2px 4px}}
+
+/* Phone-first editor: one header, one view switch, full-height code, bottom
+   actions. Auxiliary views are temporary overlay drawers, not grid rows. */
+#mobile-filename,#mobile-tools,#tools-backdrop,#mobile-file-tools,#mobile-search,#mobile-status-area,#editor-actions,#mobile-console-close{display:none}
+@media(max-width:800px){
+ html,body{height:var(--studio-height,100dvh);overscroll-behavior:none}
+ .shell{height:var(--studio-height,100dvh);grid-template-rows:44px 34px minmax(0,1fr);position:relative;overflow:hidden}
+ .top{height:44px;min-height:44px;flex-wrap:nowrap;gap:6px;padding:4px 8px;position:relative;z-index:12}
+ .top .brand{font-size:18px;letter-spacing:.5px;flex-shrink:0}
+ #mobile-filename{display:block;flex:1;min-width:0;font:11px var(--mono);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #mobile-tools{display:block;flex-shrink:0}
+ .top>button{padding:6px 10px;height:34px;white-space:nowrap}
+ .top>#stop:disabled{display:none}
+ .mobile-switch{height:34px;min-height:34px}
+ .mobile-switch button{padding:5px 8px;font-size:12px}
+ .workbar,.foot,.center>.tabs{display:none}
+ .main{min-height:0;height:auto;position:relative;overflow:hidden}
+ .main .center{flex-direction:column}
+ .editor-wrap{min-height:0;flex:1;isolation:isolate}
+ .editor-bottom{height:22px;min-height:22px;flex:0 0 22px;gap:7px;padding:0 7px;font-size:10px;white-space:nowrap}
+ .editor-bottom>#cursor{flex-shrink:0;line-height:1}
+ .editor-bottom>#syntax{display:none}
+ .editor-bottom>#bracket-status{flex-shrink:0;max-width:75px;font-size:10px}
+ .editor-bottom>#editor-bottom-spacer,.editor-bottom>#desktop-search{display:none}
+ #mobile-status-area{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #mobile-status-area #status{font-size:10px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #editor-actions{display:flex;height:36px;min-height:36px;flex:0 0 36px;align-items:center;gap:5px;padding:3px 6px;border-top:1px solid var(--line);background:#191a1c}
+ #editor-actions button{flex:1;min-width:0;height:29px;font-size:11px;padding:3px 4px;white-space:nowrap}
+ #editor-actions #structure-open[aria-expanded=true],#editor-actions #mobile-log[aria-expanded=true]{border-color:var(--accent);color:var(--accent);background:#252e3a}
+ .center>#structure-panel,.center>#completion-panel,.center>.console{position:absolute;left:0;right:0;bottom:58px;z-index:5;background:#1a1c20;border-top:1px solid #57616e;box-shadow:0 -4px 18px #0007;max-height:min(175px,54%);overflow:auto;min-height:0;resize:none}
+ .center>#structure-panel{padding:7px 8px}
+ .center>#structure-panel>.empty:nth-child(2){display:none}
+ .center>#structure-panel h3{font-size:12px;margin:0 0 4px}
+ .center>#structure-panel b{font-size:12px}
+ .center>#structure-panel pre{font-size:11px;margin:3px 0}
+ .center>#completion-panel{padding:6px 8px}
+ .center>#structure-panel[hidden],.center>#completion-panel[hidden]{display:none}
+ .center>.console{display:none;height:min(150px,48%)}
+ body.mobile-console-open .center>.console{display:flex}
+ #mobile-console-close{display:inline-block}
+ .console .section-title{padding:5px 8px}
+ .console pre{font-size:11px}
+ #studio-toolbar{display:none;position:fixed;left:8px;right:8px;top:48px;width:auto;max-height:calc(var(--studio-height,100dvh) - 56px);overflow:auto;background:#202226;border:1px solid #4e5865;border-radius:7px;padding:10px;gap:8px;box-shadow:0 6px 24px #0009;z-index:14;align-items:center}
+ body.mobile-tools-open #studio-toolbar{display:flex;flex-wrap:wrap}
+ #studio-toolbar>.tools-right{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+ #studio-toolbar button,#studio-toolbar select{min-height:34px}
+ #mobile-file-tools,#mobile-search{display:flex;flex-wrap:wrap;gap:5px;width:100%;padding-top:8px;border-top:1px solid var(--line)}
+ #mobile-file-tools>.workbar{display:flex;flex-wrap:wrap;gap:5px;width:100%;white-space:normal;padding:0;border:0;background:none}
+ #mobile-file-tools #filename{display:block;flex:0 0 100%;font:11px var(--mono);overflow-wrap:anywhere}
+ #mobile-file-tools .spacer{display:none}
+ #mobile-search #desktop-search{display:flex;gap:6px;width:100%;align-items:center}
+ #mobile-search #search{flex:1;width:auto!important;height:34px!important}
+ #mobile-search #findnext{font-size:12px!important}
+ body.mobile-tools-open #tools-backdrop{display:block;position:fixed;inset:44px 0 0;z-index:11;background:#0006;border:0;padding:0;border-radius:0}
+ .gutter{width:32px;flex-basis:32px;padding-right:5px}
+ .editor-wrap .highlight,.editor-wrap .code{font-size:13px;line-height:19px;padding:7px 9px}
+ .gutter{font-size:12px;line-height:19px;padding-top:7px}
+ .highlight .line{min-height:19px}
+}
+@media(max-width:800px) and (pointer:coarse){.editor-wrap .highlight,.editor-wrap .code{font-size:16px}.callbox textarea,.callbox select,#mobile-search #search,#test-cases{font-size:16px!important}}
+@media(max-width:800px) and (max-height:450px){
+ .shell{grid-template-rows:40px 30px minmax(0,1fr)}
+ .top{height:40px;min-height:40px}
+ .mobile-switch{height:30px;min-height:30px}
+ .center>#structure-panel,.center>#completion-panel{max-height:42%}
+}
 </style></head><body>
 <div class="shell">
-<header class="top"><div class="brand"><span id="studio-title">Sprout</span> <small id="studio-subtitle">STUDIO</small></div><div class="badge" title="Exact Atlas Classic r220 engine and all three library rings">ATLAS r220</div><div class="toolbar"><button id="run" class="primary" title="Run current file (Ctrl+Enter)">Run</button><button id="compare" title="Compare compiled and reference engines">Compare</button><button id="stop" class="stop" disabled>Stop</button><select id="engine" aria-label="Execution engine"><option value="compiled">Compiled JS</option><option value="reference">Reference</option><option value="wasm">Wasm attempt</option></select><label title="Actual runtime trace; disables fast paths"><input id="trace" type="checkbox"> Trace</label><label><input id="live" type="checkbox"> Live</label><div class="tools-right"><button id="import">Import</button><button id="export">Export</button><button id="studio-edit" title="Edit Studio’s live Sprout application source">Studio.sp</button><button id="palette" title="Command palette (Ctrl+K)">⌘ K</button></div></div></header>
+<header class="top"><div class="brand"><span id="studio-title">Sprout</span> <small id="studio-subtitle">STUDIO</small></div><div class="badge" title="Exact Atlas Classic r220 engine and all three library rings">ATLAS r220</div><span id="mobile-filename" aria-label="Current file"></span><button id="run" class="primary" title="Run current file (Ctrl+Enter)">Run</button><button id="stop" class="stop" disabled>Stop</button><button id="mobile-tools" aria-expanded="false" aria-controls="studio-toolbar">Tools</button><div class="toolbar" id="studio-toolbar"><button id="compare" title="Compare compiled and reference engines">Compare</button><select id="engine" aria-label="Execution engine"><option value="compiled">Compiled JS</option><option value="reference">Reference</option><option value="wasm">Wasm attempt</option></select><label title="Actual runtime trace; disables fast paths"><input id="trace" type="checkbox"> Trace</label><label><input id="live" type="checkbox"> Live</label><div class="tools-right"><button id="import">Import</button><button id="export">Export</button><button id="studio-edit" title="Edit Studio’s live Sprout application source">Studio.sp</button><button id="palette" title="Command palette (Ctrl+K)">⌘ K</button></div><div id="mobile-file-tools"></div><div id="mobile-search"></div></div></header><button id="tools-backdrop" aria-label="Close tools" hidden></button>
 <div class="workbar"><span id="filename">first.sp</span><button id="studio-restore" hidden title="Revert live Studio source to factory defaults">Reset Studio</button><button id="new" title="New source file">+ File</button><button id="rename">Rename</button><button id="delete">Close</button><button id="download">↓ .sp</button><span class="spacer"></span><span class="status" id="status">Ready</span></div>
 <nav class="mobile-switch"><button data-mob="files">Files</button><button class="active" data-mob="editor">Editor</button><button data-mob="output">Output</button></nav>
 <main class="main" data-mobile="editor">
 <aside class="left"><div class="section-title"><span id="studio-workspace">Workspace</span> <button id="new2">+</button></div><div class="files" id="files"></div><div class="section-title"><span id="studio-outline">Outline</span> <span id="outlinecount"></span></div><input class="searchbox" id="symsearch" placeholder="Find a word…" aria-label="Search words"><div class="outline" id="outline"></div><div class="section-title" style="border-top:1px solid var(--line)"><span id="studio-examples">Examples</span></div><div class="examples" id="examples"></div></aside>
-<section class="center"><div class="tabs" id="tabs"></div><div class="editor-wrap"><div class="gutter"><pre id="lines"></pre></div><div class="codebox"><pre class="highlight" id="highlight" aria-hidden="true"></pre><textarea class="code" id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Sprout source"></textarea></div></div><div class="editor-bottom"><span id="cursor">Ln 1, Col 1</span><span id="syntax">Parsing…</span><span id="bracket-status" title="Explicit bracket nesting">2 spaces · UTF-8</span><div style="flex:1"></div><input id="search" placeholder="Find text" aria-label="Find text" style="width:115px;height:22px;font-size:11px"><button id="findnext" style="font-size:10px;padding:1px 6px">Next</button></div><section id="completion-panel" hidden aria-label="Word assistance"></section><section id="structure-panel" hidden aria-label="Bracket and chain assistance"></section><section class="console"><div class="section-title">Console <div><button id="structure-open" title="Bracket and structure help (Ctrl+Shift+B)">Structure</button> <button id="complete-word" title="Complete a word (Ctrl+Space)">Words</button> <button id="goto-word" title="Go to definition (F12)">Definition</button> <button id="clearconsole">Clear</button></div></div><pre id="consoletext">The Atlas compiler and reference evaluator run locally in an isolated worker. Ctrl+Enter runs the file.</pre></section></section>
+<section class="center"><div class="tabs" id="tabs"></div><div class="editor-wrap"><div class="gutter"><pre id="lines"></pre></div><div class="codebox"><pre class="highlight" id="highlight" aria-hidden="true"></pre><textarea class="code" id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-label="Sprout source"></textarea></div></div><div class="editor-bottom"><span id="cursor">Ln 1, Col 1</span><span id="syntax">Parsing…</span><span id="bracket-status" title="Explicit bracket nesting">2 spaces · UTF-8</span><div id="editor-bottom-spacer" style="flex:1"></div><span id="mobile-status-area"></span><span id="desktop-search"><input id="search" placeholder="Find text" aria-label="Find text" style="width:115px;height:22px;font-size:11px"><button id="findnext" style="font-size:10px;padding:1px 6px">Next</button></span></div><div id="editor-actions"><button id="mobile-log" aria-expanded="false">Log</button></div><section id="completion-panel" hidden aria-label="Word assistance"></section><section id="structure-panel" hidden aria-label="Bracket and chain assistance"></section><section class="console" id="console-panel"><div class="section-title">Console <div id="desktop-console-actions"><button id="structure-open" title="Bracket and structure help (Ctrl+Shift+B)">Structure</button> <button id="complete-word" title="Complete a word (Ctrl+Space)">Words</button> <button id="goto-word" title="Go to definition (F12)">Definition</button> <button id="clearconsole">Clear</button><button id="mobile-console-close">Close</button></div></div><pre id="consoletext">The Atlas compiler and reference evaluator run locally in an isolated worker. Ctrl+Enter runs the file.</pre></section></section>
 <aside class="right"><section class="callbox"><label for="word">Invoke a word · select from actual syntax</label><select id="word"><option value="">Run file (last value)</option></select><label for="input">Message · JSON (one value or a cell)</label><textarea id="input" spellcheck="false">[6, 7]</textarea><div class="call-actions"><button id="call" class="primary">Send</button><button id="bench">Benchmark</button><input id="iterations" type="number" min="1" max="2000" value="100" title="Iterations"><input id="seed" type="number" value="2026" title="Page seed"></div></section><div class="resulttabs"><button class="active" data-tab="result">Result</button><button data-tab="cells">Cells</button><button data-tab="trace">Trace</button><button data-tab="graph">Graph</button><button data-tab="js">JS / Wasm</button><button data-tab="tests">Tests</button><button data-tab="replay">Replay</button><button data-tab="game">Game</button><button data-tab="library">Library</button><button data-tab="speed">Speed</button></div><section id="pane" class="resultpane"></section></aside>
 </main><footer class="foot"><span>Pinned Atlas r220 · Games 0.1–0.7 · offline execution</span><span id="save-status">Local workspace</span></footer>
 </div><input id="fileinput" type="file" accept=".sp,.json" multiple hidden><div class="dialog" id="dialog" hidden><div class="box"><input id="commandsearch" placeholder="Find a command…" autocomplete="off"><div id="commands"></div></div></div>
@@ -593,26 +659,27 @@ transition : [x | g-sfx-rise (x)]
  {name:'No repeated arrival',word:'transition',input:[true,true,['tap',.2,0,1]],expect:[]}
 ]});
 
-EXAMPLES.push({name:'structure-workshop.sp',label:'IDE · Brackets and indentation',source:`-- Place the cursor in a group and open Structure.
--- The entire assignment group is redundant; remove it safely.
+EXAMPLES.push({name:'structure-workshop.sp',label:'IDE · Brackets and indentation',source:`-- Tap a group. Open Structure.
+-- Outer rounds are redundant.
 score : (2 + 3 * 4)
 
--- These inner rounds are NOT redundant. Sprout runs left to right.
+-- These inner rounds matter.
 priority : 2 + (3 * 4)
 
--- This callable has a final square cell. Convert it to indentation.
+-- Try Use indentation here.
 move : [position delta |
   x : position 1 + (delta 1)
   y : position 2 + (delta 2)
   [x, y]
 ]
 
--- An indented callable already needs no surrounding brackets.
+-- A braceless callable.
 double :
   n |
   n * 2
 
-[score, priority, (move [[1, 3], [2, 2]]), (double 6)]
+moved : move [[1, 3], [2, 2]]
+[score, priority, moved, (double 6)]
 `,word:'move',input:'[[1,3],[2,2]]',tests:[{name:'Move',word:'move',input:[[1,3],[2,2]],expect:[3,5]},{name:'Indented callable',word:'double',input:6,expect:12}]});
 
 return Object.freeze({get "EXAMPLES"(){return EXAMPLES}});})();
@@ -874,7 +941,7 @@ by('studio-restore').onclick=async()=>{if(file()!==studioDraft)return;const base
 function unique(n){let stem=n.replace(/\.sp$/i,'')||'untitled',name=stem+'.sp',i=2;while(work.files.some(x=>x.name===name))name=stem+'-'+i+++'.sp';return name}
 function selectFile(i){if(i<0||i>=work.files.length)return;work.active=i;by('studio-restore').hidden=file()!==studioDraft&&file().studioApplication!==true;dirty++;gameClockStop();gameInput=[0,0];gameMessage='';gameInspection=null;gameSoundHistory=null;analysisProfile='atlas-r220';closeCompletion();symbols=[];result=null;testResult=null;parsedBrackets=null;errorLine=null;traceLine=null;by('editor').value=file().source;by('editor').setSelectionRange(0,0);by('editor').scrollTop=0;by('input').value=file().input||'[]';renderFiles();paint();renderOutline();renderResult();analyze();storage()}
 function newFile(f={name:'untitled.sp',source:'-- A new Sprout cell\n\n',word:'',input:'[]'}){work.files.push({...f,tests:Array.isArray(f.tests)?JSON.stringify(f.tests,null,2):f.tests,name:unique(f.name)});selectFile(work.files.length-1)}
-async function renderFiles(){const rev=++fileRenderRev;by('filename').textContent=file().name;
+async function renderFiles(){const rev=++fileRenderRev;by('filename').textContent=file().name;by('mobile-filename').textContent=file().name;
  const rows=work.files.map((x,i)=>({id:i+1,name:x.name,lines:x.source.split('\n').length}));let view;
  try{view=filesValid(await liveCall('studio-files',[rows,work.active+1]),rows.length)}catch(e){view=rows.map(r=>({id:r.id,title:r.name,lines:r.lines,current:r.id===work.active+1}));studioStats.error=e.message}
  if(rev!==fileRenderRev)return;
@@ -913,7 +980,8 @@ async function renderStructure(rev){
  try{const nodes=await liveCall('studio-structure',model);if(rev!==structureRenderRev||panel.hidden)return;panel.replaceChildren(viewFragment(nodes));panel.querySelectorAll('[data-structure]').forEach(b=>b.onclick=()=>structureAction(b.dataset.structure))}
  catch(err){if(rev===structureRenderRev&&!panel.hidden)panel.textContent='Structure: '+err.message}
 }
-function openStructure(){const p=by('structure-panel');p.hidden=!p.hidden;if(!p.hidden){closeCompletion();scheduleStructure();analyze()}else structureRenderRev++}
+function hideStructure(){by('structure-panel').hidden=true;by('structure-open').setAttribute('aria-expanded','false');structureRenderRev++}
+function openStructure(){const p=by('structure-panel');if(!p.hidden){hideStructure();return}hideMobileConsole();closeCompletion();p.hidden=false;by('structure-open').setAttribute('aria-expanded','true');scheduleStructure();analyze()}
 function expandStructure(){
  const e=by('editor'),start=e.selectionStart,end=e.selectionEnd,map=currentBrackets();
  const enclosing=map.tokens.filter(t=>['[','(','{'].includes(t.ch)&&t.mate!==null&&t.at<=start&&t.mate+1>=end).sort((a,b)=>(a.mate-a.at)-(b.mate-b.at));
@@ -923,7 +991,7 @@ function expandStructure(){
 }
 async function structureAction(action){
  const e=by('editor'),ctx=currentContext(),t=ctx.focus;
- if(action==='close'){by('structure-panel').hidden=true;structureRenderRev++;return}
+ if(action==='close'){hideStructure();return}
  if(action==='undo'){undoStructure();return}
  if(action==='expand'){expandStructure();return}
  if(action==='complete-close'){const map=currentBrackets(),at=e.selectionStart,missing=map.tokens.filter(x=>['[','('].includes(x.ch)&&x.mate===null&&x.at<at).at(-1);if(!missing||protectedAt(map,at)||at!==e.selectionEnd)return;const ch=missing.ch==='['?']':')';applyBracketEdit(bracketEdit(e.value,at,at,ch,map)||{start:at,end:at,text:ch,selectStart:at+1,selectEnd:at+1});e.focus();return}
@@ -1198,9 +1266,28 @@ async function libList(){const q=libQuery.toLowerCase(),rev=++libraryRenderRev,t
 }
 async function run(mode='run'){if(running)return;let target=mode==='call'||mode==='bench'||mode==='compare'||mode==='bench-compare'||(mode==='profile-bench'||mode==='packet-bench')?by('word').value:'';if((mode==='call'||mode==='bench'||mode==='bench-compare'||(mode==='profile-bench'||mode==='packet-bench'))&&!target){status('Choose a word first','error');return}let input=[];if(target){try{input=JSON.parse(by('input').value)}catch(e){status('Invalid JSON message','error');log(e.message);return}}
  file().input=by('input').value;file().word=by('word').value;storage();running=true;buttonState();status('Running…');let name=file().name,revision=dirty;errorLine=null;traceLine=null;paint();let engine=by('engine').value;try{let x=await ask({type:(mode==='profile-bench'||mode==='packet-bench')?mode:mode==='compare'||mode==='bench-compare'?'compare':'run',source:file().source,name,engine,options:{word:target,input,trace:by('trace').checked,seed:+by('seed').value,generated:!by('trace').checked,iterations:mode==='bench'||mode==='bench-compare'||(mode==='profile-bench'||mode==='packet-bench')?Math.max(1,Math.min(2000,+by('iterations').value)):0}},(mode==='profile-bench'||mode==='packet-bench')?45000:30000);if(dirty!==revision){log('Result belongs to the previous editor revision.');return};result=x;if(x.error){status(x.error,'error');errorLine=x.line;log(x.error)}else{status('Completed · '+fmt(x.runMs)+' ms','success');log((target?'Sent '+target:'Ran '+name)+' · '+fmt(x.runMs)+' ms');if(x.logs?.length)x.logs.forEach(l=>log(l));if(x.match!==undefined)log('Compare: '+(x.match?'equal':'different'));if(x.symbols){symbols=x.symbols;renderOutline()}}paint();tab='result';await renderResult();if(innerWidth<=800)mobile('output')}catch(e){status(e.message,'error')}finally{running=false;buttonState()}}
-function mobile(name){if(name!=='output'&&innerWidth<=800)gameClockStop();document.querySelector('.main').dataset.mobile=name;document.querySelectorAll('[data-mob]').forEach(b=>b.classList.toggle('active',b.dataset.mob===name))}
+// Responsive layout adapter: move the actual controls, not duplicate state.
+const phoneLayout=matchMedia('(max-width:800px)');let phoneMounted=null;
+function closeMobileTools(){document.body.classList.remove('mobile-tools-open');by('mobile-tools').setAttribute('aria-expanded','false');by('tools-backdrop').hidden=true}
+function toggleMobileTools(){if(!phoneLayout.matches)return;if(document.body.classList.contains('mobile-tools-open'))closeMobileTools();else{hideMobileConsole();hideStructure();closeCompletion();document.body.classList.add('mobile-tools-open');by('mobile-tools').setAttribute('aria-expanded','true');by('tools-backdrop').hidden=false}}
+function hideMobileConsole(){document.body.classList.remove('mobile-console-open');by('mobile-log').setAttribute('aria-expanded','false')}
+function toggleMobileConsole(){if(document.body.classList.contains('mobile-console-open')){hideMobileConsole();return}hideStructure();closeCompletion();closeMobileTools();document.body.classList.add('mobile-console-open');by('mobile-log').setAttribute('aria-expanded','true')}
+function updateStudioHeight(){if(phoneLayout.matches){const h=window.visualViewport?.height||innerHeight;document.documentElement.style.setProperty('--studio-height',Math.floor(h)+'px')}else document.documentElement.style.removeProperty('--studio-height')}
+function configureLayout(){
+ const compact=phoneLayout.matches;if(phoneMounted===compact){updateStudioHeight();return}phoneMounted=compact;
+ const workbar=document.querySelector('.workbar'),head=document.querySelector('header.top'),bottom=document.querySelector('.editor-bottom'),search=by('desktop-search'),statusEl=by('status'),actions=by('desktop-console-actions');
+ closeMobileTools();hideMobileConsole();
+ if(compact){by('mobile-file-tools').append(workbar);by('mobile-status-area').append(statusEl);by('mobile-search').append(search);for(const id of ['structure-open','complete-word','goto-word'])by('editor-actions').insertBefore(by(id),by('mobile-log'))}
+ else{head.after(workbar);workbar.append(statusEl);bottom.append(search);for(const id of ['structure-open','complete-word','goto-word'])actions.insertBefore(by(id),by('clearconsole'))}
+ updateStudioHeight()
+}
+by('mobile-tools').onclick=toggleMobileTools;by('tools-backdrop').onclick=closeMobileTools;by('mobile-log').onclick=toggleMobileConsole;by('mobile-console-close').onclick=hideMobileConsole;
+phoneLayout.addEventListener('change',configureLayout);window.addEventListener('resize',updateStudioHeight);window.visualViewport?.addEventListener('resize',updateStudioHeight);
+for(const id of ['run','stop','compare','import','export','studio-edit','palette','new','rename','delete','download','studio-restore','findnext'])by(id).addEventListener('click',()=>{if(phoneLayout.matches)closeMobileTools()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('mobile-tools-open'))closeMobileTools()});
+function mobile(name){if(phoneLayout.matches){closeMobileTools();if(name!=='editor'){hideMobileConsole();hideStructure();closeCompletion()}}if(name!=='output'&&innerWidth<=800)gameClockStop();document.querySelector('.main').dataset.mobile=name;document.querySelectorAll('[data-mob]').forEach(b=>b.classList.toggle('active',b.dataset.mob===name))}
 function closeCompletion(){completionRevision++;const p=by('completion-panel');if(p){p.hidden=true;p.innerHTML=''}}
-async function wordAssistance(definition=false){by('structure-panel').hidden=true;structureRenderRev++;
+async function wordAssistance(definition=false){hideStructure();hideMobileConsole();
  const e=by('editor'),selectionStart=e.selectionStart,selectionEnd=e.selectionEnd,token=completionToken(e.value,selectionStart,selectionEnd),rev=dirty,request=++completionRevision,p=by('completion-panel');
  if(!token){status('Choose a word outside a string or comment');return}
  if(definition&&!token.text){status('Place the cursor in a word');return}
@@ -1251,12 +1338,12 @@ by('examples').innerHTML=EXAMPLES.map((x,i)=>'<button data-example="'+i+'">'+esc
 const commands=[['Bracket and chain structure',()=>{mobile('editor');if(by('structure-panel').hidden)openStructure()}],['Edit live Studio source',editStudio],['Game language speed results',()=>{tab='speed';renderResult();mobile('output')}],['Run current file',()=>run('run')],['Compare engines',()=>run('compare')],['Send message',()=>run('call')],['Benchmark selected word',()=>run('bench')],['New file',()=>newFile()],['Export workspace',()=>by('export').click()],['Open full Atlas source',()=>by('atlas-example').click()],['Open real library',()=>{tab='library';renderResult();openLibrary();mobile('output')}],['View dependency graph',()=>{tab='graph';renderResult();mobile('output')}],['Run test cases',()=>{tab='tests';renderTests();mobile('output')}],['Benchmark both engines',()=>run('bench-compare')],['Benchmark game profiles 0.1 vs 0.2',()=>run('profile-bench')],['Benchmark packet scalar vs SIMD',()=>run('packet-bench')]];
 function palette(){by('dialog').hidden=false;by('commandsearch').value='';commandList();by('commandsearch').focus()}async function commandList(){let q=by('commandsearch').value.toLowerCase(),rev=++paletteRenderRev,list;try{list=(await filterRows(commands.map((x,i)=>({name:x[0],index:i})),q,'palette')).map(x=>commands[x.index])}catch(e){list=commands.filter(x=>x[0].toLowerCase().includes(q));studioStats.error=e.message}if(rev!==paletteRenderRev||by('dialog').hidden)return;by('commands').innerHTML=list.map((x,i)=>'<button data-command="'+i+'">'+esc(x[0])+'</button>').join('');by('commands').querySelectorAll('button').forEach(b=>b.onclick=()=>{by('dialog').hidden=true;list[+b.dataset.command][1]()})}
 by('palette').onclick=palette;by('commandsearch').oninput=commandList;by('dialog').onclick=e=>{if(e.target===by('dialog'))by('dialog').hidden=true};document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();run('run')}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palette()}if(e.key==='Escape')by('dialog').hidden=true});
-window.addEventListener('pagehide',storage);studioDraft=work.files.find(f=>f.studioApplication===true)||null;if(studioDraft&&studioFactory&&studioDraft.studioSchema!==3){studioDraft.source=upgradeStudio(studioDraft.source,studioFactory);studioDraft.studioSchema=3;}selectFile(work.active);buttonState();
+configureLayout();window.addEventListener('pagehide',storage);studioDraft=work.files.find(f=>f.studioApplication===true)||null;if(studioDraft&&studioFactory&&studioDraft.studioSchema!==3){studioDraft.source=upgradeStudio(studioDraft.source,studioFactory);studioDraft.studioSchema=3;}selectFile(work.active);buttonState();
 function openExampleLink(){
  const params=new URLSearchParams(location.search),example=EXAMPLES.find(x=>x.name===params.get('example'));if(!example)return;
  const existing=work.files.findIndex(f=>f.source===example.source);
  if(existing>=0)selectFile(existing);else newFile(example);
- if(params.get('pane')==='game'){tab='game';renderResult();mobile('output')}else if(params.get('pane')==='structure'){mobile('editor');if(by('structure-panel').hidden)openStructure()}
+ if(params.get('pane')==='game'){tab='game';renderResult();mobile('output')}else if(params.get('pane')==='structure'){mobile('editor');if(!phoneLayout.matches&&by('structure-panel').hidden)openStructure()}
 }
 openExampleLink();
 window.studioQA=()=>({work,result,symbols,running,notes:notes.length,game,gameBusy,studio:{...studioStats,source:studioActive?.source},brackets:{tokens:bracketState.tokens,faults:bracketState.faults,parsed:parsedBrackets?.structure},audio:soundEngine.stats()});
