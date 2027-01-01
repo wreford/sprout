@@ -1,7 +1,9 @@
 import {makeMesh,deform,VERT,FRAG} from './body-rig.js';
+import {readProfile,saveProfile} from './character-profile.js';
+const profile=readProfile();
 const $=id=>document.getElementById(id),canvas=$('body'),audio=$('music'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let cpuCache=null,cpuKey="",cpuLast=0,cpuBuffers=[];
-let mix=1,top=3,bottom=3,bend=0,reach=0,sway=0,playing=false,ready=false,raf=0,draws=0,gl=null,p=null,locations={},textures=[],fallback=null,images=[];
+let mix=profile.identity,top=profile.top,bottom=profile.bottom,bend=0,reach=0,sway=0,playing=false,ready=false,raf=0,draws=0,gl=null,p=null,locations={},textures=[],fallback=null,images=[];
 const mesh=makeMesh(),cpuMesh=makeMesh(22,44),names=['flight','street','copper','nocturne'],avatars=['android','cyborg'],assets=avatars.flatMap(a=>names.map(n=>'body-'+a+'-'+n+'.webp'));
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 function setup(){
@@ -72,14 +74,14 @@ function resize(){
  const w=Math.min(r.width,r.height/2),pixels=Math.round(w*dpr);if(pixels<1)return;
  canvas.width=pixels;canvas.height=pixels*2;canvas.style.width=w+'px';canvas.style.height=w*2+'px';$('quality').textContent=canvas.width+' × '+canvas.height;render()
 }
-function setMix(v){mix=Math.max(0,Math.min(1,v));$('blend').value=Math.round(mix*100);$('identity-label').textContent=mix===0?'VESPER / ANDROID':mix===1?'LUMI / CYBORG':Math.round((1-mix)*100)+'% VESPER · '+Math.round(mix*100)+'% LUMI';render()}
+function setMix(v){mix=Math.max(0,Math.min(1,v));saveProfile({identity:mix});$('blend').value=Math.round(mix*100);$('identity-label').textContent=mix===0?'VESPER / ANDROID':mix===1?'LUMI / CYBORG':Math.round((1-mix)*100)+'% VESPER · '+Math.round(mix*100)+'% LUMI';render()}
 function stop(){const was=playing;playing=false;audio.pause();if(raf)cancelAnimationFrame(raf);raf=0;$('dance').textContent='Perform';sway=0;if(was)resize();else render()}
 function loop(){if(!playing)return;const t=audio.currentTime*Math.PI*2*104/60;bend=.44*Math.sin(t/2);reach=.53+.35*Math.sin(t/4);sway=.7*Math.sin(t/2);$('bend').value=Math.round(bend*100);if(gl||performance.now()-cpuLast>65){cpuLast=performance.now();render()}raf=requestAnimationFrame(loop)}
-const lights=['moon','ember','noir'];let lightIndex=0;document.body.dataset.light=lights[0];$('lighting').onclick=()=>{lightIndex=(lightIndex+1)%lights.length;document.body.dataset.light=lights[lightIndex];$('lighting').textContent=['Moonlight','Ember','Noir'][lightIndex]};
+const lights=['moon','ember','noir'];let lightIndex=profile.lighting;function updateLight(){document.body.dataset.light=lights[lightIndex];$('lighting').textContent=['Moonlight','Ember','Noir'][lightIndex];saveProfile({lighting:lightIndex})}updateLight();$('lighting').onclick=()=>{lightIndex=(lightIndex+1)%lights.length;updateLight()};
 $('blend').oninput=e=>setMix(+e.target.value/100);$('vesper').onclick=()=>setMix(0);$('lumi').onclick=()=>setMix(1);
 function outfit(key,n){
  if(n===3||top===3||bottom===3){top=n;bottom=n}else if(key==='top')top=n;else bottom=n;
- for(const [id,v] of [['top',top],['bottom',bottom]])for(const x of $(id).querySelectorAll('button'))x.setAttribute('aria-pressed',String(+x.dataset.outfit===v));
+ saveProfile({top,bottom});for(const [id,v] of [['top',top],['bottom',bottom]])for(const x of $(id).querySelectorAll('button'))x.setAttribute('aria-pressed',String(+x.dataset.outfit===v));
  $('readout').textContent=top===3?'NOCTURNE · MATCHED GALA SET':'EXPERIMENT 01 · CHARACTER SYNTHESIS';render()
 }
 for(const key of ['top','bottom'])for(const b of $(key).querySelectorAll('button'))b.onclick=()=>outfit(key,+b.dataset.outfit);
@@ -91,7 +93,7 @@ let drag=null;canvas.addEventListener('pointerdown',e=>{stop();drag={x:e.clientX
 new ResizeObserver(resize).observe($('stage'));
 async function init(){try{
  images=await Promise.all(assets.map(async src=>{const i=new Image();i.src=src;await i.decode();if(i.naturalWidth!==887||i.naturalHeight!==1774)throw Error('Unregistered body image');return i}));
- setup();ready=true;$('loading').hidden=true;resize()
+ setup();ready=true;$('loading').hidden=true;setMix(mix);for(const [id,v] of [['top',top],['bottom',bottom]])for(const x of $(id).querySelectorAll('button'))x.setAttribute('aria-pressed',String(+x.dataset.outfit===v));$('readout').textContent=top===3?'NOCTURNE · MATCHED GALA SET':'EXPERIMENT 01 · CHARACTER SYNTHESIS';resize()
  }catch(e){$('loading').textContent='Could not open the body rig. Reload to retry.';console.error(e)}}
 window.bodyQA=()=>({ready,gpu:!!gl,dimensions:[canvas.width,canvas.height],assets:images.map(i=>[i.naturalWidth,i.naturalHeight]),blend:mix,top,bottom,bend,reach,draws,playing,meshVertices:(gl?mesh:cpuMesh).vertices.length/6,triangles:(gl?mesh:cpuMesh).indices.length/3});
 init();
