@@ -7,10 +7,12 @@ import { join, relative } from "node:path";
 const ROOT = new URL("../../", import.meta.url).pathname;
 // the product and what it is built from; every other top-level folder is old (1.0, Xtrůd, the languages, help, the games…)
 export const KEEP = ["2", "notes", "category", "tag", "pmp-field-drill", "icons", "fonts", "assets", "docs", "tools", "engine", "offline", "kit", "node_modules", ".git"];
-// Only the active developer tool and its experiments index remain visible.
+// Explicit owner-authorized experiments; retain the gate for every other old page.
 const PUBLIC_GAME_ENTRIES = new Set([
   "experiments/index.html",
-  "experiments/sprout-ide/index.html"
+  "experiments/sprout-ide/index.html",
+  "experiments/duality/index.html",
+  "experiments/duality/face.html"
 ]);
 const NOINDEX = /<meta name="robots" content="noindex[^>]*>/, GATE = '<script src="/hidden.js"></script>';
 const walk = d => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : p.endsWith(".html") ? [p] : [] });
