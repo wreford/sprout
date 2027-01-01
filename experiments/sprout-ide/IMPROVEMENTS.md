@@ -14,3 +14,6 @@ Baseline: exact Atlas Classic r220 runtime, published Sprout Studio. Count start
 Evidence: 17 distinct fixture cases (34 engine evaluations), each passing on desktop 1440×900 and phone 393×852 in the standalone offline HTML; replay stepped and scrubbed on both. Zero network requests and page errors in these tests. Original first-file run, compiled/reference comparison, actual trace (26 events), Atlas tile-yield and 255 library annotations regression-tested offline. All ten baseline source hashes unchanged. These are original game-library examples and IDE tooling, not a claim that the core engine changed.
 
 Next: pinned Atlas-compatible runtime plus independently versioned opt-in game runtime; prioritize proven host APIs for deterministic input/ticks and replay, performant numeric kernels, better editor/workspace ergonomics, and measured comparisons.
+
+## Batch 2 — Graphite palette (7/1000)
+7. Green UI accents and surfaces removed from Studio, replay and experiments index; neutral graphite, cool blue accents, retained differentiated syntax colors. Exact runtime untouched; game fixtures and replay tested again on phone and desktop.
