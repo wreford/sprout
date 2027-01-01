@@ -248,3 +248,32 @@ Measurement: on the same Linux AMD EPYC 9V74 logical CPU, the 512-lane fixture p
 Migration extent: application source grew from 23 lines/1,383 bytes to 144 lines/9,849 bytes. Studio still contains substantial browser-side JS (studio.js 386 physical lines/64,626 bytes and generic DOM adapter 29 lines/2,523 bytes), so not yet a fully self-hosted IDE. The existing browser game host, editor input, persistence, worker orchestration and remaining views still need migration. The precise pinned original runtime remains byte-identical.
 
 Verification: actual desktop and 393×852 offline browser panels rendered; changing a Sprout graph heading changed the real panel, the literal string "<img src=x onerror=alert(1)>" stayed text, and a script node was rejected while retaining the working view. Reset restored factory source. Prior customized title, editable draft and unrelated project file survived append-only migration (fresh seeded old workspace). Full Atlas graph rendered 162 actual dependency nodes without Studio error. Library query removed stale clickable results during asynchronous search. Existing baseline, 0.2 profile benchmark, packet UI, packet runtime and boundary, next runtime, timer/Wasm, grid desktop/phone, sprite runtime, audio inheritance and sound desktop/phone suites passed. Actual odd and even packets through 4,096 lanes matched and 4,097 fell back; all ten baseline runtime hashes and byte-for-byte offline source rebuild preserved.
+
+## Studio application 0.3 · structural editing without changing Sprout's left-to-right grammar
+
+173. Added a tolerant explicit-bracket scanner using the actual reader's double-quoted string, escape, interpolation, apostrophe identifier, and whitespace-after-dash comment conventions.
+174. Render depth-aware matched delimiters in restrained blue, amber, lilac and graphite, with active paired highlights and enclosing group markers; no fictitious source characters.
+175. Report unmatched or mismatched delimiters with exact offset, line, column and expected closing symbol while the source is incomplete.
+176. Auto-pair square and round brackets at the cursor or wrap a selected code range; never pair inside literal text/comments.
+177. Skip an already present closing delimiter only when it has a matching opener, instead of duplicating it.
+178. Delete an empty matched pair as one structural operation on Backspace.
+179. Smart newline indentation inside an empty bracket pair and after an opener or input separator, while comments ending in a bracket no longer incorrectly indent.
+180. Match the opening line's indent on explicit closing syntax when completing a previously unclosed multiline group.
+181. Handle actual mobile beforeinput insert/delete/Enter events as well as physical keyboard actions; do not intercept active IME composition.
+182. Navigate to the actual matching edge with a touch control or keyboard shortcut.
+183. Expand selection from interior to whole explicit group to enclosing group, also supporting parser-confirmed implicit/indented cells.
+184. Inspect genuine reader-derived spans, input declarations, cell type, step count and written chain sequence at the cursor; distinguish held/callable/run and implicit groups.
+185. Added explicit Remove redundant rounds action which compares the actual normalized pinned Sprout AST and refuses any grouping change.
+186. Added explicit Use indentation action for a final square cell, including callable cells, with the same conservative before/after AST comparison.
+187. Added one-step structural undo guarded against overwriting changed text or switching files.
+188. Authored the live Structure panel in studio.sp with existing constrained UI tree bridge and vetted structural action IDs.
+189. Isolated parse/structural rewrite requests from program execution in a dedicated reader worker; cursor motion uses cached spans and never enqueues simulation ticks.
+190. Added the Brackets and indentation workshop with executable examples, dual-engine fixtures and direct entry into the Structure panel.
+191. Append-only Studio 0.3 migration preserves prior 0.1/0.2 application customizations and unrelated workspace files.
+192. Added a deliberate Insert expected closer action for an incomplete open group plus immediate cached highlight-node lookups and stale-panel reply suppression.
+
+Semantics: actual pinned reader recognizes indentation-created cells; no new grammar, precedence, event loop semantics, or Atlas gameplay changes. Structural rewrites ignore source locations only, retaining the normalized parsed terms, cells, arguments, steps, held/effect flags, changes and actual grouping. Example score : (2 + 3 * 4) → score : 2 + 3 * 4 is accepted; priority : 2 + (3 * 4) refuses removal, preserving 14. A final callable square cell becomes an indented callable without changing the result. The complete workshop returns [20, 14, [3, 5], 12] in both engines before/after verified rewrites.
+
+Performance spot-check (shared Linux AMD EPYC, Node 24, CPU pinned): on actual 42,945-character Atlas source, scanner identified 2,706 explicit delimiters; 20 warmed runs median 5.38 ms scan, 28.91 ms markup generation (excluding DOM), 0.079 ms per cached bracket-context computation over 100 cursor positions. Markup uses ordered event offsets rather than per-character scanning; matching at cursor uses cached DOM nodes rather than re-rendering. Not an on-device frame rate claim. Prior peer-language benchmark and paired packet results remain unchanged.
+
+Verification: desktop and 393×852 offline Chromium actual UI passed the workshop's verified simplification, required-round refusal, indentation conversion, exact compiled/reference result, real bracket pairing/skip/delete/newline input, matching edge highlight and incomplete diagnostics. Phone-sized structural test verified inner/body/parent selection, Go to mate, suggested missing closer with outdent, undo and parser-confirmed implicit cell selection. Pure tests covered comments, escaped braces, apostrophe and --dash identifiers, interpolation, unmatched/mismatched pairs, exact AST checks, and both engines. Seeded previous Studio 0.1 and 0.2 custom title, source draft and unrelated work survived migration and rendered the actual new Structure panel. Source kit rebuild compared byte-for-byte; all ten Atlas baseline source hashes remain identical. Baseline IDE, live Studio, live policy, grid and sound regressions exercised; no claim of physical Safari testing.
