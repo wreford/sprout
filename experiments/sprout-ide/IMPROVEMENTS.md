@@ -386,3 +386,15 @@ Verification on 393×852 touch Chromium: no unrelated examples or full-game link
 265. Respond to editor resizing, including short iPhone webviews and the on-screen keyboard, with a newly sized visible line window without reparsing unchanged source.
 
 Verification: exact markup equality against prior full renderer for multiline strings, invalid brackets, Unicode and real library/Studio source. 10,000-line generated source: five visible windows materialized in median 1.81 ms after a 171.79 ms indexed scan, versus 222.35 ms generating all markup (five measured samples, Node 24, no DOM timing claimed). Actual Chromium browser test opened a 2,200-line file; scrolling to line 1,101 kept only 56 line nodes at 393×852 DPR3, 44 at 393×630 DPR3, 41 at 320×568, 31 at 393×360, 41 on desktop. All had one lexical scan, zero pixel alignment error and no horizontal document overflow. Existing exact-reader bracket rewrites, 62-step three-engine game replay, packed cell tests and standalone saved-workspace regression passed. This is windowed presentation, not yet an incremental authoritative parser; core and game semantics unchanged.
+
+## Cached authoritative editor reading
+
+266. Retain exact filename/source keyed read-only parser results in a bounded six-entry, 450,000-source-character LRU; execution still loads its own AST.
+267. Compute the outline and profile once per cached source; lazily build exact structural spans only when the structural editor needs them.
+268. Cache syntax diagnostics for unchanged malformed edits; correct edits and renamed files receive independent reader results.
+269. Reuse the read-only AST for both sides of a structural rewrite when available, retaining the exact normalized-parse equivalence guard.
+270. Cache parsed library completion catalogs independently by supported profile in the worker.
+271. Reject late editor analysis responses from a different file, filename or source, including a rename while analysis is pending.
+272. Clear console messages without resetting completion or the active game-profile context.
+
+Verification: seven paired Node samples on a generated 2,200-line file, five repeated outline/structure requests per sample: uncached median 245.24 ms, cached 51.67 ms (4.75×; initial read included; no browser or physical iPhone speed claim). Full result equality, changed source/name, malformed input, eviction and exact rewrite passed. Actual offline Chromium at 393×852 DPR3, 393×630 DPR3 and desktop: opening Structure twice generated one authoritative read, one outline, one span extraction; invalid edit recovered, clearing console preserved Games 0.8 completion. Five viewport alignment cases, standalone workspace preservation, 62-input three-engine replay and packed-field differential tests passed. Pinned hashes remain exact. This is exact-source caching, not partial re-parsing of edited text.
