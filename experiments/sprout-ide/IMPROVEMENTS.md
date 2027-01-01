@@ -30,3 +30,19 @@ Next: pinned Atlas-compatible runtime plus independently versioned opt-in game r
 16. Reproducible source kit (ZIP): exact baseline runtime, all Studio and Game Host source, bundler and checksums, rebuilds the shipped single-file browser IDE byte-for-byte.
 
 Evidence: tested offline on desktop 1440×900 and phone 393×852; both engines, controls, timeline branching, replay verification and exported state/input confirmed; nominal playback pauses. Separate edge checks validated rollback on invalid view, invalid input, missing ABI and seed zero. A 100-tick explicit-input sequence produced exactly [50,50,100] on both engines; all 101 frames verified in both directions. One local browser run measured 194 ms compiled and 106 ms reference inclusive of 100 worker request round trips (not a speedup versus reference). Existing 17 fixture cases and baseline run/trace/compiler/Atlas/library tests passed; runtime hashes unchanged. No network or page errors in host browser tests. Source ZIP independently unpacked and rebuilt exact HTML. Game Host is a host extension to the pinned core, not a new compiler release.
+
+## Batch 4 — Game Host 0.2 (28/1000)
+17. Import portable replay files in Studio, reconstructing each frame from the recorded source, seed and inputs, including old 0.1 files.
+18. Reject inconsistent replay files by comparing the reconstructed final state with the stored claim; preserve the active session when validation fails.
+19. Atomic worker-side input batches of up to 120 ticks: a failure at any tick commits none, and every intermediate frame remains inspectable.
+20. Ten-tick fast-forward control on the Game panel.
+21. Bound retained replay storage to eight million serialized frame characters; branching releases discarded future frames and history usage is visible (not a heap measurement).
+22. Explicitly colored circles with validated dimensions and hexadecimal colors, while legacy three-number circles remain supported.
+23. Colored rectangle scene primitives.
+24. Colored line scene primitives with explicit stroke widths.
+25. Plain-text scene labels, bounded and rendered as text rather than executable markup.
+26. Incremental SVG scene reconciliation: unchanged shapes retain their DOM identity and attributes are only written when changed.
+27. Squared-distance range query in Sprout, tested at and beyond the radius.
+28. Playable Courier example entirely in Sprout: wall collision, key pickup, gated exit and terminal state. No browser-side game rules.
+
+Evidence: 8 Courier fixtures pass on both engines at 1440×900 and 393×852. A complete 36-input imported route reaches the exit, retains the victory state and verifies all 37 frames on the alternate engine; tampered final state rejected without replacing the current game. Older replay schema with seed zero works. Invalid batch input or a later invalid frame rolls back the entire batch. 100 × 90 KB frames exceed the replay limit and roll back; a 50-frame branch remains within the budget. On one local Chromium run, 100 trivial worker-mediated ticks took 49.5 ms individually vs 4.9 ms batched on compiled, 49.3 vs 7.5 ms reference; both engines produced the same state and 101 matching frames. These timings measure one workload including worker messages, not a universal language speedup. Existing game-host, fixture and baseline regression suites rerun. Exact r220 language core unchanged.
