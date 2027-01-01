@@ -365,3 +365,14 @@ Regression: actual Sprout and independent reference path updates, joins, pairs, 
 254. Expose the new game profile and its annotated helper words in actual parser-backed completion, Library and example workflows.
 
 Verification: 62 inputs collect all four beacons, identical final state and draw records across compiled, reference and Wasm settings; complete replays verify against the independent engine, altered dimensions rejected, invalid range and shape checks, landscape rectangle and default square tested. At 393 × 852 CSS/DPR3, the native render buffer uses 1131 × 2036 pixels (2.30 megapixels) in the 100 × 180 full Play world, no document-pane scrolling; actual screenshot 1179 × 2556 inspected. Current sprite frames are truly 256 × 256. Four draw calls for the first full scene, 561,772 bytes of texture allocation. SVG equal-axis mapping and GPU-to-SVG fallback preserve state; square-native previous GPU, real device quality selection/context loss, audio/replay, mobile editor short viewports and pinned hashes regression passed. Chromium software WebGL2 only, not physical iPhone performance. Packed storage timings from 0.6 remain unchanged. Next: incremental reading/editing, GPU hot-path instrumentation and further Studio self-hosting.
+
+## Standalone Sprout Studio
+
+255. Remove unrelated construction/crew/estimate and specific project terrain examples from the default example catalog.
+256. Teach immutable versions and numbered/named cell transformation using a character's hit points and an original small item collection instead.
+257. Remove the former project's game source from the in-browser bundle, example list, command palette and public source ZIP; preserve the original source privately.
+258. Replace visible project-derived branding with Sprout Core r220 across header, status, library, completion, console and live Studio application source. Keep exact internal profile identifiers and local workspace persistence for compatibility.
+259. Remove project-name-based automatic test fixtures so default tests belong to the actual chosen example instead of a filename heuristic for another game.
+260. Produce a neutrally named offline Sprout-Studio.html with a reproducible source kit and exact runtime hashes, independent of any external game source.
+
+Verification on 393×852 touch Chromium: no unrelated examples or full-game link, no embedded game source, actual Core r220 parse/run, existing saved user file left byte-identical. Three-engine portrait replay, packed numeric storage semantics, bracket editor equivalence and pinned core hash checks pass. A previous game archive remains local and is not shipped. Existing local workspace data remains untouched; user can close formerly opened examples themselves. No changes to the hosting domain, homepage, or other public routes.
