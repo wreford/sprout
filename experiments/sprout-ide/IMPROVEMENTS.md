@@ -376,3 +376,13 @@ Verification: 62 inputs collect all four beacons, identical final state and draw
 260. Produce a neutrally named offline Sprout-Studio.html with a reproducible source kit and exact runtime hashes, independent of any external game source.
 
 Verification on 393×852 touch Chromium: no unrelated examples or full-game link, no embedded game source, actual Core r220 parse/run, existing saved user file left byte-identical. Three-engine portrait replay, packed numeric storage semantics, bracket editor equivalence and pinned core hash checks pass. A previous game archive remains local and is not shipped. Existing local workspace data remains untouched; user can close formerly opened examples themselves. No changes to the hosting domain, homepage, or other public routes.
+
+## Viewport-indexed editor
+
+261. Index presentation tokens by line, including multiline strings and exact bracket offsets, once per changed source instead of generating off-screen markup.
+262. Render the visible source lines plus eight lines of overscan, not one DOM node for every line in the file.
+263. Window the line-number gutter in lockstep with the source; retain exact vertical and horizontal textarea alignment and native selection/editing.
+264. Preserve visible bracket match, ancestor/error and trace highlighting across scrolling, including reattaching highlights when their lines enter the window.
+265. Respond to editor resizing, including short iPhone webviews and the on-screen keyboard, with a newly sized visible line window without reparsing unchanged source.
+
+Verification: exact markup equality against prior full renderer for multiline strings, invalid brackets, Unicode and real library/Studio source. 10,000-line generated source: five visible windows materialized in median 1.81 ms after a 171.79 ms indexed scan, versus 222.35 ms generating all markup (five measured samples, Node 24, no DOM timing claimed). Actual Chromium browser test opened a 2,200-line file; scrolling to line 1,101 kept only 56 line nodes at 393×852 DPR3, 44 at 393×630 DPR3, 41 at 320×568, 31 at 393×360, 41 on desktop. All had one lexical scan, zero pixel alignment error and no horizontal document overflow. Existing exact-reader bracket rewrites, 62-step three-engine game replay, packed cell tests and standalone saved-workspace regression passed. This is windowed presentation, not yet an incremental authoritative parser; core and game semantics unchanged.
