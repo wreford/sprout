@@ -173,3 +173,30 @@ Evidence: all 36 annotated library examples agree with the independent reference
 High-DPI check: actual Chromium phone viewport 393×852 at devicePixelRatio 3 generated a 1179×2556 PNG screenshot with the keyed sprite and the same discrete game state. This is an emulated phone, not a physical-device FPS claim.
 
 Regression: baseline offline, game host and edge/budget/lab, library ring, 0.1/0.2 compiler, 0.3 packet/SIMD, 0.4 timers/Clockwork/Wasm, 0.5 grid/IDE completion, and 0.6 sprite runtime, desktop/phone input/art and reduced-motion interpolation suites passed.
+
+## Batch 11 — Deterministic sound cues, quiet playback and cue debugger (142/1000)
+122. Explicit opt-in Games 0.7 profile, retaining the prior 36 documented words and all earlier guarded compiler paths.
+123. Portable procedural sound definition constructor: ordinary cells containing ID, transient kind, duration, frequency and decay.
+124. Sound cue constructor with bounded gain, stereo pan and playback rate.
+125. Positional cue helper with explicit listener position, linear distance attenuation and a positive audible range.
+126. False-to-true sound trigger, so an arrival or state change can emit a single event instead of repeating.
+127. Structural-change sound trigger for ordinary Sprout values.
+128. Whole-cue gain scaling that preserves pans and playback rates.
+129. Game Host 0.5 optional per-game sound bank, with five original built-in effect definitions when the game requests sounds without a bank.
+130. Pure game-sounds transition word receives previous state, recorded input and next state; returns actual per-tick cue data rather than performing effects.
+131. Bounded bank/cue validation (24 definitions, six seconds total, up to eight valid cues per tick); invalid cues preserve atomic simulation and replay behavior.
+132. Actual original procedural short tap, thud, swish, rustle and single ping PCM synthesis with seeded noise, transient envelopes and bounded samples. No music, external sound downloads or hidden audio dependencies.
+133. Cache sound buffers by bank/ID after first use; per-tick state carries only cue records, not PCM.
+134. Bounded 12-voice playback with explicit dropped-voice count and conservative gain limits so rapid cues do not accumulate an unbounded audio queue.
+135. Explicit browser gesture sound enable, quiet 12% default master, 0–35% volume and mute/suspend; no audio context exists before enabling sound.
+136. Forward tick playback only; no sound on load, verify, import or scrub (batch plays only final tick). Pause, file change, hide and mute stop voices, and a stale pending tick cannot play after pause.
+137. Sound bank inspector with per-sound metadata and explicit preview.
+138. Actual per-frame cue inspection plus clickable silent cue history over the last 60 retained ticks.
+139. Explicit Hear selected tick auditions recorded cues without changing the simulation or rewinding/advancing the action tape.
+140. Replay schema 0.5 validates the sound bank and final cue records along with assets/view/state, and independently verifies the bank and all recorded cue frames.
+141. Complete Quiet room live template: soft felt vs tile footsteps, wall bump and one-shot arrival trigger, four fixtures with actual audio host and replay.
+142. Direct example links by exact example name, with optional Game pane; no auto execution or audio, no overwriting edits, and deduplication of unchanged copies.
+
+Evidence: all 42 documented word examples agree with the independent reference engine. Verified five original 48 kHz PCM buffers (30,960 samples total, same-seed repeats exactly equal, silent endpoints, raw RMS 0.054–0.145, peak below 0.65). Real Web Audio playback in desktop and emulated phone Chromium at 12% master produced measured nonzero signal (sampled RMS roughly 0.00015–0.00058, peak below 0.002 during the quiet footstep). Actual 12 simultaneous voice limit dropped 12 excess cues, reused one buffer and cleared all voices on mute. Four Quiet room fixtures, transition cues/arrival-once, recorded cue history, silent scrub/verify/import, explicit selected-tick audition, bank preview and replay reconstruction passed on offline 1440×900 and 393×852. Replay tampering of bank/cues/schema rejected; invalid duration/duplicate bank/unknown cue/gain/pan/rate, >8 cues and >6-second bank rejected; a bad second tick rolled the entire batch back to tick zero. Games 0.7 combined prior embedded PNG assets with default sound bank, Wasm-mode simulation and schema 0.5 replay. Direct example link opened exact demo with no auto start or audio, and reload did not duplicate the unchanged file. These are deterministic cue and actual browser playback tests, not a subjective assessment of acoustic realism or music generation. Ten pinned source hashes unchanged; source kit rebuilds byte-for-byte offline.
+
+Regression: baseline offline, all prior host/edge/budget/lab, 0.1–0.5 library/compiler/packet/timer/grid/IDE suites, 0.6 sprite runtime/input/interpolation, and 0.7 cue runtime, voice/deep link, and desktop/phone audio UI suites passed.
