@@ -7,18 +7,10 @@ import { join, relative } from "node:path";
 const ROOT = new URL("../../", import.meta.url).pathname;
 // the product and what it is built from; every other top-level folder is old (1.0, Xtrůd, the languages, help, the games…)
 export const KEEP = ["2", "notes", "category", "tag", "pmp-field-drill", "icons", "fonts", "assets", "docs", "tools", "engine", "offline", "kit", "node_modules", ".git"];
-// Explicit currently playable games; the direct collection is deliberately
-// noindex but must not be redirected. All other old pages remain gated.
+// Only the active developer tool and its experiments index remain visible.
 const PUBLIC_GAME_ENTRIES = new Set([
   "experiments/index.html",
-  "experiments/games/index.html",
-  "experiments/sprout-ide/index.html",
-  "experiments/games/figures-of-fate/index.html",
-  "chronicle/index.html",
-  "atlas-parametric/index.html",
-  "atlas-jackson/index.html",
-  "basketball-legends-2027/index.html",
-  "lilys-candy-drop/index.html"
+  "experiments/sprout-ide/index.html"
 ]);
 const NOINDEX = /<meta name="robots" content="noindex[^>]*>/, GATE = '<script src="/hidden.js"></script>';
 const walk = d => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : p.endsWith(".html") ? [p] : [] });
