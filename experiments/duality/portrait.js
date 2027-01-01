@@ -1,6 +1,6 @@
 import {createConstraints} from './constraints.js';
 import {mergeCompatibility,registerStrips} from './face-blend.js';
-import {readProfile,saveProfile} from './character-profile.js';
+import {readProfile,saveProfile} from './character-profile.js?v=duality3';
 const profile=readProfile();
 const names=['Relaxed','Excited','Surprised','Wink','Blink','Ah','Oo','Ee','Amused','Doubtful','Sad','Fierce'], people={android:'Vesper',cyborg:'Lumi',hybrid:'Duality'}, manual=[0,1,2,3,4,8,9,10,11], MANUAL=manual.length;
 const nextMood=k=>manual[(manual.indexOf(k)+1)%MANUAL];

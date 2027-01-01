@@ -78,12 +78,12 @@ export const FRAG=`#version 300 es
 precision highp float;
 precision highp int;
 in vec2 uvV;in vec2 uvL;in vec2 rig;
-uniform sampler2D vFlight,vStreet,vCopper,vNocturne,lFlight,lStreet,lCopper,lNocturne;
+uniform sampler2D vFlight,vStreet,vCopper,vNocturne,vBase,lFlight,lStreet,lCopper,lNocturne,lBase;
 uniform int topOutfit,bottomOutfit;
 uniform float identity;
 out vec4 color;
-vec4 vSample(int n){if(n==1)return texture(vStreet,uvV);if(n==2)return texture(vCopper,uvV);if(n==3)return texture(vNocturne,uvV);return texture(vFlight,uvV);}
-vec4 lSample(int n){if(n==1)return texture(lStreet,uvL);if(n==2)return texture(lCopper,uvL);if(n==3)return texture(lNocturne,uvL);return texture(lFlight,uvL);}
+vec4 vSample(int n){if(n==1)return texture(vStreet,uvV);if(n==2)return texture(vCopper,uvV);if(n==3)return texture(vNocturne,uvV);if(n==4)return texture(vBase,uvV);return texture(vFlight,uvV);}
+vec4 lSample(int n){if(n==1)return texture(lStreet,uvL);if(n==2)return texture(lCopper,uvL);if(n==3)return texture(lNocturne,uvL);if(n==4)return texture(lBase,uvL);return texture(lFlight,uvL);}
 void main(){
  // The top includes sleeves; lateral hands stay original, irrespective of garment.
  float arm=smoothstep(133.,190.,abs(rig.x-443.5))*(1.-smoothstep(965.,1030.,rig.y));

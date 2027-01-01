@@ -1,10 +1,10 @@
-import {makeMesh,deform,VERT,FRAG} from './body-rig.js';
-import {readProfile,saveProfile} from './character-profile.js';
+import {makeMesh,deform,VERT,FRAG} from './body-rig.js?v=duality3';
+import {readProfile,saveProfile} from './character-profile.js?v=duality3';
 const profile=readProfile();
 const $=id=>document.getElementById(id),canvas=$('body'),audio=$('music'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let cpuCache=null,cpuKey="",cpuLast=0,cpuBuffers=[];
 let mix=profile.identity,top=profile.top,bottom=profile.bottom,bend=0,reach=0,sway=0,playing=false,ready=false,raf=0,draws=0,gl=null,p=null,locations={},textures=[],fallback=null,images=[];
-const mesh=makeMesh(),cpuMesh=makeMesh(22,44),names=['flight','street','copper','nocturne'],avatars=['android','cyborg'],assets=avatars.flatMap(a=>names.map(n=>'body-'+a+'-'+n+'.webp'));
+const mesh=makeMesh(),cpuMesh=makeMesh(22,44),names=['flight','street','copper','nocturne','base'],avatars=['android','cyborg'],assets=avatars.flatMap(a=>names.map(n=>'body-'+a+'-'+n+'.webp'));
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 function setup(){
  gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false});
@@ -14,7 +14,7 @@ function setup(){
  for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,2,gl.FLOAT,false,24,i*8)}
  const ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
  for(const k of ['identity','bend','reach','sway','topOutfit','bottomOutfit'])locations[k]=gl.getUniformLocation(p,k);
- for(const [i,k] of ['vFlight','vStreet','vCopper','vNocturne','lFlight','lStreet','lCopper','lNocturne'].entries()){
+ for(const [i,k] of ['vFlight','vStreet','vCopper','vNocturne','vBase','lFlight','lStreet','lCopper','lNocturne','lBase'].entries()){
   const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -25,9 +25,9 @@ function clothing(){
  const key=top+':'+bottom;if(cpuKey===key&&cpuCache)return cpuCache;
  cpuKey=key;
  cpuCache=[0,1].map(a=>{
-  if(top===bottom)return images[a*4+top];
+  if(top===bottom)return images[a*5+top];
   const c=document.createElement('canvas');c.width=887;c.height=1774;
-  const d=c.getContext('2d'),base=images[a*4],up=images[a*4+top],lo=images[a*4+bottom];
+  const d=c.getContext('2d'),base=images[a*5],up=images[a*5+top],lo=images[a*5+bottom];
   d.drawImage(lo,0,0);
   // Sleeves extend beyond the waist. Polygon overlaps the intentional garment seam.
   d.save();d.beginPath();d.moveTo(0,0);d.lineTo(887,0);d.lineTo(887,842);d.lineTo(633,842);d.lineTo(571,647);d.lineTo(313,647);d.lineTo(251,842);d.lineTo(0,842);d.closePath();d.clip();d.drawImage(up,0,0);d.restore();
@@ -80,9 +80,9 @@ function loop(){if(!playing)return;const t=audio.currentTime*Math.PI*2*104/60;be
 const lights=['moon','ember','noir'];let lightIndex=profile.lighting;function updateLight(){document.body.dataset.light=lights[lightIndex];$('lighting').textContent=['Moonlight','Ember','Noir'][lightIndex];saveProfile({lighting:lightIndex})}updateLight();$('lighting').onclick=()=>{lightIndex=(lightIndex+1)%lights.length;updateLight()};
 $('blend').oninput=e=>setMix(+e.target.value/100);$('vesper').onclick=()=>setMix(0);$('lumi').onclick=()=>setMix(1);
 function outfit(key,n){
- if(n===3||top===3||bottom===3){top=n;bottom=n}else if(key==='top')top=n;else bottom=n;
+ if(n>=3||top>=3||bottom>=3){top=n;bottom=n}else if(key==='top')top=n;else bottom=n;
  saveProfile({top,bottom});for(const [id,v] of [['top',top],['bottom',bottom]])for(const x of $(id).querySelectorAll('button'))x.setAttribute('aria-pressed',String(+x.dataset.outfit===v));
- $('readout').textContent=top===3?'NOCTURNE · MATCHED GALA SET':'EXPERIMENT 01 · CHARACTER SYNTHESIS';render()
+ $('readout').textContent=top===3?'NOCTURNE · MATCHED GALA SET':top===4?'BASE · FITTING REFERENCE':'EXPERIMENT 01 · CHARACTER SYNTHESIS';render()
 }
 for(const key of ['top','bottom'])for(const b of $(key).querySelectorAll('button'))b.onclick=()=>outfit(key,+b.dataset.outfit);
 $('bend').oninput=e=>{stop();bend=+e.target.value/100;render()};$('reach').onclick=()=>{stop();reach=reach?0:1;$('reach').setAttribute('aria-pressed',String(!!reach));render()};
@@ -93,7 +93,7 @@ let drag=null;canvas.addEventListener('pointerdown',e=>{stop();drag={x:e.clientX
 new ResizeObserver(resize).observe($('stage'));
 async function init(){try{
  images=await Promise.all(assets.map(async src=>{const i=new Image();i.src=src;await i.decode();if(i.naturalWidth!==887||i.naturalHeight!==1774)throw Error('Unregistered body image');return i}));
- setup();ready=true;$('loading').hidden=true;setMix(mix);for(const [id,v] of [['top',top],['bottom',bottom]])for(const x of $(id).querySelectorAll('button'))x.setAttribute('aria-pressed',String(+x.dataset.outfit===v));$('readout').textContent=top===3?'NOCTURNE · MATCHED GALA SET':'EXPERIMENT 01 · CHARACTER SYNTHESIS';resize()
+ setup();ready=true;$('loading').hidden=true;setMix(mix);for(const [id,v] of [['top',top],['bottom',bottom]])for(const x of $(id).querySelectorAll('button'))x.setAttribute('aria-pressed',String(+x.dataset.outfit===v));$('readout').textContent=top===3?'NOCTURNE · MATCHED GALA SET':top===4?'BASE · FITTING REFERENCE':'EXPERIMENT 01 · CHARACTER SYNTHESIS';resize()
  }catch(e){$('loading').textContent='Could not open the body rig. Reload to retry.';console.error(e)}}
 window.bodyQA=()=>({ready,gpu:!!gl,dimensions:[canvas.width,canvas.height],assets:images.map(i=>[i.naturalWidth,i.naturalHeight]),blend:mix,top,bottom,bend,reach,draws,playing,meshVertices:(gl?mesh:cpuMesh).vertices.length/6,triangles:(gl?mesh:cpuMesh).indices.length/3});
 init();
