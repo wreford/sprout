@@ -17,3 +17,16 @@ Next: pinned Atlas-compatible runtime plus independently versioned opt-in game r
 
 ## Batch 2 — Graphite palette (7/1000)
 7. Green UI accents and surfaces removed from Studio, replay and experiments index; neutral graphite, cool blue accents, retained differentiated syntax colors. Exact runtime untouched; game fixtures and replay tested again on phone and desktop.
+
+## Batch 3 — Sprout Game Host 0.1 (16/1000)
+8. Independently versioned opt-in Game Host ABI: three Sprout words load once into a persistent sandboxed session; no changes to the pinned r220 evaluator.
+9. Atomic game transitions: portable JSON state and bounded view validation, invalid input or view leaves prior state unchanged; explicit seed including zero.
+10. Live game-view SVG circles are derived entirely from the current Sprout state, without application-side gameplay logic or arbitrary host effects.
+11. Keyboard and touch single-tick input controls (including wait), explicit state step.
+12. Nominal 10 Hz playback with held keyboard input, pause and visibility/focus cleanup; simulation advances by discrete input ticks, not wall-clock delta.
+13. Timeline scrub and branch: select any retained snapshot, then advance from it and discard the abandoned future.
+14. Replay verification recreates every retained frame using the other Sprout engine; reports mismatch tick or matched frame count.
+15. Portable replay export includes source, seed, input sequence, engine and final state.
+16. Reproducible source kit (ZIP): exact baseline runtime, all Studio and Game Host source, bundler and checksums, rebuilds the shipped single-file browser IDE byte-for-byte.
+
+Evidence: tested offline on desktop 1440×900 and phone 393×852; both engines, controls, timeline branching, replay verification and exported state/input confirmed; nominal playback pauses. Separate edge checks validated rollback on invalid view, invalid input, missing ABI and seed zero. A 100-tick explicit-input sequence produced exactly [50,50,100] on both engines; all 101 frames verified in both directions. One local browser run measured 194 ms compiled and 106 ms reference inclusive of 100 worker request round trips (not a speedup versus reference). Existing 17 fixture cases and baseline run/trace/compiler/Atlas/library tests passed; runtime hashes unchanged. No network or page errors in host browser tests. Source ZIP independently unpacked and rebuilt exact HTML. Game Host is a host extension to the pinned core, not a new compiler release.
