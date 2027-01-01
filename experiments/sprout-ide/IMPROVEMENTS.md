@@ -100,3 +100,24 @@ Evidence: 100 deterministic varied integration inputs match reference and indepe
 Evidence: 11 packet lengths from 0 through 511 checked on reference, native scalar and real SIMD against independent direct JS; 4095/4096 lanes ran within the fixed Wasm memory, 4097 preserved output through normal Sprout fallback. Invalid lengths/types, overflow, named inputs, tracing, unmarked user definitions and pre-0.3 visibility checked. At 256 two-dimensional actors × 20 calls, five alternating measured samples returned exactly equal position and velocity cells: median 0.2 per-actor vector loop 294.7 ms, 0.3 scalar packet 3.2 ms, 0.3 SIMD packet 5.8 ms, handwritten JS 1.7 ms. About 92× for this particular vector-loop-to-packet refactor; SIMD itself was slower than native scalar with cell-to-memory marshalling included, so the default is scalar. Both desktop 1440×900 and phone 393×852 in offline Chromium verified 18 real notes, runnable example, four packet fixtures, real SIMD comparison, live 24-particle scene, 10 ticks, reference replay parity and imported 0.3 Wasm replay. Original ten hashes verified and standalone source archive rebuilt byte-for-byte.
 
 Regression: existing baseline offline, host, edge, 0.2 replay/budget, game lab, ring, both prior profiles and next-runtime suites passed.
+
+## Batch 8 — Clockwork scheduling and state inspection (83/1000)
+69. Opt-in Games 0.4 profile adds seven documented timer/phase words while keeping the previous 18 words and actual packet backends available.
+70. Exact bounded integer tick validation, with no wall-clock dependency.
+71. Explicit timer constructor for one-shot and repeating events: ordinary portable cells, no hidden callback or runtime queue.
+72. Agenda insert/replace by structural ID, preserving a replaced timer's position for deterministic ties.
+73. Agenda cancellation by ID, including an immutable no-op for missing IDs.
+74. Agenda lookahead: ticks until the next event, zero for overdue, -1 for an empty agenda.
+75. Agenda delivery in stable due-time order, coalescing missed repeated occurrences into a count and preserving their original phase without drift or a catch-up event storm.
+76. Tick-based animation phase, clamped to 0..1 and well-defined for instantaneous durations.
+77. Actual guarded compiler specialization for agenda delivery up to 4096 plain rows with primitive payloads and exact bounded-integer or text IDs.
+78. Preserve ordinary Sprout scheduling semantics for complex IDs/payloads, held/observed values, duplicate IDs, malformed rows and time-range overflow; trace disables native agenda acceleration.
+79. Games 0.4 browsing and runnable examples for all 25 annotated words.
+80. Compiler inspector reports actual agenda calls and number of timer rows processed.
+81. Playable Clockwork station template authored entirely in Sprout with a one-shot signal, repeating train, explicit dispatch/cancel, observable arrivals/misses and portable named state.
+82. Previous/next tick controls step through retained history without advancing the simulation or accidentally creating a branch.
+83. Read-only adjacent-frame inspection shows actual changed state paths, additions/removals, recorded input and shape counts, with one-based list paths, bounded value previews and up to 60 displayed changes; it clears on state changes and leaves the raw state accessible.
+
+Evidence: all 25 library examples match the independent reference engine. Fifty seeded varied agendas match reference and independent JS; malformed rows, duplicate IDs, invalid fractional/negative ticks, overflow, complex IDs/payloads, tracing and user-owned definitions tested. A 128-timer agenda fired ten times per sample, five alternating measured samples: the identical pure Sprout body in a regular compiled 0.3 file (without specialization) took median 204.2 ms; marked 0.4 native agenda 0.7 ms, with equal returned cells and ten actual agenda hits per sample. Separate three-sample comparison gave ordinary reference 9631.6 ms, compiled native 1.0 ms, Wasm-mode native 1.0 ms and direct JS 0.8 ms, for this workload only. Native path handled 4096 rows. Games 0.4 preserved real SIMD packet execution. Actual 1440×900 and 393×852 offline tests: five clockwork fixtures, signal timing, train cancellation/reschedule, previous/next tick, actual state diff, independent replay verification and replay import; no network or page errors. Adjacent diff tested for added/removed values, one-based paths, initial frame and accurate >60-row cap. Ten pinned source hashes unchanged; standalone source archive rebuilt byte-for-byte.
+
+Regression: baseline offline, game host and edge, 0.2 replay/budget, game lab, ring examples, both older profiles, next compiler and 0.3 scalar/SIMD and live UI suites passed. Games 0.4 live Wasm particle replay also produced ten real SIMD packets, verified all eleven frames and restored the saved backend and tick.
