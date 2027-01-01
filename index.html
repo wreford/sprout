@@ -1,65 +1,31 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TaskIAP · Construction-first project management tools</title>
-<meta name="description" content="Exploring what is possible in construction project management through fictional projects.">
-<meta property="og:type" content="website"><meta property="og:site_name" content="TaskIAP"><meta property="og:title" content="TaskIAP: Construction-first project management tools"><meta property="og:description" content="Exploring what is possible in construction project management through fictional projects."><meta property="og:url" content="https://taskiap.com/">
-<meta property="og:image" content="https://taskiap.com/notes/img/_site.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#2b2f36">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#101f2d">
+<meta name="description" content="TaskIAP. Coming 2027.">
+<title>TaskIAP — Coming 2027</title>
 <link rel="icon" href="/icons/taskiap-mark.svg">
-<link rel="apple-touch-icon" href="/icons/home-180.png">
-<link rel="manifest" href="/manifest.webmanifest">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="TaskIAP">
-<link rel="stylesheet" href="assets/front.css">
-<script type="module" src="assets/front.js?rev=three-projects"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#101f2d;color:#d5e5ec}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));font-family:system-ui,-apple-system,sans-serif}
+main{display:grid;justify-items:center;gap:24px;text-align:center}
+svg{display:block;width:clamp(136px,35vw,216px);height:auto}
+p{margin:0;font-size:14px;font-weight:500;letter-spacing:.15em;color:#d5e5ec}
+</style>
 </head>
 <body>
-<header class="wrap topbar">
-<button id="site-menu" type="button" aria-label="Open menu" aria-controls="site-launcher" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="wordmark" href="./"><img src="icons/taskiap-mark.svg" width="35" height="35" alt="">TaskIAP <small>BETA</small></a>
-
-</header>
-<main class="wrap" id="front">
-<section class="project-chooser" aria-labelledby="page-title">
-<h1 id="page-title">Choose a construction project</h1>
-<p class="chooser-blurb">Three fictional examples, from one crew to a major development.</p>
-<div class="project-choices">
-<a class="project-choice very-simple" data-project-switch href="/2/apps/trail-home.html?project=cedar-creek-trail">
-<img class="choice-render" src="/2/demo/cedar-creek-trail/images/trail-concept.webp" alt="AI-generated concept illustration of the Cedar Creek footbridge" decoding="async" width="1200" height="650"><span class="choice-kicker">Small</span>
-<span class="choice-name">Cedar Creek</span>
-<p class="choice-description">18 m footbridge. Follow one crew from plan to handover.</p>
-</a>
-<a id="open-project" class="project-choice simple" href="/2/apps/camp-home.html?project=longlac-camp">
-<img class="choice-render" src="/2/demo/longlac-camp/references/boreal-concept.webp" alt="AI-generated concept illustration of the completed Boreal Ridge camp" loading="lazy" decoding="async" width="1200" height="650"><span class="choice-kicker">Medium · Integrated</span>
-<span class="choice-name">Boreal Ridge</span>
-<p class="choice-description">4,000-bed mining camp. Coordinate work packages, crews and progress.</p>
-</a>
-<a class="project-choice complex" data-project-switch href="/app/home/?project=harbour-island">
-<img class="choice-render" src="/2/demo/harbour-island/images/harbour-concept.webp" alt="AI-generated concept illustration of Harbour Island during construction" loading="lazy" decoding="async" width="1200" height="650"><span class="choice-kicker">Large · Modular</span>
-<span class="choice-name">Harbour Island</span>
-<p class="choice-description">Waterfront development. Explore connected planning, cost, field and design tools.</p>
-</a>
-</div>
-<p class="chooser-foot">Illustrative projects. Changes stay in this browser. <a href="/about.html#limits">About these examples</a>.</p>
-</section>
-</main>
-<dialog id="tool-catalog" aria-labelledby="tool-catalog-title"><form method="dialog"><button aria-label="Close tool introductions" type="submit">Close</button></form><h2 id="tool-catalog-title">Project tools</h2>
-
-<section class="film-section" id="tools" aria-labelledby="tool-title">
-<div class="section-head" id="films"><h2 id="tool-title">Tool introductions</h2></div>
-<div id="intro-spotlight" class="spotlight"><div class="spotlight-media" id="spotlight-media"><img src="icons/pulse-mark.svg" alt="" width="76" height="76"><button id="spotlight-play" type="button" class="spotlight-play">Play PULSE introduction</button></div><div class="spotlight-copy"><h3>PULSE introduction</h3><p>Field notes and photos.</p><a id="spotlight-app" href="2/apps/pulse.html">Open PULSE →</a><small>Pause or replay.</small></div></div>
-<div id="collections"></div>
-<noscript><p>Turn on JavaScript for introductory animations, or <a href="/2/apps/camp-home.html?project=longlac-camp">open the simple project directly</a>.</p></noscript>
-</section>
-<section class="resources" aria-label="Resources"><a href="/feature-comparison.html">Feature comparison <span>Capabilities, limitations and costs</span></a><a href="pmp-field-drill/">Bootcamp <span>Practise project management</span></a><a href="all.html">Journal <span>Construction and design articles</span></a><a href="about.html">About <span>Purpose, limits and technical measurements</span></a></section></dialog>
-
-<dialog id="site-launcher" class="site-launcher" aria-labelledby="launcher-title"><header><a href="/" class="wordmark"><img src="icons/taskiap-mark.svg" alt="" width="28" height="28">TaskIAP</a><button id="launcher-close" type="button" aria-label="Close menu">×</button></header><h2 id="launcher-title">Choose a project</h2><nav class="menu-resources" aria-label="Projects"><a data-project-switch href="/2/apps/trail-home.html?project=cedar-creek-trail">Cedar Creek · Footbridge</a><a data-project-switch href="/2/apps/camp-home.html?project=longlac-camp">Boreal Ridge · Camp</a><a data-project-switch href="/app/home/?project=harbour-island">Harbour Island · Development</a></nav><nav class="menu-resources" aria-label="Resources"><a id="open-tool-catalog" href="#tools">Tool introductions</a><a href="/app/lab/?project=harbour-island" data-project-switch>Lab · Experiments</a><a href="about.html">About</a></nav></dialog>
-<div id="context" class="context" hidden><button id="sprout-option" type="button">Sprout</button><button id="source-option" type="button">Edit site source</button></div>
-<dialog id="welcome" aria-label="TaskIAP introduction"><div id="welcome-scene"></div><button id="welcome-skip" type="button" autofocus>Skip intro</button><span class="welcome-hint">Tap the animation to pause or resume</span></dialog>
-<dialog id="player" aria-labelledby="dialog-title"><form method="dialog"><button aria-label="Close" type="submit">Close</button></form><h2 id="dialog-title"></h2><div id="dialog-body"></div></dialog>
-<footer class="wrap">TaskIAP · MIT licence</footer>
+<main><svg role="img" aria-label="TaskIAP" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<style>/* Quiet identity detail; static for reduced motion. */@media(prefers-reduced-motion:no-preference){.brand-breathe{transform-box:fill-box;transform-origin:center;animation:brand-breathe 10.2s -8.5s ease-in-out infinite}@keyframes brand-breathe{0%,64%,100%{opacity:1}82%{opacity:.86;transform:scale(1.07)}}}</style>
+ <rect width="64" height="64" rx="13" fill="#101f2d"/>
+ <g fill="none" stroke="#6fece2" stroke-width="2.3" stroke-linejoin="round">
+  <path d="M32 8 53 20v24L32 56 11 44V20zM11 20l21 12 21-12M32 32v24"/>
+  <path opacity=".52" d="M32 8v24M11 44l21-12 21 12"/>
+ </g>
+ <g fill="#8df5eb"><circle cx="32" cy="8" r="2.8"/><circle cx="53" cy="20" r="2.8"/><circle cx="53" cy="44" r="2.8"/><circle cx="32" cy="56" r="2.8"/><circle cx="11" cy="44" r="2.8"/><circle cx="11" cy="20" r="2.8"/></g>
+ <circle class="brand-breathe" cx="32" cy="32" r="5" fill="#fb83b3"/>
+</svg><p>Coming 2027</p></main>
 </body>
 </html>
