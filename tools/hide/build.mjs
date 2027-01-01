@@ -10,6 +10,7 @@ export const KEEP = ["2", "notes", "category", "tag", "pmp-field-drill", "icons"
 // Explicit currently playable games; the direct collection is deliberately
 // noindex but must not be redirected. All other old pages remain gated.
 const PUBLIC_GAME_ENTRIES = new Set([
+  "experiments/index.html",
   "experiments/games/index.html",
   "experiments/sprout-ide/index.html",
   "experiments/games/figures-of-fate/index.html",
