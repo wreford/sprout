@@ -12,7 +12,6 @@ export const KEEP = ["2", "notes", "category", "tag", "pmp-field-drill", "icons"
 const PUBLIC_GAME_ENTRIES = new Set([
   "experiments/games/index.html",
   "experiments/games/figures-of-fate/index.html",
-  "experiments/games/idle-bodies/index.html",
   "chronicle/index.html",
   "atlas-parametric/index.html",
   "atlas-jackson/index.html",
